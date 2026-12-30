@@ -216,7 +216,14 @@ export const PilotPageCommandSchema = z.discriminatedUnion("op", [
     ),
   z.strictObject({ command, op: z.literal("capture"), edge: z.literal(1280), sites, since }),
   /** The words of the page at the end of the job, for the bot to check the result. */
-  z.strictObject({ command, op: z.literal("report"), sites, since }),
+  z.strictObject({
+    command,
+    op: z.literal("report"),
+    /** Asks to be told when the text was longer than what comes of it. */
+    cut: z.literal(true).optional(),
+    sites,
+    since,
+  }),
   z.strictObject({
     command,
     op: z.literal("check"),
@@ -469,6 +476,8 @@ export const PilotPageReplySchema = z.union([
           text: z.string().max(PILOT_PAGE_TEXT_MAX),
           /** It shows a password field: nobody is signed in there. */
           asks: z.literal(true).optional(),
+          /** The page said more than `text`: told before anything is hidden in it, which can make it shorter. */
+          cut: z.literal(true).optional(),
         })
         .optional(),
     })

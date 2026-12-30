@@ -1,6 +1,7 @@
 import type { Message } from "@earendil-works/pi-ai";
 import { getLogger } from "@secondfire/logging";
 import { z } from "zod";
+import { withoutPilotWords } from "../../runs/tools/freefall/pilot-result.js"; // SECONDFIRE: freefall-engine
 import { withoutSavedToolEvidence } from "../../runs/turn/turn-checkpoint.js";
 import { USE_TOOL } from "../../tools/builtin.tool-definition.js";
 import { RECALLED_MEMORY_LEAD } from "../context/runtime-context.prompt.js";
@@ -310,7 +311,7 @@ export function readTurnTranscript(
   return {
     represents: turn.represents,
     cache: turn.cache,
-    messages: turn.messages as unknown as Message[],
+    messages: withoutPilotWords(turn.messages as unknown as Message[]), // SECONDFIRE: freefall-engine
     ...(turn.prompt ? { prompt: turn.prompt } : {}),
   };
 }

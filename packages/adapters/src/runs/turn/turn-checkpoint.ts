@@ -11,6 +11,7 @@ import {
 } from "../../runtime/context/tool-result-recovery.prompt.js";
 import { READ_TOOL_RESULT } from "../../runtime/context/tool-result-recovery.tool-definition.js";
 import { withoutThinkingFrom } from "../../runtime/thinking-signatures.js";
+import { withoutPilotWords } from "../tools/freefall/pilot-result.js"; // SECONDFIRE: freefall-engine
 import { isAnsweredOnResumeCall } from "./answered-on-resume.js";
 
 export interface TurnModelSelection {
@@ -171,7 +172,8 @@ export function restoreTurnCheckpoint(
   ) {
     throw new Error("Unsupported turn checkpoint");
   }
-  const messages = checkpoint.messages.map(withoutSavedToolEvidence);
+  const saved = withoutPilotWords(checkpoint.messages); // SECONDFIRE: freefall-engine
+  const messages = saved.map(withoutSavedToolEvidence);
   while (messages.at(-1)?.role === "assistant") {
     const tail = messages.at(-1)!;
     if (tail.role !== "assistant" || (tail.stopReason !== "aborted" && tail.stopReason !== "error"))

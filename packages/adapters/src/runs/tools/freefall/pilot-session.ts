@@ -14,6 +14,7 @@ import type {
 } from "@secondfire/contracts";
 import {
   PILOT_NAME_MAX,
+  PILOT_PAGE_TEXT_MAX,
   PILOT_SITES_MAX,
   PILOT_TURN_MS,
   PilotGestureSchema,
@@ -26,6 +27,7 @@ import {
   containsSecret,
   deadlineSignal,
   hasCardNumber,
+  pilotNameReadable,
   pilotTargetName,
   pilotVerdict,
   pollUntil,
@@ -191,6 +193,10 @@ const besides = ({ aside = [], kept }: Pick<Reply, "aside" | "kept">) =>
 const secretsOf = (ctx: RunContext) => [...ctx.secrets, ...(ctx.state.locationSecrets ?? [])];
 const nameOf = ({ ctx }: Job, facts: Target["facts"]) =>
   redactSecrets(pilotTargetName(facts), secretsOf(ctx));
+/** A click, with the mouse or with a key. In a field the keys write instead, or send what is there. */
+const clicks = (gesture: PilotGesture, { role }: Target["facts"]) =>
+  gesture.kind === "click" ||
+  (gesture.kind === "press" && ["enter", "space"].includes(gesture.key) && role !== "field");
 
 /** A moment as programs count it. By chance it can pass for the number of a card, and never is one. */
 const MOMENT = /^1\d{12}$/;
@@ -225,6 +231,9 @@ async function stepOf(
   const { ctx, work } = job;
   const { facts, seal, site, pin } = target;
   const name = nameOf(job, facts);
+  // Whoever stopped it, nobody can say yes to a click on they do not know what. A saved login says what it is.
+  if (!login && clicks(gesture, facts) && !pilotNameReadable(name))
+    throw new PilotStopped(reason === "sends" || reason === "line" ? "held" : "unclear");
   const leads = held && held !== site ? held : facts.leads;
   const sends = login ? { login } : draftOf(job, target);
   const step: PilotStep = {
@@ -406,20 +415,24 @@ export async function pilotPage(job: Job) {
 }
 export type Page = Awaited<ReturnType<typeof pilotPage>>;
 
-type Told = Omit<NonNullable<Reply["page"]>, "asks">;
-/** `asks`: the site, when its page asks to sign in. */
-export type Seen = { page?: Told | { elsewhere: string }; asks?: string };
+type Told = Omit<NonNullable<Reply["page"]>, "asks" | "cut">;
+/** `asks`: the site, when its page asks to sign in. `cut`: its text was longer than what came of it. */
+export type Seen = { page?: Told | { elsewhere: string }; asks?: string; cut?: boolean };
 
 /** What an approved site says at the end, also once the ten minutes are over. Never another one. */
 export async function finalPage(page: Page, signal: AbortSignal): Promise<Seen> {
   try {
-    const found = (await page.send({ command, op: "report" }, signal))?.page;
+    const tells = page.knows("cut");
+    const report = { command, op: "report", ...(tells && { cut: true as const }) } as const;
+    const found = (await page.send(report, signal))?.page;
     if (!found) return {};
-    const { asks, ...told } = found;
-    if (!asks) return { page: told };
+    const { asks, cut: more, ...told } = found;
+    // A computer of a version before does not say it: there only the length tells.
+    const cut = tells ? more : told.text.length >= PILOT_PAGE_TEXT_MAX;
+    if (!asks) return { page: told, cut };
     const site = new URL(told.url).origin;
     await asksAgain(page.job, site);
-    return { page: told, asks: site };
+    return { page: told, asks: site, cut };
   } catch (error) {
     if (error instanceof PilotElsewhere) return { page: { elsewhere: pilotSite(error.site) } };
     if (error instanceof PilotStopped) return {};
@@ -869,9 +882,6 @@ async function session(job: Job, page: Page): Promise<PilotOutcome | undefined> 
         const target = pinned?.target;
         // The card must show what was judged.
         if (!target?.pin || target.seal !== seal) return asked ? "again" : "stale_target";
-        // Freefall saw a risk in this press, and a card could not say of what control.
-        if (asked && gesture.kind === "click" && !nameOf(job, target.facts))
-          return { ending: "unclear" as const };
         const reason = verdict === "go" ? "engine" : verdict;
         return {
           ask: await stepOf(job, gesture, { ...target, pin: target.pin }, reason, { part }),

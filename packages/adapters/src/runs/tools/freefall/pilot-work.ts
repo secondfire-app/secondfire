@@ -1,7 +1,6 @@
 import type { PilotFile, PilotPlan, PilotWork } from "@secondfire/contracts";
 import {
   PILOT_FILES_FOLDER,
-  PILOT_PAGE_TEXT_MAX,
   PilotPlanSchema,
   PilotWorkSchema,
   pilotSite,
@@ -341,9 +340,9 @@ export async function pilotWork(
 }
 
 /** The last page, and what keeps the bot from finding an answer there. */
-function shown({ page }: Seen) {
+function shown({ page, cut }: Seen) {
   if (!page || "elsewhere" in page) return { ...(page && { page }), about_page: PILOT_UNREAD };
-  return { page, ...(page.text.length >= PILOT_PAGE_TEXT_MAX && { about_page: PILOT_CUT }) };
+  return { page, ...(cut && { about_page: PILOT_CUT }) };
 }
 
 /** Where the bot finds what the job downloaded. The names come from the site. */

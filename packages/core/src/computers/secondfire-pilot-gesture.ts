@@ -1,5 +1,6 @@
 import type { PilotFacts, PilotGesture } from "@secondfire/contracts";
 import { luhnValid, PILOT_NAME_MAX } from "@secondfire/contracts";
+import { REDACTED_MARKER } from "../messages/events.js";
 import { isDelicateName } from "./secondfire-delicate-names.js";
 
 /**
@@ -219,4 +220,13 @@ export function hasCardNumber(text: string): boolean {
 /** What to show a person for what is under a gesture: what it says, then its other names, whole. */
 export function pilotTargetName(facts: PilotFacts): string {
   return [...new Set(names(facts).filter(Boolean))].join(" · ");
+}
+
+/** Whether it says anything, once what nobody sees is out: blanks, marks of an icon font, hidden secrets. */
+export function pilotNameReadable(name: string): boolean {
+  return /[\p{L}\p{N}\p{P}\p{S}]/u.test(
+    name
+      .replaceAll(REDACTED_MARKER, "")
+      .replace(/ · |•••|[\u2800\p{Default_Ignorable_Code_Point}]/gu, ""),
+  );
 }

@@ -230,6 +230,8 @@ describePostgres("A Pilot job on PostgreSQL", () => {
     /** The page at the end shows a password field, or cannot be read. */
     asks: false,
     unread: false,
+    /** It says more than its report can hold. */
+    more: false,
     /** The control that signs in, when the page has a plain form for it. */
     signs: undefined as number | undefined,
     /** How often it was asked for that form. */
@@ -305,6 +307,7 @@ describePostgres("A Pilot job on PostgreSQL", () => {
           title: "Ordini",
           text: page.words,
           ...(page.asks && { asks: true }),
+          ...(command.cut && page.more && { cut: true }),
         },
       };
     if (command.op === "capture") {
@@ -745,6 +748,7 @@ describePostgres("A Pilot job on PostgreSQL", () => {
       holds: undefined,
       got: [],
       asks: false,
+      more: false,
       unread: false,
       signs: undefined,
       forms: 0,
@@ -1516,12 +1520,24 @@ describePostgres("A Pilot job on PostgreSQL", () => {
     expect(page.did).toEqual([]);
   });
 
-  it.each([["message"], ["risk"], [undefined]])(
-    "stops when Freefall asks about a control with no name (%s)",
-    async (part) => {
-      page.controls = [button("")];
+  const enter = { kind: "press", key: "enter" };
+  it.each([
+    ["Freefall says it may send", "", click(0), { status: "ask", part: "message" }],
+    ["Freefall sees a risk", "", click(0), { status: "ask", part: "risk" }],
+    ["Freefall does not say why", "", click(0), { status: "ask" }],
+    ["only Secondfire stops it", "", click(0), {}],
+    ["its name is blank", " \u200b", click(0), {}],
+    ["its name is a mark of an icon font", "\ue8b6", click(0), {}],
+    ["its name is a secret alone", SECRET, click(0), {}],
+    ["Enter presses it", "", enter, {}],
+    ["Space presses it", "", { kind: "press", key: "space" }, { status: "ask" }],
+  ])(
+    "has no card for a click on a control with no name when %s",
+    async (_name, name, gesture, more) => {
+      page.controls = [button(name)];
+      page.focus = 0;
       engine.session = async (say) => {
-        await say({ ...act(click(0)), status: "ask", part });
+        await say({ ...act(gesture), ...more });
         await say(finished);
       };
       const runId = await ask();
@@ -1532,6 +1548,31 @@ describePostgres("A Pilot job on PostgreSQL", () => {
       expect(page.did).toEqual([]);
     },
   );
+
+  it("has no card either when such a click made the page send something", async () => {
+    // A click on a blank part of a page is let through, and a script there may send.
+    page.controls = [{ role: "page", text: "", words: [] }];
+    engine.session = async (say) => {
+      page.onAct = held;
+      await say(act(click(0)));
+      await say(finished);
+    };
+    const runId = await ask();
+    await answer(runId, "allow");
+    expect(await cards(runId)).toHaveLength(1);
+    expect(last()).toMatchObject({ ok: false, ended: PILOT_ENDINGS.held });
+  });
+
+  it("still asks about a click on a control that shows only a sign", async () => {
+    page.controls = [button("+")];
+    engine.session = async (say) => {
+      await say(act(click(0)));
+      await say(finished);
+    };
+    const runId = await ask();
+    await answer(runId, "allow");
+    expect((await pending(runId)).card.detail).toContain("Press\n+\n");
+  });
 
   it.each([
     ["delete", "Pilot stopped before deleting something"],
@@ -1592,7 +1633,21 @@ describePostgres("A Pilot job on PostgreSQL", () => {
 
     page.words = "a".repeat(PILOT_PAGE_TEXT_MAX);
     await answer(await ask(), "allow");
-    expect(last()).toMatchObject({ page: { text: page.words }, about_page: PILOT_CUT });
+    expect(last().page).toEqual({ url: `${SHOP}/orders`, title: "Ordini", text: page.words });
+    expect(last()).not.toHaveProperty("about_page");
+
+    // Hiding something in it made it shorter.
+    page.more = true;
+    page.words = page.words.slice(14);
+    await answer(await ask(), "allow");
+    expect(last().page).toEqual({ url: `${SHOP}/orders`, title: "Ordini", text: page.words });
+    expect(last()).toMatchObject({ about_page: PILOT_CUT });
+
+    // A computer of a version before cannot say it.
+    machine.knows = PILOT_KNOWS.filter((one) => one !== "cut");
+    page.words = "a".repeat(PILOT_PAGE_TEXT_MAX);
+    await answer(await ask(), "allow");
+    expect(last()).toMatchObject({ about_page: PILOT_CUT });
 
     page.unread = true;
     await answer(await ask(), "allow");

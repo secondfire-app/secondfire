@@ -382,13 +382,14 @@ The official engine proposes opening a document in an enrolled test application.
 - `packages/adapters/src/runs/tools/freefall/pilot-sign-ins.ts` — Seals and opens how a site knows a saved login, for one bot and person.
 - `packages/adapters/src/runs/tools/freefall/pilot-end.ts` — The end of a job: what the computer closed, and what the history and the card say of it.
 - `packages/adapters/src/runs/tools/freefall/pilot-work.prompt.ts`
-- `packages/adapters/src/runs/tools/freefall/pilot-result.ts` — Takes the words of Freefall's model out of a result that an earlier version kept.
+- `packages/adapters/src/runs/tools/freefall/pilot-result.ts` — Takes the words of Freefall's model out of a result that an earlier version kept, also as text in a saved turn or cut short.
+- `packages/adapters/src/runtime/pi/secondfire-pilot-words.test.ts`
 - `packages/adapters/src/runs/tools/freefall/pilot-work.tool-definition.ts`
 - `packages/adapters/src/runs/tools/freefall/secondfire-pilot-work.postgres.test.ts`
 - `packages/contracts/src/computers/secondfire-pilot-card.test.ts`
 - `packages/contracts/src/computers/secondfire-pilot-page.ts` — What server and computer say to each other, and the lines of a card.
 - `packages/contracts/src/computers/secondfire-visible.ts` — Writes out what a card would not show as it is.
-- `packages/core/src/computers/secondfire-pilot-gesture.ts` — Our own word on a gesture: alone, ask, or never. Reuses the closed list of harmless names.
+- `packages/core/src/computers/secondfire-pilot-gesture.ts` — Our own word on a gesture: alone, ask, or never, and whether a name says anything. Reuses the closed list of harmless names.
 - `packages/core/src/computers/secondfire-pilot-gesture.test.ts`
 - `packages/db/prisma/migrations/20270313000000_pilot_work/migration.sql` — The ten-minute permission of one job.
 - `packages/db/src/computers/secondfire-pilot-work.ts` — Gives, reads and ends that permission.
@@ -598,6 +599,7 @@ Signed-in viewers on desktop (web/Electron) and mobile can preview one bounded s
 - `infra/sandboxes/computer/control.py`, `infra/sandboxes/supervisor/src/exec.ts` and `infra/sandboxes/supervisor/src/supervisor-logic.ts` — Report visible browsers even when another window has focus.
 - `infra/sandboxes/computer/rakazo-page-browser`, `packages/adapter-kit/src/web.ts` and `packages/adapters/src/browser/page-browser-session.ts` — Restrict standing clicks to confirmed top-level controls. A second snapshot checks the control and origin just before execution. Older computer images need one-time confirmation. `before_exit` (`SECONDFIRE: freefall-engine`) lets Pilot refuse what it holds before the helper ends.
 - `packages/adapters/src/approvals/approval-effect.ts` — A kept `pilot_work` result is read again without the words of Freefall's model (`savedPilotResult`).
+- `packages/adapters/src/runs/turn/turn-checkpoint.ts`, `packages/adapters/src/runtime/pi/pi-runtime-transcript.ts` and `packages/adapters/src/runs/assembly/reply-context.ts` — The same where a waiting turn, a finished turn and the steps of a reply are read, before the model or the session log gets them (`withoutPilotWords`, `stepsWithoutPilotWords`).
 - `infra/sandboxes/supervisor/src/page-browser-schema.ts` — Passes the approved name of a click (`named`) to the page helper. Without it, or on an older image, only the server compares the name.
 - `packages/adapters/src/runs/assembly/run-context.ts`, `packages/adapters/src/runs/tools/run-tools-computer.ts`, `packages/adapters/src/runs/tools/run-tool-gate.ts`, `packages/adapters/src/approvals/approval-ask.ts` and `packages/adapters/src/approvals/approval-expiry.ts` — Remember page element labels for plain-Italian proposal titles, gate mutating remote computer tools behind explicit Confirm / Always allow / Stop proposals with 10-minute expiry when Freefall is enabled (skipping proposals when a per-user per-bot standing rule exists on clean owner-started runs with permanent approvals allowed), and return stopped/expired tool results that block self-retries.
 - `apps/web/src/pages/shell/computers/computer-overlay.tsx`, `computer-overlay.test.tsx`, `computer-panel.tsx`, `apps/web/src/components/messages/AskCard.tsx`, `apps/web/src/components/settings/ApprovalRulesSettings.tsx`, `apps/web/src/lib/query/space-changes.ts` and `apps/web/src/pages/Shell.tsx` — Mount the desktop command bar, side-panel proposal strip and Approvals revocation list, refresh Freefall rules on preferences notifications, render chat proposals with Waiting for you / Confirm / Always allow / Stop, wire `threads.answer` and confirmed execution, and test alongside manual control.
