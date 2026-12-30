@@ -232,24 +232,35 @@ it.each([
   15000,
 );
 
-it("keeps a longer event in the schedule without absorbing the day's two visits", async () => {
-  vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockReturnValue(1200);
-  const server = calendar(true);
-  server.answers["calendar/range"] = () => [
-    appointment("Exhibition", -15, 42),
-    appointment("Walkthrough", 9, 10),
-    appointment("Installation", 16, 17),
-  ];
-  await openApp("/app");
-  await shows("Appointments");
-  await vi.waitFor(() => expect(document.querySelector(".look-appointment")).toBeTruthy());
-  const marks = [...document.querySelectorAll(".look-appointment")].map((item) => item.textContent);
-  expect(marks).toEqual(["Walkthrough", "Installation"]);
-  const allDay = document.querySelector<HTMLButtonElement>(".look-appointments button.look-who");
-  expect(allDay?.getAttribute("aria-label")).toContain("Until Wednesday at 6:00 PM");
-  allDay!.click();
-  await shows("Exhibition", "Until Wednesday at 6:00 PM");
-}, 15000);
+it.each([
+  [appointment("Exhibition", -15, 42), "Until Wednesday at 6:00 PM"],
+  [appointment("Exhibition", 9, 66), "9:00 AM – Thursday at 6:00 PM"],
+  [appointment("Exhibition", -39, 18), "Until 6:00 PM"],
+  [{ ...appointment("Exhibition", 0), endsAt: at(23, 59) }, "12:00 AM – 11:59 PM"],
+] as const)(
+  "keeps the two visits visible alongside $1",
+  async (visit, label) => {
+    vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockReturnValue(1200);
+    const server = calendar(true);
+    server.answers["calendar/range"] = () => [
+      visit,
+      appointment("Walkthrough", 9, 10),
+      appointment("Installation", 16, 17),
+    ];
+    await openApp("/app");
+    await shows("Appointments");
+    await vi.waitFor(() => expect(document.querySelector(".look-appointment")).toBeTruthy());
+    const marks = [...document.querySelectorAll(".look-appointment")].map(
+      (item) => item.textContent,
+    );
+    expect(marks).toEqual(["Walkthrough", "Installation"]);
+    const allDay = document.querySelector<HTMLButtonElement>(".look-appointments button.look-who");
+    expect(allDay?.getAttribute("aria-label")).toContain(label);
+    allDay!.click();
+    await shows("Exhibition", label);
+  },
+  15000,
+);
 
 it("announces the latest actual end of a group spanning midnight", async () => {
   const server = calendar(true);

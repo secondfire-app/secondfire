@@ -66,9 +66,11 @@ export function homeAppointments(entries: readonly CalendarEntry[], now: Date) {
   return appointments.sort((a, b) => (a.from ?? -1) - (b.from ?? -1));
 }
 
-/** Covering the whole axis would swallow every other appointment. */
-export function coversDay(item: HomeAppointment) {
-  return item.from === null || (item.from === 0 && item.until === 1440);
+/** At a day boundary, keep a half-day or longer span from absorbing shorter visits. */
+export function coversDay({ from, until }: HomeAppointment) {
+  return (
+    from === null || (until !== null && (from === 0 || until === 1440) && until - from >= 12 * 60)
+  );
 }
 
 /** Adjacent tiny marks share a single target that opens the complete list. */

@@ -51,9 +51,12 @@ export function AppointmentLane({
   });
   const allDay = items.filter(coversDay);
   const count = allDay.length;
-  const allDayLabel = t({ message: `${count} all day`, context: "all-day appointments" });
+  const partial = allDay.some(({ from, until }) => from !== null && (from !== 0 || until !== 1440));
+  const allDayLabel = partial
+    ? `+${count}`
+    : t({ message: `${count} all day`, context: "all-day appointments" });
   const single = count === 1 ? allDay[0] : undefined;
-  const covering = single?.laterEnd ? appointmentWords(single) : null;
+  const covering = single && single.from !== null ? appointmentWords(single) : null;
   const allDayDetails = covering
     ? [allDayLabel, covering.title, covering.span].join(", ")
     : undefined;
