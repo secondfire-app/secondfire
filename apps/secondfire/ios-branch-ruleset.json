@@ -1,0 +1,47 @@
+{
+  "name": "Protect secondfire/linea-attiva",
+  "target": "branch",
+  "enforcement": "active",
+  "bypass_actors": [],
+  "conditions": {
+    "ref_name": { "include": ["refs/heads/secondfire/linea-attiva"], "exclude": [] }
+  },
+  "rules": [
+    { "type": "deletion" },
+    { "type": "non_fast_forward" },
+    {
+      "type": "pull_request",
+      "parameters": {
+        "allowed_merge_methods": ["squash"],
+        "required_approving_review_count": 0,
+        "dismiss_stale_reviews_on_push": false,
+        "require_code_owner_review": false,
+        "require_last_push_approval": false,
+        "required_review_thread_resolution": false
+      }
+    },
+    {
+      "type": "required_status_checks",
+      "parameters": {
+        "strict_required_status_checks_policy": false,
+        "do_not_enforce_on_create": true,
+        "required_status_checks": [
+          { "context": "Built API and worker start", "integration_id": 15368 },
+          { "context": "Code rules", "integration_id": 15368 },
+          { "context": "Compose env and database", "integration_id": 15368 },
+          { "context": "Freefall navigation", "integration_id": 15368 },
+          { "context": "Pilot in Chrome", "integration_id": 15368 },
+          { "context": "Pilot in Chromium", "integration_id": 15368 },
+          { "context": "Pilot's screen in every browser", "integration_id": 15368 },
+          { "context": "Secondfire on PostgreSQL", "integration_id": 15368 },
+          { "context": "Secondfire script tests", "integration_id": 15368 },
+          { "context": "Unit tests (1/4)", "integration_id": 15368 },
+          { "context": "Unit tests (2/4)", "integration_id": 15368 },
+          { "context": "Unit tests (3/4)", "integration_id": 15368 },
+          { "context": "Unit tests (4/4)", "integration_id": 15368 },
+          { "context": "Workspace typecheck", "integration_id": 15368 }
+        ]
+      }
+    }
+  ]
+}
