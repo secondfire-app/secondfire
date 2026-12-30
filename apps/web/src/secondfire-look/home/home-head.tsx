@@ -1,6 +1,6 @@
 import { Plural, Trans } from "@lingui/react/macro";
 import { firstName } from "@secondfire/core/secondfire-home";
-import { clockText, dateText, greetingText } from "@secondfire/i18n/secondfire-home";
+import { clockText, dateText, greetingText, minuteText } from "@secondfire/i18n/secondfire-home";
 import type { ReactNode } from "react";
 import { authClient } from "../../lib/auth/auth";
 import { useCreditsOut } from "../credits";
@@ -52,11 +52,18 @@ export function HomeHead({
   const credits = useCreditsOut();
   const openSettings = useOpenSettings();
   const waiting = needs?.count ?? 0;
+  const minute = now.getHours() * 60 + now.getMinutes();
+  const next = home.appointments?.items.find(
+    (item) => item.from !== null && item.from > minute && !item.done,
+  );
+  const time = next?.from ? minuteText(next.from) : null;
   const working = readings.working.missing ? 0 : jobs.working.length;
   const failed = onFailed && !readings.finished.missing ? jobs.failed.length : 0;
   return (
     <header className="look-head">
-      <Greeting now={now}>{dateText(now)}</Greeting>
+      <Greeting now={now}>
+        {time ? <Trans>Next in the Secondfire calendar at {time}.</Trans> : dateText(now)}
+      </Greeting>
       <p>
         <DataTime home={home} />
         {readings.working.missing === "waiting" ? (

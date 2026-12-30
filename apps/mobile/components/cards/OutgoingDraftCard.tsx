@@ -1,22 +1,24 @@
-import { MenuView } from "@expo/ui/community/menu";
 import { useLingui } from "@lingui/react/macro";
+import { useStateFrom } from "@secondfire/chat-ui/state-from"; // SECONDFIRE: reversing-marks
 import type { MessageBlock } from "@secondfire/contracts";
 import {
   isValidOutgoingDraftValues,
   outgoingDraftAnswer,
   outgoingDraftPresentation,
 } from "@secondfire/contracts";
+import { askHasReversingMarks, hasReversingMarks, showReversingMarks } from "@secondfire/core"; // SECONDFIRE: reversing-marks
 import { typeScale } from "@secondfire/ui-tokens";
-import { useState } from "react";
 import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { errorText } from "../../lib/api/user-error";
 import type { MobileArtifactTarget } from "../../lib/artifacts/artifact-open";
-import { useMobileTokens, useResolvedAppearance } from "../../lib/native/native";
+// SECONDFIRE: reversing-marks
+import { useMobileTokens } from "../../lib/native/native";
 import { openExternalUrl } from "../../lib/platform/open-url";
 import { useSave } from "../../lib/query/query";
 import { useThreadReadOnly } from "../../lib/thread/thread-read-only";
 import { NativeActionButton } from "../native/native-action-button";
 import { NativeSymbol } from "../native/native-symbol";
+import { MarkedField, ReversingMarksNotice } from "./secondfire-marks-notice"; // SECONDFIRE: reversing-marks
 import { ThreadCard, ThreadCardActions } from "./ThreadCard";
 
 export function OutgoingDraftCard({
@@ -33,11 +35,13 @@ export function OutgoingDraftCard({
   canAnswer: boolean;
 }) {
   const draft = block.outgoingDraft!;
+  // SECONDFIRE: reversing-marks
+  const initial: Partial<Record<"to" | "cc" | "bcc" | "subject" | "body", string>> = draft.values;
   const { t } = useLingui();
   const tokens = useMobileTokens();
-  const appearance = useResolvedAppearance();
   const readOnly = useThreadReadOnly();
-  const [values, setValues] = useState(draft.values);
+  // SECONDFIRE: reversing-marks
+  const [values, setValues] = useStateFrom(draft.values, () => draft.values);
   const answer = useSave({
     save: (input: { runId: string; answer: string }, send) =>
       send("threads/answer", { ...target, messageId, ...input }),
@@ -51,6 +55,11 @@ export function OutgoingDraftCard({
       !answer.pending && !answer.error ? answer.input?.answer : undefined,
     );
   const valid = isValidOutgoingDraftValues(draft, values);
+  // SECONDFIRE: reversing-marks
+  const marked =
+    hasReversingMarks([open ? values : shown, draft.source]) || askHasReversingMarks(block);
+  const read = showReversingMarks; // SECONDFIRE: reversing-marks
+  const source = read(draft.source); // SECONDFIRE: reversing-marks
   const toLabel = t`To`;
   const caption = [typeScale.caption, { color: tokens.mutedForeground }];
   const body = [typeScale.body, { color: tokens.foreground }];
@@ -60,6 +69,8 @@ export function OutgoingDraftCard({
 
   return (
     <ThreadCard surface="fill" gap={10}>
+      {/* SECONDFIRE: reversing-marks */}
+      <ReversingMarksNotice show={marked} />
       <View style={styles.header}>
         <NativeSymbol
           ios={isEmail ? "envelope" : isPost ? "globe" : "bubble.left"}
@@ -68,7 +79,8 @@ export function OutgoingDraftCard({
           color={tokens.mutedForeground}
         />
         <Text style={[caption, styles.headerLabel]}>
-          {isReply ? t`${draft.source} reply` : t`${draft.source} draft`}
+          {/* SECONDFIRE: reversing-marks */}
+          {isReply ? t`${source} reply` : t`${source} draft`}
         </Text>
         {replyLink ? (
           <Pressable
@@ -85,54 +97,41 @@ export function OutgoingDraftCard({
               color={tokens.mutedForeground}
             />
           </Pressable>
-        ) : open && runId && hasAlways ? (
-          <View style={styles.menuWrap}>
-            <MenuView
-              actions={[{ id: "always", title: t`Allow recipients for this bot` }]}
-              colorScheme={appearance}
-              onPressAction={({ nativeEvent }) => {
-                if (nativeEvent.event === "always" && valid && !answer.pending) {
-                  answer.run({ runId, answer: outgoingDraftAnswer(values, { always: true }) });
-                }
-              }}
-            >
-              <View
-                accessible
-                accessibilityRole="button"
-                accessibilityLabel={t`More approval options`}
-                style={styles.menuButton}
-              >
-                <NativeSymbol
-                  ios="ellipsis"
-                  android="ellipsis-horizontal"
-                  size={18}
-                  color={tokens.mutedForeground}
-                />
-              </View>
-            </MenuView>
-          </View>
+          // SECONDFIRE: reversing-marks
         ) : null}
       </View>
       {open && block.detail ? (
         <Text
           style={[styles.warning, { borderStartColor: tokens.warning, color: tokens.foreground }]}
         >
-          {block.detail}
+          {/* SECONDFIRE: reversing-marks */}
+          {read(block.detail)}
         </Text>
       ) : null}
       {shown.kind === "email" ? (
         open && values.kind === "email" ? (
-          <TextInput
-            accessibilityLabel={t`Subject`}
-            placeholder={t`Subject`}
-            placeholderTextColor={tokens.mutedForeground}
+          // SECONDFIRE: reversing-marks
+          <MarkedField
             value={values.subject}
-            onChangeText={(subject) => setValues({ ...values, subject })}
-            style={[styles.input, ...subjectStyle]}
+            original={initial.subject ?? ""}
             editable={editable}
-          />
+            onChange={(subject) => setValues({ ...values, subject })}
+          >
+            {(input) => (
+              <TextInput
+                accessibilityLabel={t`Subject`}
+                placeholder={t`Subject`}
+                placeholderTextColor={tokens.mutedForeground}
+                {...input}
+                style={[styles.input, ...subjectStyle]}
+              />
+            )}
+          </MarkedField>
         ) : shown.subject ? (
-          <Text style={subjectStyle}>{shown.subject}</Text>
+          <Text style={subjectStyle}>
+            {/* SECONDFIRE: reversing-marks */}
+            {read(shown.subject)}
+          </Text>
         ) : null
       ) : null}
       {shown.kind === "post" || values.kind === "post" ? null : (
@@ -140,38 +139,60 @@ export function OutgoingDraftCard({
           <View style={styles.recipientRow}>
             <Text style={caption}>{toLabel}</Text>
             {open ? (
-              <TextInput
-                accessibilityLabel={toLabel}
-                keyboardType={isEmail ? "email-address" : "default"}
-                autoCapitalize="none"
-                autoCorrect={false}
-                multiline
+              // SECONDFIRE: reversing-marks
+              <MarkedField
                 value={values.to}
-                onChangeText={(to) => setValues({ ...values, to })}
-                style={[styles.input, styles.recipientValue, ...body]}
+                original={initial.to ?? ""}
                 editable={editable}
-              />
+                onChange={(to) => setValues({ ...values, to })}
+              >
+                {(input) => (
+                  <TextInput
+                    accessibilityLabel={toLabel}
+                    keyboardType={isEmail ? "email-address" : "default"}
+                    autoCapitalize="none"
+                    autoCorrect={false}
+                    multiline
+                    {...input}
+                    style={[styles.input, styles.recipientValue, ...body]}
+                  />
+                )}
+              </MarkedField>
             ) : (
-              <Text style={[styles.recipientValue, ...body]}>{shown.to}</Text>
+              <Text style={[styles.recipientValue, ...body]}>
+                {/* SECONDFIRE: reversing-marks */}
+                {read(shown.to)}
+              </Text>
             )}
           </View>
           {showCc && shown.kind === "email" && values.kind === "email" ? (
             <View style={styles.recipientRow}>
               <Text style={caption}>{t`Cc`}</Text>
               {open ? (
-                <TextInput
-                  accessibilityLabel={t`Cc`}
-                  keyboardType="email-address"
-                  autoCapitalize="none"
-                  autoCorrect={false}
-                  multiline
+                // SECONDFIRE: reversing-marks
+                <MarkedField
                   value={values.cc ?? ""}
-                  onChangeText={(cc) => setValues({ ...values, cc })}
-                  style={[styles.input, styles.recipientValue, ...body]}
+                  original={initial.cc ?? ""}
                   editable={editable}
-                />
+                  onChange={(cc) => setValues({ ...values, cc })}
+                >
+                  {(input) => (
+                    <TextInput
+                      accessibilityLabel={t`Cc`}
+                      keyboardType="email-address"
+                      autoCapitalize="none"
+                      autoCorrect={false}
+                      multiline
+                      {...input}
+                      style={[styles.input, styles.recipientValue, ...body]}
+                    />
+                  )}
+                </MarkedField>
               ) : (
-                <Text style={[styles.recipientValue, ...body]}>{shown.cc}</Text>
+                <Text style={[styles.recipientValue, ...body]}>
+                  {/* SECONDFIRE: reversing-marks */}
+                  {read(shown.cc ?? "")}
+                </Text>
               )}
             </View>
           ) : null}
@@ -179,37 +200,59 @@ export function OutgoingDraftCard({
             <View style={styles.recipientRow}>
               <Text style={caption}>{t`Bcc`}</Text>
               {open ? (
-                <TextInput
-                  accessibilityLabel={t`Bcc`}
-                  keyboardType="email-address"
-                  autoCapitalize="none"
-                  autoCorrect={false}
-                  multiline
+                // SECONDFIRE: reversing-marks
+                <MarkedField
                   value={values.bcc ?? ""}
-                  onChangeText={(bcc) => setValues({ ...values, bcc })}
-                  style={[styles.input, styles.recipientValue, ...body]}
+                  original={initial.bcc ?? ""}
                   editable={editable}
-                />
+                  onChange={(bcc) => setValues({ ...values, bcc })}
+                >
+                  {(input) => (
+                    <TextInput
+                      accessibilityLabel={t`Bcc`}
+                      keyboardType="email-address"
+                      autoCapitalize="none"
+                      autoCorrect={false}
+                      multiline
+                      {...input}
+                      style={[styles.input, styles.recipientValue, ...body]}
+                    />
+                  )}
+                </MarkedField>
               ) : (
-                <Text style={[styles.recipientValue, ...body]}>{shown.bcc}</Text>
+                <Text style={[styles.recipientValue, ...body]}>
+                  {/* SECONDFIRE: reversing-marks */}
+                  {read(shown.bcc ?? "")}
+                </Text>
               )}
             </View>
           ) : null}
         </View>
       )}
       {open ? (
-        <TextInput
-          accessibilityLabel={t`Message`}
-          placeholder={t`Message`}
-          placeholderTextColor={tokens.mutedForeground}
+        // SECONDFIRE: reversing-marks
+        <MarkedField
           value={values.body}
-          onChangeText={(body) => setValues({ ...values, body })}
-          style={[styles.input, isPost ? styles.postMessage : styles.emailMessage, ...body]}
+          original={initial.body ?? ""}
           editable={editable}
-          multiline
-        />
+          onChange={(body) => setValues({ ...values, body })}
+        >
+          {(input) => (
+            <TextInput
+              accessibilityLabel={t`Message`}
+              placeholder={t`Message`}
+              placeholderTextColor={tokens.mutedForeground}
+              {...input}
+              style={[styles.input, isPost ? styles.postMessage : styles.emailMessage, ...body]}
+              multiline
+            />
+          )}
+        </MarkedField>
       ) : (
-        <Text style={body}>{shown.body}</Text>
+        <Text style={body}>
+          {/* SECONDFIRE: reversing-marks */}
+          {read(shown.body)}
+        </Text>
       )}
       {open && runId ? (
         <ThreadCardActions>
@@ -226,6 +269,18 @@ export function OutgoingDraftCard({
             disabled={answer.pending}
             onPress={() => answer.run({ runId, answer: "deny" })}
           />
+          {/* A standing answer too comes after what it approves. */}
+          {/* SECONDFIRE: reversing-marks */}
+          {hasAlways ? (
+            <NativeActionButton
+              label={t`Allow recipients for this bot`}
+              prominence="secondary"
+              disabled={answer.pending || !valid}
+              onPress={() =>
+                answer.run({ runId, answer: outgoingDraftAnswer(values, { always: true }) })
+              }
+            />
+          ) : null}
         </ThreadCardActions>
       ) : (
         <Text style={caption}>
@@ -251,15 +306,7 @@ const styles = StyleSheet.create({
   header: { flexDirection: "row", alignItems: "center", gap: 6 },
   headerLabel: { fontWeight: "500" },
   replyLink: { marginStart: "auto", flexDirection: "row", alignItems: "center", gap: 3 },
-  menuWrap: { marginStart: "auto" },
-  menuButton: {
-    alignItems: "center",
-    justifyContent: "center",
-    minWidth: 36,
-    minHeight: 36,
-    marginVertical: -10,
-    marginEnd: -10,
-  },
+  // SECONDFIRE: reversing-marks
   pressed: { opacity: 0.6 },
   warning: { ...typeScale.secondary, borderStartWidth: 2, paddingStart: 10 },
   input: { padding: 0 },

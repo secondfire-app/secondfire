@@ -1,5 +1,7 @@
 import { ph } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react/macro";
+// SECONDFIRE: reversing-marks
+import { markdownAskHasMarks, readableMarkdownAsk } from "@secondfire/chat-ui/marks-markdown";
 import type { LoginFieldInput } from "@secondfire/contracts";
 import { normalizeOneTimeCode, vaultKind } from "@secondfire/contracts";
 import { isQuestionAskBlock, isSecretAskBlock, siteHost } from "@secondfire/core";
@@ -14,6 +16,7 @@ import { useMobileTokens } from "../../lib/native/native";
 import { secretDestinationLabel } from "../../lib/vault/secret-destination";
 import { secretFieldTraits } from "../../lib/vault/secret-field-traits";
 import { vaultKindSymbol } from "../../lib/vault/vault";
+import { ReversingMarksNotice } from "../cards/secondfire-marks-notice"; // SECONDFIRE: reversing-marks
 import { SecretAskSheet } from "../cards/secret-ask-sheet";
 import { ThreadCard } from "../cards/ThreadCard";
 import { NativeActionButton } from "../native/native-action-button";
@@ -23,7 +26,7 @@ import { VaultTile } from "../vault/vault-tile";
 import type { MessageActionProps } from "./message-bubble";
 
 export function AskBlock({
-  ask,
+  ask: stored, // SECONDFIRE: reversing-marks
   canAnswer,
   answerIsSeparate,
   canDismiss,
@@ -46,6 +49,8 @@ export function AskBlock({
 }) {
   const tokens = useMobileTokens();
   const { t } = useLingui();
+  const ask = readableMarkdownAsk(stored); // SECONDFIRE: reversing-marks
+  const marked = markdownAskHasMarks(stored); // SECONDFIRE: reversing-marks
   const [answer, setAnswer] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -139,6 +144,8 @@ export function AskBlock({
       : undefined;
     return (
       <View style={[askRowStyles.card, { backgroundColor: tokens.card }]}>
+        {/* SECONDFIRE: reversing-marks */}
+        <ReversingMarksNotice show={marked} />
         <View style={askRowStyles.row}>
           <VaultTile
             origin={itemType === "login" ? ask.credential.origin : undefined}
@@ -234,6 +241,8 @@ export function AskBlock({
 
   return (
     <ThreadCard sizing={secretInput ? "fill" : "thread"} surface="card" gap={10}>
+      {/* SECONDFIRE: reversing-marks */}
+      <ReversingMarksNotice show={marked} />
       <Text
         {...actionProps}
         style={{

@@ -1,4 +1,5 @@
 import { useLingui } from "@lingui/react/macro";
+import { useStateFrom } from "@secondfire/chat-ui/state-from"; // SECONDFIRE: reversing-marks
 import type { CardAnswer } from "@secondfire/contracts";
 import { BOT_INSTRUCTIONS_MAX_LENGTH } from "@secondfire/contracts";
 import {
@@ -7,6 +8,8 @@ import {
   askSelection,
   inlineCustomAskAnswer,
   resolveAskChoice,
+  // SECONDFIRE: reversing-marks
+  showReversingMarks,
   toggleAskChoice,
 } from "@secondfire/core";
 import { routineApprovalActionLabel } from "@secondfire/i18n/routine-approval";
@@ -21,6 +24,8 @@ import { native, useMobileTokens } from "../../lib/native/native";
 import { NativeActionButton } from "../native/native-action-button";
 import { NativeSymbol } from "../native/native-symbol";
 import { AskOptionRow } from "./AskOptionRow";
+// SECONDFIRE: reversing-marks
+import { MarkedField } from "./secondfire-marks-notice";
 
 const styles = StyleSheet.create({
   optionLabel: { ...typeScale.body, flex: 1 },
@@ -67,7 +72,8 @@ export function AskActions({
   const tokens = useMobileTokens();
   const [pendingAction, setPendingAction] = useState<string | null>(null);
   const [editing, setEditing] = useState(false);
-  const [draft, setDraft] = useState(instructions ?? "");
+  // SECONDFIRE: reversing-marks
+  const [draft, setDraft] = useStateFrom(instructions, () => instructions ?? "");
   const [customOpen, setCustomOpen] = useState(false);
   const [customDraft, setCustomDraft] = useState("");
   const [picked, setPicked] = useState<string[]>([]);
@@ -100,6 +106,13 @@ export function AskActions({
 
   const inlineActions = displayActions.filter((action) => !menuAnswers.includes(action.id));
 
+  // Cancelling goes back to the original text.
+  // SECONDFIRE: reversing-marks
+  function toggleEditing() {
+    setDraft(instructions ?? "");
+    setEditing((value) => !value);
+  }
+
   async function submit(answer: CardAnswer["answer"]) {
     if (disabled || submitting) return;
     setPendingAction(typeof answer === "string" ? answer : "");
@@ -115,14 +128,18 @@ export function AskActions({
   return (
     <View style={{ marginTop: 12, gap: 6 }}>
       {editing ? (
-        <TextInput
-          accessibilityLabel={t`Instructions`}
-          multiline
-          maxLength={BOT_INSTRUCTIONS_MAX_LENGTH}
-          value={draft}
-          onChangeText={setDraft}
-          style={{ color: tokens.foreground, backgroundColor: native.fill, padding: 12 }}
-        />
+        // SECONDFIRE: reversing-marks
+        <MarkedField value={draft} original={instructions ?? ""} onChange={setDraft}>
+          {(field) => (
+            <TextInput
+              accessibilityLabel={t`Instructions`}
+              multiline
+              maxLength={BOT_INSTRUCTIONS_MAX_LENGTH}
+              {...field}
+              style={{ color: tokens.foreground, backgroundColor: native.fill, padding: 12 }}
+            />
+          )}
+        </MarkedField>
       ) : null}
       <View
         style={{
@@ -154,7 +171,7 @@ export function AskActions({
                 busy={pendingAction === action.id || (action.id === "allow" && submitting)}
                 onPress={() =>
                   action.id === "edit"
-                    ? setEditing((value) => !value)
+                    ? toggleEditing() // SECONDFIRE: reversing-marks
                     : void submit(
                         editing && action.id === "allow"
                           ? JSON.stringify({ instructions: draft })
@@ -164,6 +181,8 @@ export function AskActions({
               />
             );
           const label =
+            // SECONDFIRE: reversing-marks
+            (action.id === "always" && emailEnvelope && t`Allow recipients for this bot`) ||
             (action.id === "allow" && loginConfirm) || // SECONDFIRE: freefall-engine
             (routineUpdate && routineApprovalActionLabel(action.id)) ||
             askActionLabel(action, { approval, site, computerProposal }); // SECONDFIRE: command-lab
@@ -192,7 +211,7 @@ export function AskActions({
             <AskOptionRow
               key={action.id}
               letter={multiple ? undefined : askOptionLetter(actions.indexOf(action))}
-              label={label}
+              label={showReversingMarks(label)} // SECONDFIRE: reversing-marks
               selected={chosen}
               muted={Boolean(disabled && !chosen)}
               dimmed={Boolean(inactive && !chosen && pendingAction !== action.id)}

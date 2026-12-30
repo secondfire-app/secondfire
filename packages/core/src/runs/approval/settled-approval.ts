@@ -1,3 +1,5 @@
+// SECONDFIRE: reversing-marks
+import { cutWholeMarks } from "../../secondfire-marks/reversing-marks.js";
 import { CARD_TITLE_ESCAPED_CHARACTERS, isApprovalAskBlock } from "../action-approval.js";
 
 const CARD_TITLE_ESCAPE_RE = new RegExp(`\\\\(${CARD_TITLE_ESCAPED_CHARACTERS})`, "g");
@@ -57,11 +59,8 @@ export function emailApprovalContent(detail: string, expanded: boolean) {
   const separator = detail.indexOf("\n\n");
   const subject = separator < 0 ? "" : detail.slice(0, separator);
   const body = separator < 0 ? detail : detail.slice(separator + 2);
-  const preview = body
-    .split("\n", 9)
-    .slice(0, 8)
-    .join("\n")
-    .slice(0, 600)
+  const lines = body.split("\n", 9).slice(0, 8).join("\n");
+  const preview = cutWholeMarks(lines, 600) // SECONDFIRE: reversing-marks
     .replace(/[\uD800-\uDBFF]$/, "");
   const long = preview.length < body.length;
   return { subject, body: long && !expanded ? preview.trimEnd() + "…" : body, long };
