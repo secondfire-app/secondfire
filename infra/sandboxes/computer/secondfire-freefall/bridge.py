@@ -41,6 +41,8 @@ PLATFORM = {"linux": "linux", "win32": "windows", "darwin": "macos"}
 MAX_FRAME = 512 * 1024
 # The engine names these in the question. Any other wording stops the session.
 ALWAYS_ASKS = ("credentials", "signature", "payment")
+# Why it asks about a name its word lists cannot clear, right after the button.
+UNCLEARED = ("in a language the offline check cannot read", "which empties a bin")
 
 
 def require(condition):
@@ -146,6 +148,7 @@ async def exchange(ws, session, target, label, permission, expected, execute):
             require(verdict == "confirm" and not confirmed and cmd_id == data["cmd_id"])
             button = f'button "{label}"'
             require(data["summary"] in [f"press #1 ({button})", *(
+                f"press #1 ({button}, {why})" for why in UNCLEARED), *(
                 f"press #1 ({button}) (always asks: {kind}: {button})" for kind in ALWAYS_ASKS)])
             # The card uses the pinned release's 60 s ceiling, starting before capture.
             require(data["confirm_id"] and data["countdown_s"] == 60)

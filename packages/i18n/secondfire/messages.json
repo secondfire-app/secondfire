@@ -1341,6 +1341,36 @@
       "context": "computer command preview",
       "translation": "Freefall asks before this one."
     },
+    "OpS6cx": {
+      "message": "This press may be part of sending a message.",
+      "context": "computer command preview",
+      "translation": "This press may be part of sending a message."
+    },
+    "gVTS6h": {
+      "message": "This press may be part of sending a form.",
+      "context": "computer command preview",
+      "translation": "This press may be part of sending a form."
+    },
+    "27q8V4": {
+      "message": "This press may be part of publishing something.",
+      "context": "computer command preview",
+      "translation": "This press may be part of publishing something."
+    },
+    "UobiZy": {
+      "message": "This press may be part of making a booking.",
+      "context": "computer command preview",
+      "translation": "This press may be part of making a booking."
+    },
+    "bZhpfG": {
+      "message": "This press may send or pay for something.",
+      "context": "computer command preview",
+      "translation": "This press may send or pay for something."
+    },
+    "cef9Cf": {
+      "message": "Freefall's own check sees a risk here.",
+      "context": "computer command preview",
+      "translation": "Freefall's own check sees a risk here."
+    },
     "rAziAv": {
       "message": "Space",
       "context": "keyboard key",
@@ -5227,6 +5257,36 @@
       "message": "Freefall asks before this one.",
       "context": "computer command preview",
       "translation": "Freefall chiede prima di farlo."
+    },
+    "OpS6cx": {
+      "message": "This press may be part of sending a message.",
+      "context": "computer command preview",
+      "translation": "Questo clic può far parte dell'invio di un messaggio."
+    },
+    "gVTS6h": {
+      "message": "This press may be part of sending a form.",
+      "context": "computer command preview",
+      "translation": "Questo clic può far parte dell'invio di un modulo."
+    },
+    "27q8V4": {
+      "message": "This press may be part of publishing something.",
+      "context": "computer command preview",
+      "translation": "Questo clic può far parte di una pubblicazione."
+    },
+    "UobiZy": {
+      "message": "This press may be part of making a booking.",
+      "context": "computer command preview",
+      "translation": "Questo clic può far parte di una prenotazione."
+    },
+    "bZhpfG": {
+      "message": "This press may send or pay for something.",
+      "context": "computer command preview",
+      "translation": "Questo clic può inviare o pagare qualcosa."
+    },
+    "cef9Cf": {
+      "message": "Freefall's own check sees a risk here.",
+      "context": "computer command preview",
+      "translation": "Il controllo di Freefall vede un rischio qui."
     },
     "rAziAv": {
       "message": "Space",
