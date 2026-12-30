@@ -3182,6 +3182,7 @@ Until then the suites run only on pull requests that change the run itself. Loca
 - `.github/actions/start-postgres/action.yml` — Makes the saved test schema again when one of our migrations changes.
 - `packages/db/src/database/row-security.postgres.test.ts` — Checks the upstream lists and requires row security on both phone callback tables, which use SQL directly and have no Prisma models. Marked `tests`.
 - `apps/api/src/threads/thread-send-db-budget.postgres.test.ts` — Counts our own reads apart, with a limit of their own. Marked `tests`.
+- `packages/adapters/src/mcp/oauth/mcp-oauth.postgres.test.ts` — Compares the digest that upstream now publishes for a changed secret. Its own test still expected the secret reference. Marked `tests`.
 
 These upstream suites were written before our rules and now follow them, with the feature in each marker:
 

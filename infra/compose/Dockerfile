@@ -139,6 +139,9 @@ RUN su -s /bin/bash node -c 'bash /tmp/check-native-addons.sh' && rm -f /tmp/che
 COPY --link --from=build-server /app /app
 COPY --link --from=build-web /app/apps/web /app/apps/web
 COPY --link --from=build-web /app/lingui.config.ts /app/lingui.config.ts
+# SECONDFIRE: install
+# The web server reads its page names from here when it starts.
+COPY --link --from=build-web /app/apps/secondfire /app/apps/secondfire
 # Runtime-only infra trees land here so edits to compose, preview, or sandbox scripts do not
 # invalidate build-server or build-web.
 COPY --link --chmod=755 infra/compose infra/compose
