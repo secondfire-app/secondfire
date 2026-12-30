@@ -12,6 +12,7 @@ async function call({ awaitsRepeatedCalls = false } = {}) {
   const sessions: ((event: RealtimeVoiceEvent) => void)[] = [];
   const works: string[] = [];
   const answers: string[] = [];
+  const spoken: string[] = [];
   const model = new LiveVoiceModel({
     request: { instructions: "", tools: [] },
     open: async (request) => {
@@ -19,7 +20,7 @@ async function call({ awaitsRepeatedCalls = false } = {}) {
       const session: RealtimeVoiceSession = {
         awaitsRepeatedCalls,
         appendAudio: () => true,
-        instruct: () => undefined,
+        instruct: (text) => void spoken.push(text),
         toolResult: (callId, output) => void answers.push(`${callId}: ${output}`),
         close: async () => undefined,
       };
@@ -31,7 +32,14 @@ async function call({ awaitsRepeatedCalls = false } = {}) {
     },
   });
   await model.open();
-  return { sessions, works, answers, model, report: sessions[0]! };
+  /** Another session goes on with the call. */
+  const takeOver = async () => {
+    vi.advanceTimersByTime(60_000);
+    sessions.at(-1)!({ type: "closed", error: "lost", renewable: true });
+    await vi.advanceTimersByTimeAsync(0);
+    return sessions.at(-1)!;
+  };
+  return { sessions, works, answers, spoken, model, report: sessions[0]!, takeOver };
 }
 
 const breaksOff = (model: LiveVoiceModel, callId: string) =>
@@ -101,15 +109,33 @@ describe("a tool call of a voice service", () => {
   });
 
   it("is done again under another id, and in a session that took over", async () => {
-    const { sessions, report, works } = await call();
+    const { report, works, takeOver } = await call();
     report(ask("a"));
     report(ask("b"));
-    vi.advanceTimersByTime(60_000);
-    report({ type: "closed", error: "lost", renewable: true });
-    await vi.advanceTimersByTimeAsync(0);
-    sessions[1]!(ask("a"));
-    expect(works).toEqual(["a", "b", "a"]);
+    const next = await takeOver();
+    next(ask("a"));
+    next(ask("a"));
+    expect(works).toHaveLength(3);
   });
+
+  it.each(["fails", "ends"])(
+    "keeps its outcome when one of an earlier session with its id %s later",
+    async (old) => {
+      const c = await call({ awaitsRepeatedCalls: true });
+      c.report(ask("a"));
+      const next = await c.takeOver();
+      next(ask("a"));
+      const [first, second] = c.works as [string, string];
+      if (old === "fails") await breaksOff(c.model, first);
+      else c.model.answer(first, "Old.", true);
+      expect(c.answers).toEqual([]);
+      // What the earlier one found out is still told, as news.
+      expect(c.spoken).toEqual(old === "fails" ? [] : [expect.stringContaining("Old.")]);
+      c.model.answer(second, "New.", true);
+      next(ask("a"));
+      expect(c.answers).toEqual(["a: New.", "a: New."]);
+    },
+  );
 
   it("can be asked about before anything waits for it", () => {
     const calls = new ToolCallLog();

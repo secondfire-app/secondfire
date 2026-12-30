@@ -3871,6 +3871,8 @@ A voice service can report the same tool call twice, with the same `callId`. The
 
 **Always guaranteed** within one voice session: a call with an id runs at most once. **Not guaranteed:** a service that gives a repeat another id, or none, is taken for a new request; and a session that takes over numbers its calls afresh, so work it asks for again runs again. So does work asked for again after the server restarts.
 
+What an earlier session's work ends with is never the outcome of a new call with the same id, because in a call the ids of a session that took over carry its number: a late result is told as news, and a late failure is not told.
+
 An adapter that keeps its own list of calls it waits for asks `ToolCallLog.take` before it adds one, and tells it the outcome with `answered`. A repeat then never opens a wait that nothing will close.
 
 A hand-over without a tool (`delegation`) was already safe: each thing the caller says is handed over at most once.
