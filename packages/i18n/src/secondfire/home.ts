@@ -15,11 +15,11 @@ export function clockText(at: Date): string {
   return new Intl.DateTimeFormat(locale(), { hour: "numeric", minute: "2-digit" }).format(at);
 }
 
-/** An hour on the line of the day: "9:00", or "9 AM" where the day has 12 hours. */
-export function hourText(hour: number): string {
+/** Compact ticks omit zero minutes and keep the day period on a 12-hour clock. */
+export function hourText(hour: number, style: "full" | "compact" = "full"): string {
   const at = new Date(2000, 0, 1, hour);
   const format = new Intl.DateTimeFormat(locale(), { hour: "numeric" });
-  return format.resolvedOptions().hour12 ? format.format(at) : clockText(at);
+  return style === "compact" || format.resolvedOptions().hour12 ? format.format(at) : clockText(at);
 }
 
 export function greetingText(now: Date, name: string): string {

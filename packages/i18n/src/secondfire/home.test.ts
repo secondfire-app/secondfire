@@ -26,9 +26,11 @@ describe("the words of time on Home", () => {
       "20:00",
     ]);
     expect(hourText(9)).toBe("9:00");
+    expect(hourText(20, "compact")).toBe("20");
     speak("en");
     expect(plain(clockText(at(12, 9, 40)))).toBe("9:40 AM");
     expect(plain(hourText(9))).toBe("9 AM");
+    expect(plain(hourText(20, "compact"))).toBe("8 PM");
   });
 
   it("wishes a good morning for as long as each language does", () => {

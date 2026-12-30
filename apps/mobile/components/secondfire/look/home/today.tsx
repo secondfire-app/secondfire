@@ -1,9 +1,10 @@
 import { useLingui } from "@lingui/react/macro";
-import { clockText, hourText } from "@secondfire/i18n/secondfire-home";
+import { showReversingMarks } from "@secondfire/core";
+import { clockText } from "@secondfire/i18n/secondfire-home";
 import { Pressable, Text, useWindowDimensions, View } from "react-native";
 import type { MobileBot } from "../../../../lib/api/mobile-types";
-import { Icon } from "./drawing";
-import { phoneHours } from "./hours";
+import { DayHeader } from "./day-header";
+import { phoneHours, portraitWidth } from "./hours";
 import { Face } from "./parts";
 import type { PhoneDay } from "./read";
 import { type, useInk } from "./theme";
@@ -16,12 +17,22 @@ export function Today({ day, bots, open }: { day: PhoneDay; bots: MobileBot[]; o
   const { fontScale } = useWindowDimensions();
   const { firstHour, lanes, current } = phoneHours(day.day, day.now);
   if (!day.day.length) return null;
-  const height = 33 * Math.max(1, fontScale);
+  const time = clockText(day.now);
+  const minHeight = 33 * Math.max(1, fontScale);
+  const rows = lanes.map(({ botId, nearest, spans }) => {
+    const bot = bots.find((item) => item.id === botId);
+    const waiting = nearest.mark.kind === "waiting";
+    const label = waiting ? t`Waiting for you` : showReversingMarks(nearest.mark.label);
+    return { bot, botId, label, nearest, spans, waiting };
+  });
+  const descriptions = rows.map(({ bot, label }) =>
+    bot ? `${showReversingMarks(bot.name)}, ${label}` : label,
+  );
   return (
     <Pressable
       onPress={open}
       accessibilityRole="button"
-      accessibilityLabel={t`Today. Open the full list`}
+      accessibilityLabel={[t`Today. Open the full list`, time, ...descriptions].join(". ")}
       style={({ pressed }) => ({
         marginTop: 12,
         paddingTop: 5,
@@ -33,59 +44,25 @@ export function Today({ day, bots, open }: { day: PhoneDay; bots: MobileBot[]; o
         overflow: "hidden",
       })}
     >
-      <View style={{ flexDirection: "row", alignItems: "center", minHeight: 34 }}>
-        <Text style={type("tileTitle", ink.text)}>{t`Today`}</Text>
-        <View style={{ flex: 1, minHeight: 26, justifyContent: "center" }}>
-          {[1, 2, 3, 4]
-            .filter((i) => Math.abs(current - 20 * i) > (fontScale > 1.15 ? 19 : 14))
-            .map((i) => (
-              <Text
-                key={i}
-                style={[
-                  type("barName", ink.textSoft),
-                  { position: "absolute", left: pct(20 * i - 3) },
-                ]}
-              >
-                {hourText(firstHour + i)}
-              </Text>
-            ))}
-          <Text
-            style={[
-              type("barName", ink.decideText),
-              {
-                alignSelf: "flex-start",
-                left: pct(Math.min(77, Math.max(0, current - 10))),
-                backgroundColor: ink.decide,
-                borderRadius: 9,
-                paddingHorizontal: 7,
-                paddingVertical: 2,
-                fontVariant: ["tabular-nums"],
-              },
-            ]}
-          >
-            {clockText(day.now)}
-          </Text>
-        </View>
-        <View style={{ marginRight: 11 }}>
-          <Icon name="nextSmall" color={ink.textSoft} size={16} />
-        </View>
-      </View>
-      {lanes.map(({ botId, spans, nearest }) => {
-        const bot = bots.find((b) => b.id === botId);
+      <DayHeader firstHour={firstHour} current={current} time={time} />
+      {rows.map(({ bot, botId, label, nearest, spans, waiting }) => {
         const right = current <= 60;
+        // When the label goes on the left, clear the start of short spans in the right half.
+        const labelEnd = nearest.open && nearest.left >= 50 ? nearest.left : current;
         return (
           <View
             key={botId}
             style={{
               flexDirection: "row",
-              height,
               alignItems: "center",
               borderTopColor: ink.lineSoft,
               borderTopWidth: 1,
             }}
           >
-            <View style={{ width: 36 }}>{bot ? <Face bot={bot} size={22} /> : null}</View>
-            <View style={{ flex: 1, height, justifyContent: "center" }}>
+            <View style={{ width: portraitWidth }}>
+              {bot ? <Face bot={bot} size={22} /> : null}
+            </View>
+            <View style={{ flex: 1, minHeight, justifyContent: "center" }}>
               {lines.map((i) => (
                 <View
                   key={i}
@@ -137,28 +114,25 @@ export function Today({ day, bots, open }: { day: PhoneDay; bots: MobileBot[]; o
               <View
                 style={{
                   position: "absolute",
-                  top: 0,
+                  top: -1,
                   bottom: 0,
                   left: pct(current),
-                  width: 1.5,
+                  width: 2,
+                  marginLeft: -1,
                   backgroundColor: ink.text,
                 }}
               />
               <Text
-                numberOfLines={1}
+                numberOfLines={waiting ? undefined : 1}
                 style={[
-                  type("day", nearest.mark.kind === "waiting" ? ink.needsYou : ink.text),
-                  {
-                    position: "absolute",
-                    top: Math.max(4, (height - 19 * fontScale) / 2),
-                    paddingHorizontal: 6,
-                  },
+                  type("day", waiting ? ink.needsYou : ink.text),
+                  { paddingHorizontal: 6, paddingVertical: 5 },
                   right
-                    ? { left: pct(current), right: 4 }
-                    : { left: 0, right: pct(100 - current), textAlign: "right" },
+                    ? { marginLeft: pct(current), marginRight: 4 }
+                    : { marginRight: pct(100 - labelEnd), textAlign: "right" },
                 ]}
               >
-                {nearest.mark.kind === "waiting" ? t`Waiting for you` : nearest.mark.label}
+                {label}
               </Text>
             </View>
           </View>
