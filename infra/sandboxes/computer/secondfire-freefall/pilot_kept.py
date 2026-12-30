@@ -220,6 +220,25 @@ def hidden(client, reply, known):
     return clean(reply) if forms or codes else reply
 
 
+def limit_report(page, args):
+    """Cut only after hiding whole cookies, including ones across either edge of the gap.
+    The wire counts UTF-16 units. Drop a split surrogate on either side."""
+    text = page["text"].encode("utf-16-le", "replace")
+    extended = args.get("longReport") and args.get("cut")
+    limit = 2 * (48_000 if extended else 12_000)
+    if len(text) <= limit:
+        return
+    if not extended:
+        page["text"] = text[:limit].decode("utf-16-le", "ignore")
+        if args.get("cut"):
+            page["cut"] = True
+        return
+    gap = "\n[…]\n"
+    half = limit // 2
+    head = text[:half - 2 * len(gap)].decode("utf-16-le", "ignore")
+    page.update(text=head + gap + text[-half:].decode("utf-16-le", "ignore"), cut=True)
+
+
 def downloads():
     return Path(os.environ.get("HOME") or "/nonexistent") / "Downloads"
 

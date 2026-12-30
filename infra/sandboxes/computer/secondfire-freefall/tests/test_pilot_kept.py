@@ -114,15 +114,16 @@ class KeptTest(PageTest):
         given_back.assert_not_called()
         self.assertEqual(self.lab.cookies, [])
 
-    def test_a_text_that_was_cut_says_so_also_when_hiding_made_it_shorter(self):
+    def test_hiding_whole_cookies_before_cutting_can_leave_room_for_the_end(self):
         value = "biscotto-tutto-inventato"
         self.fill(self.lab.site, dict(name="sid", value=value, httpOnly=True))
-        for name, length, cut in (("whole", 12000, False), ("longer", 12001, True)):
+        for name, length, cut in (("whole", 12000, False), ("fits", 12001, False), ("longer", 12100, True)):
             with self.subTest(name):
                 self.lab.pages[f"/{name}"] = HEAD + f"<p>{value}{'a' * (length - len(value))}</p>"
                 self.lab.show(f"/{name}")
                 page = self.lab.step("report", cut=True)["page"]
-                self.assertEqual(len(page["text"]), 12000 - len(value) + 3)
+                self.assertEqual(len(page["text"]), min(12000, length - len(value) + 3))
+                self.assertTrue(page["text"].startswith("•••"))
                 self.assertEqual(page.get("cut", False), cut)
                 # A server of before did not ask, and would refuse the answer.
                 self.assertNotIn("cut", self.lab.step("report")["page"])
