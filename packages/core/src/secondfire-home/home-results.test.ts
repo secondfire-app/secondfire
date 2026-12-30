@@ -23,7 +23,9 @@ it("drops the entire list on denial or a day change and merges each run only onc
   } satisfies HomeResult;
   const page = { day: "2026-04-04", items: [job] };
   expect(resultPages([page, null])).toBeNull();
-  expect(resultPages([page, { day: "2026-04-05", items: [] }])).toBeNull();
+  const tomorrow = { day: "2026-04-05", items: [{ ...job, label: "Tomorrow" }] };
+  expect(resultPages([page, tomorrow])).toMatchObject({ dayChanged: true, items: [job] });
+  expect(resultPages([page, tomorrow, null])).toBeNull();
   expect(
     resultPages([
       page,

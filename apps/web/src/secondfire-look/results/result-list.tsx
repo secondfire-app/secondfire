@@ -1,5 +1,6 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import type { HomeResult } from "@secondfire/contracts";
+import { showReversingMarks } from "@secondfire/core";
 import { endedText } from "@secondfire/i18n/secondfire-home";
 import { useLayoutEffect, useRef } from "react";
 import { Bones, ChatFace, chatPath, Dot, NotFresh, Row } from "../home/parts";
@@ -29,12 +30,12 @@ export function ResultRows({ home, now, rows }: Parts & { rows: HomeResult[] }) 
             key={job.runId}
             to={resultPath(job)}
             face={<ChatFace run={job} chats={home} size={26} activity="finished" />}
-            title={job.label || (job.automated ? t`Automation` : chat)}
+            title={showReversingMarks(job.label || (job.automated ? t`Automation` : chat))}
             detail={
               <>
                 {job.label || job.automated ? (
                   <>
-                    {chat}
+                    {showReversingMarks(chat)}
                     <Dot />
                   </>
                 ) : null}
@@ -92,6 +93,6 @@ export function ResultList({ home, now, read }: Parts & { read: ResultRead }) {
 }
 
 export function WeekList({ home, now, week }: Parts & { week: Week }) {
-  const read = useResults(now, true, week);
+  const read = useResults(now, true, true, week);
   return <ResultList read={read} home={home} now={now} />;
 }

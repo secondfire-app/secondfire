@@ -2,7 +2,7 @@ import { Icon } from "../icons";
 import "./bot-tile.css";
 import { Trans, useLingui } from "@lingui/react/macro";
 import type { Bot, HomeSources } from "@secondfire/contracts";
-import { chatThreadKey } from "@secondfire/core";
+import { chatThreadKey, showReversingMarks } from "@secondfire/core";
 import type { HomeJob } from "@secondfire/core/secondfire-home";
 import { resultHighlights, sameDay, waitsFor } from "@secondfire/core/secondfire-home";
 import { endedText, jobResult, jobTitle } from "@secondfire/i18n/secondfire-home";
@@ -221,8 +221,8 @@ function Finished({
               <Link className="look-row" to={job.to}>
                 <Icon name="check" />
                 <span className="look-row-text">
-                  <b>{job.title}</b>
-                  {job.detail ? <span>{job.detail}</span> : null}
+                  <b>{showReversingMarks(job.title)}</b>
+                  {job.detail ? <span>{showReversingMarks(job.detail)}</span> : null}
                 </span>
                 <time dateTime={job.at}>{endedText(job.at, now)}</time>
               </Link>

@@ -48,14 +48,11 @@ export function HomeListDialog({
   list: HomeListName;
   onClose: () => void;
 }) {
+  const today = home.results.data || home.results.isLoading;
   const titles = {
     requests: <Trans context="cards waiting for the person">Needs you</Trans>,
     working: <Trans>At work now</Trans>,
-    finished: home.results.data ? (
-      <Trans>Jobs finished today</Trans>
-    ) : (
-      <Trans>Last finished chats</Trans>
-    ),
+    finished: today ? <Trans>Jobs finished today</Trans> : <Trans>Last finished chats</Trans>,
     thisWeek: <Trans>Automations completed this week</Trans>,
     lastWeek: <Trans>Automations completed last week</Trans>,
     automations: <Trans>Automations</Trans>,
@@ -74,7 +71,7 @@ export function HomeListDialog({
         {list === "requests" ? <AllRequests home={home} now={now} layout={layout} /> : null}
         {list === "working" ? <WorkingRows home={home} now={now} /> : null}
         {list === "finished" ? (
-          home.results.data ? (
+          today ? (
             <ResultList home={home} now={now} read={home.results} />
           ) : (
             <FinishedRows home={home} now={now} />

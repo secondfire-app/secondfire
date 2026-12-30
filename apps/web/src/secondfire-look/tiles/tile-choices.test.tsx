@@ -180,3 +180,47 @@ it("leaves a place for tiles without a queue and stops waiting if the company st
   company.resolve({ activeOrganizationId: "org", organizations: [] });
   await shows("Customize");
 }, 15_000);
+
+it("explains which enabled tile needs more room and clears the hint when space opens", async () => {
+  const server = standInServer({
+    ...morning,
+    active: [
+      { ...run(sales, "running", "Check the order"), home: { startedAt: at(14), computer: true } },
+    ],
+  });
+  server.answers["runs/homeResults"] = () => ({
+    day: "2027-01-12",
+    totals: { today: 1, automations: Array(14).fill(1) },
+    items: [
+      {
+        runId: "one",
+        label: "Delivery",
+        botId: shop.id,
+        threadId: "shop",
+        groupId: null,
+        automated: true,
+        completedAt: at(12),
+      },
+    ],
+  });
+  await openApp("/app");
+  await shows("Customize", "Delivery", "Completed automations", "At the computer");
+  expect(document.querySelector('[aria-label="All automations"]')).toBeNull();
+  press("Customize");
+  await shows("Today's automations");
+  const timer = document.querySelector<HTMLButtonElement>(
+    `[role="switch"][aria-label="Today's automations"]`,
+  )!;
+  expect(timer.getAttribute("aria-checked")).toBe("true");
+  expect(timer.closest("fieldset")?.textContent).toContain("Needs a wider window");
+  const hint = timer.getAttribute("aria-describedby");
+  expect(hint && document.getElementById(hint)?.textContent).toContain("Needs a wider window");
+  document
+    .querySelector<HTMLButtonElement>('[role="switch"][aria-label="Completed automations"]')!
+    .click();
+  await vi.waitFor(() =>
+    expect(document.querySelector('[aria-label="All automations"]')).not.toBeNull(),
+  );
+  expect(timer.hasAttribute("aria-describedby")).toBe(false);
+  expect(timer.getAttribute("aria-checked")).toBe("true");
+}, 15000);

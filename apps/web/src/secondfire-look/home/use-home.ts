@@ -61,7 +61,7 @@ const NO_JOBS: HomeJob[] = [];
 const NO_SPACES: readonly Space[] = [];
 
 /** Read the bot lists once, however many bots there are. */
-function useBotDay(now: Date) {
+function useBotDay(now: Date, allResults: boolean) {
   const queries = useLookQueries();
   const cardPage = useLab("dashboard");
   const me = useQuery(queries.me.queryOptions());
@@ -97,7 +97,7 @@ function useBotDay(now: Date) {
   });
   const botById = new Map(bots.map((bot) => [bot.id, bot]));
   const lastRuns = recent.data?.runs ?? NO_RUNS;
-  const results = useResults(now, bots.length > 2 || lastRuns.length > 0);
+  const results = useResults(now, bots.length > 2 || lastRuns.length > 0, allResults);
   const routines = (automations.data ?? []).filter((entry) => botById.has(entry.botId));
   const jobs = homeJobs({
     active: active.data?.runs ?? NO_RUNS,
@@ -167,8 +167,8 @@ function denied(error: unknown) {
   return code === "UNAUTHORIZED" || code === "FORBIDDEN" || code === "NOT_FOUND";
 }
 
-export function useHome(now: Date) {
-  const day = useBotDay(now);
+export function useHome(now: Date, allResults = false) {
+  const day = useBotDay(now, allResults);
   const queries = useLookQueries();
   const [bot] = day.bots;
   const calendar = useLab("calendar");

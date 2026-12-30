@@ -58,10 +58,10 @@ export type HomeParts = {
 
 function Home() {
   const now = useMinute();
-  const home = useHome(now);
   const [page, room] = useRoom(true);
   const [params, setParams] = useSearchParams();
   const [opened, setList] = useState<HomeListName | null>(null);
+  const home = useHome(now, opened === "finished");
   const fromBar =
     params.has("requests") && home.cardPage
       ? "requests"
@@ -182,7 +182,7 @@ function ManyBots({ home, now, layout, day, onList }: HomeParts) {
       enabled(id) && (filled[id] || (id === "computers" && layout === "wide" && others === 3)),
   );
   const customized = order.some((id) => choice.order?.includes(id) || choice.show?.[id] != null);
-  if (!customized && layout !== "wide" && shown.length > 4) shown.length = 4;
+  const omitted = !customized && layout !== "wide" ? shown.splice(4) : [];
   const tiles = shown.length;
   const lastWide =
     ((tiles === 3 || tiles === 5 || tiles === 1) && sideBySide) ||
@@ -231,6 +231,7 @@ function ManyBots({ home, now, layout, day, onList }: HomeParts) {
             order={order}
             buttonRef={customize}
             filled={filled}
+            omitted={omitted}
             requests={cardPage}
           />
         ) : null}

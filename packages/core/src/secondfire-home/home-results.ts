@@ -24,14 +24,19 @@ export function resultWeeks(day: string, counts: readonly number[]) {
 export function resultPages(pages: readonly (HomeResults | null)[]) {
   const first = pages[0];
   if (!first) return null;
+  // An older page can arrive after midnight. Keep the last consistent first page while it
+  // is refreshed. A refusal anywhere, even after the date change, still clears every title.
+  const dayChanged = pages.some((page) => page && page.day !== first.day);
   const items = new Map<string, HomeResult>();
   for (const page of pages) {
-    if (page?.day !== first.day) return null;
+    if (!page) return null;
+    if (dayChanged && page !== first) continue;
     for (const row of page.items) items.set(row.runId, row);
   }
   return {
     items: [...items.values()],
     day: first.day,
+    dayChanged,
     today: first.totals?.today,
     weeks: first.totals && resultWeeks(first.day, first.totals.automations),
   };
