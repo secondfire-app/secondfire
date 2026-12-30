@@ -106,7 +106,15 @@ it("does not keep a late reply, an interactive screen or an expired link", async
   pending.resolve(link());
   await shows("Orders hinges");
   expect(frame()).toBeNull();
-  for (const result of [link("control"), link("view", -1), { url: null }, { url: "/app" }]) {
+  for (const result of [
+    link("control"),
+    link("view", -1),
+    { url: null },
+    { url: "/app" },
+    { url: `https://other.example.test/folder${link().url}` },
+    { ...link(), singleUseSignIn: true },
+    { ...link(), key: "sample" },
+  ]) {
     server.answers["computer/screenUrl"] = () => result;
     press("Watch Shop");
     await shows("Screen unavailable");

@@ -3,15 +3,10 @@ import { ph } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useTimeout } from "@secondfire/chat-ui/hooks";
 import type { RunActivityRow } from "@secondfire/contracts";
+import { showReversingMarks } from "@secondfire/core";
 import { waitText } from "@secondfire/i18n/secondfire-home";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import {
-  SCREEN_FRAME_LOAD_TIMEOUT_MS,
-  screenFrameMessage,
-  screenIframeSandbox,
-} from "../../lib/computers/computer-screen";
-import { appVisible } from "../../lib/platform/app-visible";
 import { useEventListener } from "../../lib/use-event-listener";
 import { useMinute } from "../clock";
 import { BotFace, chatPath } from "../home/parts";
@@ -39,13 +34,14 @@ export function WatchJob({
   const close = useRef<HTMLButtonElement>(null);
   const [view, setView] = useState<ScreenView | null>();
   const [live, setLive] = useState(false);
-  const { botId, botName: name } = run;
+  const { botId } = run;
+  const name = showReversingMarks(run.botName);
   const started = run.home?.startedAt;
   useLayoutEffect(() => {
     close.current?.focus({ preventScroll: true });
   }, []);
   useEffect(() => {
-    if (!appVisible.now() || !navigator.onLine) {
+    if (document.hidden || !navigator.onLine) {
       stop();
       return;
     }
@@ -55,9 +51,10 @@ export function WatchJob({
       stop();
     };
     const forget = watchOneScreen(queries, finish);
-    const unsubscribe = appVisible.watch((visible) => {
-      if (!visible) finish();
-    });
+    const hide = () => {
+      if (document.hidden) finish();
+    };
+    document.addEventListener("visibilitychange", hide);
     const observer =
       typeof IntersectionObserver !== "undefined"
         ? new IntersectionObserver(([entry]) => {
@@ -76,7 +73,7 @@ export function WatchJob({
     return () => {
       owner.abort();
       observer?.disconnect();
-      unsubscribe();
+      document.removeEventListener("visibilitychange", hide);
       forget();
     };
   }, [queries, botId, stop]);
@@ -92,12 +89,12 @@ export function WatchJob({
     }
   });
   useEventListener(window, "message", (event) => {
-    if (!frame.current || event.source !== frame.current.contentWindow) return;
-    const state = screenFrameMessage(event.data)?.rakazoScreen;
+    if (!view || !frame.current || event.source !== frame.current.contentWindow) return;
+    const state = view.frame.screenFrameMessage(event.data)?.rakazoScreen;
     if (state === "connected") setLive(true);
     if (state === "failed" || state === "disconnected") setView(null);
   });
-  useTimeout(() => setView(null), view && !live ? SCREEN_FRAME_LOAD_TIMEOUT_MS : null, view);
+  useTimeout(() => setView(null), view && !live ? view.frame.loadTimeout : null, view);
   useTimeout(() => setView(null), view ? Math.max(0, view.expiresAt - Date.now()) : null, view);
 
   return (
@@ -110,7 +107,7 @@ export function WatchJob({
           tabIndex={-1}
           inert
           referrerPolicy="no-referrer"
-          sandbox={screenIframeSandbox(view.url)}
+          sandbox={view.frame.screenIframeSandbox(view.url)}
           src={view.url}
         />
       ) : null}
