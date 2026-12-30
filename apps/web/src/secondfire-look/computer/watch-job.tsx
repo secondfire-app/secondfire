@@ -51,10 +51,6 @@ export function WatchJob({
       stop();
     };
     const forget = watchOneScreen(queries, finish);
-    const hide = () => {
-      if (document.hidden) finish();
-    };
-    document.addEventListener("visibilitychange", hide);
     const observer =
       typeof IntersectionObserver !== "undefined"
         ? new IntersectionObserver(([entry]) => {
@@ -73,10 +69,12 @@ export function WatchJob({
     return () => {
       owner.abort();
       observer?.disconnect();
-      document.removeEventListener("visibilitychange", hide);
       forget();
     };
   }, [queries, botId, stop]);
+  useEventListener(document, "visibilitychange", () => {
+    if (document.hidden) stop();
+  });
   useEventListener(window, "offline", () => stop());
   useEventListener(window, "keydown", (event) => {
     if (
