@@ -1,13 +1,20 @@
 import { createHash } from "node:crypto";
 import type { HomeMail, HomeMailRequest } from "@secondfire/contracts";
-import { CATALOG_APPROVAL_TOOL } from "@secondfire/contracts";
+import { CATALOG_APPROVAL_TOOL, parseEmailAddressList } from "@secondfire/contracts";
 import { isApprovalAskBlock } from "@secondfire/core";
 import { stableJsonValue } from "@secondfire/core/node/approval-effect-key";
 import { canReadThreadBlocks, dashboardVisibility, storedMessageBlocks } from "@secondfire/db";
+import { originalMail, singleMailbox } from "../../mcp/secondfire-gmail-send.js";
 import { approvalRequestRoute } from "../approval-effect.js";
 import { reviewedMail } from "../secondfire-mail-attachments.js";
 import type { Db, Viewer } from "./receipt.js";
 import { publicReceipt, receipt, sameCard } from "./receipt.js";
+
+function oneAddress(value: string) {
+  // A comma in a quoted display name is still part of that name.
+  const mailbox = /^(?:"[^"<>@;\r\n]+"|[^"<>@,;\r\n]+) <([^<>\s]+)>$/u.exec(value);
+  return parseEmailAddressList(mailbox?.[1] ?? value)?.length === 1;
+}
 
 /** Only one complete, unambiguous plain message. Every other case keeps the full approval path. */
 export function simpleSend(mail: HomeMail) {
@@ -19,10 +26,12 @@ export function simpleSend(mail: HomeMail) {
     !mail.bcc &&
     !!mail.subject.trim() &&
     !!mail.body.trim() &&
-    !/[\u202a-\u202e\u2066-\u2069]/u.test(mail.to) &&
-    /^(?:[^<>@,;]+\s+<[^<>@,;\s]+@[^<>@,;\s]+>|[^<>@,;\s]+@[^<>@,;\s]+)$/u.test(mail.to) &&
+    ![mail.account, mail.to, mail.subject, mail.body].some((value) =>
+      /\p{Bidi_Control}/u.test(value),
+    ) &&
+    oneAddress(mail.to) &&
     mail.attachments.length <= 1 &&
-    mail.attachments.every((file) => file.previewable)
+    mail.attachments.every((file) => file.previewable && !/\p{Bidi_Control}/u.test(file.name))
   );
 }
 
@@ -116,6 +125,7 @@ export async function readProposal(
       !effect.homeSendId &&
       effect.approvalDeadline.getTime() <= Date.now() + 5000) ||
     !simpleSend(mail) ||
+    !singleMailbox(effect.request) ||
     !isApprovalAskBlock(block) ||
     block.actions?.length !== 2 ||
     block.outgoingDraft ||
@@ -158,6 +168,11 @@ export async function readProposal(
     if (row?.state !== "held" || row.version !== version || !sameCard(row, actor, input))
       return fallback;
     mail.review = { version, held: publicReceipt(row) };
-  } else mail.review = { version };
+  } else {
+    mail.review = { version };
+    if (mail.subject.length <= 500 && mail.body.length <= 20_000) mail.review.editable = true;
+  }
+  const draft = originalMail(effect.request);
+  if (draft) mail.review.original = draft;
   return mail;
 }
