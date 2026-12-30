@@ -1,9 +1,18 @@
 import { ph } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
 import type { DashboardCardItem, HomeMail, ThreadMessage } from "@secondfire/contracts";
-import { attachmentExtensionForMimeType, deadlineSignal, withAbort } from "@secondfire/core";
+import {
+  attachmentExtensionForMimeType,
+  deadlineSignal,
+  // SECONDFIRE: reversing-marks
+  hasReversingMarks,
+  // SECONDFIRE: reversing-marks
+  showReversingMarks,
+  withAbort,
+} from "@secondfire/core";
 import { skipToken, useQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
+import { ReversingMarksNotice } from "../../components/messages/secondfire-marks-notice"; // SECONDFIRE: reversing-marks
 import { decodeArtifactBase64 } from "../../lib/pages/artifact-open";
 import { useObjectUrl } from "../../lib/pages/use-object-url";
 import { Icon } from "../icons";
@@ -100,10 +109,15 @@ function ReadFile({
 }) {
   const { mail, loading } = useReviewedMail(card, index);
   const file = mail?.attachments[index];
+  const shown = showReversingMarks(name); // SECONDFIRE: reversing-marks
   return (
-    <HomeDialog className="look-file-dialog" title={name} onClose={close}>
+    // SECONDFIRE: reversing-marks
+    <HomeDialog className="look-file-dialog" title={shown} onClose={close}>
+      {/* SECONDFIRE: reversing-marks */}
+      <ReversingMarksNotice show={hasReversingMarks(name)} />
       {file?.preview && file.name === name ? (
-        <Document name={name} source={file.preview} />
+        // SECONDFIRE: reversing-marks
+        <Document name={shown} source={file.preview} />
       ) : (
         <p role="status">
           {loading ? (
@@ -127,7 +141,8 @@ function FileLabel({ file: { name, mimeType, pages } }: { file: File }) {
       <PaperIcon />
       <span className="look-row-text">
         <b>
-          <bdi>{name}</bdi>
+          {/* SECONDFIRE: reversing-marks */}
+          <bdi>{showReversingMarks(name)}</bdi>
         </b>
         {type || length ? (
           <span>
@@ -155,7 +170,11 @@ export function MailFiles({ mail, card }: { mail: HomeMail; card: DashboardCardI
   const [selected, select] = useState<number | null>(null);
   const current = selected === null ? null : mail.attachments[selected];
   const first = mail.attachments[0];
-  const label = (name: string) => t`Preview ${ph({ name })}`;
+  // SECONDFIRE: reversing-marks
+  const label = (stored: string) => {
+    const name = showReversingMarks(stored);
+    return t`Preview ${ph({ name })}`;
+  };
   return (
     <>
       <div className="look-attachments">
@@ -181,7 +200,8 @@ export function MailFiles({ mail, card }: { mail: HomeMail; card: DashboardCardI
       {first?.preview && canDisplay(first) ? (
         <div className="look-preview">
           <div inert>
-            <Document source={first.preview} name={first.name} small />
+            {/* SECONDFIRE: reversing-marks */}
+            <Document source={first.preview} name={showReversingMarks(first.name)} small />
           </div>
           <button
             type="button"
@@ -209,6 +229,8 @@ export function ReviewFiles({
   const { mail } = useReviewedMail(card);
   return mail?.attachments.length ? (
     <div className="look-file-review" ref={onReady}>
+      {/* SECONDFIRE: reversing-marks */}
+      <ReversingMarksNotice show={hasReversingMarks(mail.attachments.map((file) => file.name))} />
       <MailFiles key={card.id} mail={mail} card={card} />
     </div>
   ) : null;

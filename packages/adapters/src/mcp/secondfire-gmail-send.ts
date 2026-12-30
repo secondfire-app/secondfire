@@ -11,6 +11,7 @@ import {
 import { stableJsonValue } from "@secondfire/core/node/approval-effect-key";
 import type { PrismaClient } from "@secondfire/db";
 import { availableInSpace } from "@secondfire/db";
+import { markCardText } from "../approvals/approval-ask.js";
 import {
   approvalRequestRoute,
   approvalRoutesMatch,
@@ -198,8 +199,11 @@ export async function savedMailForReview(
   });
   if (!server || !isGmailSend(server.endpoint, route.toolName)) return;
   const review = mailFields(args, await messagesFor({ prisma, userId }));
-  // A routine's card starts with what the work waits for and until when (`withWaitNote`).
-  if (review && (detail === review.detail || detail.endsWith(`\n\n${review.detail}`)))
+  if (!review) return;
+  // The card was saved with its marks drawn as codes, and a routine's card starts with what the
+  // work waits for and until when (`withWaitNote`).
+  const shown = [review.detail, markCardText(review.detail)];
+  if (shown.some((text) => detail === text || detail.endsWith(`\n\n${text}`)))
     return { ...review, account: server.name };
 }
 

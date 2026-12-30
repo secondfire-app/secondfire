@@ -245,6 +245,7 @@ export * from "./runs/run-error.js";
 export * from "./runs/run-state.js";
 export * from "./runs/stuck-work.js";
 export * from "./runs/tool-activity.js";
+export * from "./secondfire-marks/reversing-marks.js"; // SECONDFIRE: reversing-marks
 export * from "./skills/agent-skill.js";
 export * from "./skills/agent-skill.prompt.js";
 export * from "./skills/secondfire-screen-coordinates.js"; // SECONDFIRE: agent-desktop

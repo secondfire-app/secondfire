@@ -232,3 +232,10 @@ it("marks only covered alerts for open browsers", async () => {
   }
   expect(covered).toEqual([false, false, true, true, false]);
 });
+
+it("warns before a name that holds a reversing mark", () => {
+  const marked = { ...message, sender: { botId: "bot", name: "Luna \u202Eanul" } };
+  const { title } = webPayload(marked, { kind: "question", messageId: "q" }, "en", "s", false);
+  expect(title).toMatch(/^⚠ Segni invisibili · Invisible characters · .*Luna \\u\{202e\}anul/);
+  expect(title).not.toContain("\u202E");
+});

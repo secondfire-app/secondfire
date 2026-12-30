@@ -257,3 +257,10 @@ describe("browser notifications", () => {
 it("uses a readable fallback for opaque notification names", () => {
   expect(browserNotificationMessage(event(), "__TestTok1__").title).toBe("Bot");
 });
+
+// SECONDFIRE: reversing-marks
+it("warns before the text of a card holding a reversing mark", () => {
+  const blocks = [{ kind: "ask", text: "Open \u202Efdp.exe?" }];
+  const message = browserNotificationMessage(event({ payload: { role: "bot", blocks } }), "Scout");
+  expect(message.body).toBe("⚠ Segni invisibili · Invisible characters\nOpen \\u{202e}fdp.exe?");
+});
