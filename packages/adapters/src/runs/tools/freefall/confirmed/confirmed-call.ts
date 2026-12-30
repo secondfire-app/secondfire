@@ -185,7 +185,9 @@ async function* eachInTurn(
       if (event.type === "result" || event.type === "error") last = event;
       else yield event;
     }
-    const status = trip.left && !trip.refused ? outcomeOf({ last, ...trip }) : "not_started";
+    // A server that stops to ask something is checked again on its way back: part of it may be done.
+    const later = trip.refused ? "uncertain" : outcomeOf({ last, ...trip });
+    const status = trip.left ? later : "not_started";
     const data = last?.type === "result" && !trip.refused ? { data: last.data } : {};
     if (status === "done") {
       results.push({ action, status, ...data });
@@ -193,7 +195,9 @@ async function* eachInTurn(
     }
     const said = last?.type === "error" ? last.message : undefined;
     const why = { refused: REFUSED, uncertain: UNCERTAIN, not_started: undefined }[status];
-    stopped = trip.refused ?? { error: [why, said].filter(Boolean).join(" ") || NOT_REACHED };
+    stopped = (status === "not_started" && trip.refused) || {
+      error: [why, said].filter(Boolean).join(" ") || NOT_REACHED,
+    };
     results.push({ action, status, error: stopped.error, ...data });
     if (status === "uncertain") stopped.uncertain = true;
     results.push(...waiting(index + 1).map((one) => ({ ...one, error: NOT_REACHED })));

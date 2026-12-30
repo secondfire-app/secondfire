@@ -45,7 +45,8 @@ async function heldDrafts(ctx: RunContext, ownEffectId: string | undefined) {
 
 /**
  * Whether one of the actions would touch a draft that another card shows, in the same mailbox. One
- * whose mailbox is unknown counts as the same. Reads may: they change nothing. Deleting its whole conversation would take the draft with it.
+ * whose mailbox is unknown counts as the same. Reads may: they change nothing. Deleting its whole
+ * conversation would take the draft with it.
  */
 export async function touchesHeldDraft(
   ctx: RunContext,
