@@ -14,6 +14,8 @@ import type { SpaceQueries } from "../lib/query/query";
 import { queryClient, spaceQueries, useQueryUserId } from "../lib/query/query";
 import { SPACE_SELECTED_EVENT, selectedSpaceId } from "../lib/query/rpc";
 
+import { closeChangedScreen } from "./computer/close-screen";
+
 function subscribeWindowSpaceId(listener: () => void) {
   window.addEventListener(SPACE_SELECTED_EVENT, listener);
   return () => window.removeEventListener(SPACE_SELECTED_EVENT, listener);
@@ -70,6 +72,7 @@ export function updateMe(
 
 /** Reads again what a server signal says may have changed in the frame and on Home. */
 export function lookSignalled(queries: SpaceQueries, signal: string): Promise<void> | undefined {
+  closeChangedScreen(queries, signal);
   const roster = signal === "roster" || signal === "organizations";
   // The proposal is immutable, but the viewer can lose access to its connected account.
   if (

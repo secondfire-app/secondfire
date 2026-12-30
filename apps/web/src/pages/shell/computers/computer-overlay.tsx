@@ -347,3 +347,5 @@ export function ComputerOverlay({
     </div>
   );
 }
+
+export { previewFrame } from "../../../secondfire-look/computer/preview-frame"; // SECONDFIRE: look
