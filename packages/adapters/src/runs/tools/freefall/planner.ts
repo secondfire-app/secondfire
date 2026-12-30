@@ -73,10 +73,10 @@ const unchecked = (gesture: PilotGesture) =>
  * capture. A gesture handed to the person waits for theirs instead.
  */
 function click(packet: string) {
-  const { status, index, gesture, gestures, line } = JSON.parse(packet);
+  const { status, index, gesture, gestures, line, checked = line } = JSON.parse(packet);
   if (status === "press") return `press #${index + 1}`;
   if (status === "gesture" && gestures) {
-    const action = String(line).trim();
+    const action = String(checked).trim();
     // Giving a field the keyboard is a move to Freefall too.
     if (gestures.every(unchecked) || /^focus #\d+$/.test(action)) return;
     return action.replace(/^(click .*) left$/, "$1");

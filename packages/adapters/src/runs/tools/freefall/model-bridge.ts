@@ -119,6 +119,10 @@ export async function openModelBridge(
   const inTurn = AsyncLocalStorage.snapshot();
   const strangers = new Set<Socket>();
   const approvals: string[] = [];
+  // Before the first planned line there is nothing to check yet, so a check that comes then is a
+  // guess at that line. Freefall drops it when the plan says something else.
+  let planned = false;
+  let guess: string | undefined;
   let requests = 0;
   let active = 0;
 
@@ -126,6 +130,7 @@ export async function openModelBridge(
     { check, call }: ReturnType<typeof callInput>,
     response: ServerResponse,
     until: AbortSignal,
+    ahead: boolean,
   ) => {
     const send = (text: string) => {
       if (!response.headersSent)
@@ -139,12 +144,16 @@ export async function openModelBridge(
     for await (const event of turn.run(modelCall(target, call), config, until)) {
       if (event.type !== "text" || !event.text) continue;
       if (check) answers += event.text;
-      else send(event.text);
+      else {
+        planned = true;
+        send(event.text);
+      }
     }
     until.throwIfAborted();
     if (check) {
       const { text, approved } = safetyAnswers(check, answers);
-      if (approved) approvals.push(approved);
+      if (ahead) guess = approved;
+      else if (approved) approvals.push(approved);
       send(text);
     }
     response.end(`${chunk("", "stop")}data: [DONE]\n\n`);
@@ -156,18 +165,21 @@ export async function openModelBridge(
     const until = deadlineSignal(CALL_MS, AbortSignal.any([signal, left.signal]));
     const started = performance.now();
     let outcome = "failed";
-    // Until its body is read, any call may be the check a click waits for.
-    let guards = true;
+    const ahead = !planned;
+    // Until its body is read, any call may be the check a planned click waits for.
+    let guards = !ahead;
     const work = async () => {
       const body = await readBody(request);
       const input = body && parsed(body);
       if (!input || input.model !== model) return;
       const call = callInput(input);
-      guards = call.check?.guards ?? false;
+      guards &&= call.check?.guards ?? false;
+      // Asked again, or a new plan: the yes to the guess was not used and no longer counts.
+      if (!ahead && (!call.check || call.check.action === guess)) guess = undefined;
       // A backup or computer model took over: only a new session may use it.
       if (!sameModelTarget(turn.model(), config) || !(await allowed())) return;
       until.throwIfAborted();
-      await reply(call, response, until);
+      await reply(call, response, until, ahead);
       outcome = "answered";
     };
     active++;
@@ -233,6 +245,10 @@ export async function openModelBridge(
     calls: () => requests,
     /** Whether the model said yes to this command, once for each yes. */
     approved(action: string) {
+      if (guess === action) {
+        guess = undefined;
+        return true;
+      }
       const at = approvals.indexOf(action);
       return at >= 0 && approvals.splice(at, 1).length === 1;
     },

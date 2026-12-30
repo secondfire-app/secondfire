@@ -14,8 +14,8 @@ Freefall has no other way to reach a model, and `continuous.py` refuses to start
 
 - Requests without the token are refused before their body is read and do not count toward the session's limits. The bridge never drops a connection that has not yet shown whose it is, because it could carry one of Freefall's checks. Past 32 of them at once the session ends. Another program on the same machine can therefore stop Freefall, but never make it click.
 - A session allows 128 calls (a [Pilot job](#pilot-work) 200 in all its sessions), 16 at a time, 8 MiB per call and 30 seconds per answer. The time runs from the arrival of the request and includes reading it and checking the permissions. Only inline images are accepted.
-- Freefall replaces a safety check that failed, timed out or cannot be read with its own keyword guess, which may allow the click. The bridge therefore ends the session on any call without a complete, valid answer, before Freefall can act. The same goes for a check that Freefall itself gives up on. Only a plan it no longer needs may be dropped. `continuous.py` raises Freefall's own check limit to 40 seconds so that the bridge always decides first.
-- The worker has the last word on a click. It passes on only a click for which the bridge saw the model's own yes to that exact command, and each yes counts once. A check that never reached the bridge therefore allows nothing.
+- Freefall replaces a safety check that failed, timed out or cannot be read with its own keyword guess, which may allow the click. The bridge therefore ends the session on any call without a complete, valid answer, before Freefall can act. The same goes for a check that Freefall itself gives up on. It may drop only a plan it no longer needs, or a check it asked before the first planned line. That one is a guess at the first press, no gesture waits for it yet, and its yes counts only for the first plan. `continuous.py` raises Freefall's own check limit to 40 seconds so that the bridge always decides first.
+- The worker has the last word on a click. It passes on only a click for which the bridge saw the model's own yes to that exact command, and each yes counts once. Freefall shows the model a secret typed in a line only as its length and kind, so the client sends the worker that same form (`checked`) beside the real line. A check that never reached the bridge therefore allows nothing.
 - A subscription whose sign-in was withdrawn fails every later call. It never falls back to a key of the installation.
 - Leaving an answer early, for example when it is too long, also stops the request at the provider.
 - Logs hold only the outcome and duration of a call. Prompts, images, answers and the token stay out of logs and telemetry.
@@ -601,7 +601,17 @@ Run `node packages/testkit/secondfire-login.mjs local` with Chromium and the pin
 
 ## Compare and upgrade
 
-Changes in 0.3.2 that affect these sessions:
+Changes in 0.4.0 that affect these sessions:
+
+- Before the first plan the engine asks the model about the press it expects, and drops that question when the plan says something else. The bridge took any dropped check for a lost one and ended the session. This costs at most one more call a session.
+- In a turn that also acts, the engine no longer sends what the model says as `say`, and a job that ended early reported no words. Pilot reads them from the command itself, which still carries them.
+- A secret in a typed line reaches the check as `[typed N chars: kind]`. That includes any number shaped like a payment card, also in an ordinary field. The worker compared the real line, so it found no yes and stopped.
+- A click on a point that no listed control names, in a task that sends, submits or books, asks once about the whole task (“This task will …”). Pilot hands over the click it holds back. The model can also ask in its own words whether to send, delete or pay: the job then ends as a question in the chat, and nothing runs.
+- The one-button client accepts two more reasons, for the approved button only: a name in a language the offline check cannot read, and a button that empties a bin. Any other wording still stops the session.
+- The new default model of the engine never applies: each session names its own endpoint and model, and refuses to start without the bridge's token. The Drive question, its keyboard and mouse access, the warm-up of the model connection, the step read-back and the outside decision service need a capability or a setting that these sessions never declare.
+- The wire format stays at v1. License, runtime dependencies and the Python version of the official Mac package are unchanged.
+
+Retained from 0.3.2:
 
 - A low score no longer clears “Invia modulo” or a generic Continue button in a recognized charge dialog. Pilot forwards the proposed gesture to the existing card. The one-button client has only the button name and crop. It cannot infer an amount outside that crop.
 - A click without an element table may ask after typing or during a payment task. A reported button focus can make typed spaces or line breaks ask too. Pilot checks the exact gesture against the page before asking.

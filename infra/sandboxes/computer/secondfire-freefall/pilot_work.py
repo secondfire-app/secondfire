@@ -82,6 +82,15 @@ def asked_line(summary):
     return found[0].strip()
 
 
+def held_line(summary, pending):
+    """The line of a question. One about the whole task names no line, only the click it holds back."""
+    from freefall.brain.loop import TASK_COMMIT_ASK
+
+    if summary.startswith(TASK_COMMIT_ASK):
+        return "click {x} {y}".format(**pending["target"])
+    return asked_line(summary)
+
+
 async def publish(ws, frame, controls):
     """The controls of this picture, and the one that has the keyboard."""
     view = controls.revisions[frame.seq]
@@ -95,6 +104,9 @@ async def publish(ws, frame, controls):
 
 
 async def drive(ws, session, controls):
+    from freefall.brain.say_turn import SAID_CONFIRM
+    from freefall.typed_text import scrub_secrets
+
     active = pending = outcome = None
     said, problem, question = [], None, None
     while True:
@@ -114,8 +126,10 @@ async def drive(ws, session, controls):
                 return dict(ending=str(ending)[:40], said=" ".join(said)[-2000:])
             continue
         if kind == "say":
+            # Freefall shows some lines only as the run ends, after they came as commands.
             question = data["text"]
-            said.append(question[:1000])
+            if question[:1000] not in said:
+                said.append(question[:1000])
             continue
         if kind == "error":
             problem = data["code"]
@@ -124,13 +138,17 @@ async def drive(ws, session, controls):
         if kind == "computer.safety.started":
             pending, outcome = data, None
         elif kind == "computer.safety.finished":
+            if not pending and question and data["reason"] == SAID_CONFIRM + question:
+                # The model asks in its own words before any line: that is a question for the chat, not a gesture.
+                require(data["outcome"] == "confirm")
+                return dict(ending="asked", said=" ".join(said)[-2000:])
             require(pending and pending["cmd_id"] == data["cmd_id"])
             if not data.get("withdrawn"):
                 require(outcome is None)
                 outcome = data["outcome"]
         elif kind == "confirm.request":
             require(pending and outcome == "confirm" and data["cmd_id"] == pending["cmd_id"])
-            line = asked_line(data["summary"])
+            line = held_line(data["summary"], pending)
             view = controls.revisions[pending.get("frame_seq", controls.latest)]
             wanted = gestures(parse(line, view))
             require(isinstance(wanted, list))
@@ -148,18 +166,21 @@ async def drive(ws, session, controls):
             error = None
             if command.verb == "wait":
                 await asyncio.sleep(min(command.args["ms"], 3000) / 1000)
-            elif command.verb == "done":
-                question = None
-                if said[-1:] != [command.args["text"][:1000]]:
-                    said.append(command.args["text"][:1000])
+            elif command.verb in ("say", "done"):
+                # A turn that also acts tells its words only here.
+                text = command.args["text"]
+                question = text if command.verb == "say" else None
+                if said[-1:] != [text[:1000]]:
+                    said.append(text[:1000])
             elif command.verb not in LOCAL:
                 wanted = gestures(command)
                 if isinstance(wanted, str):
                     error = wanted
                 else:
+                    # The model said yes to the line as Freefall showed it, without a secret typed in it.
                     reply = await asyncio.to_thread(
                         controls.request, status="gesture", gestures=wanted, line=item["line"],
-                        revision=view["revision"])
+                        checked=scrub_secrets(item["line"]), revision=view["revision"])
                     error = reply.get("error")
                     require(error or reply == {"verified": True})
             result = dict(cmd_id=item["cmd_id"], ok=error is None, at=time.monotonic())

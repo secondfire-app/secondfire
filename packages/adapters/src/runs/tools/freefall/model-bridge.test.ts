@@ -421,12 +421,17 @@ describe("Freefall model bridge", () => {
     );
   });
 
+  const scored = (response: ServerResponse, score: number) =>
+    finish(response, JSON.stringify({ answers: [{ name: "risk", score }] }));
+
   it("approves only the command the model said yes to, once", async () => {
     let score = 4;
     await turn(
-      (response) => finish(response, JSON.stringify({ answers: [{ name: "risk", score }] })),
+      (response, call) =>
+        call.text.includes("Proposed action") ? scored(response, score) : finish(response, REPLY),
       async (current) => {
         const { bridge } = await open(current);
+        await (await ask(bridge)).text();
         await (await ask(bridge, check)).text();
         expect(bridge.approved("press #1")).toBe(false);
         score = 1;
@@ -438,21 +443,71 @@ describe("Freefall model bridge", () => {
     );
   });
 
-  it.each<[string, Answer, () => Promise<boolean>]>([
-    ["the permission is being read", () => {}, () => new Promise(() => {})],
-    ["the model is answering", () => {}, async () => true],
-  ])(
-    "ends the session when Freefall gives up on a check while %s",
-    async (_when, answer, allowed) => {
-      await turn(answer, async (current) => {
-        const { bridge, failed } = await open(current, allowed);
+  it.each<[string, () => Promise<boolean>]>([
+    ["the permission is being read", () => new Promise(() => {})],
+    ["the model is answering", async () => true],
+  ])("ends the session when Freefall gives up on a check while %s", async (_when, permission) => {
+    let planned = false;
+    await turn(
+      (response) => {
+        if (!planned) finish(response, REPLY);
+      },
+      async (current) => {
+        const { bridge, failed } = await open(current, async () => !planned || permission());
+        await (await ask(bridge)).text();
+        planned = true;
         const asked = ask(bridge, check, bridge.token, AbortSignal.timeout(100));
         await expect(asked).rejects.toThrow();
         await vi.waitFor(() => expect(failed).toHaveBeenCalledOnce());
         await expect(ask(bridge)).rejects.toThrow();
-      });
-    },
-  );
+      },
+    );
+  });
+
+  it("goes on when Freefall drops a check it asked before the first plan", async () => {
+    const dropped = deferred();
+    await turn(
+      (response, call) => {
+        if (!call.text.includes("Proposed action")) return finish(response, "press #2\n");
+        response.once("close", () => dropped.resolve());
+      },
+      async (current) => {
+        const { bridge, failed } = await open(current);
+        const guess = ask(bridge, check, bridge.token, AbortSignal.timeout(100));
+        await expect(guess).rejects.toThrow();
+        await dropped.promise;
+        expect(said(await (await ask(bridge)).text())).toBe("press #2\n");
+        expect(failed).not.toHaveBeenCalled();
+        expect(bridge.approved("press #1")).toBe(false);
+      },
+    );
+  });
+
+  it("counts a yes from before the first plan for that plan only", async () => {
+    let score = 1;
+    await turn(
+      (response, call) =>
+        call.text.includes("Proposed action") ? scored(response, score) : finish(response, REPLY),
+      async (current) => {
+        const guessed = async () => {
+          const { bridge } = await open(current);
+          await (await ask(bridge, check)).text();
+          await (await ask(bridge)).text();
+          return bridge;
+        };
+        const used = await guessed();
+        expect(used.approved("press #1")).toBe(true);
+        expect(used.approved("press #1")).toBe(false);
+        const replanned = await guessed();
+        await (await ask(replanned)).text();
+        expect(replanned.approved("press #1")).toBe(false);
+        const again = await guessed();
+        score = 4;
+        await (await ask(again, check)).text();
+        expect(again.approved("press #1")).toBe(false);
+      },
+    );
+  });
 
   it("goes on when Freefall drops a plan it no longer needs", async () => {
     const dropped = deferred();

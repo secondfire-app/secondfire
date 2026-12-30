@@ -170,7 +170,9 @@ class PilotTest(unittest.IsolatedAsyncioTestCase):
                 return writer.close()
             writer.write(b"HTTP/1.1 200 OK\r\nContent-Type: text/event-stream\r\nConnection: close\r\n\r\n")
             if body["messages"][0]["content"].startswith("Evaluate each question"):
-                sent = json.loads(body["messages"][-1]["content"][-1]["text"])
+                asked = body["messages"][-1]["content"]
+                # A question about the plan alone comes without a picture.
+                sent = json.loads(asked if isinstance(asked, str) else asked[-1]["text"])
                 self.checked.append(sent["text"].split("\n")[0])
                 risk = 4 if any(word in sent["text"] for word in self.risky) else 0
                 # Freefall also asks whether the job is complete while the next turn is being planned.
@@ -279,3 +281,23 @@ class PilotTest(unittest.IsolatedAsyncioTestCase):
             {"click 40 20": dict(error="stale_target")})
         self.assertEqual([p["gestures"][0]["x"] for p in self.packets], [40, 90])
         self.assertEqual(result["ending"], "done")
+
+    async def test_a_question_about_the_whole_task_goes_to_the_worker(self):
+        with self.assertRaises(EOFError):
+            await self.job(["click 250 150\n"], task="Submit the form")
+        self.assertEqual([(p["status"], p["line"], p["gestures"]) for p in self.packets],
+                         [("ask", "click 250 150", [dict(kind="click", x=250, y=150)])])
+
+    async def test_a_question_in_the_models_own_words_ends_in_the_chat(self):
+        question = "Do you want me to delete the old note?"
+        result = await self.job([f'say "{question}"\n', "click 40 20\n"], task="Delete the old note")
+        self.assertEqual((result, self.packets), (dict(ending="asked", said=question), []))
+
+    async def test_a_number_like_a_card_is_checked_without_its_digits(self):
+        number = "4242424242424242"
+        await self.job([f'type #2 "{number}"\n'])
+        sent, = self.packets
+        self.assertEqual((sent["line"], sent["gestures"][1]), (f'type #2 "{number}"', dict(kind="type", text=number)))
+        self.assertNotIn(number, sent["checked"])
+        # The worker looks for the model's yes to these very words.
+        self.assertIn(f"Proposed action: {sent['checked']}", self.checked)

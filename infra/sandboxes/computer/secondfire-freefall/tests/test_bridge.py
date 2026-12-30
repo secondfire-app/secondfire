@@ -61,7 +61,8 @@ class SessionTest(unittest.IsolatedAsyncioTestCase):
         with tempfile.TemporaryDirectory() as home:
             for label, decision in (("Apri scheda D14", "allow"), ("Apri pagamento", "confirm"),
                                     ("Delete record", "confirm"), ("Sign document", "confirm"),
-                                    ("Log in", "confirm"), ("Invia modulo", "confirm")):
+                                    ("Log in", "confirm"), ("Invia modulo", "confirm"),
+                                    ("Usuń", "confirm"), ("Empty Trash", "confirm")):
                 image = Image.new("RGB", (240, 48), "white")
                 ImageDraw.Draw(image).text((40, 10), label, fill="black")
                 buffer = BytesIO()
@@ -113,6 +114,7 @@ class SessionTest(unittest.IsolatedAsyncioTestCase):
                     dict(self.ask, countdown_s=10), dict(self.ask, countdown_s=61),
                     dict(self.ask, summary=self.ask["summary"] + " (always asks: other: button \"Apri pagamento\")"),
                     dict(self.ask, summary=self.ask["summary"] + " (always asks: payment: button \"Pay\")"),
+                    dict(self.ask, summary='press #1 (button "Apri pagamento", for another reason)'),
                     dict(self.ask, cmd_id="other"), dict(self.ask, summary=self.ask["summary"][:20])):
             self.assertEqual(await self.rejected([self.confirm, ("confirm.request", ask)],
                                                  decision="confirm"), [])

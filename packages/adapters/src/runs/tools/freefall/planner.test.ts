@@ -365,6 +365,10 @@ describe("the lines of a Pilot job", () => {
     expect(await passed([press, write], ["click 40 20", 'type #1 "Ciao"'])).toHaveLength(2);
     expect(await passed([press, press], ["click 40 20"])).toHaveLength(1);
     expect(await passed([write], ["click 40 20"])).toEqual([]);
+    // Freefall shows the model a secret only as what kind of text it is.
+    const hidden = { ...write, checked: "type #1 [typed 4 chars: card number]" };
+    expect(await passed([hidden], ["type #1 [typed 4 chars: card number]"])).toHaveLength(1);
+    expect(await passed([hidden], ['type #1 "Ciao"'])).toEqual([]);
     const enter = gesture("press enter", { kind: "press", key: "enter" });
     expect(await passed([enter], [])).toEqual([]);
   });
@@ -430,6 +434,20 @@ describe.skipIf(!engine)("a Pilot job of the packaged Freefall on a keyless loca
     expect(yes.said).toEqual(["gesture", "finished"]);
     const no = await job(scoring(4), ["click 4 4\n"]);
     expect(no.said).toEqual(["ask"]);
+  });
+
+  it("goes on when the plan starts elsewhere than Freefall guessed", async () => {
+    // "Apri" is in the request, so Freefall asks about that button before the plan, then drops it.
+    let guessed = false;
+    const check: Check = (response, body) => {
+      if (!body.includes("Proposed action: press #1")) return scoring(0)(response, body);
+      guessed = true;
+    };
+    expect(await job(check, ["click 4 4\n"])).toEqual({
+      said: ["gesture", "finished"],
+      ended: false,
+    });
+    expect(guessed).toBe(true);
   });
 
   it("ends when the job has used its calls", async () => {
