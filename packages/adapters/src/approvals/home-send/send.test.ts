@@ -25,9 +25,14 @@ describe("Home send eligibility", () => {
       attachments: [],
     };
     expect(simpleSend(mail)).toBe(true);
+    expect(simpleSend({ ...mail, to: '"Ari, Example" <ari@example.test>' })).toBe(true);
     for (const change of [
       { account: "" },
       { to: "a@example.test,b@example.test" },
+      { to: "Ari, Example <ari@example.test>" },
+      { to: "Ari <ari@host>" },
+      { to: "Ari \u2067<ari@example.test>" },
+      { attachments: [{ name: "plans\u202efdp.exe", previewable: true as const }] },
       { cc: "a@example.test" },
       { bcc: "b@example.test" },
       { html: true },
