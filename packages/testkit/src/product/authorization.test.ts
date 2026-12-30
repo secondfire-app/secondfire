@@ -1058,6 +1058,7 @@ describeAuthorization("API authorization and resource isolation", () => {
       ["spacePolicy/save"],
       ["links/favicon"],
       ["runs/list"],
+      ["runs/companyTotals"], // SECONDFIRE: look
       ["runs/homeResults"], // SECONDFIRE: look
       ["paymentWallet/status"],
       ["paymentWallet/connect"],

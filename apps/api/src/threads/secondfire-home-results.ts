@@ -92,8 +92,10 @@ function completed(actor: Actor, owner: boolean, now: Date) {
       ))`;
 }
 
+type TotalsReader = Pick<Prisma.TransactionClient, "$queryRaw">;
+
 async function totals(
-  tx: Prisma.TransactionClient,
+  tx: TotalsReader,
   scope: Prisma.Sql,
   { starts, today }: ReturnType<typeof weeks>,
 ) {
@@ -113,6 +115,17 @@ async function totals(
   const automations: number[] = Array(14).fill(0);
   for (const row of rows) automations[row.slot] = row.automated;
   return { today: rows.find((row) => row.slot === today)?.done ?? 0, automations };
+}
+
+export async function countHomeResults(
+  tx: TotalsReader,
+  actor: Actor,
+  owner: boolean,
+  now: Date,
+  timezone: string,
+) {
+  const range = weeks(now, timezone);
+  return totals(tx, completed(actor, owner, now), range);
 }
 
 type Match = Pick<HomeResult, "runId" | "botId" | "threadId" | "groupId"> & {

@@ -34,7 +34,7 @@ export function companyRequests({ deps, authed }: RouterContext) {
 // Bound work even for a company with many empty Spaces. The dashboard separately bounds
 // the number of messages it decrypts. A page may end midway through the first Space.
 const SPACES_PER_PAGE = 4;
-async function memberships(prisma: PrismaClient, { spaceId, userId }: Actor) {
+export async function companyMemberships(prisma: PrismaClient, { spaceId, userId }: Actor) {
   const current = await prisma.spaceMember.findFirst({
     where: { userId, spaceId, space: { pausedAt: null, deletingAt: null } },
     select: { organizationId: true },
@@ -55,7 +55,7 @@ async function memberships(prisma: PrismaClient, { spaceId, userId }: Actor) {
   const scope = createHash("sha256")
     .update(JSON.stringify([organizationId, userId, spaceId, members]))
     .digest("hex");
-  return { scope, others: members.filter((member) => member.spaceId !== spaceId) };
+  return { scope, members, others: members.filter((member) => member.spaceId !== spaceId) };
 }
 
 function cardLink(card: DashboardCardItem, hidden: boolean): CompanyRequestLink {
@@ -81,7 +81,7 @@ export async function readCompanyRequests(
   cursor?: CompanyRequestCursor,
 ): Promise<CompanyRequestsPage | null> {
   if (webAliasConfinesToDesignatedSpace(currentWebAliasAccess())) return { sources: [] };
-  const membership = await memberships(prisma, actor);
+  const membership = await companyMemberships(prisma, actor);
   if (!membership || (cursor && membership.scope !== cursor.scope)) return null;
   const { others, scope } = membership;
   const start = cursor ? others.findIndex((member) => member.spaceId === cursor.spaceId) : 0;
@@ -119,6 +119,6 @@ export async function readCompanyRequests(
   const following = others[start + SPACES_PER_PAGE];
   if (!page.next && following) page.next = { scope, spaceId: following.spaceId };
   // Losing access during a slow read discards even results from the first source.
-  if (others.length && (await memberships(prisma, actor))?.scope !== scope) return null;
+  if (others.length && (await companyMemberships(prisma, actor))?.scope !== scope) return null;
   return page;
 }

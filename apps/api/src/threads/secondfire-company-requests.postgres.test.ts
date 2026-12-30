@@ -12,6 +12,7 @@ import {
 import { runWithWebAliasAccess } from "@secondfire/secondfire/web-alias-access";
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { readCompanyRequests } from "./secondfire-company-requests.js";
+import { readCompanyTotals } from "./secondfire-company-totals.js";
 
 const url = process.env.DATABASE_URL;
 describe.skipIf(!url || process.env.VERIFY_DATABASE !== "1")(
@@ -259,6 +260,109 @@ describe.skipIf(!url || process.env.VERIFY_DATABASE !== "1")(
       expect(new Set(links?.map((link) => link.kind === "card" && link.id)).size).toBe(501);
     }, 30_000);
 
+    const now = new Date("2027-01-12T13:20:00Z");
+    const counts = (actor: Actor, cursor?: { spaceId: string; scope: string }) =>
+      runAsTenant(actor, () =>
+        readCompanyTotals(prisma, actor, { cursor, timezone: "Europe/Rome" }, now),
+      );
+
+    it("counts people once and shows the same local day, jobs and automations in every Space", async () => {
+      const orders = await space("Orders");
+      await addMember(colleague, owner.spaceId, orders.spaceId);
+      await addMember(colleague, owner.spaceId, owner.spaceId);
+      const outside = await space("Other company", colleague);
+      await addMember(owner, colleague.spaceId, outside.spaceId);
+      const work = { ...(await bot(orders)), userId: owner.userId, prompt: "Internal" };
+      const routine = await system.routine.create({ data: { ...work, name: "Totals", crons: [] } });
+      await system.run.createMany({
+        data: [
+          {
+            ...work,
+            status: "completed",
+            completedAt: new Date("2027-01-11T23:10:00Z"),
+            trigger: "user",
+          },
+          {
+            ...work,
+            status: "completed",
+            completedAt: now,
+            trigger: "routine",
+            routineId: routine.id,
+          },
+          { ...work, status: "completed", completedAt: now, trigger: "helper" },
+          { ...work, status: "running", trigger: "user" },
+          { ...work, status: "queued", trigger: "user" },
+        ],
+      });
+      const result = await counts(owner);
+      expect(result?.day).toBe("2027-01-12");
+      expect(result?.people).toBe(2);
+      expect(result?.spaces.map((s) => s.spaceId).sort()).toEqual(
+        [owner.spaceId, orders.spaceId].sort(),
+      );
+      const row = result?.spaces.find((s) => s.spaceId === orders.spaceId);
+      expect(row).toMatchObject({ name: "Orders", today: 2, working: 1, people: 2, bots: 1 });
+      expect(row?.automations[8]).toBe(1);
+      expect(JSON.stringify(result)).not.toContain("Internal");
+
+      await system.threadRead.upsert({
+        where: { threadId_userId: { threadId: work.threadId, userId: owner.userId } },
+        update: { snoozedUntil: new Date(now.getTime() + 60000) },
+        create: {
+          threadId: work.threadId,
+          spaceId: orders.spaceId,
+          userId: owner.userId,
+          snoozedUntil: new Date(now.getTime() + 60000),
+        },
+      });
+      expect((await counts(owner))?.spaces.find((s) => s.spaceId === orders.spaceId)?.working).toBe(
+        0,
+      );
+    });
+
+    it("keeps a private bot and its results out of a colleague’s totals", async () => {
+      const orders = await space("Orders");
+      await addMember(colleague, owner.spaceId, orders.spaceId);
+      const source = await bot(orders);
+      await system.bot.update({ where: { id: source.botId }, data: { access: "selected" } });
+      await system.run.create({
+        data: {
+          ...source,
+          status: "completed",
+          completedAt: now,
+          userId: owner.userId,
+          trigger: "user",
+          prompt: "Internal",
+        },
+      });
+      const peer = await counts({ ...colleague, spaceId: orders.spaceId });
+      // Joining this organization also enrolls a member in its default Space.
+      expect(peer?.spaces.map((s) => s.spaceId).sort()).toEqual(
+        [owner.spaceId, orders.spaceId].sort(),
+      );
+      expect(peer?.spaces.find((s) => s.spaceId === orders.spaceId)).toMatchObject({
+        bots: 0,
+        today: 0,
+      });
+      expect(peer?.spaces.reduce((sum, s) => sum + s.today, 0)).toBe(0);
+      expect((await counts(orders))?.spaces.find((s) => s.spaceId === orders.spaceId)?.today).toBe(
+        1,
+      );
+    });
+
+    it("invalidates earlier totals if access changes between pages", async () => {
+      for (let i = 0; i < 5; i++) await space(`Department ${i}`);
+      const first = await counts(owner);
+      expect(first?.spaces).toHaveLength(4);
+      const page = await counts(owner, first!.next!);
+      expect(page?.spaces).toHaveLength(2);
+      expect(page?.people).toBeUndefined();
+      expect(await counts(colleague, first!.next!)).toBeNull();
+      const revoked = first!.spaces.find((s) => s.spaceId !== owner.spaceId)!;
+      await system.space.update({ where: { id: revoked.spaceId }, data: { pausedAt: now } });
+      expect(await counts(owner, first!.next!)).toBeNull();
+    });
+
     it("stays inside the single Space allowed by an alias even for a company owner", async () => {
       await cards(await bot(await space("Orders")), 1);
       expect(await all(owner)).toHaveLength(1);
@@ -270,6 +374,7 @@ describe.skipIf(!url || process.env.VERIFY_DATABASE !== "1")(
         allowedUserIds: new Set([owner.userId]),
       };
       expect(await runWithWebAliasAccess(config, () => all(owner))).toEqual([]);
+      expect(await runWithWebAliasAccess(config, () => counts(owner))).toBeNull();
     });
   },
 );
