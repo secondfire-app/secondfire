@@ -270,7 +270,7 @@ it.skipIf(!process.env.VERIFY_DATABASE || !process.env.DATABASE_URL)(
         retryAt = 0;
         await system.$executeRaw`UPDATE pilot_web_push_deliveries SET due=clock_timestamp() WHERE id=${id}`;
         await provider(retry).retryWebPush(id);
-        const title = (previews: boolean) =>
+        const title = (previews?: boolean) =>
           previews ? "Luna ti ha fatto una domanda" : "Nuovo messaggio";
         expect(payloads).toEqual(
           [first, retry].map((previews) => ({

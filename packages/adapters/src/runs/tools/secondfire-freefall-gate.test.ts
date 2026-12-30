@@ -3394,7 +3394,8 @@ describe("Freefall real-bot computer action proposals", () => {
         return gateToolCall(ctx, request, undefined);
       };
       for (const id of ["first", "second"]) {
-        expect(isApprovalPausedResult(await reply(id).then(({ result }) => result))).toBe(true);
+        const paused = await reply(id);
+        expect("result" in paused && isApprovalPausedResult(paused.result)).toBe(true);
         const card = h.pausedMessages.at(-1)?.blocks[0];
         expect(card).toMatchObject({ actions: [{ id: "allow" }, { id: "deny" }] });
         expect(JSON.stringify(card)).toContain(`Hello ${id}`);
