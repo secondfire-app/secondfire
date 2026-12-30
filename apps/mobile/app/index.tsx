@@ -192,9 +192,7 @@ function Home({
     setSpaces,
     me,
     setMe,
-    error,
-    setError,
-    inboxLoading,
+    setError, // SECONDFIRE: look
     loadFailure,
     refreshing,
     badgeLoad,
@@ -763,7 +761,7 @@ function Home({
   // With nothing to show, the failure takes the screen; over saved chats it stays one line.
   // Headings of empty saved Spaces are not chats, so they do not hide the failure.
   const showLoadFailure = Boolean(loadFailure) && inboxHasNoChats(listData);
-  const inlineError = error ?? (showLoadFailure ? null : (loadFailure?.message ?? null));
+  const inlineError = source.error ?? (showLoadFailure ? null : (loadFailure?.message ?? null)); // SECONDFIRE: look
 
   // Folds are saved per account, so wait for it before offering them.
   const activityView = !onShareSelect && activityMode && Boolean(userId);
@@ -862,7 +860,7 @@ function Home({
       <InboxErrorState
         kind={loadFailure.kind}
         message={loadFailure.message}
-        loading={inboxLoading && !refreshing}
+        loading={source.inboxLoading && !refreshing} // SECONDFIRE: look
         onRetry={() => void refreshBots()}
         onSignIn={() => void signInAgain()}
       />
