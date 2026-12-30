@@ -1,6 +1,6 @@
 import type { ConnectorCall, ConnectorTool } from "@secondfire/adapter-kit";
 import type { ActionApprovalRule } from "@secondfire/core";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, onTestFinished, vi } from "vitest";
 import { mcpToolFields } from "../../integrations/mcp-tool-metadata.js";
 import { mcpPermissionTools } from "../../mcp/mcp-tool-permissions.js";
 import { McpSession } from "../../mcp/mcp-transport.js";
@@ -86,6 +86,24 @@ export function gmailSendTests(fixture: GmailFixture) {
               ),
             }),
           ],
+        }),
+      );
+    });
+
+    it("says how large an attachment is", async () => {
+      vi.stubEnv("SECONDFIRE_PILOT", "1");
+      onTestFinished(() => void vi.unstubAllEnvs());
+      const f = fixture({
+        name,
+        fields,
+        skipApprovals: true,
+        route: { ...route, catalogGroup: "Mail" },
+      });
+      f.setCalls([{ args, executionId: "first" }]);
+      await f.run();
+      expect(f.pauseRunForInput).toHaveBeenCalledWith(
+        expect.objectContaining({
+          blocks: [expect.objectContaining({ detail: expect.stringContaining("notes.txt (3 B)") })],
         }),
       );
     });

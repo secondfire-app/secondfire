@@ -27,7 +27,7 @@ const OFFER = {
 const LETTER = { recipient_email: "ann@example.test", subject: "Hi", body: "Hello" };
 
 /** One run with the real connector, a fake provider and the cards a database would keep. */
-function start() {
+function start({ editable = false } = {}) {
   const mail = new FakeMailboxes();
   mail.drafts.set("draft-1", { ...OFFER });
   mail.drafts.set("draft-2", { ...OFFER, to: "bob@example.test", thread: "conversation-2" });
@@ -98,6 +98,7 @@ function start() {
     const card: ApprovalCardOptions = {
       batch: tool.batch,
       onceOnly: true,
+      allowOutgoingDraft: editable,
       mandatoryActions: mandatoryActions(BATCH, tool, args),
     };
     return { call: call as unknown as ToolCall, card };
@@ -291,6 +292,20 @@ describe("what the person saw is what leaves", () => {
     const other: Entry = [PLAIN[0], { ...LETTER, bcc: ["eve@example.test"] }];
     expect(await world.run([other])).toEqual({ error: expect.stringMatching(/did not run/) });
     expect(world.mail.sent).toEqual([]);
+  });
+
+  it("sends the text the person edited on the card, and nothing else beside it", async () => {
+    const world = start({ editable: true });
+    const { outgoingDraft } = await world.ask([PLAIN]);
+    outgoingDraft!.values.body = "Edited";
+    const edited = { ...LETTER, body: "Edited" };
+    for (const other of [LETTER, { ...edited, bcc: ["eve@example.test"] }, { ...edited, x: "1" }])
+      expect(await world.run([[PLAIN[0], other]])).toEqual({
+        error: expect.stringMatching(/did not run/),
+      });
+    expect(world.mail.sent).toEqual([]);
+    expect(await world.run([[PLAIN[0], edited]])).not.toHaveProperty("error");
+    expect(world.mail.sent).toMatchObject([{ args: edited }]);
   });
 
   it("wants a new card when an older one never showed the account, also for a new email", async () => {
