@@ -864,6 +864,8 @@ People working on Secondfire find features, hooks and tests from the repository 
 
 **Tests.** `node --test scripts/checks/secondfire-map.test.mjs scripts/checks/secondfire-rename-markers.test.mjs scripts/checks/secondfire-rename-code.test.mjs`, then `pnpm secondfire:check-map` on the commit. The rename-code test needs `pnpm install`. The workflow `secondfire-checks.yml` runs every `scripts/checks/secondfire-*.test.mjs`, so a new test with that name needs no list.
 
+The Freefall navigation job runs the process tests in `packages/adapters/src/runs/tools/secondfire-freefall-gate.test.ts` on changes to approvals, tools, Pilot or the test selection itself. It compares the merge with its first parent, including both sides of renames. Pushes to the active branch always run the file. Exercise the selection with `node --test scripts/checks/secondfire-confirmation-paths.test.mjs`.
+
 The check refuses the markers and the owned-files heading used before December 2026 and names the fix. A branch opened before then runs `node scripts/secondfire/rename-markers.mjs` on a clean worktree and commits the staged result. The script moves the map, the check and their tests, updates the references, renames the markers and lowers the rename ratchet. A second run changes nothing. Applied migrations keep their wording.
 
 A branch opened before the package move runs `node scripts/secondfire/rename-code.mjs` on a clean worktree and commits the staged result, then runs `pnpm install` and the type check. The script moves the Secondfire packages, folders and files to the new name and renames the code symbols. It keeps the old spelling wherever a name is stored, sent or read by name: property names, strings, routes, environment variables, migrations, Expo route files and agent computers. Later stages rename those with an alias or a migration. A second run changes nothing.
@@ -881,6 +883,8 @@ Run `node --test scripts/checks/secondfire-findings.test.mjs scripts/checks/comp
 ### Secondfire files
 
 - `.github/workflows/secondfire-checks.yml`
+- `scripts/secondfire/checks/confirmation-paths.mjs`
+- `scripts/checks/secondfire-confirmation-paths.test.mjs`
 - `scripts/secondfire/checks/compatibility.json`
 - `scripts/secondfire/checks/findings.json`
 - `scripts/secondfire/checks/findings.mjs`
