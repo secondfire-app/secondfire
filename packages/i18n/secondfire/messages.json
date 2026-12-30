@@ -2365,6 +2365,106 @@
       "message": "Draft updated. Review the new request.",
       "context": "replaces a superseded email confirmation",
       "translation": "Draft updated. Review the new request."
+    },
+    "u10ZsT": {
+      "message": "Ask",
+      "context": "phone Home",
+      "translation": "Ask"
+    },
+    "aQoab1": {
+      "message": "Get started",
+      "context": "phone Home",
+      "translation": "Get started"
+    },
+    "G10w81": {
+      "message": "Spaces",
+      "context": "phone Home",
+      "translation": "Spaces"
+    },
+    "fHfP0S": {
+      "message": "Connections",
+      "context": "phone Home",
+      "translation": "Connections"
+    },
+    "ypGwQZ": {
+      "message": "Cannot refresh Home. Try again",
+      "translation": "Cannot refresh Home. Try again"
+    },
+    "j_aXfs": {
+      "message": "Continue in chat",
+      "translation": "Continue in chat"
+    },
+    "4dQFvz": {
+      "message": "Finished",
+      "translation": "Finished"
+    },
+    "Sq7bOP": {
+      "message": "Here is {firstName}.",
+      "translation": "Here is {firstName}."
+    },
+    "Ls_ijz": {
+      "message": "Hide these steps",
+      "translation": "Hide these steps"
+    },
+    "HTlydq": {
+      "message": "Manage Spaces",
+      "translation": "Manage Spaces"
+    },
+    "w5kCW6": {
+      "message": "Needs you at the computer",
+      "translation": "Needs you at the computer"
+    },
+    "4FcRXA": {
+      "message": "Next automation {time}.",
+      "translation": "Next automation {time}."
+    },
+    "XE-5Q1": {
+      "message": "No bots at work",
+      "translation": "No bots at work"
+    },
+    "1wdjme": {
+      "message": "People",
+      "translation": "People"
+    },
+    "5iVWwC": {
+      "message": "Recently completed chats",
+      "translation": "Recently completed chats"
+    },
+    "JEGlfK": {
+      "message": "Started",
+      "translation": "Started"
+    },
+    "kd-rc_": {
+      "message": "Today. Open the full list",
+      "translation": "Today. Open the full list"
+    },
+    "Hx5rQ_": {
+      "message": "Write to {name}",
+      "translation": "Write to {name}"
+    },
+    "XCnTRr": {
+      "message": "{active} at work",
+      "translation": "{active} at work"
+    },
+    "QyTY3a": {
+      "message": "{bot} is waiting for your answer.",
+      "translation": "{bot} is waiting for your answer."
+    },
+    "WyaSXM": {
+      "message": "{count} of {total}",
+      "translation": "{count} of {total}"
+    },
+    "UhS7CS": {
+      "message": "1 waiting for you",
+      "translation": "1 waiting for you"
+    },
+    "vSLflX": {
+      "message": "{count} waiting for you",
+      "translation": "{count} waiting for you"
+    },
+    "K50J7_": {
+      "message": "{label}, {badge} waiting",
+      "translation": "{label}, {badge} waiting"
     }
   },
   "es": {
@@ -7788,6 +7888,102 @@
       "message": "Draft updated. Review the new request.",
       "context": "replaces a superseded email confirmation",
       "translation": "Bozza modificata. Controlla la nuova richiesta."
+    },
+    "u10ZsT": {
+      "message": "Ask",
+      "context": "phone Home",
+      "translation": "Chiedi"
+    },
+    "aQoab1": {
+      "message": "Get started",
+      "context": "phone Home",
+      "translation": "Per cominciare"
+    },
+    "G10w81": {
+      "message": "Spaces",
+      "context": "phone Home",
+      "translation": "Space"
+    },
+    "fHfP0S": {
+      "message": "Connections",
+      "context": "phone Home",
+      "translation": "Collegamenti"
+    },
+    "ypGwQZ": {
+      "message": "Cannot refresh Home. Try again",
+      "translation": "Impossibile aggiornare Inizio. Riprova"
+    },
+    "j_aXfs": {
+      "message": "Continue in chat",
+      "translation": "Continua in chat"
+    },
+    "4dQFvz": {
+      "message": "Finished",
+      "translation": "Finito"
+    },
+    "Sq7bOP": {
+      "message": "Here is {firstName}.",
+      "translation": "Ecco {firstName}."
+    },
+    "Ls_ijz": {
+      "message": "Hide these steps",
+      "translation": "Nascondi questi passaggi"
+    },
+    "HTlydq": {
+      "message": "Manage Spaces",
+      "translation": "Gestisci gli Space"
+    },
+    "w5kCW6": {
+      "message": "Needs you at the computer",
+      "translation": "Ha bisogno di te al computer"
+    },
+    "4FcRXA": {
+      "message": "Next automation {time}.",
+      "translation": "Prossima automazione {time}."
+    },
+    "XE-5Q1": {
+      "message": "No bots at work",
+      "translation": "Nessun bot al lavoro"
+    },
+    "1wdjme": {
+      "message": "People",
+      "translation": "Persone"
+    },
+    "5iVWwC": {
+      "message": "Recently completed chats",
+      "translation": "Ultime chat concluse"
+    },
+    "JEGlfK": {
+      "message": "Started",
+      "translation": "Avviato"
+    },
+    "kd-rc_": {
+      "message": "Today. Open the full list",
+      "translation": "Oggi. Apri l’elenco completo"
+    },
+    "XCnTRr": {
+      "message": "{active} at work",
+      "translation": "{active} al lavoro"
+    },
+    "QyTY3a": {
+      "message": "{bot} is waiting for your answer.",
+      "translation": "{bot} aspetta una tua risposta."
+    },
+    "WyaSXM": {
+      "message": "{count} of {total}",
+      "translation": "{count} di {total}"
+    },
+    "UhS7CS": {
+      "message": "1 waiting for you",
+      "translation": "1 ti aspetta"
+    },
+    "vSLflX": {
+      "message": "{count} waiting for you",
+      "translation": "{count} ti aspettano"
+    },
+    "K50J7_": {
+      "message": "{label}, {badge} waiting",
+      "translation": "{label}, in attesa {badge}"
     }
   },
   "ja": {

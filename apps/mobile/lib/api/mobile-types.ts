@@ -47,6 +47,8 @@ export type MobileBot = Pick<
   Partial<
     Pick<
       Bot,
+      | "description" // SECONDFIRE: look
+      | "title" // SECONDFIRE: look
       | "isPrimary"
       | "canBePrimary"
       | "proactiveEnabled"

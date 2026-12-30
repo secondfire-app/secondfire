@@ -8,6 +8,8 @@ import { inboxCache } from "../../../lib/inbox/inbox-cache";
 import { accountKey } from "../../../lib/preferences/all-accounts";
 import { changeChoice, phoneChoices } from "./choice";
 import { PhoneLookChoice, PhonePortraits } from "./context";
+import { PhoneHome } from "./home/frame";
+import { PhoneFrame } from "./home/tabs";
 
 const noSubscription = () => () => {};
 
@@ -75,7 +77,9 @@ export function PhoneLookProvider({
   }, [enabled, inbox]);
   return (
     <PhoneLookChoice.Provider value={choice}>
-      <PhonePortraits.Provider value={portraits}>{children}</PhonePortraits.Provider>
+      <PhonePortraits.Provider value={portraits}>
+        <PhoneFrame.Provider value={enabled ? PhoneHome : null}>{children}</PhoneFrame.Provider>
+      </PhonePortraits.Provider>
     </PhoneLookChoice.Provider>
   );
 }

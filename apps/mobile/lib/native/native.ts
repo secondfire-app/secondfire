@@ -2,6 +2,7 @@
 import { useMemo, useSyncExternalStore } from "react";
 import type { ColorValue } from "react-native";
 import { Platform, PlatformColor } from "react-native";
+import { usePhoneLook } from "../../components/secondfire/look/context"; // SECONDFIRE: look
 import type { ResolvedAppearance } from "../appearance/appearance";
 import {
   getCachedAppearancePreference,
@@ -89,5 +90,5 @@ export function useThemedStyles<T>(factory: () => T): T {
 
 /** Subscribe custom surfaces to the same appearance as native navigation. */
 export function useMobileTokens() {
-  return tokensForAppearance(useResolvedAppearance());
+  return tokensForAppearance(useResolvedAppearance(), usePhoneLook()); // SECONDFIRE: look
 }

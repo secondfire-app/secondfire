@@ -41,6 +41,7 @@ import { OutgoingDraftCard } from "../../components/cards/OutgoingDraftCard";
 import { ReversingMarksNotice } from "../../components/cards/secondfire-marks-notice"; // SECONDFIRE: reversing-marks
 import { ThreadCard } from "../../components/cards/ThreadCard";
 import { ToolQuestionCard } from "../../components/cards/ToolQuestionCard";
+import { usePhoneRequest } from "../../components/secondfire/look/home/requests"; // SECONDFIRE: look
 import { AskBlock } from "../../components/thread/ask-block";
 // SECONDFIRE: approval-recipients
 import { EmailApprovalDetail } from "../../components/thread/email-approval-detail";
@@ -65,11 +66,11 @@ export default function DashboardScreen() {
   const focused = useIsFocused();
 
   const [status, setStatus] = useState<DashboardCardStatus>("pending");
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const home = usePhoneRequest(status); // SECONDFIRE: look
+  const [selectedId, setSelectedId] = useState<string | null>(home.id); // SECONDFIRE: look
   const [refreshing, setRefreshing] = useState(false);
 
-  const listRead = rpcQuery("dashboard/list", { status });
-  const listQuery = useScreenQuery(listRead);
+  const listQuery = useScreenQuery(home.read); // SECONDFIRE: look
   const items = listQuery.data?.items ?? [];
   const pendingCount = listQuery.data?.pendingCount ?? 0;
 
