@@ -6,6 +6,7 @@ import {
   bytesToBase64,
   LiveVoiceLink,
   liveSound,
+  playedSound,
   takeVoiceStop,
   voiceTiming,
 } from "@secondfire/core"; // SECONDFIRE: continuous-voice
@@ -270,7 +271,9 @@ function openLiveVoiceClient(options: LiveVoiceClientOptions): LiveVoiceClient {
   };
 
   const sound = liveSound((event) => link.send(event)); // SECONDFIRE: live-speed
+  const heard = playedSound((message) => link.send(message)); // SECONDFIRE: call-order
   const flushPlayback = () => {
+    heard.cut(); // SECONDFIRE: call-order
     sound.cancel(); // SECONDFIRE: live-speed
     for (const node of playingSources) {
       try {
@@ -308,8 +311,8 @@ function openLiveVoiceClient(options: LiveVoiceClientOptions): LiveVoiceClient {
     }
   };
 
-  const schedulePlayback = (base64Pcm: string) => {
-    if (!audioCtx || closed) return;
+  const schedulePlayback = (base64Pcm: string, seq?: number) => {
+    if (!audioCtx || closed) return heard.cut(); // SECONDFIRE: call-order
     if (audioCtx.state === "suspended") void audioCtx.resume();
     const int16 = base64ToInt16(base64Pcm);
     if (int16.length === 0) return;
@@ -327,10 +330,12 @@ function openLiveVoiceClient(options: LiveVoiceClientOptions): LiveVoiceClient {
     node.connect(audioCtx.destination);
     nextPlayAt = startAt + buffer.duration / rate;
     playingSources.add(node);
+    heard.queued(seq); // SECONDFIRE: call-order
     options.onPhase("speaking");
     node.onended = () => {
       playingSources.delete(node);
       if (closed) return;
+      heard.played(seq); // SECONDFIRE: call-order
       if (playingSources.size === 0) {
         sound.drained(); // SECONDFIRE: live-speed
         if (drainingReason) {
@@ -507,6 +512,7 @@ function openLiveVoiceClient(options: LiveVoiceClientOptions): LiveVoiceClient {
       if (awayCued) playCue(BACK_NOTES_HZ);
       awayCued = false;
       options.onReconnecting(false);
+      heard.again(); // SECONDFIRE: call-order
     },
     onLost: () => {
       if (closed) return;
@@ -558,7 +564,7 @@ function openLiveVoiceClient(options: LiveVoiceClientOptions): LiveVoiceClient {
       case "audio":
         timing?.mark("firstAudioReceivedMs");
         sound.received(msg.sound); // SECONDFIRE: live-speed
-        schedulePlayback(msg.payload);
+        schedulePlayback(msg.payload, msg.seq); // SECONDFIRE: call-order
         return;
       case "active_app":
         options.onApp?.(msg.name);

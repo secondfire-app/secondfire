@@ -7,6 +7,7 @@ import { InMemoryJobQueue } from "../runs/wakeups/in-memory-job-queue.js";
 import { RunJobPublisher, RunStarter } from "../runs/wakeups/run-wakeup.js";
 import { LIVE_VOICE_DELEGATION_REPLIES, LIVE_VOICE_TOOL_REPLIES } from "./live-voice.prompt.js";
 import { sayExactly } from "./secondfire-call-answer.prompt.js";
+import { placed } from "./secondfire-call-order.test-support.js";
 
 /** The parts of the live voice bridge's test call that these use. */
 interface TestCall {
@@ -26,6 +27,7 @@ interface TestCall {
   chat(): Promise<string[]>;
   finish(id: string, text: string, unread?: { messageId: string }): Promise<void>;
   runs(): Promise<unknown[]>;
+  nextPlace(): Promise<number>;
   startTeaching(): void;
 }
 
@@ -89,9 +91,8 @@ export async function talkDuringLookup(call: TestCall) {
   expect(session.instructions[1]).toBe(sayExactly(lines.still));
   utter(call, lines.still, "still");
   session.hear("E quello?");
-  utter(call, "What do you mean?", "question");
-  // The words before the answer are saved on their own, so let them land first.
-  await vi.waitFor(async () => expect(await call.chat()).toContain(`bot: ${lines.still}`));
+  // The answer comes after the question was said.
+  await placed(call, () => utter(call, "What do you mean?", "question"));
   await call.finish(run.id, "Due.");
   const result = LIVE_VOICE_DELEGATION_REPLIES.resultFor("Nuovi lead?", "Due.");
   await vi.waitFor(
@@ -114,15 +115,17 @@ export async function talkDuringLookup(call: TestCall) {
   expect(call.toClient).not.toContainEqual(expect.objectContaining({ type: "caption" }));
   session.hear("Grazie.");
   session.hear("Ciao.");
-  await vi.waitFor(async () =>
-    expect(await call.chat()).toEqual([
-      "user: Nuovi lead?",
-      "user: Ci sei?",
-      `bot: ${lines.still}`,
-      "bot: Due.",
-      "user: E quello?",
-      "bot: What do you mean?",
-    ]),
+  await vi.waitFor(
+    async () =>
+      expect(await call.chat()).toEqual([
+        "user: Nuovi lead?",
+        "user: Ci sei?",
+        `bot: ${lines.still}`,
+        "user: E quello?",
+        "bot: What do you mean?",
+        "bot: Due.",
+      ]),
+    SLOW,
   );
 }
 

@@ -79,6 +79,7 @@ export * from "./calls/secondfire-cut-nonce.js"; // SECONDFIRE: call-answer
 export * from "./calls/secondfire-hang-up.js"; // SECONDFIRE: continuous-voice
 export * from "./calls/secondfire-heard-speech.js"; // SECONDFIRE: call-answer
 export * from "./calls/secondfire-live-sound.js"; // SECONDFIRE: live-speed
+export * from "./calls/secondfire-played-sound.js"; // SECONDFIRE: call-order
 export * from "./calls/secondfire-turn-timing.js"; // SECONDFIRE: call-answer
 export * from "./calls/secondfire-wait-cue.js"; // SECONDFIRE: call-answer
 export * from "./calls/speech-feed.js";
@@ -253,6 +254,7 @@ export * from "./skills/teach-playbook.js";
 export * from "./skills/teach-recording.js";
 export * from "./spaces/space-selection.js";
 export * from "./threads/chat-snooze.js";
+export * from "./threads/secondfire-thread-jump.js"; // SECONDFIRE: call-order
 export * from "./threads/thread-message-updates.js";
 export * from "./threads/thread-scroll.js";
 export * from "./threads/thread-snapshot-events.js";

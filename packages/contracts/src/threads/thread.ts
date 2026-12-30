@@ -64,6 +64,9 @@ export const ThreadSnapshotSchema = z.object({
   cursor: z.number().int().min(-1),
   messages: z.array(ThreadMessageSchema),
   olderCursor: z.number().int().nonnegative().nullable(),
+  // SECONDFIRE: call-order
+  /** Lines a call wrote late after `since`, from before this page. */
+  placed: z.array(ThreadMessageSchema).optional(),
   botId: Id.optional(),
   groupId: Id.optional(),
   groupName: z.string().optional(),

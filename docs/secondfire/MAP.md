@@ -2299,7 +2299,7 @@ The app reads only a saved reply. Until the run commits, a check, a cancel, a lo
 
 **Live calls.** While a question waits for the bot, the voice's sound is held until its words are known. Three things are heard: a line the server asked for, one short question to the caller, and the reading of what the bot wrote. The server asks for “One moment” about 1.5 seconds after the hand-over, once, only if no answer is ready, and again only when the caller speaks. The lines exist in every app language and must be said word for word. A question opens with its own answer, not with a notice, another answer or the end of an earlier sentence. The comparison uses only what the bot wrote and is still to be read, never the instructions around it. The lines use the language chosen for the call, then the one the voice is set to, then the app’s. The check on words can still pass a denial phrased as a short question.
 
-**Known limit: order in the chat.** With a voice that delegates, such as GPT Live or ElevenLabs, what the caller and the voice say to each other is written in the chat only when the caller speaks again, hands something over or the call ends. A bot's answer that arrives before that is placed above words that were said first. If it arrives while those words are being written, either can come first. Nothing is lost. The order comes from the original's `live-voice-delegations.ts`.
+**Order in the chat.** See `call-order` below.
 
 **By service.** OpenAI Realtime, compatible services and xAI hold each reply until it is complete and drop it if it also asks the bot. A reply over about four minutes of sound is dropped too. ElevenLabs reads only server reports, whether their words come before or after the sound. It reads one again that an interruption swallowed or that was never spoken, and shuts when the reading ends, also without an end event. Gemini Live and GPT Live can still speak before they declare a hand-over, because they do not say in time that one is coming. Gemini duplex accepts one result per question and no other instruction, so it stays silent while it waits: silence was preferred over a possible denial. Words said during that silence are only recorded unless it hands them over.
 
@@ -2370,6 +2370,87 @@ A failed `/api/voice/*` request logs `voice.provider`, `voice.in_call`, `voice.f
 - `apps/api/src/calls/voice.ts`, `apps/api/src/voice/operator-cost.ts` and `apps/api/src/voice/http-errors.ts` log why the voice failed and say when its provider was never asked.
 - `apps/web/src/lib/calls/call-session.ts`, `apps/web/src/lib/calls/tts.ts` and `apps/web/src/lib/calls/dictation.ts` say the line and the device voice on web and desktop.
 - `apps/mobile/lib/calls/call-deps.ts`, `apps/mobile/lib/voice/voice.ts`, `apps/mobile/lib/voice/hosted-session.ts`, `apps/mobile/lib/voice/device-speech.ts`, `apps/mobile/lib/voice/voice-secondfire.ts` and `apps/mobile/lib/voice/voice-clip.ts` do the same on the phone. `apps/mobile/lib/calls/call-session.test.ts`, `apps/mobile/lib/calls/call-session-secondfire.test.ts` and `apps/mobile/lib/calls/server-switch-hangup.test.ts` expect replies in the speech queue.
+
+## `call-order` — The chat keeps the spoken order
+
+A live call's chat reads in the order things were said, on web, desktop and phone: also when the bot answers while the caller is talking, the caller cuts in, writes in the chat, loses the connection, or the call ends halfway.
+
+**Always guaranteed**, also when a voice service repeats its events, sends them out of order, leaves some out or gives them no id:
+
+- No line is lost, in the chat or on a screen. A transcript the service reports again under the same id is one line; without an id it is written again. What the voice reads out of an answer is that answer's row, not another; what the caller is kept from hearing (`call-answer`) is not a line.
+- Two sentences the caller said never share a row when a message or an answer came between them.
+- Every device shows the same order, the saved one (`Message.seq`), and no row moves later. A page already on its way when a line is written still ends up with that line.
+- An answer stays unread unless there is proof that the caller heard or saw that very answer.
+
+**As far as possible.** The exact place of a sentence when the service does not name its lines. In doubt the call picks what does least harm: a row too many, or a place slightly off, never a missing or joined one.
+
+**Places.** Every line has one place, taken once as it begins and never moved. It begins, for the caller, at the start of speech or the first recognized word; for the voice, at the first sound let through to the device. An answer or typed text begins when it is saved.
+
+- With ids, a transcript belongs to the start with its id. Ids count within one voice session, because the next one can use them again.
+- Without ids, it belongs to the open start whose recognized words it begins with, or else to the newest. Closing one line leaves the others open while their words can still tell them apart. No likeness is guessed: “if tomorrow” and “if Friday” are two lines.
+- Recognized words that go on with the open line belong to it, also after a pause. Any others begin a new line.
+- Speech without a word for 15 seconds was a noise.
+
+A live voice keeps lines out of the chat until it knows who answers them, while the bot's run and the person's other devices write at any time. So a line is written later, straight at its place. Its message, read positions, run and event are one transaction: a stop halfway leaves an unused number, never a wrong order.
+
+- Lines handed over together share a row only when each place is certain, by its id or its exact words, and nothing has its place between them. Otherwise each is a row of its own. The first is the run's request and the others join that run before it starts, so it is still one piece of work.
+- An answer is heard when one line of the voice, named by its id in its session, has all the answer's words in their order and the device says that it played all of it: the service has said that the line's sound is complete, every piece of that sound was made after the answer was given and sent to the device, and one report covers the first piece to the last. One or two words count only as a line of their own. Sound of another line never counts. Without an id, or with a report that is missing, comes after the end of the call or covers only a part, the answer stays unread. So it does after an interruption, also if the voice says it again later.
+- The report is `played`, with the numbers (`seq`) of the first and last piece the device played without a break. `alive` says only what arrived, and `sound` only when a turn starts, so neither would do. The device sends it when its player has nothing left, before it drops what is left, before it hangs up, and again when a lost connection is back. It never counts a piece it dropped or never played. The server knows which pieces it did not send, and those are never covered. No time is estimated.
+- The web app (browser and desktop) knows it from each piece of sound that ended. On the phone the native player tells (`onPlayed`), so it takes a new build of the app, not only an update of its JavaScript. Only services that name both their sound and their transcript can prove it: today OpenAI Realtime, services compatible with it, and xAI.
+- The event of a placed line carries its `seq` and the ids written after it (`placeBefore`, all of them), so an open chat shows it there. The chat keeps lines from before what it has loaded, and adds them with the page around them when that page was read too early to have them.
+- A chat that reads the newest page in place of events it missed says up to which event it has them (`since`). The server answers with the lines written late after that event that are older than the page (`placed`), found by a mark on their events (`late`). The app never looks for gaps: an unused number is not a missing line. The chat keeps what it had open, the scroll position included, and adds those lines. An old page read together with the newest one asks the same. If the chat was replaced while a jump was on its way, the jump reads once more. In a chat without calls the server answers as before, with the same number of reads.
+
+**Versions.** No migration and no job change. An older app ignores `placeBefore` and shows the line at the end until it reads the chat again; it does not send `since` and gets the same answer as before. An app that sends no `played` works as before, and what its caller heard stays unread until the chat is opened: older apps, a phone whose native part is older, the watch, and the native call helper, which hands sound to a player of its own. An older server ignores `played`. A newer app against an older server gets no `placed` and shows such a line when the chat is opened again. A line written by an older server has no mark and is not listed. While two server releases run side by side, a call on the older one writes in arrival order, and either one can run the work of a call on the other: the rows that join it are ordinary follow-up messages. Going back to 0.47.0 keeps the numbers already written and leaves unused ones empty; read flags stay as written.
+
+**Limits.** With Gemini Live the place is approximate: it says when speech starts only on an interruption, so the place is taken at the first words it sends, and something written just before them comes first. The same holds for any sentence whose start is not reported. Without ids, three or more words said again exactly, or a sentence that begins with all the words of one still open, count as the same line after a pause. An answer stays unread though the caller heard it when the voice puts it in other words or its service does not name its lines, as Gemini Live, ElevenLabs and OpenAI Live. A number the voice writes as a word (“2 books”, “two books”) is other words too: telling them alike takes the numbers of every language. The device tells that it played the sound, not that somebody listened or that the volume was up. A chat opened straight at an old message, with nothing on screen before, asks for the late lines of the last 1,000 events only. Voices that call tools do not mark what they read: the first line after an answer is its reading if it has one of its words, and else a row of its own. Words said after the answer is in the chat stay below it, even if the voice has not read it yet. Words held in memory are lost if the server stops before they are written. Voices that call tools can show a request twice, as before.
+
+**Tests.** `pnpm exec vitest run packages/adapters/src/calls/secondfire-call-starts.test.ts packages/adapters/src/calls/secondfire-call-heard.test.ts packages/core/src/threads/secondfire-call-order.test.ts packages/core/src/threads/secondfire-late-lines-random.test.ts`. With the [disposable database](LOCAL-DATABASE.md), `VERIFY_DATABASE=1 pnpm exec vitest run --maxWorkers=1 packages/adapters/src/calls/secondfire-call-order.postgres.test.ts packages/adapters/src/calls/secondfire-call-openai.postgres.test.ts packages/adapters/src/calls/secondfire-call-order-random.postgres.test.ts`. The first has the device get sound late, in part or not at all, lose its report or the connection, and be an older app. The second reads an answer through the OpenAI Realtime adapter against a local server. The third makes up 40 calls from fixed seeds in about a minute, with sentences that begin alike, transcripts in any order, twice or after the sound of another line, answers cut short, ids used again, sound that reaches the device late, an older app, pages on their way and a device that gets no event and only reads the chat again, and checks the four guarantees and that an answer the device played is read. `secondfire-played-sound.test.ts` checks the report in the shared code and in the web app and the phone. A failure names its seed and steps. `secondfire-late-lines-random.test.ts` does the same for the open chat alone, 1,000 times each with all events, with some lost and with none. `apps/api/src/threads/secondfire-late-lines.postgres.test.ts` checks the server's list and that an ordinary chat makes the same reads. `secondfire-late-line.test.tsx` checks the page on its way and the lost event in the phone's and the web app's own code; `thread.test.ts` in the desktop mini chat checks its refresh. A change to the shared chat pages or events runs these and the other history and jump tests of the apps, though it touches none of them: `node --test scripts/checks/secondfire-unit-test-targets.test.mjs`.
+
+### Secondfire files
+
+- `packages/db/src/threads/secondfire-call-place.ts` — Writes a message at the place its words took.
+- `packages/db/src/threads/secondfire-late-lines.ts` — Which lines were written late after an event.
+- `apps/api/src/threads/secondfire-late-lines.ts` — Those lines, for a chat that is read again.
+- `apps/api/src/threads/secondfire-late-lines.postgres.test.ts`
+- `packages/db/src/threads/secondfire-call-rows.ts` — The other rows of one request, and how far the caller has read.
+- `packages/adapters/src/calls/secondfire-call-starts.ts` — Where each line begins: the rule.
+- `packages/adapters/src/calls/secondfire-call-starts.test.ts`
+- `packages/adapters/src/calls/secondfire-call-order.ts` — Takes the places and writes the lines there.
+- `packages/adapters/src/calls/secondfire-call-heard.ts` — Which answers were heard, with proof.
+- `packages/adapters/src/calls/secondfire-call-heard.test.ts`
+- `packages/core/src/calls/secondfire-played-sound.ts` — What a device reports of the sound it played.
+- `packages/core/src/calls/secondfire-played-sound.test.ts`, `apps/web/src/lib/calls/secondfire-played-sound.test.ts` and `apps/mobile/lib/calls/secondfire-played-sound.test.ts`
+- `apps/mobile/modules/secondfire-live-audio/android/src/main/java/com/rakazo/liveaudio/SecondfirePlayedChunks.kt` — Which pieces the Android speaker has played.
+- `apps/mobile/modules/secondfire-live-audio/android/src/test/java/com/rakazo/liveaudio/SecondfirePlayedChunksTest.kt`
+- `packages/adapters/src/calls/secondfire-call-device.test-support.ts` — A caller's device with a player and a connection the test can slow down or break.
+- `packages/adapters/src/calls/secondfire-call-openai.postgres.test.ts`
+- `packages/adapters/src/calls/secondfire-call-order.postgres.test.ts`
+- `packages/adapters/src/calls/secondfire-call-order-random.postgres.test.ts` — Made-up calls against the four guarantees.
+- `packages/adapters/src/calls/secondfire-call-order.test-support.ts` — A live call on a database with a voice the test controls.
+- `packages/core/src/threads/secondfire-call-order.ts` — Places a line in an open chat and orders merged pages.
+- `packages/core/src/threads/secondfire-call-order.test.ts`
+- `packages/core/src/threads/secondfire-late-lines-random.test.ts` — Pages, jumps and late lines in any order.
+- `packages/core/src/threads/secondfire-thread-jump.ts` — The chat an old page is opened beside, and what a chat says it has when it is read again.
+- `apps/mobile/lib/thread/secondfire-late-line.test.tsx` and `apps/web/src/pages/shell/chat/secondfire-late-line.test.tsx`
+- `scripts/secondfire/checks/unit-test-targets.mjs` — Which unit tests a pull request runs.
+- `scripts/checks/secondfire-unit-test-targets.test.mjs`
+
+### Upstream hooks
+
+- `packages/adapters/src/calls/live-voice-bridge.ts` follows the voice's events and captions, writes the call's lines through `secondfire-call-order.ts`, which holds the former transcript write, and tells it the number each sound was sent under. `packages/adapters/src/calls/live-voice-device.ts` gives that number, and tells it when the device was cut off, says what it played or was not sent sound. `packages/contracts/src/models/voice-live.ts` has the `played` message; `apps/web/src/lib/calls/live-voice-client.ts` and `apps/mobile/lib/calls/live-voice-client.ts` tell `secondfire-played-sound.ts` what their player takes, plays and drops. `LiveSpeechPlayer.swift`, `RakazoLiveAudioModule.swift` and `RakazoLiveAudioModule.kt` in `apps/mobile/modules/secondfire-live-audio` report each piece played, checked for iOS in `apps/mobile/native/speech-gaps/main.swift`. `packages/adapter-kit/src/voice.ts` and `packages/adapters/src/voice/realtime-ws.ts` carry the end of a line's sound (`audio_done`), tested in `packages/adapters/src/voice/secondfire-held-reply.test.ts`. `packages/adapters/src/calls/live-voice-bridge.postgres.test.ts` gives the `call-answer` scenarios the next free place.
+- `apps/mobile/modules/secondfire-live-audio/ios/LiveSpeechPlayer.swift` decides when a piece was played. When iOS stops the engine by itself, as when headphones are unplugged, it reports every piece as played, maybe before it says that it stopped. So a report counts only once the node's own clock has passed the end of the piece and the time it takes to reach the speaker; the rest stays queued and plays after the restart. The watch shares that player.
+- `packages/adapters/src/calls/live-voice-run.ts` and `packages/adapters/src/calls/live-voice-news.ts` say which message a piece of news is.
+- `packages/adapters/src/calls/live-voice-floor.ts` exports how long speech without words counts.
+- `packages/db/src/threads/messages.ts` writes a message at the place taken for it and leaves its speaker's read position to `secondfire-call-rows.ts`.
+- `packages/db/src/threads/events.ts` puts the place in a sent message's event and adds the other rows of the request.
+- `packages/db/src/index.ts` exports these functions.
+- `packages/db/src/encryption/content-encryption.ts` leaves the `late` mark of an event readable for the query.
+- `packages/contracts/src/threads/threads-rpc.ts` and `packages/contracts/src/threads/thread.ts` add the optional `since` and `placed`. `apps/api/src/routes/threads.ts`, `apps/api/src/threads/thread-snapshot.ts` and `apps/api/src/threads/thread-message-pages.ts` answer it.
+- `apps/web/src/pages/shell/chat/use-thread-sync.ts`, `apps/web/src/lib/chat/preload-chats.ts`, `apps/mobile/lib/thread/thread-sync.ts` and `apps/desktop/src/main/mini-chat/thread.ts` send `since` when they read the chat again.
+- `packages/core/src/bots/identity-display.ts` gives the listed lines the same names as the others.
+- `packages/core/src/threads/thread-snapshot-events.ts` shows a late line at its place.
+- `packages/core/src/messages/message-pages.ts` merges pages with `orderBySeq`, brings the kept late lines in with their page, and remembers where the newest page starts while an old one is open.
+- `packages/core/src/index.ts` exports the functions of `secondfire-thread-jump.ts`. `apps/mobile/lib/thread/thread-window.ts` and `apps/web/src/pages/shell/chat/use-message-jump.ts` jump with it; `use-message-jump.test.tsx` there gives it the chat on screen.
 
 ## `live-speed` — Prepared waits and live answer timing
 

@@ -3,7 +3,11 @@ import {
   foldPeerReplies,
   jumpTargetId,
   openThreadWindow,
+  // SECONDFIRE: call-order
+  readSince,
+  readTooEarly,
   searchHitThreadTarget,
+  threadBesidePage, // SECONDFIRE: call-order
 } from "@secondfire/core";
 import { fetchFresh } from "@secondfire/core/query";
 import { bestEffort } from "@secondfire/logging/best-effort";
@@ -61,6 +65,7 @@ export function useMessageJump({
 }) {
   const {
     snapshot,
+    snapshotRef, // SECONDFIRE: call-order
     commitSnapshot,
     routines,
     setRoutines,
@@ -111,10 +116,18 @@ export function useMessageJump({
     const epoch = historyEpoch.current;
     jumpGeneration.current += 1;
     const jumpId = jumpGeneration.current;
-    const [snap, page] = await Promise.all([
-      rpc.threads.get(threadTarget),
-      rpc.threads.messages({ ...threadTarget, around: { messageId: target.messageId } }),
-    ]);
+    // SECONDFIRE: call-order
+    let shown = snapshotRef.current;
+    const read = () =>
+      Promise.all([
+        rpc.threads.get({ ...threadTarget, since: null, ...readSince(shown, threadTarget) }),
+        rpc.threads.messages({ ...threadTarget, around: { messageId: target.messageId } }),
+      ]);
+    let [snap, page] = await read();
+    if (readTooEarly(shown, snapshotRef.current, snap)) {
+      shown = snapshotRef.current;
+      [snap, page] = await read();
+    }
     // The epoch check drops a jump that raced a conversation clear (or a bot switch): applying
     // the fetched page would pin deleted messages that every later refresh keeps restoring.
     // jumpId drops an older jump that finished after a newer click.
@@ -130,7 +143,11 @@ export function useMessageJump({
       page.threadId === snap.threadId &&
       (pageTranscript.markerOf.has(messageId) ||
         pageTranscript.messages.some((message) => message.id === messageId));
-    const opened = targetInPage ? openThreadWindow(snap, page) : null;
+    // SECONDFIRE: call-order
+    const pin = pinnedAroundRef.current;
+    const newerCursor = pin?.threadId === snap.threadId ? pin.newerCursor : null;
+    const latest = threadBesidePage(snapshotRef.current, snap, newerCursor);
+    const opened = targetInPage ? openThreadWindow(latest, page) : null;
     expandedHistoryThread.current = targetInPage ? page.threadId : null;
     pinnedAroundRef.current =
       opened?.newerCursor != null
@@ -143,7 +160,7 @@ export function useMessageJump({
         : null;
     if (targetInPage) initiallyScrolledThread.current = page.threadId;
     if (targetInPage) exitChain?.();
-    commitSnapshot(opened?.snapshot ?? snap);
+    commitSnapshot(opened?.snapshot ?? latest); // SECONDFIRE: call-order
     if (threadTarget.botId) {
       commitComputer(snap.computer ?? null);
       // Don't block parent-scroll on routines metadata; a list failure must not abort the jump.

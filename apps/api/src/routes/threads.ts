@@ -280,7 +280,7 @@ export function threadsRoutes(ctx: RouterContext) {
           includeArchived: true,
         });
         return {
-          ...(await threadSnapshot(deps, target, context.actor.userId)),
+          ...(await threadSnapshot(deps, target, context.actor.userId, input.since)), // SECONDFIRE: call-order
           spaceId: context.actor.spaceId,
         };
       }),

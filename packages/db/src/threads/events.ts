@@ -7,7 +7,7 @@ import {
 } from "@secondfire/contracts";
 import {
   BACKGROUND_HELPER_TRIGGER,
-  callIdFromClientNonce,
+  // SECONDFIRE: call-order
   isConversationalRun,
   isRunTerminalEvent,
   messageBypassesTakeoverWait,
@@ -73,6 +73,7 @@ import {
   RunHistoryWriteError,
 } from "./messages.js";
 import { captureRunAnalytics } from "./run-analytics.js";
+import { callPlaceFields, sendCallRows } from "./secondfire-call-rows.js"; // SECONDFIRE: call-order
 import {
   clearChatSendQueue,
   publishChatSendQueueCleared,
@@ -674,12 +675,11 @@ export async function sendUserMessage(
           role: "user",
           blocks: input.blocks,
           author,
-          // Carries the call id on the live event so a spoken turn groups into the
-          // call card immediately, instead of after a refetch reads the nonce.
-          callId: callIdFromClientNonce(message.clientNonce),
+          ...callPlaceFields(message), // SECONDFIRE: call-order
         },
       });
-      return { message, run, busy, event };
+      const sent = { input, author, run, busy, steersRun, event }; // SECONDFIRE: call-order
+      return { message, run, busy, event: await sendCallRows(tx, sent, appendEventInTransaction) };
     }, THREAD_LOCK_TRANSACTION_OPTIONS);
   const committed = await commit().catch(async (error) => {
     const winner = await replay();
