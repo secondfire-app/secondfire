@@ -1,4 +1,5 @@
 import type { Actor, DashboardListInput, DashboardListOutput } from "@secondfire/contracts";
+import { isSecondfirePilot } from "@secondfire/core";
 import type { PrismaClient } from "@secondfire/db";
 import { Prisma } from "@secondfire/db";
 
@@ -63,6 +64,7 @@ export async function addHomeDeadlines(
   actor: Actor,
   items: DashboardListOutput["items"],
 ) {
+  if (!isSecondfirePilot()) return;
   const approvals = items.flatMap((card) =>
     card.canAnswer && card.runId && card.block.kind === "ask" && card.block.approvalEffectId
       ? [{ id: card.block.approvalEffectId, card }]

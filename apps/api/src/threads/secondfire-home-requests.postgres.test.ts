@@ -444,7 +444,16 @@ describe.skipIf(!url || process.env.VERIFY_DATABASE !== "1")("Home requests (Pos
       runId: run.id,
       blocks: [question(effect.id), question(unrelated.id)],
     });
+    vi.stubEnv("SECONDFIRE_PILOT", "0");
+    reads = 0;
+    const disabled = await read(owner);
+    const usual = reads;
+    expect(disabled.items).toHaveLength(2);
+    expect(disabled.items[0]).not.toHaveProperty("approvalDeadline");
+    vi.stubEnv("SECONDFIRE_PILOT", "1");
+    reads = 0;
     const page = await read(owner);
+    expect(reads).toBe(usual + 1);
     expect(page.items.find((item) => item.blockIndex === 0)).toMatchObject({
       approvalDeadline: deadline.toISOString(),
     });
