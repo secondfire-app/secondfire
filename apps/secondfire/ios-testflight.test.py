@@ -99,7 +99,7 @@ class Command(unittest.TestCase):
             fake.write_text(f"#!/bin/sh\n{gh}\n")
             fake.chmod(0o755)
             result = subprocess.run([sys.executable, SCRIPT, *arguments], capture_output=True, text=True,
-                                    env={**os.environ, "PATH": f"{name}:{os.environ['PATH']}", **env})
+                                    env={**os.environ, "GITHUB_ACTIONS": "", "PATH": f"{name}:{os.environ['PATH']}", **env})
             return result.returncode, result.stdout + result.stderr
 
     def access(self, write=f"echo '{REFUSAL}' >&2; exit 1", scopes="", waiting=tool.ENVIRONMENT):
