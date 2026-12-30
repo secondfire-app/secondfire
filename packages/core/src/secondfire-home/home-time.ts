@@ -7,6 +7,14 @@ export function sameDay(a: Date, b: Date): boolean {
   );
 }
 
+/** The start of a Home day by the device clock, including days with 23 or 25 hours. */
+export function homeMidnight(now: Date, days = 0): Date {
+  const date = new Date(now);
+  date.setDate(now.getDate() + days);
+  date.setHours(0, 0, 0, 0);
+  return date;
+}
+
 type PartOfDay = "morning" | "afternoon" | "evening";
 
 /** A language that says «good morning» past noon gives its own hour for the afternoon. */

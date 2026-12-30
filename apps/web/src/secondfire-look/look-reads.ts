@@ -85,14 +85,20 @@ export function lookSignalled(queries: SpaceQueries, signal: string): Promise<vo
       queryKey: queries.dashboard.homeSources.key(),
     });
   }
-  if (signal === "meetingCalendar" || roster) {
+  if (signal === "mail" || roster) {
+    void refreshQueriesAfterSignal<QueryFilters>(queryClient, {
+      queryKey: queries.mail.mailboxes.key(),
+    });
+  }
+  if (roster || signal === "meetingCalendar" || signal === "capabilities") {
     void refreshQueriesAfterSignal<QueryFilters>(queryClient, {
       queryKey: queries.meetingCalendar.status.key(),
     });
   }
-  if (signal === "mail" || roster) {
+  if (roster || signal === "collections" || signal === "meetings" || signal === "meetingCalendar") {
     void refreshQueriesAfterSignal<QueryFilters>(queryClient, {
-      queryKey: queries.mail.mailboxes.key(),
+      queryKey: queries.calendar.range.key(),
+      predicate: (query) => query.meta?.homeAppointments === true,
     });
   }
   if (!roster && signal !== "runs") return;
