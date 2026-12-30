@@ -13,13 +13,14 @@ import { Icon } from "../icons";
 import { usePastDue, WhenDue } from "./later";
 import "./revise.css";
 import type { ReactNode } from "react";
-import { createContext, useId, useRef, useState } from "react";
+import { createContext, useCallback, useId, useRef, useState } from "react";
 import { ConfirmDialog } from "../../components/ConfirmDialog";
 import { useQueryUserId } from "../../lib/query/query";
 import { useEventListener } from "../../lib/use-event-listener";
 import { HomeDialog } from "../home/home-dialog";
 import { useLookQueries, useWindowSpaceId } from "../look-reads";
 import { useOnline } from "../online";
+import { useEditGuard } from "./edit-navigation";
 import { refreshDecision } from "./undo";
 
 type Draft = {
@@ -86,7 +87,10 @@ function Revise({
   const [state, setState] = useState<"ready" | "saving" | "stale" | "failed">("ready");
   const saving = useRef(false);
   const fieldRef = useRef<HTMLTextAreaElement>(null);
-  const [discard, ask] = useState(false);
+  const [discard, ask] = useState<{ leave?: () => void } | null>(null);
+  const confirmDiscard = useCallback((leave?: () => void) => {
+    if (!saving.current) ask((first) => first ?? { leave });
+  }, []);
   const online = useOnline();
   const current = useReviewedMail(card, 0, "edit");
   const expired = usePastDue(now, deadline);
@@ -108,13 +112,14 @@ function Revise({
     ![address, body, subject].some((value) => /\p{Bidi_Control}/u.test(value));
   const busy = state === "saving";
   const canSave = !stale && online && changed && valid && !busy && !discard;
+  useEditGuard(changed, confirmDiscard);
   useEventListener(changed ? window : null, "beforeunload", (event) => {
     event.preventDefault();
     event.returnValue = true;
   });
   const requestClose = () => {
     if (saving.current) return;
-    if (changed) ask(true);
+    if (changed) confirmDiscard();
     else close();
   };
   async function save() {
@@ -240,7 +245,7 @@ function Revise({
           {stale ? (
             <p role="alert">
               <Trans>
-                This request may have changed. Your edits were not saved. Copy them before closing.
+                This request may have changed. Copy your edits before closing and check the draft.
               </Trans>
             </p>
           ) : !online ? (
@@ -277,10 +282,13 @@ function Revise({
       {discard ? (
         <ConfirmDialog
           title={t`Discard your edits?`}
-          description={t`Your changes have not been saved.`}
+          description={t`Closing will discard the text in this window.`}
           confirmLabel={t`Discard changes`}
-          onCancel={() => ask(false)}
-          onConfirm={close}
+          onCancel={() => ask(null)}
+          onConfirm={() => {
+            close();
+            discard.leave?.();
+          }}
         />
       ) : null}
     </HomeDialog>

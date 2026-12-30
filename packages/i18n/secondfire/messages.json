@@ -2553,9 +2553,9 @@
       "context": "label chosen for the mail connection",
       "translation": "Connection name"
     },
-    "kYTWYp": {
-      "message": "This request may have changed. Your edits were not saved. Copy them before closing.",
-      "translation": "This request may have changed. Your edits were not saved. Copy them before closing."
+    "lNDUHu": {
+      "message": "This request may have changed. Copy your edits before closing and check the draft.",
+      "translation": "This request may have changed. Copy your edits before closing and check the draft."
     },
     "9CVX8H": {
       "message": "Reconnect to save this draft.",
@@ -2565,9 +2565,9 @@
       "message": "Discard your edits?",
       "translation": "Discard your edits?"
     },
-    "KJikjj": {
-      "message": "Your changes have not been saved.",
-      "translation": "Your changes have not been saved."
+    "VEFXy7": {
+      "message": "Closing will discard the text in this window.",
+      "translation": "Closing will discard the text in this window."
     },
     "3EbjfR": {
       "message": "Discard changes",
@@ -8211,9 +8211,9 @@
       "context": "label chosen for the mail connection",
       "translation": "Nome collegamento"
     },
-    "kYTWYp": {
-      "message": "This request may have changed. Your edits were not saved. Copy them before closing.",
-      "translation": "La richiesta potrebbe essere cambiata. Le modifiche non sono salvate. Copiale prima di chiudere."
+    "lNDUHu": {
+      "message": "This request may have changed. Copy your edits before closing and check the draft.",
+      "translation": "La richiesta potrebbe essere cambiata. Copia le modifiche prima di chiudere e controlla la bozza."
     },
     "9CVX8H": {
       "message": "Reconnect to save this draft.",
@@ -8223,9 +8223,9 @@
       "message": "Discard your edits?",
       "translation": "Vuoi perdere le modifiche?"
     },
-    "KJikjj": {
-      "message": "Your changes have not been saved.",
-      "translation": "Le modifiche non sono state salvate."
+    "VEFXy7": {
+      "message": "Closing will discard the text in this window.",
+      "translation": "Se chiudi, perdi il testo di questa finestra."
     },
     "3EbjfR": {
       "message": "Discard changes",

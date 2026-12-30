@@ -7,9 +7,12 @@ import {
   card,
   endWindow,
   NOW,
+  OTHER_SPACE,
   openApp,
+  part,
   press,
   SPACE,
+  SPACE_KEY,
   shows,
   standInServer,
   startWindow,
@@ -298,12 +301,24 @@ const otherMail = {
   review: { ...mail.review, version: "b".repeat(64), editable: true as const },
 };
 
-async function editDraft(deadline?: string) {
+async function editDraft(deadline?: string, way?: Exit) {
   const cards = [reviewed];
   const bots = [author];
-  const server = standInServer({ bots, cards });
+  const server = standInServer({ bots, cards, otherSpace: way === "Space" ? "Shop" : undefined });
   server.answers["dashboard/homeMail"] = () => ({ ...mail, deadline });
-  await openApp("/app");
+  if (way) localStorage.setItem(SPACE_KEY, SPACE);
+  await openApp(way === "Back" ? "/app/estimates" : "/app");
+  if (way === "Back") {
+    await part("look-bar");
+    press("Home");
+    await arrive("/app");
+  } else if (way === "Forward") {
+    await part("look-bar");
+    press("Automations");
+    await arrive("/app?automations");
+    window.history.back();
+    await arrive("/app");
+  }
   await shows("Send to Ari", "Edit");
   press("Edit");
   await shows("Save draft");
@@ -640,4 +655,102 @@ it("keeps the typed text but prevents saving the instant its deadline passes", a
   press("Save draft");
   await settle();
   expect(server.requests).not.toContain("dashboard/reviseHomeMail");
+});
+
+type Exit = "Back" | "Forward" | "chat" | "link" | "Space";
+const place = () => window.location.pathname + window.location.search;
+const arrive = (path: string) => vi.waitFor(() => expect(place()).toBe(path));
+
+async function move(way: Exit) {
+  switch (way) {
+    case "Back":
+      window.history.back();
+      break;
+    case "Forward":
+      window.history.forward();
+      break;
+    case "chat":
+      document.querySelector<HTMLAnchorElement>('a[href="/app/estimates"]')!.click();
+      break;
+    case "link":
+      press("Automations");
+      break;
+    case "Space":
+      (await part("look-space-menu")).click();
+      await vi.waitFor(() => press("Shop"));
+      break;
+  }
+  await settle();
+}
+
+it.each(["Back", "Forward", "chat", "link", "Space"] as const)(
+  "keeps the message and current Space until the user actually discards it on %s",
+  async (way) => {
+    const { server } = await editDraft(undefined, way);
+    const index = window.history.state.idx;
+    await move(way);
+    await shows("Discard changes");
+    expect(document.querySelector('[role="alertdialog"]')).toBeTruthy();
+    expect(place()).toBe("/app");
+    expect(window.history.state.idx).toBe(index);
+    expect(localStorage.getItem(SPACE_KEY)).toBe(SPACE);
+    expect(textarea()?.value).toBe(correction);
+    document.querySelector<HTMLButtonElement>('[role="alertdialog"] button')!.click();
+    await settle();
+    keepDraft();
+    expect(place()).toBe("/app");
+    expect(localStorage.getItem(SPACE_KEY)).toBe(SPACE);
+    await move(way);
+    await shows("Discard changes");
+    press("Discard changes");
+    await vi.waitFor(() => expect(textarea()).toBeNull());
+    if (way === "Space")
+      await vi.waitFor(() => expect(localStorage.getItem(SPACE_KEY)).toBe(OTHER_SPACE));
+    else await arrive(way === "Back" || way === "chat" ? "/app/estimates" : "/app?automations");
+    expect(server.requests).not.toContain("dashboard/reviseHomeMail");
+    expect(server.requests).not.toContain("dashboard/homeSend");
+  },
+  15_000,
+);
+
+it("uses the browser unload warning only while the message has unsaved edits", async () => {
+  await editDraft();
+  const leaves = () => window.dispatchEvent(new Event("beforeunload", { cancelable: true }));
+  expect(leaves()).toBe(false);
+  press("Cancel");
+  await shows("Discard changes");
+  press("Discard changes");
+  await vi.waitFor(() => expect(textarea()).toBeNull());
+  expect(leaves()).toBe(true);
+});
+
+it("does not claim the edit was lost when the save reply was lost but a new version arrived", async () => {
+  const { server } = await editDraft();
+  server.answers["dashboard/reviseHomeMail"] = () => {
+    server.answers["dashboard/homeMail"] = () => ({ ...otherMail, body: correction });
+    throw new Error("No reply");
+  };
+  press("Save draft");
+  await settle();
+  keepDraft();
+  const warning = document.querySelector(".look-revise [role=alert]")?.textContent;
+  expect(warning).toContain("may have changed");
+  expect(warning).not.toContain("were not saved");
+  expect(server.requests).not.toContain("dashboard/homeSend");
+});
+
+it("lets history move normally once the author restores the original text", async () => {
+  const { server } = await editDraft(undefined, "Back");
+  const field = textarea()!;
+  Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")!.set!.call(
+    field,
+    mail.body,
+  );
+  field.dispatchEvent(new Event("input", { bubbles: true }));
+  await settle();
+  window.history.back();
+  await arrive("/app/estimates");
+  expect(document.querySelector('[role="alertdialog"]')).toBeNull();
+  expect(server.requests).not.toContain("dashboard/reviseHomeMail");
+  expect(server.requests).not.toContain("dashboard/homeSend");
 });
