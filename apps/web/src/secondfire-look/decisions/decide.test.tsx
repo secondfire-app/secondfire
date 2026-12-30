@@ -537,3 +537,56 @@ it("reports an unstarted send after a long server restart", async () => {
   await settle();
   expect(text()).toContain("The email was not sent. Try again.");
 });
+
+it("keeps Undo above the floating chats instead of behind the veil", async () => {
+  vi.stubGlobal(
+    "IntersectionObserver",
+    class {
+      constructor(private callback: (entries: { intersectionRatio: number }[]) => void) {}
+      observe(node: Element) {
+        if (node.classList.contains("look-undo-slot")) this.callback([{ intersectionRatio: 1 }]);
+      }
+      unobserve() {}
+      disconnect() {}
+    },
+  );
+  const server = standInServer({ bots: [author], cards: [reviewed] });
+  server.answers["dashboard/homeMail"] = () => mail;
+  server.answers["dashboard/homeSend"] = () => held;
+  server.answers["bots/listArchived"] = () => [];
+  server.answers["groups/listArchived"] = () => [];
+  await openApp("/app");
+  await shows("Send to Ari");
+  const button = [...document.querySelectorAll<HTMLButtonElement>("article button")].find((item) =>
+    item.textContent?.includes("Send to Ari"),
+  )!;
+  button.dispatchEvent(
+    new MouseEvent("click", { bubbles: true, detail: 1, clientX: 240, clientY: 120 }),
+  );
+  await vi.waitFor(() =>
+    expect(!!document.querySelector(".look-undo-slot [data-look-undo]")).toBe(true),
+  );
+  document.querySelector<HTMLElement>('.look-bar [aria-label="Chat"]')!.click();
+  await settle();
+  expect(!!document.querySelector('[data-testid="look-chats"]')).toBe(true);
+  expect(!!document.querySelector(".look-receipts [data-look-undo]")).toBe(true);
+  expect(server.requests.filter((v) => v === "dashboard/homeSend")).toHaveLength(1);
+});
+
+it("prevents the second mouse down from blurring Undo after a double click", async () => {
+  const server = standInServer({ bots: [author], cards: [reviewed] });
+  server.answers["dashboard/homeMail"] = () => mail;
+  server.answers["dashboard/homeSend"] = () => held;
+  await openApp("/app");
+  await shows("Send to Ari");
+  const button = [...document.querySelectorAll<HTMLButtonElement>("article button")].find((item) =>
+    item.textContent?.includes("Send to Ari"),
+  )!;
+  const point = { bubbles: true, clientX: 210, clientY: 113, cancelable: true };
+  button.dispatchEvent(new MouseEvent("click", { ...point, detail: 1 }));
+  await shows("Undo");
+  expect(document.body.dispatchEvent(new MouseEvent("mousedown", { ...point, detail: 2 }))).toBe(
+    false,
+  );
+  expect(document.activeElement?.hasAttribute("data-look-undo")).toBe(true);
+});

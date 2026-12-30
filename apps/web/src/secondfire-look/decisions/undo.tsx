@@ -20,6 +20,7 @@ import { createPortal } from "react-dom";
 import { queryClient, spaceQueries, useQueryUserId } from "../../lib/query/query";
 import { useEventListener } from "../../lib/use-event-listener";
 import { chordKeys, chordLabel, isApplePlatform } from "../../pages/shell/shell-shortcuts";
+import { useChatListState } from "../chats/chat-list-state";
 import { BotFace } from "../home/parts";
 import { Icon } from "../icons";
 import { cardsQuery, useWindowSpaceId } from "../look-reads";
@@ -113,24 +114,21 @@ export function Decisions({ children }: { children: ReactNode }) {
       : null;
   const target = entries.length || deferred ? window : null;
   // Never let a double tap land on the action that moved under the user's finger.
-  useEventListener(
-    target,
-    "click",
-    (event) => {
-      const point = last.current;
-      if (
-        !point ||
-        !event.detail ||
-        performance.now() - point.at >= 700 ||
-        Math.hypot(event.clientX - point.x, event.clientY - point.y) >= 40 ||
-        (event.target instanceof Element && event.target.closest("[data-look-undo]"))
-      )
-        return;
-      event.stopPropagation();
-      event.preventDefault();
-    },
-    true,
-  );
+  const blockSecondTap = (event: MouseEvent) => {
+    const point = last.current;
+    if (
+      !point ||
+      !event.detail ||
+      performance.now() - point.at >= 700 ||
+      Math.hypot(event.clientX - point.x, event.clientY - point.y) >= 40 ||
+      (event.target instanceof Element && event.target.closest("[data-look-undo]"))
+    )
+      return;
+    event.stopPropagation();
+    event.preventDefault();
+  };
+  useEventListener(target, "mousedown", blockSecondTap, true);
+  useEventListener(target, "click", blockSecondTap, true);
   useEventListener(target, "keydown", (event) => {
     const latest = entries.findLast((entry) => canUndoSend(entry, performance.now()));
     if (
@@ -245,7 +243,7 @@ function Receipt({
   book,
   entry,
   userId,
-  spot,
+  spot: inline,
 }: {
   book: Book;
   entry: HomeDecision;
@@ -254,6 +252,8 @@ function Receipt({
 }) {
   const { t } = useLingui();
   const { state, until, recipient } = entry;
+  const chats = useChatListState(userId);
+  const spot = chats.open ? undefined : inline;
   const left = useMemo(
     () => ({ "--left": `${Math.max(0, until - performance.now())}ms` }) as CSSProperties,
     [until, spot],
