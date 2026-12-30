@@ -14,6 +14,13 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # Time the existing suite once on the same runner used by main. Remove this job after measuring.
+  process-timing:
+    if: github.event_name == 'pull_request' && github.event.action == 'opened'
+    uses: ./.github/workflows/test-suites.yml
+    with:
+      runner: ubuntu-latest
+
   typecheck:
     name: Workspace typecheck
     runs-on: ubuntu-latest
@@ -98,9 +105,17 @@ jobs:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
           persist-credentials: false
+          fetch-depth: 2
       - uses: ./.github/actions/setup-workspace
         with:
           playwright: "true"
+      - name: Check for changes to confirmations, tools or Pilot
+        id: confirmations
+        if: github.event_name == 'pull_request'
+        shell: bash
+        run: |
+          git diff --name-only -z --no-renames HEAD^1 HEAD |
+            node scripts/secondfire/checks/confirmation-paths.mjs >> "$GITHUB_OUTPUT"
       - name: Exercise the packaged planner, approvals and local browser
         shell: bash
         run: |
@@ -117,6 +132,9 @@ jobs:
       - run: pnpm db:generate
         env:
           DATABASE_URL: postgres://rakazo:rakazo@127.0.0.1:5433/rakazo
+      - name: Check tool confirmations and deadlines
+        if: steps.confirmations.outputs.run != 'false'
+        run: pnpm exec vitest run --project processes --maxWorkers=4 packages/adapters/src/runs/tools/secondfire-freefall-gate.test.ts
       - name: Run the packaged planner on a local model through the bridge
         run: SECONDFIRE_FREEFALL_WORKER="$RUNNER_TEMP/freefall" pnpm exec vitest run packages/adapters/src/runs/tools/freefall/planner.test.ts
 
