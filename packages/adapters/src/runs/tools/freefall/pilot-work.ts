@@ -69,6 +69,7 @@ import {
   PILOT_WORKING,
   pilotQuestion,
 } from "./pilot-work.prompt.js";
+import { PILOT_RESULT_MARK } from "./saved-results/pilot-result.js";
 import { ownScreen } from "./secondfire-engine.js";
 
 // Model JSON cannot supply this marker. Only the server may ask for a card of a job.
@@ -143,7 +144,10 @@ async function propose(ctx: RunContext, request: ToolRequest, ask: Ask) {
     orderBy: { createdAt: "desc" },
     select: { request: true, result: true },
   });
-  if (closed) return { ...refusal("pilot_work_closed", closedBy(closed)), ...(await also(ctx)) };
+  if (closed) {
+    const no = refusal("pilot_work_closed", closedBy(closed));
+    return { ...PILOT_RESULT_MARK, ...no, ...(await also(ctx)) };
+  }
   // The yes is for one site, and the card shows it. Pilot's own browser is empty until it opens that.
   const { url } = work.data;
   if (!url) return refusal("pilot_work_site", PILOT_NEEDS_URL);
@@ -398,6 +402,7 @@ function report(ending: PilotEnding, steps: PilotWorkStep[]) {
   const whole = ending === "done" && !unsure.length && !opened.length && !slow.length;
   const stopped = unsure.length ? PILOT_STOPPED : opened.length ? PILOT_OPENED : PILOT_SLOW;
   return {
+    ...PILOT_RESULT_MARK,
     ok: whole,
     ...(ending === "uncertain" && { uncertain: true, stopped: true }),
     ended: whole || ending !== "done" ? PILOT_ENDINGS[ending] : stopped,

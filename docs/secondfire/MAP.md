@@ -382,7 +382,7 @@ The official engine proposes opening a document in an enrolled test application.
 - `packages/adapters/src/runs/tools/freefall/pilot-sign-ins.ts` — Seals and opens how a site knows a saved login, for one bot and person.
 - `packages/adapters/src/runs/tools/freefall/pilot-end.ts` — The end of a job: what the computer closed, and what the history and the card say of it.
 - `packages/adapters/src/runs/tools/freefall/pilot-work.prompt.ts`
-- `packages/adapters/src/runs/tools/freefall/saved-results/pilot-result.ts` — Takes the words of Freefall's model out of a result that an earlier version kept, also as text in a saved turn or cut short.
+- `packages/adapters/src/runs/tools/freefall/saved-results/pilot-result.ts` — Takes the words of Freefall's model out of a result that an earlier version kept, also in a saved turn. A shortened one that lacks the mark of new results is not given at all.
 - `packages/adapters/src/runtime/pi/secondfire-pilot-words.test.ts`
 - `packages/adapters/src/runs/tools/freefall/pilot-work.tool-definition.ts`
 - `packages/adapters/src/runs/tools/freefall/secondfire-pilot-work.postgres.test.ts`

@@ -1630,6 +1630,13 @@ describePostgres("A Pilot job on PostgreSQL", () => {
     await answer(await ask(), "allow");
     expect(last()).toMatchObject({ page: { text: "Ordine 12" } });
     expect(last()).not.toHaveProperty("about_page");
+    // What a shortened result keeps at its start says that it holds no words of Freefall's model.
+    expect(JSON.stringify(last())).toMatch(/^\{"v":2,/);
+    const { result: stored } = await system.externalEffect.findFirstOrThrow({
+      where: { kind: "pilot_work" },
+      orderBy: { createdAt: "desc" },
+    });
+    expect(JSON.stringify(stored)).toMatch(/^\{"v":2,/);
 
     page.words = "a".repeat(PILOT_PAGE_TEXT_MAX);
     await answer(await ask(), "allow");

@@ -5,11 +5,19 @@ import type { AssistantMessage, Message, ToolCall } from "@earendil-works/pi-ai"
 import type { AgentRunRequest } from "@secondfire/adapter-kit";
 import { expect, it, vi } from "vitest";
 import { messageReplay } from "../../runs/assembly/reply-context.js";
+import { PILOT_EARLIER } from "../../runs/tools/freefall/pilot-work.prompt.js";
+import {
+  PILOT_RESULT_MARK,
+  stepsWithoutPilotWords,
+  withoutPilotWords,
+} from "../../runs/tools/freefall/saved-results/pilot-result.js";
 import { bounded, TOOL_CALL_TEXT_MAX_CHARS } from "../../runs/turn/tool-step-calls.js";
-import { serializeTurnCheckpoint } from "../../runs/turn/turn-checkpoint.js";
+import { restoreTurnCheckpoint, serializeTurnCheckpoint } from "../../runs/turn/turn-checkpoint.js";
 import { builtinAgentTools } from "../../tools/builtin.tool-definition.js";
+import { toolResultRecoveryNotice } from "../context/tool-result-recovery.prompt.js";
 import { PiAgentRuntime } from "./pi-runtime.js";
 import { HISTORY_ASSISTANT, NO_USAGE } from "./pi-runtime-history.js";
+import { readTurnTranscript } from "./pi-runtime-transcript.js";
 
 const model = {
   provider: "openai-compatible",
@@ -171,26 +179,93 @@ it.each([
   }
 });
 
-it("leaves out what a cut left of the words, and only that", async () => {
-  // A kept result has its first 700 characters and its last 300.
-  const cut = (value: string) => bounded(value, TOOL_CALL_TEXT_MAX_CHARS);
-  const long = 'girasole "sì" '.repeat(80);
-  const early = JSON.stringify({ ok: true, done: ["passo ".repeat(130)], said: long });
-  const middle = `${early.slice(0, -1)},"page":{"text":"Ordine 12"}}`;
-  for (const result of [
-    cut(old(long)),
-    cut(middle),
-    cut(early),
-    // The cut takes the sign before a quote of theirs.
-    ...Array.from({ length: 14 }, (_, more) => cut(old(`${long}${"x".repeat(more)}`))),
-    ...Array.from({ length: 14 }, (_, more) => cut(middle.replace("ok", "k".repeat(more)))),
-    old(long).slice(0, 400),
-  ])
-    expect(JSON.stringify(reply(result)), result).not.toContain("girasole");
+// A kept result has its first 700 characters and its last 300.
+const cut = (value: string) => bounded(value, TOOL_CALL_TEXT_MAX_CHARS);
+const end = `${"Ordine 12. ".repeat(100)}TOTALE-FITTIZIO`;
+/** What a job gives now: the mark first, and no words of Freefall's model. */
+const now = JSON.stringify({
+  ...PILOT_RESULT_MARK,
+  ok: true,
+  done: ["passo ".repeat(130)],
+  page: { title: "Ordini", text: end },
+});
 
-  // The page may say the same, also as if it were the field.
-  const page = `Il campo "said":"girasole" ${"Ordine 12. ".repeat(100)}girasole`;
-  const { said: _, ...now } = JSON.parse(old("", page));
-  for (const result of [JSON.stringify(now), cut(JSON.stringify(now))])
-    expect(reply(result)[1]!.segments).toMatchObject([{ steps: [{ calls: [{ result }] }] }, {}]);
+/** The result of the job as the model is sent it, by each of the three ways a saved turn is read. */
+async function readAgain(result: string) {
+  const suspended = restoreTurnCheckpoint(
+    serializeTurnCheckpoint({
+      version: 1,
+      provider: model.provider,
+      model: model.id,
+      systemPrompt: "",
+      pendingToolCallId: "job",
+      messages: worked(direct, result),
+    }),
+    model,
+  ).messages;
+  const replay = reply(result, [...worked(direct, result), answered]);
+  const finished = readTurnTranscript(replay[1]!.transcript);
+  const step = replay[1]!.segments![0]!;
+  const of = (messages: Message[] = []) =>
+    messages.flatMap((message) =>
+      message.role === "toolResult"
+        ? message.content.map((part) => part.type === "text" && part.text)
+        : [],
+    )[0];
+  return [
+    of(suspended),
+    of(finished && "messages" in finished ? finished.messages : []),
+    "steps" in step ? step.steps[0]!.calls![0]!.result : undefined,
+  ];
+}
+
+const LONG_WORDS = 'girasole "sì" '.repeat(80);
+const before = { ok: true, done: ["passo ".repeat(130)] };
+
+it.each([
+  ["with the end of the page after them", cut(old(LONG_WORDS, end))],
+  [
+    "with another field than the page after them",
+    cut(JSON.stringify({ ...before, said: LONG_WORDS, about_page: "Testo tagliato." })),
+  ],
+  ["at its end", cut(JSON.stringify({ ...before, said: LONG_WORDS }))],
+  ["that only has its start", old(LONG_WORDS).slice(0, 400)],
+  ["after the product's notice", `${toolResultRecoveryNotice("job")}\n${cut(old(LONG_WORDS))}`],
+])("gives nothing of a shortened result of a version before, %s", async (_name, result) => {
+  expect(await readAgain(result)).toEqual(Array(3).fill(PILOT_EARLIER));
+});
+
+it.each([
+  ["the end of the page", cut(now), "TOTALE-FITTIZIO"],
+  [
+    "the end of its last sentence",
+    cut(JSON.stringify({ ...PILOT_RESULT_MARK, ...before, next: `${"Say it. ".repeat(60)}End.` })),
+    "End.",
+  ],
+])("keeps a shortened result of now as it is, with %s", async (_name, result, last) => {
+  expect(result).toContain(last);
+  expect(await readAgain(result)).toEqual(Array(3).fill(result));
+  // A turn's saved copy may say anew that the notice before it has expired.
+  for (const again of await readAgain(`${toolResultRecoveryNotice("job")}\n${result}`))
+    expect(String(again).endsWith(`\n${result}`)).toBe(true);
+});
+
+it("takes only the words out of a whole result, and leaves every other text", async () => {
+  // The page may say the same as the field.
+  const page = { title: "Ordini", text: 'Il campo "said":"girasole" è qui' };
+  const without = JSON.stringify({ ok: true, done: [], page });
+  const whole = JSON.stringify({ ok: true, done: [], said: WORDS, page });
+  expect(await readAgain(whole)).toEqual(Array(3).fill(without));
+  for (const result of [without, now, "[result not kept]", "The action was not allowed."])
+    expect(await readAgain(result)).toEqual(Array(3).fill(result));
+});
+
+it("leaves another tool's result that holds the word", () => {
+  const result = '{"said":"girasole","rest":"cut';
+  const call = { id: "job", name: "list_files", arguments: {} };
+  const messages = worked(call, result);
+  expect(withoutPilotWords(messages)).toEqual(messages);
+  const steps = [{ label: "File", count: 1, tool: "list_files", calls: [{ result }] }];
+  const segments = [{ steps }] as Parameters<typeof stepsWithoutPilotWords>[0];
+  expect(stepsWithoutPilotWords(segments)).toEqual(segments);
 });
