@@ -899,6 +899,8 @@ People working on Secondfire find features, hooks and tests from the repository 
 
 **Tests.** `node --test scripts/checks/secondfire-map.test.mjs scripts/checks/secondfire-rename-markers.test.mjs scripts/checks/secondfire-rename-code.test.mjs`, then `pnpm secondfire:check-map` on the commit. The rename-code test needs `pnpm install`. The workflow `secondfire-checks.yml` runs every `scripts/checks/secondfire-*.test.mjs`, so a new test with that name needs no list.
 
+The Freefall navigation job runs the process tests in `packages/adapters/src/runs/tools/secondfire-freefall-gate.test.ts` on changes to approvals, tools, Pilot or the test selection itself. It compares the merge with its first parent, including both sides of renames. Pushes to the active branch always run the file. Exercise the selection with `node --test scripts/checks/secondfire-confirmation-paths.test.mjs`.
+
 The check refuses the markers and the owned-files heading used before December 2026 and names the fix. A branch opened before then runs `node scripts/secondfire/rename-markers.mjs` on a clean worktree and commits the staged result. The script moves the map, the check and their tests, updates the references, renames the markers and lowers the rename ratchet. A second run changes nothing. Applied migrations keep their wording.
 
 A branch opened before the package move runs `node scripts/secondfire/rename-code.mjs` on a clean worktree and commits the staged result, then runs `pnpm install` and the type check. The script moves the Secondfire packages, folders and files to the new name and renames the code symbols. It keeps the old spelling wherever a name is stored, sent or read by name: property names, strings, routes, environment variables, migrations, Expo route files and agent computers. Later stages rename those with an alias or a migration. A second run changes nothing.
@@ -916,6 +918,8 @@ Run `node --test scripts/checks/secondfire-findings.test.mjs scripts/checks/comp
 ### Secondfire files
 
 - `.github/workflows/secondfire-checks.yml`
+- `scripts/secondfire/checks/confirmation-paths.mjs`
+- `scripts/checks/secondfire-confirmation-paths.test.mjs`
 - `scripts/secondfire/checks/compatibility.json`
 - `scripts/secondfire/checks/findings.json`
 - `scripts/secondfire/checks/findings.mjs`
@@ -1950,9 +1954,16 @@ On the web and in the Mac app a person can turn on **New look** in Settings, Gen
 - The existing avatar catalog also exports the shared job and expression selection. A connection request prefers the supplied app logo on white and falls back to a drawn mark. Icon-only controls have hover and spoken names. The shared brand package exports 24-unit line icons and 16-unit app marks as drawing data. The new frame and Home paint those shapes locally. A mark in a request comes only from the action type or a connection in the shared catalog.
 - With the new look on, the frame shares its existing roster with all avatar placements, including chat and groups. Job names and descriptions select one of the shared drawings locally. Unknown jobs keep a simple drawing chosen by bot ID. A saved Secondfire choice or a personal picture wins. Display choices never update the bot.
 
+**Desktop file reader.** The window test checks the actual Electron constructor arguments. It fails if plugins are enabled or the sandbox is removed. Electron omits the plugin flag after launch. The dedicated Linux workflow also watches PDF preparation, Home selection, shared styles and the reader dialog. It builds the web renderer and desktop app. A local fixture serves the build with the installed renderer’s security headers and a proposed email containing a green PDF. After the first page finishes loading, the check selects the new look in the test window and for its account before navigating to Home. It measures green pixels inside the thumbnail and opens the full document with the real control. It saves both screens. Other desktop runs report an explicit skip without a private Xvfb screen. The dedicated job requires both files. The name inventory allows only the two existing Electron launch settings used by the fixture for its temporary profile and loopback renderer. This covers the unpackaged Linux window, with synthetic data and no outside mail service.
+
 ### Secondfire files
 
 - `apps/api/src/threads/secondfire-home-sources.ts`, `packages/adapters/src/integrations/secondfire-home-sources.ts` and `packages/contracts/src/threads/secondfire-home-sources.ts`
+- `.github/workflows/secondfire-reader.yml`
+- `apps/desktop/e2e/secondfire-reader.ts`
+- `apps/desktop/e2e/secondfire-reader-server.ts`
+- `apps/desktop/e2e/secondfire-reader.spec.ts`
+- `apps/desktop/src/main/windows/secondfire-reader.test-support.ts`
 - `apps/api/src/threads/secondfire-home-activity.ts`
 - `packages/contracts/src/runs/secondfire-home.ts`
 - `apps/api/src/threads/secondfire-home-mail.ts`
@@ -1988,6 +1999,7 @@ On the web and in the Mac app a person can turn on **New look** in Settings, Gen
 - `packages/contracts/src/threads/threads-rpc.ts`, `packages/contracts/src/index.ts` and `apps/api/src/routes/threads.ts` register a read-only summary of sources for a visible bot.
 - `packages/contracts/src/meetings/calendar.ts` and `apps/api/src/meetings/calendar/calendar-routes.ts` — A request for connection status can include a single boolean for the signed-in person after the existing bot access check. Earlier callers still receive just availability.
 - `apps/web/src/pages/space/Calendar.tsx` — Uses the same selection for its own clicks and a verified appointment link from Home. In the new look the two pages share meeting titles based on the calendar source and known platform names.
+- `apps/desktop/src/main/windows/app-window.test.ts` — Check the actual application window options before native construction.
 - `packages/ui-web/src/group-avatar.tsx` draws the first two members when the frame provides portraits.
 - `apps/web/src/pages/shell/bots/create-bot-dialog.tsx` reads the shared Italian Space label without loading Settings, previews the drawing chosen for a new job and accepts an initial name from `apps/web/src/pages/shell/shell-dialogs.tsx`. `apps/web/src/pages/shell/sidebar/archived-chats.tsx` handles bots outside the live roster.
 - `apps/web/src/lib/platform/notification-icon.ts`, `apps/web/src/pages/shell/use-browser-notifications.ts` and `apps/web/src/pages/shell/sidebar/use-desktop-recent-bots.ts` refresh local artwork when switching looks. In the new look the desktop menu shows names immediately. It adds a 32-pixel copy of a saved photo when it arrives and discards late results after a roster or account change. The portrait test uses the installed desktop bridge key to simulate the tray. Its single reference is recorded in the reviewed name list.
