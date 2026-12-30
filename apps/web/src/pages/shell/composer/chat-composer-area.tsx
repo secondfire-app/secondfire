@@ -227,7 +227,6 @@ export const ChatComposerArea = memo(function ChatComposerArea({
     active,
     startSideChat,
     replyTarget: composer.replyTarget,
-    t,
   });
   sendStateRef.current = {
     composer,
@@ -235,30 +234,34 @@ export const ChatComposerArea = memo(function ChatComposerArea({
     active,
     startSideChat,
     replyTarget: composer.replyTarget,
-    t,
   };
-  const sendMessage: ComposerProps["onSend"] = useCallback(async (text, ...rest) => {
-    const current = sendStateRef.current;
-    if (isDiagnoseCommand(text) && !current.composer.activePendingAttachments.length) {
-      setDiagnosing(true);
-      return true;
-    }
-    const question = current.inGroup || !current.active ? null : sideChatQuestion(text);
-    if (question === null) return queueRef.current.send(text, ...rest); // SECONDFIRE: chat-send-queue
-    if (!current.startSideChat) {
-      toast.error(current.t`Send a message before starting a side chat.`);
-      return false;
-    }
-    if (
-      current.composer.activePendingAttachments.length ||
-      current.replyTarget ||
-      current.composer.replyQuotes.length
-    ) {
-      toast.error(current.t`Open Side chat first to attach files or reply.`);
-      return false;
-    }
-    return current.startSideChat(question, rest[1]);
-  }, []);
+  // SECONDFIRE: translations
+  // The macro only sees a plain `t`: one read from the ref would show an empty notice.
+  const sendMessage: ComposerProps["onSend"] = useCallback(
+    async (text, ...rest) => {
+      const current = sendStateRef.current;
+      if (isDiagnoseCommand(text) && !current.composer.activePendingAttachments.length) {
+        setDiagnosing(true);
+        return true;
+      }
+      const question = current.inGroup || !current.active ? null : sideChatQuestion(text);
+      if (question === null) return queueRef.current.send(text, ...rest); // SECONDFIRE: chat-send-queue
+      if (!current.startSideChat) {
+        toast.error(t`Send a message before starting a side chat.`);
+        return false;
+      }
+      if (
+        current.composer.activePendingAttachments.length ||
+        current.replyTarget ||
+        current.composer.replyQuotes.length
+      ) {
+        toast.error(t`Open Side chat first to attach files or reply.`);
+        return false;
+      }
+      return current.startSideChat(question, rest[1]);
+    },
+    [t],
+  );
   const removeQuote = composer.removeQuote;
   const setQuoteComment = composer.setQuoteComment;
   const quoteActions = useMemo(
