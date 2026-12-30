@@ -461,9 +461,9 @@ export function resolveDuplicateEffectGate(
   effect: { status: string; result?: unknown },
   toolName: string,
 ): DuplicateEffectGate {
-  const result = savedPilotResult(toolName, effect.result); // SECONDFIRE: freefall-engine
+  effect = { ...effect, result: savedPilotResult(toolName, effect.result) }; // SECONDFIRE: freefall-engine
   if (effect.status === "completed") {
-    return { action: "return", result: result ?? { duplicate: true } };
+    return { action: "return", result: effect.result ?? { duplicate: true } };
   }
   if (effect.status === "denied") {
     return {
@@ -478,7 +478,7 @@ export function resolveDuplicateEffectGate(
     return { action: "uncertain", toolName };
   }
   if (effect.status === "uncertain") {
-    return { action: "return", result: result ?? uncertainEffectResult(toolName) };
+    return { action: "return", result: effect.result ?? uncertainEffectResult(toolName) };
   }
   if (effect.status === "approved") {
     return { action: "execute" };
