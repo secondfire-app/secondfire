@@ -62,6 +62,7 @@ import type { TurnCheckpoint } from "../turn/turn-checkpoint.js";
 import { serializeTurnCheckpoint } from "../turn/turn-checkpoint.js";
 import { createRunExecutor } from "./executor.js";
 import { executorDeps, fakeCheckpointWrite, fakeRuntime } from "./executor.test-support.js";
+import { browserConsentCases } from "./secondfire-browser-consent.test-support.js"; // SECONDFIRE: browser-consent
 import { gmailSendTests } from "./secondfire-gmail-send.test-support.js"; // SECONDFIRE: gmail-send
 import { macMessageTests } from "./secondfire-mac-message.test-support.js"; // SECONDFIRE: data-levels
 import { macReadTests } from "./secondfire-mac-reads.test-support.js"; // SECONDFIRE: mac-reads
@@ -1293,6 +1294,7 @@ gmailSendTests(fixture);
 macMessageTests(fixture); // SECONDFIRE: data-levels
 shellPolicyTests(fixture); // SECONDFIRE: command-lab
 macReadTests(fixture); // SECONDFIRE: mac-reads
+browserConsentCases(fixture); // SECONDFIRE: browser-consent
 mandatoryActionTests(fixture); // SECONDFIRE: command-lab
 
 describe("disabled builtins", () => {

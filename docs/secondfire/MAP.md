@@ -4079,3 +4079,19 @@ A hand-over without a tool (`delegation`) was already safe: each thing the calle
 - `packages/adapters/src/runs/tools/run-tools-phone-calls.ts` checks before approval. `packages/adapters/src/phone-calls/phone-call-bridge.ts` preserves only the safe model refusal if the choice changes at answer or handover. `docs/voice-and-calls.md` lists compatible choices.
 - `packages/adapters/src/phone-calls/phone-call-service.ts` checks the current choice after replay detection. `packages/adapters/src/phone-calls/phone-call.test-support.ts` seeds a compatible preference through the credential relation.
 - `packages/adapters/src/index.ts` and `apps/api/src/phone-calls/phone-call-voice.ts` recheck the loaded connection and pass its model.
+
+## `browser-consent` — One-time browser scripts
+
+When a browser script needs confirmation because it can do more than read a page, the card explains why permission is for this execution. The existing classifier selects the title. The original script preview, actions, saved rules and replay keys stay unchanged. Web, Electron and mobile use the same title. No activation or migration is needed.
+
+Run `pnpm exec vitest run packages/adapters/src/runs/executor/executor-readonly-approval.test.ts -t "browser consent"`.
+
+### Secondfire files
+
+- `packages/adapters/src/approvals/secondfire-browser-consent.ts`
+- `packages/adapters/src/runs/executor/secondfire-browser-consent.test-support.ts`
+
+### Upstream hooks
+
+- `packages/adapters/src/runs/tools/run-tool-gate.ts` passes the existing script decision to `packages/adapters/src/approvals/approval-ask.ts`.
+- `packages/adapters/src/runs/executor/executor-readonly-approval.test.ts` supplies the executor fixture.
