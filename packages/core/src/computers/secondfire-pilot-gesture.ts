@@ -208,10 +208,12 @@ function judge(gesture: PilotGesture, facts: PilotFacts): PilotVerdict {
 
 /** The digits of a payment card, however they are written. */
 export function hasCardNumber(text: string): boolean {
-  for (const [match] of text.matchAll(/\d(?:[ .-]?\d){12,18}/g)) {
+  for (const [match] of text.matchAll(/\d(?:[\p{Zs}\t.-]?\d){12,18}/gu)) {
     if (luhnValid(match.replace(/\D/g, ""))) return true;
   }
-  return false;
+  // As Freefall reads a whole value: with any space there is, and any number of them.
+  const digits = text.replace(/[\s\p{C}.-]/gu, "");
+  return /^\d{13,19}$/.test(digits) && luhnValid(digits);
 }
 
 /** What to show a person for what is under a gesture: what it says, then its other names, whole. */

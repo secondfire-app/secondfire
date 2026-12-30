@@ -91,6 +91,28 @@ def held_line(summary, pending):
     return asked_line(summary)
 
 
+# What the click may be part of, in the words of Freefall's own question. The card says it in ours.
+PARTS = {"send a message": "message", "send a reply": "message", "forward a message": "message",
+         "submit a form": "form", "post it": "post", "make a booking": "booking"}
+BLIND = "this click may press Send, Submit or Pay"
+
+
+def part_of(reason):
+    """Why Freefall asks about a click it cannot name. None when it says something else; "" when it is unknown."""
+    from freefall.brain.loop import TASK_COMMIT_ASK
+
+    if reason.startswith(TASK_COMMIT_ASK):
+        return PARTS.get(reason.removeprefix(TASK_COMMIT_ASK).partition(". ")[0], "")
+    return "commit" if BLIND in reason else None
+
+
+def hides(line, wanted):
+    """Whether Freefall showed the model this text only as what kind of secret it is."""
+    from freefall.typed_text import scrub_secrets
+
+    return any(one["kind"] == "type" for one in wanted) and scrub_secrets(line) != line
+
+
 async def publish(ws, frame, controls):
     """The controls of this picture, and the one that has the keyboard."""
     view = controls.revisions[frame.seq]
@@ -104,10 +126,9 @@ async def publish(ws, frame, controls):
 
 
 async def drive(ws, session, controls):
-    from freefall.brain.say_turn import SAID_CONFIRM
-    from freefall.typed_text import scrub_secrets
+    from freefall.brain.say_turn import SAID_CONFIRM, act_kinds
 
-    active = pending = outcome = None
+    active = pending = outcome = why = None
     said, problem, question = [], None, None
     while True:
         event = json.loads(await ws.recv())
@@ -141,21 +162,27 @@ async def drive(ws, session, controls):
             if not pending and question and data["reason"] == SAID_CONFIRM + question:
                 # The model asks in its own words before any line: that is a question for the chat, not a gesture.
                 require(data["outcome"] == "confirm")
-                return dict(ending="asked", said=" ".join(said)[-2000:])
+                acts = act_kinds(question)
+                return dict(ending="asked", said=" ".join(said)[-2000:], **(dict(act=min(acts)) if len(acts) == 1 else {}))
             require(pending and pending["cmd_id"] == data["cmd_id"])
             if not data.get("withdrawn"):
                 require(outcome is None)
-                outcome = data["outcome"]
+                outcome, why = data["outcome"], data["reason"]
         elif kind == "confirm.request":
             require(pending and outcome == "confirm" and data["cmd_id"] == pending["cmd_id"])
             line = held_line(data["summary"], pending)
             view = controls.revisions[pending.get("frame_seq", controls.latest)]
             wanted = gestures(parse(line, view))
             require(isinstance(wanted, list))
+            if hides(line, wanted):
+                return dict(ending="person", said="")
+            part = part_of(why)
+            if part == "":
+                return dict(ending="unclear", said="")
             if "target" in pending:
                 require((pending["target"]["x"], pending["target"]["y"]) == (wanted[0]["x"], wanted[0]["y"]))
             await asyncio.to_thread(controls.request, status="ask", gestures=wanted, line=line,
-                                    revision=view["revision"])
+                                    revision=view["revision"], **(dict(part=part) if part else {}))
             raise ValueError("The worker asks the person, never this session")
         elif kind == "computer.commands":
             require(pending and outcome == "allow")
@@ -176,11 +203,13 @@ async def drive(ws, session, controls):
                 wanted = gestures(command)
                 if isinstance(wanted, str):
                     error = wanted
+                elif hides(item["line"], wanted):
+                    # The model said yes to a kind of text, not to this one. The person writes it.
+                    return dict(ending="person", said="")
                 else:
-                    # The model said yes to the line as Freefall showed it, without a secret typed in it.
                     reply = await asyncio.to_thread(
                         controls.request, status="gesture", gestures=wanted, line=item["line"],
-                        checked=scrub_secrets(item["line"]), revision=view["revision"])
+                        revision=view["revision"])
                     error = reply.get("error")
                     require(error or reply == {"verified": True})
             result = dict(cmd_id=item["cmd_id"], ok=error is None, at=time.monotonic())

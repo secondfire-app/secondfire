@@ -510,12 +510,15 @@ export type PilotPageReply = z.infer<typeof PilotPageReplySchema>;
 /** Every name of a control together, as a card shows them. Past it the control is never pressed. */
 export const PILOT_NAME_MAX = 1500;
 /** One gesture that waits for its own yes, with everything the page must still be. */
+export const PilotPart = z.enum(["message", "form", "post", "booking", "commit"]);
 const PilotStepSchema = z.strictObject({
   gesture: PilotGestureSchema,
   seal: digest,
   pin: digest,
   site: origin,
   reason: z.enum(["delicate", "unsure", "engine", "sends", "line"]),
+  /** What Freefall says the press may be part of, when that is why it asks. */
+  part: PilotPart.optional(),
   submits: z.boolean(),
   role: z.string().max(24),
   name: z.string().max(PILOT_NAME_MAX),
@@ -604,6 +607,11 @@ export const pilotCardTexts = {
   submits: "It sends the form.",
   unsure: "Pilot cannot tell what this does.",
   engine: "Freefall asks before this one.",
+  message: "This press may be part of sending a message.",
+  form: "This press may be part of sending a form.",
+  post: "This press may be part of publishing something.",
+  booking: "This press may be part of making a booking.",
+  commit: "This press may send or pay for something.",
   sends: "The page tried to send something. It was stopped.",
   line: "The site sends something over a connection it keeps open. Pilot cannot see what.",
   reopens:
@@ -779,6 +787,7 @@ export function pilotCard(work: PilotWork, plan: PilotPlan) {
           ? "submits"
           : step.reason
       ],
+      ...(step.part ? [pilotCardTexts[step.part]] : []),
       ...(step.reopen ? [pilotCardTexts.reopens] : []),
       ...(step.doubt ? [pilotCardTexts.doubt] : []),
       ...draftLines(step),

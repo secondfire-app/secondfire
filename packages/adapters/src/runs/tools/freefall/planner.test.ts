@@ -365,10 +365,6 @@ describe("the lines of a Pilot job", () => {
     expect(await passed([press, write], ["click 40 20", 'type #1 "Ciao"'])).toHaveLength(2);
     expect(await passed([press, press], ["click 40 20"])).toHaveLength(1);
     expect(await passed([write], ["click 40 20"])).toEqual([]);
-    // Freefall shows the model a secret only as what kind of text it is.
-    const hidden = { ...write, checked: "type #1 [typed 4 chars: card number]" };
-    expect(await passed([hidden], ["type #1 [typed 4 chars: card number]"])).toHaveLength(1);
-    expect(await passed([hidden], ['type #1 "Ciao"'])).toEqual([]);
     const enter = gesture("press enter", { kind: "press", key: "enter" });
     expect(await passed([enter], [])).toEqual([]);
   });
@@ -448,6 +444,21 @@ describe.skipIf(!engine)("a Pilot job of the packaged Freefall on a keyless loca
       ended: false,
     });
     expect(guessed).toBe(true);
+  });
+
+  it("asks the model once more when the plan is what Freefall guessed", async () => {
+    let asked = 0;
+    const check = (scores: number[]): Check => {
+      asked = 0;
+      return (response, body) =>
+        body.includes("Proposed action: press #1")
+          ? answer(response, body, scores[asked++]!)
+          : scoring(0)(response, body);
+    };
+    expect((await job(check([0, 0]), ["press #1\n"])).said).toEqual(["gesture", "finished"]);
+    expect(asked).toBe(2);
+    // The first yes alone lets nothing through.
+    expect((await job(check([0, 4]), ["press #1\n"])).said).toEqual([]);
   });
 
   it("ends when the job has used its calls", async () => {

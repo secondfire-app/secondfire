@@ -41,6 +41,26 @@ const says = (): Record<string, string> => ({
     message: "Freefall asks before this one.",
     context: "computer command preview",
   }),
+  [wire.message]: t({
+    message: "This press may be part of sending a message.",
+    context: "computer command preview",
+  }),
+  [wire.form]: t({
+    message: "This press may be part of sending a form.",
+    context: "computer command preview",
+  }),
+  [wire.post]: t({
+    message: "This press may be part of publishing something.",
+    context: "computer command preview",
+  }),
+  [wire.booking]: t({
+    message: "This press may be part of making a booking.",
+    context: "computer command preview",
+  }),
+  [wire.commit]: t({
+    message: "This press may send or pay for something.",
+    context: "computer command preview",
+  }),
   [wire.sends]: t({
     message: "The page tried to send something. It was stopped.",
     context: "computer command preview",

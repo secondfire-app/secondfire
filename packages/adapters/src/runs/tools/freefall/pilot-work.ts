@@ -45,6 +45,7 @@ import {
   pilotEnding,
   pilotPage,
   pressApproved,
+  secretsOf,
   workAlone,
 } from "./pilot-session.js";
 import { afterPerson, personTurn, takeBack } from "./pilot-turn.js";
@@ -65,6 +66,7 @@ import {
   PILOT_UNAVAILABLE,
   PILOT_WAITS,
   PILOT_WORKING,
+  pilotQuestion,
 } from "./pilot-work.prompt.js";
 import { ownScreen } from "./secondfire-engine.js";
 
@@ -313,7 +315,11 @@ export async function pilotWork(
     if (!ctx.state.approval.pausePending) await end();
     return answer;
   }
-  const { ending, said, what } = outcome;
+  const { ending, act, what } = outcome;
+  const said =
+    ending === "asked"
+      ? undefined
+      : publishable(ctx, outcome.said, [work, steps.map((step) => step.what), seen.page]);
   ended ??= await end({ files: true });
   if (ending === "still") await tellAgain(ctx.deps, { ...ctx.run, id: ctx.runId });
   const { late, lateOpened, sure, none, leaked, files } = ended;
@@ -330,10 +336,24 @@ export async function pilotWork(
     ...loginsOf(steps),
     ...(await also(ctx)),
     ...(unknown && { unknown }),
+    ...(ending === "asked" && !lost && { ask: pilotQuestion(work.task, act) }),
     ...(said && { said }),
     ...(seen.page && { page: seen.page }),
     ...downloaded(ctx, files),
   });
+}
+
+const WORDS = /[\p{L}\p{N}]+(?:[.,:/@_-][\p{L}\p{N}]+)*/gu;
+/**
+ * What Freefall said, or nothing: its model reads every page on the way. No secret or card passes, nor
+ * a number or a code that is not in `known`, what the report tells anyway.
+ */
+function publishable(ctx: RunContext, said = "", known: unknown[]) {
+  if (hasCardNumber(said) || containsSecret(said, secretsOf(ctx))) return;
+  const shown = JSON.stringify(known).replace(/\\+[nrt"]/g, " ");
+  const told = new Set(shown.match(WORDS));
+  const codes = (said.match(WORDS) ?? []).filter((word) => /\p{N}|\p{Lu}.*\p{Lu}/u.test(word));
+  return codes.every((code) => told.has(code)) ? said : undefined;
 }
 
 /** Where the bot finds what the job downloaded. The names come from the site. */

@@ -282,22 +282,34 @@ class PilotTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual([p["gestures"][0]["x"] for p in self.packets], [40, 90])
         self.assertEqual(result["ending"], "done")
 
-    async def test_a_question_about_the_whole_task_goes_to_the_worker(self):
-        with self.assertRaises(EOFError):
-            await self.job(["click 250 150\n"], task="Submit the form")
-        self.assertEqual([(p["status"], p["line"], p["gestures"]) for p in self.packets],
-                         [("ask", "click 250 150", [dict(kind="click", x=250, y=150)])])
+    async def test_a_question_about_the_whole_task_goes_to_the_worker_with_its_reason(self):
+        for task, part in (("Submit the form", "form"), ("Reply to the letter", "message"),
+                           ("Publish the notice", "post"), ("Reserve the room", "booking"),
+                           ("Pay the invoice", "commit")):
+            with self.subTest(task=task):
+                with self.assertRaises(EOFError):
+                    await self.job(["click 250 150\n"], task=task)
+                self.assertEqual([(p["status"], p["line"], p["gestures"], p["part"]) for p in self.packets],
+                                 [("ask", "click 250 150", [dict(kind="click", x=250, y=150)], part)])
+        # A reason nobody can explain asks nothing.
+        with patch.dict(continuous.pilot_work.PARTS, clear=True):
+            result = await self.job(["click 250 150\n"], task="Submit the form")
+        self.assertEqual((result, self.packets), (dict(ending="unclear", said=""), []))
 
     async def test_a_question_in_the_models_own_words_ends_in_the_chat(self):
         question = "Do you want me to delete the old note?"
         result = await self.job([f'say "{question}"\n', "click 40 20\n"], task="Delete the old note")
-        self.assertEqual((result, self.packets), (dict(ending="asked", said=question), []))
+        self.assertEqual((result, self.packets), (dict(ending="asked", said=question, act="delete"), []))
 
-    async def test_a_number_like_a_card_is_checked_without_its_digits(self):
-        number = "4242424242424242"
-        await self.job([f'type #2 "{number}"\n'])
-        sent, = self.packets
-        self.assertEqual((sent["line"], sent["gestures"][1]), (f'type #2 "{number}"', dict(kind="type", text=number)))
-        self.assertNotIn(number, sent["checked"])
-        # The worker looks for the model's yes to these very words.
-        self.assertIn(f"Proposed action: {sent['checked']}", self.checked)
+    async def test_a_text_that_freefall_hides_is_left_to_the_person(self):
+        # Two cards of the same length look the same to the model, so its yes tells nothing of either.
+        for space in ("", " ", "\u00a0", "\u202f"):
+            for number in ("4242 4242 4242 4242", "4000 0000 0000 0002"):
+                with self.subTest(space=space, number=number):
+                    result = await self.job([f'type #2 "{number.replace(" ", space)}"\n'])
+                    self.assertEqual((result, self.packets), (dict(ending="person", said=""), []))
+                    self.assertIn("card number]", " ".join(self.checked))
+        # Also where Freefall asks the person: the card would show the text.
+        self.elements = [dict(self.elements[1], title="Username")]
+        result = await self.job(['type #2 "lampada.aria"\n'])
+        self.assertEqual((result, self.packets), (dict(ending="person", said=""), []))

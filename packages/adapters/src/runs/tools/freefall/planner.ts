@@ -14,7 +14,7 @@ type Connection = {
   endpoint: string;
   model: string;
   token: string;
-  approved: (action: string) => boolean;
+  approved: (action: string) => boolean | Promise<boolean>;
   calls?: () => number;
 };
 /** What Freefall works on: named sections, one remote screen, or a whole Pilot job. */
@@ -73,10 +73,10 @@ const unchecked = (gesture: PilotGesture) =>
  * capture. A gesture handed to the person waits for theirs instead.
  */
 function click(packet: string) {
-  const { status, index, gesture, gestures, line, checked = line } = JSON.parse(packet);
+  const { status, index, gesture, gestures, line } = JSON.parse(packet);
   if (status === "press") return `press #${index + 1}`;
   if (status === "gesture" && gestures) {
-    const action = String(checked).trim();
+    const action = String(line).trim();
     // Giving a field the keyboard is a move to Freefall too.
     if (gestures.every(unchecked) || /^focus #\d+$/.test(action)) return;
     return action.replace(/^(click .*) left$/, "$1");
@@ -88,7 +88,7 @@ function click(packet: string) {
 async function* approvedLines(lines: AsyncIterable<string>, approved: Connection["approved"]) {
   for await (const line of lines) {
     const action = click(line);
-    if (action && !approved(action)) return;
+    if (action && !(await approved(action))) return;
     yield line;
   }
 }

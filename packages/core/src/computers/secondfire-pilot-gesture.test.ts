@@ -178,6 +178,9 @@ it("leaves passwords, cards and what it cannot see into to the person", () => {
   expect(on("", { role: "frame" }, type("a"))).toBe("person");
   expect(on("Allega", { role: "file" })).toBe("person");
   expect(hasCardNumber("la carta è 4242 4242 4242 4242")).toBe(true);
+  for (const space of ["\u00a0", "\u202f", "\u2009", "\t", "\n", "\u0085", " - "])
+    expect(hasCardNumber("4242 4242 4242 4242".replaceAll(" ", space))).toBe(true);
+  expect(hasCardNumber("carta 4242\u00a04242\u00a04242\u00a04242")).toBe(true);
   expect(hasCardNumber("ordine 1234567890123")).toBe(false);
 });
 
