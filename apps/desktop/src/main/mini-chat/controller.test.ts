@@ -172,7 +172,7 @@ async function connect({ spaceId = "design", streamReplies = false, paused = fal
     history,
     head,
     send,
-    ready: () => receive({ type: "ready" }),
+    ready: () => receive({ type: "ready", answersHide: true }), // SECONDFIRE: look
     coverTray,
     crash: () => crash(),
     action: (data: object) => receive({ session: packets[0]?.session, ...data }),

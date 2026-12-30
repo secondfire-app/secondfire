@@ -116,6 +116,7 @@ export const miniChatAction = z.discriminatedUnion("type", [
   z.object({ type: z.literal("tray"), session: id, covered: z.boolean(), nonce: id.optional() }),
   z.object({ type: z.literal("select"), ...thread }),
   z.object({ type: z.literal("close"), session: id }),
+  z.object({ type: z.literal("hidden"), session: id }), // SECONDFIRE: look
   z.object({
     type: z.literal("send"),
     ...thread,

@@ -35,13 +35,14 @@ afterEach(() => {
 });
 
 /** The menu bar chat under the guard that decides for it, with a pipe that can hold its words. */
-async function connect() {
+async function connect({ older = false } = {}) {
   const page = {};
   let state: ScreenAnswer = "free";
   let shut = false;
   const reveal = vi.fn();
   const asked: string[] = [];
   const packets: MiniChatUpdate[] = [];
+  const starts = vi.fn();
   let receive!: (value: unknown) => void;
   let covered = false;
   let round = -1;
@@ -68,6 +69,7 @@ async function connect() {
     closed,
     start(input) {
       receive = input;
+      starts();
       return { write: (packet) => !!packets.push(packet), stop: () => {} };
     },
     async fetch(url, init) {
@@ -104,9 +106,12 @@ async function connect() {
   }
   guard.own(page);
   await flush();
-  receive({ type: "ready" });
+  const ready = () => receive(older ? { type: "ready" } : { type: "ready", answersHide: true });
+  ready();
   await flush();
   return {
+    ready,
+    starts,
     guard,
     chat,
     asked,
@@ -119,11 +124,16 @@ async function connect() {
     },
     begin,
     report: () => guard.report(page, { round }),
+    /** The words of the panel running now, even after another took its place. */
+    said() {
+      const from = receive;
+      return (action: object) => from({ session: packets[0]?.session, ...action });
+    },
     swift: (action: object) => receive({ session: packets[0]?.session, ...action }),
   };
 }
 
-const SAID = [
+const SAID: { type: string; covered?: boolean; [field: string]: unknown }[] = [
   { type: "tray", covered: true },
   { type: "select", ...target },
   { type: "older", ...target },
@@ -160,11 +170,45 @@ it("gives the icon back and hears nothing the panel had said before it was put a
   for (const action of SAID) f.swift(action);
   await flush();
   expect(outcome(f)).toEqual(open);
-  expect(f.chat.toggle()).toBe(true);
+  // Asked to show again, by a preview, still before the last of them.
+  expect(f.chat.alert("one", "Done", "message", false)).toBe(true);
+  await flush();
+  const shown = outcome(f);
+  for (const action of SAID) f.swift(action);
+  await flush();
+  expect(outcome(f)).toEqual(shown);
+  f.swift({ type: "hidden" });
   for (const action of SAID.slice(0, 2)) f.swift(action);
   await flush();
   expect(f.covered()).toBe(true);
-  expect(outcome(f).asked).toBeGreaterThan(open.asked);
+  expect(outcome(f).asked).toBeGreaterThan(shown.asked);
+  f.swift({ type: "open", ...target });
+  expect(f.reveal).toHaveBeenCalledTimes(1);
+});
+
+it("starts an older panel again, which cannot answer, and hears its clicks as before", async () => {
+  const f = await connect({ older: true });
+  const late = f.said();
+  for (let opening = 1; opening < 3; opening++) {
+    expect(f.chat.toggle()).toBe(true);
+    for (const action of SAID.slice(0, 2)) f.swift(action);
+    f.swift({ type: "open", ...target });
+    await flush();
+    expect(f.covered()).toBe(true);
+    expect(f.reveal).toHaveBeenCalledTimes(opening);
+    f.guard.leave("locked");
+    expect(f.covered()).toBe(false);
+    expect(f.starts).toHaveBeenCalledTimes(opening + 1);
+    f.guard.comeBack("locked");
+    f.ready();
+    await flush();
+  }
+  expect(f.packets.map(({ type }) => type)).not.toContain("hide");
+  expect(f.chat.toggle()).toBe(true);
+  const before = outcome(f);
+  for (const action of SAID) late(action);
+  await flush();
+  expect(outcome(f)).toEqual(before);
 });
 
 it("holds for long runs of closings, returns and words the panel had already said", async () => {
@@ -174,13 +218,18 @@ it("holds for long runs of closings, returns and words the panel had already sai
     return Math.floor((seed / 2147483648) * count);
   };
   let dropped = 0;
+  let droppedOpen = 0;
   let heard = 0;
   for (let run = 0; run < 60; run++) {
     const f = await connect();
-    /** What the panel said and the app has not read yet. */
-    const queue: object[] = [];
-    /** Put away, and not asked to show since. */
-    let away = false;
+    const hides = () => f.packets.filter(({ type }) => type === "hide").length;
+    /** What the panel said and the app has not read yet, with the hides it had read by then. */
+    const queue: { action: (typeof SAID)[number] | { type: "hidden" }; after: number }[] = [];
+    let read = 0;
+    let after = 0;
+    let covered = false;
+    const say = (...actions: typeof SAID) =>
+      queue.push(...actions.map((action) => ({ action, after })));
     const steps: Record<string, () => unknown> = {
       lock: () => f.guard.leave("locked"),
       unlock: () => f.guard.comeBack("locked"),
@@ -196,39 +245,51 @@ it("holds for long runs of closings, returns and words the panel had already sai
       toggle: () => {
         const may = f.chat.toggle();
         if (f.closed()) expect(may).toBe(false);
-        if (may) away = false;
       },
-      say: () => queue.push(SAID[pick(SAID.length)]!),
-      "say more": () => queue.push(...SAID.slice(0, 3)),
+      preview: () => f.chat.alert("one", "Done", "message", false),
+      say: () => say(SAID[pick(SAID.length)]!),
+      "say more": () => say(...SAID.slice(0, 3)),
+      "panel reads": () => {
+        for (const { type } of f.packets.slice(read))
+          if (type === "hide") queue.push({ action: { type: "hidden" }, after: ++after });
+        read = f.packets.length;
+      },
       "opened by the person": () => {
         f.says("free");
         for (const why of ["locked", "asleep"] as const) f.guard.comeBack(why);
         f.begin();
         f.report();
       },
-      hear: () => {
-        for (const action of queue.splice(0)) f.swift(action);
+      hear: async () => {
+        for (const said of queue.splice(0)) {
+          const before = outcome(f);
+          const old = said.after < hides();
+          f.swift(said.action);
+          await flush();
+          if (old || f.closed() || said.action.type === "hidden") {
+            expect(outcome(f), order.join(", ")).toEqual(before);
+            dropped++;
+            if (old && !f.closed()) droppedOpen++;
+            continue;
+          }
+          heard++;
+          if ("covered" in said.action) covered = said.action.covered === true;
+        }
       },
     };
-    const names = [...Object.keys(steps), "opened by the person", "toggle", "toggle", "hear"];
+    const often = ["opened by the person", "toggle", "preview", "panel reads", "hear", "hear"];
+    const names = [...Object.keys(steps), ...often];
     const order: string[] = [];
     for (let step = 0; step < 40; step++) {
       const name = names[pick(names.length)]!;
       order.push(name);
-      const before = outcome(f);
-      const hears = name === "hear" && queue.length > 0;
-      const deaf = away || f.closed();
-      steps[name]!();
-      if (f.closed()) away = true;
-      if (hears && deaf) {
-        await flush();
-        expect(outcome(f), order.join(", ")).toEqual(before);
-        dropped++;
-      } else if (hears) heard++;
-      if (away) expect(f.covered(), order.join(", ")).toBe(false);
+      const before = hides();
+      await steps[name]!();
+      if (hides() > before) covered = false;
+      expect(f.covered(), order.join(", ")).toBe(covered);
       await flush();
     }
     f.chat.dispose();
   }
-  expect(Math.min(dropped, heard)).toBeGreaterThan(10);
+  expect(Math.min(dropped, droppedOpen, heard)).toBeGreaterThan(10);
 });

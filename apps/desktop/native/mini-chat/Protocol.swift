@@ -133,7 +133,10 @@ struct Update: Decodable {
 }
 
 struct Action: Encodable {
-  enum Kind: String, Encodable { case ready, select, close, send, older, read, open, tray, image }
+  enum Kind: String, Encodable {
+    case ready, select, close, send, older, read, open, tray, image
+    case hidden  // SECONDFIRE: look
+  }
   let type: Kind
   var session: String?
   var botId: String?
@@ -144,4 +147,5 @@ struct Action: Encodable {
   var nonce: String?
   var displayedSeq: Int?
   var covered: Bool?
+  var answersHide: Bool?  // SECONDFIRE: look
 }

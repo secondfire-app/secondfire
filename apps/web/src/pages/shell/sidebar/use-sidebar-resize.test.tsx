@@ -4,6 +4,7 @@ import { act, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { readBotsSidebarWidth } from "../../../lib/preferences/bots-sidebar-pref";
+import { setNewLookShown } from "../../../secondfire-look/look-shown"; // SECONDFIRE: look
 import { useSidebarResize } from "./use-sidebar-resize";
 
 let root: ReturnType<typeof createRoot>;
@@ -31,6 +32,7 @@ function Harness({ userId = "user", covered = false }: { userId?: string; covere
 
 beforeEach(async () => {
   localStorage.clear();
+  setNewLookShown(false); // SECONDFIRE: look
   commitCollapsed.mockClear();
   vi.stubGlobal("innerWidth", 1200);
   host = document.createElement("div");

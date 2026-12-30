@@ -56,7 +56,11 @@ export function createMiniChat(options: Options) {
   let bots = new Map<string, MenuBot>();
   let selection: ReturnType<typeof followMiniChat> | undefined;
   let wake: NodeJS.Timeout | undefined;
-  type Panel = { state: "closed" } | { state: "starting" | "ready"; pipe: MiniChatPipe };
+  // SECONDFIRE: look
+  /** `hiding`: the hides it has yet to answer. Missing when an older panel cannot answer. */
+  type Panel =
+    | { state: "closed" }
+    | { state: "starting" | "ready"; pipe: MiniChatPipe; hiding?: number };
   let panel: Panel = { state: "closed" };
   let completion: { threadId: string; text: string; lastId?: string } | undefined;
   let lastRoster: { labels: ReturnType<typeof miniChatLabels>; bots: MenuBot[] } | undefined;
@@ -65,8 +69,6 @@ export function createMiniChat(options: Options) {
   let closings = 0;
   let readAfter = 0;
   const mayShow = () => !options.closed?.() && readAfter === closings;
-  /** Put away and not asked to show since, so whatever the panel still says is from before. */
-  let putAway = false;
 
   function bindAccount(
     userId: string,
@@ -158,10 +160,7 @@ export function createMiniChat(options: Options) {
     if (update.type === "thread" && retained)
       update = { ...update, retained, messages: update.messages.slice(retained) };
     const parsed = miniChatUpdate.safeParse(update);
-    if (parsed.success && panel.pipe.write(parsed.data)) {
-      if (update.type === "toggle" || update.type === "alert") putAway = false; // SECONDFIRE: look
-      return true;
-    }
+    if (parsed.success && panel.pipe.write(parsed.data)) return true;
     if (parsed.success || update.type !== "preview") fail();
     return false;
   }
@@ -188,7 +187,9 @@ export function createMiniChat(options: Options) {
       const next = options.start((value) => {
         if (signal.aborted || panel.state === "closed" || next !== panel.pipe) return;
         if (panel.state === "starting" && (value as { type?: unknown })?.type === "ready") {
-          panel = { state: "ready", pipe: next };
+          // SECONDFIRE: look
+          const answers = (value as { answersHide?: unknown }).answersHide === true;
+          panel = { state: "ready", pipe: next, hiding: answers ? 0 : undefined };
           showRoster();
           options.changed();
           return;
@@ -290,7 +291,12 @@ export function createMiniChat(options: Options) {
     }
   }
   function receive(action: MiniChatAction) {
-    if (putAway || !mayShow()) return; // SECONDFIRE: look
+    // SECONDFIRE: look
+    // The pipe is ordered: until a hide is answered, everything it says is from before.
+    if (panel.state !== "ready") return;
+    const { hiding } = panel;
+    if (hiding && action.type === "hidden") panel.hiding = hiding - 1;
+    if (hiding || action.type === "hidden" || !mayShow()) return;
     if (action.type === "tray") {
       options.coverTray(action.covered);
       if (!action.covered && action.nonce)
@@ -433,10 +439,15 @@ export function createMiniChat(options: Options) {
     /** Puts the panel away at once. With `forget` it drops the chat it would open again with. */
     hide(forget: boolean) {
       close();
-      write({ type: "hide", session, forget });
-      putAway = true;
       // The panel gives the icon back too, but what it says is no longer heard.
       options.coverTray(false);
+      if (panel.state !== "ready") return;
+      if (panel.hiding === undefined) {
+        // An older panel cannot tell its old words from new ones. A new one has none.
+        stopPanel();
+        return showRoster();
+      }
+      if (write({ type: "hide", session, forget })) panel.hiding++;
     },
     /** Lets the panel be used again, `anew` only once the roster has been read again. */
     resume(anew: boolean) {
