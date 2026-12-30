@@ -1301,6 +1301,75 @@ describe.skipIf(!enabled)("Secondfire Freefall allow rules (Postgres RLS)", () =
     );
     expect(saved).toEqual([{ n: 0 }]);
   });
+  it("accepts one yes and no standing yes for a reply to an outside contact without the lab", async () => {
+    const ask = async (value: string) => {
+      const scope = { spaceId: space1, userId: userA, botId: randomUUID() };
+      const card = await runAsSystem("prepare a reply to an outside contact", async () => {
+        await db.prisma.bot.create({
+          data: { id: scope.botId, spaceId: space1, userId: userA, name: "Rina", color: "#4F5BD5" },
+        });
+        const thread = await db.prisma.thread.create({ data: { ...scope, nextMessageSeq: 1 } });
+        const run = await db.prisma.run.create({
+          data: {
+            ...scope,
+            threadId: thread.id,
+            status: "waiting_input",
+            prompt: "Fixture",
+            trigger: "messaging",
+          },
+        });
+        const effect = await db.prisma.externalEffect.create({
+          data: {
+            spaceId: space1,
+            runId: run.id,
+            kind: "reply_business_chat",
+            status: "intended",
+            idempotencyKey: randomUUID(),
+            request: { to: "Example Person", message: "Hello" },
+          },
+        });
+        const message = await db.prisma.message.create({
+          data: {
+            threadId: thread.id,
+            role: "bot",
+            runId: run.id,
+            seq: 0,
+            blocks: [
+              {
+                kind: "ask",
+                approvalEffectId: effect.id,
+                text: "Send the reply?",
+                status: "pending",
+                actions: [
+                  { id: "allow", label: "Allow" },
+                  { id: "always", label: "Always allow" },
+                  { id: "deny", label: "Deny" },
+                ],
+              },
+            ],
+          },
+        });
+        return { threadId: thread.id, runId: run.id, messageId: message.id, effectId: effect.id };
+      });
+      const { effectId, ...target } = card;
+      const answered = await runAsTenant({ spaceId: space1, userId: userA }, () =>
+        answerRunInput(db.prisma, {
+          ...target,
+          spaceId: space1,
+          answeredByUserId: userA,
+          answer: value,
+        }),
+      );
+      const status = await runAsSystem("read the reply effect", () =>
+        db.prisma.externalEffect.findUniqueOrThrow({ where: { id: effectId } }),
+      ).then((effect) => effect.status);
+      return { answered, status };
+    };
+    vi.stubEnv("SECONDFIRE_PILOT", "1");
+    vi.stubEnv("SECONDFIRE_COMPUTER_LAB", "0");
+    expect(await ask("always")).toEqual({ answered: false, status: "intended" });
+    expect(await ask("allow")).toEqual({ answered: true, status: "approved" });
+  });
   it("ties each confirmation to one Pilot activation", async () => {
     const { scope, card } = await proposal("allow");
     const run = { ...scope, id: card.runId };

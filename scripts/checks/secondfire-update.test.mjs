@@ -127,6 +127,7 @@ test("stops a direct update when the image lost a deferred drop marker", () => {
     "20270320000003_retire_tasks",
     "20270325000000_drop_computer_allowance_grants",
     "20270325000000_pilot_login_without_proof",
+    "20270329000000_drop_billing_entry_service_kind",
   ]) {
     const update = { done: ["base"], inUse: ["base"], next: ["base", name] };
     assert.throws(() => planMigrations({ ...update, deferred: [] }), new RegExp(name));
@@ -161,6 +162,9 @@ test("only what the version in use needs closes the way back", () => {
   assert.deepEqual(reasons({ required: ["public.notes.id", "public.other.id"] }), []);
   assert.deepEqual(reasons(rule(["size"])), []);
   assert.match(reasons({ columns: { "public.notes.id": "integer" } })[0], /name is gone/);
+  // No function is known as unused: an older writer can depend on what its trigger fills in.
+  const names = ["function public.billing_entry_service_kind() trigger"];
+  assert.match(losses(shape({ names }), shape())[0], /billing_entry_service_kind.* is gone/);
   assert.match(reasons({ required: ["public.notes.id", "public.notes.size"] })[0], /now required/);
   const refused = [
     ...[rule(["name"]), rule(["name", "size"]), rule(["size", "kind"]), rule([])],

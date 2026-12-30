@@ -18,6 +18,7 @@ import {
   readResponseWithin,
   settleWithTimeout,
 } from "@secondfire/core";
+import { webPushCopy } from "@secondfire/i18n/web-push"; // SECONDFIRE: web-push
 import { bestEffort, getLogger } from "@secondfire/logging";
 import type { IncomingCallPush, VoipPushProvider } from "../calls/apns-voip.js";
 import { combineSignals } from "../integrations/connector-safety.js";
@@ -75,8 +76,9 @@ export function expoPushData(
 }
 
 /** Leaves ids, kind and badge: what a device needs to open, replace and count the alert. */
-function withoutPreview(message: NotificationMessage): NotificationMessage {
-  return { ...message, title: "New message", body: "", sender: undefined };
+function withoutPreview(message: NotificationMessage, locale?: string | null): NotificationMessage {
+  // SECONDFIRE: web-push
+  return { ...message, title: webPushCopy(locale).hidden, body: "", sender: undefined };
 }
 
 /** Android devices with native call support render data-only pushes themselves. */
@@ -207,6 +209,8 @@ export type ExpoPushOptions = {
   accessToken?: string;
   /** False keeps message text, names and pictures from the push services. */
   previews?: boolean;
+  /** Language of an alert without preview. */
+  locale?: (userId: string) => Promise<string | null | undefined>; // SECONDFIRE: web-push
   retryDelaysMs?: readonly number[];
 };
 
@@ -218,6 +222,7 @@ export class ExpoPushProvider implements NotificationProvider {
   private readonly jobs?: JobPublisher;
   private readonly accessToken?: string;
   private readonly previews: boolean;
+  private readonly locale?: ExpoPushOptions["locale"]; // SECONDFIRE: web-push
   private readonly retryDelaysMs: readonly number[];
 
   constructor(
@@ -231,6 +236,7 @@ export class ExpoPushProvider implements NotificationProvider {
     this.jobs = options.jobs;
     this.accessToken = options.accessToken?.trim() || undefined;
     this.previews = options.previews ?? true;
+    this.locale = options.locale; // SECONDFIRE: web-push
     this.retryDelaysMs = options.retryDelaysMs ?? EXPO_PUSH_RETRY_DELAYS_MS;
   }
 
@@ -372,7 +378,12 @@ export class ExpoPushProvider implements NotificationProvider {
     // Warned here, so every channel and caller shows the same.
     // SECONDFIRE: reversing-marks
     const alert = { ...source, ...readablePreview(source) };
-    const message = this.previews ? alert : withoutPreview(alert);
+    const message = this.previews
+      ? alert
+      : withoutPreview(
+          alert,
+          await bestEffort("read notification language", this.locale?.(context.userId)), // SECONDFIRE: web-push
+        );
     const urgent = chatAlertNeedsAttention(message.kind) && message.attention !== false;
     const sound =
       (await bestEffort(
@@ -382,7 +393,10 @@ export class ExpoPushProvider implements NotificationProvider {
     return deliveryResult([
       this.deliverPhones(message, context, urgent, sound),
       this.deliverDesktop(message, context, sound),
-      ...(this.tokens.web ? [this.tokens.web.deliver(message, context, sound, this.jobs)] : []), // SECONDFIRE: web-push
+      // SECONDFIRE: web-push
+      ...(this.tokens.web
+        ? [this.tokens.web.deliver(message, context, sound, this.jobs, this.previews)]
+        : []),
     ]);
   }
 
@@ -497,7 +511,7 @@ export class ExpoPushProvider implements NotificationProvider {
 
   // SECONDFIRE: web-push
   async retryWebPush(id: string) {
-    await this.tokens.web?.attempt(id, this.jobs);
+    await this.tokens.web?.attempt(id, this.jobs, this.previews);
   }
 
   /** Drops the token when the receipt says the device is no longer registered. */

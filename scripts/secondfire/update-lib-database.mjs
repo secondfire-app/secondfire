@@ -59,6 +59,7 @@ export function planMigrations({ done, inUse, next, deferred }) {
     "20270320000003_retire_tasks",
     "20270325000000_drop_computer_allowance_grants",
     "20270325000000_pilot_login_without_proof",
+    "20270329000000_drop_billing_entry_service_kind",
   ]) {
     if (pending.includes(name) && !deferred.includes(name))
       throw new Error(
@@ -157,8 +158,8 @@ function isHarmless({ table, text, columns, type, trial }, needs, now, accepts) 
 }
 
 /**
- * Changes read by hand, because the comparison cannot tell a wider rule from a stricter one, or a
- * trigger that its own version does not need. A rule counts only in place of the narrower one.
+ * Rules read by hand, because the comparison cannot tell a wider one from a stricter one. Each
+ * counts only in place of the narrower one.
  */
 const WIDER_RULES = new Map([
   // v0.48.0: a live call with a price of zero records its usage too.
@@ -166,10 +167,6 @@ const WIDER_RULES = new Map([
     `public.speech_costs CHECK ((("reservedMicros" > 0) OR (("reservedMicros" = 0) AND (operation = 'live'::text) AND (unit = 'seconds'::text) AND ("microsPerUnit" = (0)::double precision))))`,
     'public.speech_costs CHECK (("reservedMicros" > 0))',
   ],
-]);
-const UNUSED_TRIGGERS = new Set([
-  // v0.48.0: it filled in the kind for versions before 0.47.0, and they never had it.
-  "function public.billing_entry_service_kind() trigger",
 ]);
 
 /**
@@ -189,9 +186,7 @@ export function losses(needs, now, accepts = () => false) {
         ? []
         : [`${name} changed from ${type} to ${now.columns[name]}`];
     }),
-    ...gone(needs.names, now.names)
-      .filter((name) => !UNUSED_TRIGGERS.has(name))
-      .map((name) => `${name} is gone`),
+    ...gone(needs.names, now.names).map((name) => `${name} is gone`),
     ...gone(now.required, needs.required)
       .filter((name) => name in needs.columns || hasTable.has(name.replace(/\.[^.]*$/, "")))
       .map((name) => `${name} is now required`),

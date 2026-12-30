@@ -80,11 +80,12 @@ export function isFreefallEnabled(env?: NodeJS.ProcessEnv): boolean {
 
 // These actions require fresh consent throughout the installation, even on ordinary bots.
 export function freefallOnceOnly(name: string): boolean {
+  // A reply reaches someone outside, so with Pilot it asks every time, also without the lab.
+  if (name === "reply_business_chat") return isSecondfirePilot();
   return (
     isFreefallEnabled() &&
     [
       "send_email",
-      "reply_business_chat",
       "send_mac_message",
       "paid_request",
       "secret_request",

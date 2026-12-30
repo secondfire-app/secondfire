@@ -1,6 +1,7 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   describeFreefallAction,
+  freefallOnceOnly,
   isFreefallEnabled,
   isFreefallProposedAction,
   SECONDFIRE_FREEFALL_MAX_DETAIL_CHARS,
@@ -8,7 +9,22 @@ import {
   SECONDFIRE_FREEFALL_READ_ONLY_TOOLS,
 } from "./secondfire-freefall.js";
 
+afterEach(() => vi.unstubAllEnvs());
+
 describe("secondfire freefall", () => {
+  it.each([
+    { pilot: "1", lab: "1", reply: true, others: true },
+    { pilot: "1", lab: "0", reply: true, others: false },
+    { pilot: "0", lab: "1", reply: false, others: false },
+  ])("needs fresh consent with Pilot $pilot and the lab $lab", ({ pilot, lab, reply, others }) => {
+    vi.stubEnv("SECONDFIRE_PILOT", pilot);
+    vi.stubEnv("SECONDFIRE_COMPUTER_LAB", lab);
+    expect(freefallOnceOnly("reply_business_chat")).toBe(reply);
+    for (const name of ["send_email", "send_mac_message", "paid_request", "forget_memory"])
+      expect(freefallOnceOnly(name)).toBe(others);
+    expect(freefallOnceOnly("shell")).toBe(false);
+  });
+
   it("enables only when both pilot and COMPUTER_LAB flags are set to 1", () => {
     expect(isFreefallEnabled({})).toBe(false);
     expect(isFreefallEnabled({ SECONDFIRE_PILOT: "1" })).toBe(false);

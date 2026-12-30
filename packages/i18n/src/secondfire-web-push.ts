@@ -3,6 +3,7 @@ const en = {
   question: "{bot} asked you a question",
   approval: "{bot} needs your confirmation",
   completion: "{bot} finished a task",
+  hidden: "New message",
   test: "Test notification",
   heading: "Web notifications",
   label: "On this device",
@@ -22,6 +23,7 @@ const it: typeof en = {
   question: "{bot} ti ha fatto una domanda",
   approval: "{bot} ti chiede conferma",
   completion: "{bot} ha finito un lavoro",
+  hidden: "Nuovo messaggio",
   test: "Avviso di prova",
   heading: "Avvisi web",
   label: "Su questo dispositivo",
@@ -38,13 +40,14 @@ const it: typeof en = {
 
 const notices: Record<
   string,
-  Pick<typeof en, "question" | "approval" | "completion" | "test" | "closed">
+  Pick<typeof en, "question" | "approval" | "completion" | "hidden" | "test" | "closed">
 > = {
   de: {
     closed: "Anfrage geschlossen",
     question: "{bot} hat dir eine Frage gestellt",
     approval: "{bot} bittet um Bestätigung",
     completion: "{bot} hat eine Aufgabe erledigt",
+    hidden: "Neue Nachricht",
     test: "Testbenachrichtigung",
   },
   ko: {
@@ -52,6 +55,7 @@ const notices: Record<
     question: "{bot}이 질문을 보냈습니다",
     approval: "{bot}이 확인을 요청합니다",
     completion: "{bot}이 작업을 완료했습니다",
+    hidden: "새 메시지",
     test: "테스트 알림",
   },
   tr: {
@@ -59,6 +63,7 @@ const notices: Record<
     question: "{bot} sana bir soru sordu",
     approval: "{bot} onayını bekliyor",
     completion: "{bot} bir işi tamamladı",
+    hidden: "Yeni mesaj",
     test: "Test bildirimi",
   },
   hi: {
@@ -66,6 +71,7 @@ const notices: Record<
     question: "{bot} ने आपसे एक सवाल पूछा है",
     approval: "{bot} को आपकी पुष्टि चाहिए",
     completion: "{bot} ने एक काम पूरा किया",
+    hidden: "नया संदेश",
     test: "परीक्षण सूचना",
   },
   "pt-BR": {
@@ -73,6 +79,7 @@ const notices: Record<
     question: "{bot} fez uma pergunta a você",
     approval: "{bot} pede sua confirmação",
     completion: "{bot} concluiu uma tarefa",
+    hidden: "Nova mensagem",
     test: "Notificação de teste",
   },
   "zh-CN": {
@@ -80,6 +87,7 @@ const notices: Record<
     question: "{bot} 向你提了一个问题",
     approval: "{bot} 需要你确认",
     completion: "{bot} 已完成一项任务",
+    hidden: "新消息",
     test: "测试通知",
   },
   "zh-TW": {
@@ -87,6 +95,7 @@ const notices: Record<
     question: "{bot} 向你提了一個問題",
     approval: "{bot} 需要你確認",
     completion: "{bot} 已完成一項工作",
+    hidden: "新訊息",
     test: "測試通知",
   },
   es: {
@@ -94,6 +103,7 @@ const notices: Record<
     question: "{bot} te ha hecho una pregunta",
     approval: "{bot} pide tu confirmación",
     completion: "{bot} ha terminado una tarea",
+    hidden: "Nuevo mensaje",
     test: "Notificación de prueba",
   },
   ru: {
@@ -101,6 +111,7 @@ const notices: Record<
     question: "{bot} задаёт вам вопрос",
     approval: "{bot} ждёт подтверждения",
     completion: "{bot} завершил задачу",
+    hidden: "Новое сообщение",
     test: "Тестовое уведомление",
   },
   fr: {
@@ -108,6 +119,7 @@ const notices: Record<
     question: "{bot} vous a posé une question",
     approval: "{bot} attend votre confirmation",
     completion: "{bot} a terminé une tâche",
+    hidden: "Nouveau message",
     test: "Notification de test",
   },
   ar: {
@@ -115,6 +127,7 @@ const notices: Record<
     question: "طرح {bot} سؤالًا عليك",
     approval: "يطلب {bot} تأكيدك",
     completion: "أنهى {bot} مهمة",
+    hidden: "رسالة جديدة",
     test: "إشعار تجريبي",
   },
   he: {
@@ -122,6 +135,7 @@ const notices: Record<
     question: "יש לך שאלה מאת {bot}",
     approval: "{bot} ממתין לאישור שלך",
     completion: "{bot} סיים משימה",
+    hidden: "הודעה חדשה",
     test: "התראת בדיקה",
   },
   id: {
@@ -129,6 +143,7 @@ const notices: Record<
     question: "{bot} mengajukan pertanyaan kepadamu",
     approval: "{bot} meminta konfirmasi",
     completion: "{bot} menyelesaikan tugas",
+    hidden: "Pesan baru",
     test: "Notifikasi uji",
   },
   nl: {
@@ -136,6 +151,7 @@ const notices: Record<
     question: "{bot} heeft je een vraag gesteld",
     approval: "{bot} vraagt om bevestiging",
     completion: "{bot} heeft een taak voltooid",
+    hidden: "Nieuw bericht",
     test: "Testmelding",
   },
   ja: {
@@ -143,6 +159,7 @@ const notices: Record<
     question: "{bot} から質問があります",
     approval: "{bot} が確認を求めています",
     completion: "{bot} が作業を完了しました",
+    hidden: "新しいメッセージ",
     test: "テスト通知",
   },
   pl: {
@@ -150,6 +167,7 @@ const notices: Record<
     question: "{bot} ma do Ciebie pytanie",
     approval: "{bot} prosi o potwierdzenie",
     completion: "{bot} kończy zadanie",
+    hidden: "Nowa wiadomość",
     test: "Powiadomienie testowe",
   },
   th: {
@@ -157,6 +175,7 @@ const notices: Record<
     question: "{bot} ถามคำถามคุณ",
     approval: "{bot} ขอให้คุณยืนยัน",
     completion: "{bot} ทำงานเสร็จแล้ว",
+    hidden: "ข้อความใหม่",
     test: "การแจ้งเตือนทดสอบ",
   },
   uk: {
@@ -164,6 +183,7 @@ const notices: Record<
     question: "{bot} має до вас запитання",
     approval: "{bot} очікує підтвердження",
     completion: "{bot} завершив завдання",
+    hidden: "Нове повідомлення",
     test: "Тестове сповіщення",
   },
   vi: {
@@ -171,6 +191,7 @@ const notices: Record<
     question: "{bot} đã đặt câu hỏi cho bạn",
     approval: "{bot} cần bạn xác nhận",
     completion: "{bot} đã hoàn thành một công việc",
+    hidden: "Tin nhắn mới",
     test: "Thông báo thử nghiệm",
   },
 };

@@ -3356,6 +3356,54 @@ describe("Freefall real-bot computer action proposals", () => {
     });
   });
 
+  it.each([
+    ["a favourable automatic review", { approvalMode: "auto" }],
+    ["a permanent rule", { approvalMode: "ask", ruled: true }],
+    ["Never ask", { approvalMode: "never" }],
+    ["Never ask and a permanent rule", { approvalMode: "never", ruled: true }],
+  ] as const)(
+    "asks for each reply to an outside contact without the computer lab, despite %s",
+    async (_case, { approvalMode, ...rest }) => {
+      const review = vi.fn(async () => ({ decision: "pass" as const, reason: "looks fine" }));
+      const reviewer = { describe: () => ({ id: "reviewer" }), review };
+      const name = "reply_business_chat";
+      const h = createHarness({
+        freefall: true,
+        approvalMode,
+        ownerStartedRun: true,
+        autoReview: reviewer as never,
+        approvalRules: "ruled" in rest ? [{ ...shellRule, matchValue: name }] : [],
+      });
+      h.pilot.began = false;
+      process.env.SECONDFIRE_COMPUTER_LAB = "0";
+      delete process.env.SECONDFIRE_FREEFALL_BOTS;
+      const reply = async (id: string, ctx = h.makeCtx()) => {
+        Object.assign(ctx, { task: { prompt: "Answer the client" } });
+        Object.assign(ctx.trust, {
+          loadEarlierOwnerMessages: async () => [],
+          loadOwnerWords: async () => "Answer the client",
+        });
+        Object.assign(ctx.thread, { externalConversationId: "conversation-1" });
+        Object.assign(ctx.deps.prisma, {
+          externalConversation: {
+            findFirst: async () => ({ externalKey: "222", displayName: "Example Person" }),
+          },
+        });
+        const request = await resolveToolRequest(ctx, name, { message: `Hello ${id}` }, id);
+        if ("error" in request) throw new Error(request.error);
+        return gateToolCall(ctx, request, undefined);
+      };
+      for (const id of ["first", "second"]) {
+        expect(isApprovalPausedResult(await reply(id).then(({ result }) => result))).toBe(true);
+        const card = h.pausedMessages.at(-1)?.blocks[0];
+        expect(card).toMatchObject({ actions: [{ id: "allow" }, { id: "deny" }] });
+        expect(JSON.stringify(card)).toContain(`Hello ${id}`);
+      }
+      expect(h.pausedMessages).toHaveLength(2);
+      expect(review).not.toHaveBeenCalled();
+    },
+  );
+
   it("offers and applies a bot rule on the owner's scheduled run", async () => {
     const h = createHarness();
     const ctx = h.makeCtx();

@@ -202,6 +202,9 @@ export async function createPushDelivery(input: {
       jobs: input.jobs,
       accessToken: input.expoAccessToken,
       previews: input.pushPreviewsEnabled,
+      // SECONDFIRE: web-push
+      locale: async (userId) =>
+        (await prisma.user.findUnique({ where: { id: userId }, select: { locale: true } }))?.locale,
       voip: await createApnsVoipProvider(apnsVoip),
       desktop: await createApnsDesktopProvider(apnsVoip),
     });

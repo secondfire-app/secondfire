@@ -1113,7 +1113,11 @@ describe("push without previews", () => {
       vi.stubGlobal("fetch", fetchMock);
       const desktop = { send: vi.fn(async () => "sent" as const) };
       const ids = { botId: "b", threadId: "t", messageId: "m", runId: "r", groupId: "g" };
-      await new ExpoPushProvider(tokens, { desktop, previews: false }).send(
+      await new ExpoPushProvider(tokens, {
+        desktop,
+        previews: false,
+        locale: async (userId) => (userId === "user-1" ? "it" : null),
+      }).send(
         {
           ...ids,
           kind,
@@ -1140,7 +1144,7 @@ describe("push without previews", () => {
             ...shared,
             to: "ExponentPushToken[plain]",
             tag: "t",
-            title: "New message",
+            title: "Nuovo messaggio",
             body: "",
             data,
           },
@@ -1149,7 +1153,7 @@ describe("push without previews", () => {
             to: "ExponentPushToken[android]",
             data: {
               ...data,
-              notificationTitle: "New message",
+              notificationTitle: "Nuovo messaggio",
               notificationBody: "",
               notificationBadge: 2,
             },
@@ -1158,6 +1162,7 @@ describe("push without previews", () => {
       );
       expect(desktop.send).toHaveBeenCalledOnce();
       expect(JSON.stringify(desktop.send.mock.calls)).not.toContain("Private");
+      expect(JSON.stringify(desktop.send.mock.calls)).toContain("Nuovo messaggio");
     },
   );
 });
