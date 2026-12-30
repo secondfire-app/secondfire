@@ -65,7 +65,7 @@
     grid-template-rows: minmax(11.8125rem, 139fr) minmax(12.1875rem, 143fr);
   }
 
-  [data-layout="wide"] > .look-grid:is([data-tiles="4"], [data-tiles="5"]) {
+  [data-layout="wide"] > .look-grid:is([data-tiles="4"], [data-tiles="5"], [data-tiles="6"]) {
     grid-template-columns: 31rem repeat(2, minmax(0, 1fr)) 23.25rem;
   }
 
@@ -441,6 +441,13 @@
     > .look-grid[data-tiles="5"]
     > :nth-last-child(1 of .look-tile:not(.look-day)) {
     grid-column: 1 / -1;
+    min-height: 12.1875rem;
+  }
+
+  :is([data-layout="full"], [data-layout="snug"])
+    > .look-grid[data-tiles="6"]
+    > :nth-last-child(1 of .look-tile:not(.look-day)) {
+    grid-column: span 2;
     min-height: 12.1875rem;
   }
 
