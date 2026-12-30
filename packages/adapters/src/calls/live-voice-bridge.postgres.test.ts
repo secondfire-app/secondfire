@@ -1027,6 +1027,36 @@ postgres("live voice bridge (PostgreSQL)", () => {
     expect(session.toolResults).toEqual([]);
   });
 
+  // SECONDFIRE: tool-calls-once
+  it("does the work of a tool call once, however often the service reports it", async () => {
+    const { session, newestRun, finish, chat } = await connect({ delegates: false });
+    session.hear("Go on.");
+    const ask = (callId: string, request: string) =>
+      session.emit({
+        type: "tool_call",
+        callId,
+        name: "ask_bot",
+        arguments: JSON.stringify({ request }),
+      });
+    ask("t1", "Order the paper");
+    ask("t1", "Order the paper");
+    const run = await newestRun(1);
+    await finish(run.id, "Ordered.");
+    await vi.waitFor(() =>
+      expect(session.toolResults).toEqual([{ callId: "t1", output: "Ordered.", respond: true }]),
+    );
+    ask("t1", "Order the paper");
+    ask("t2", "Order the ink");
+    // Requests are written in the order they came, so a repeated one would be there by now.
+    await vi.waitFor(async () => expect(await chat()).toContain("user: Order the ink"));
+    expect(await chat()).toEqual([
+      "user: Go on.",
+      "user: Order the paper",
+      "bot: Ordered.",
+      "user: Order the ink",
+    ]);
+  });
+
   it("still serves models that call tools, and tells them late results", async () => {
     const { session, newestRun, finish, chat, startHelper } = await connect({ delegates: false });
     session.hear("What's on my calendar?");

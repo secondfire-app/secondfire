@@ -5,6 +5,8 @@ import type {
 } from "@secondfire/adapter-kit";
 import { LIVE_VOICE_LONGEST_PAUSE_MS } from "@secondfire/contracts/voice-live";
 import { bestEffort, getLogger } from "@secondfire/logging";
+import { ToolCallLog, toolCallsOnce } from "../voice/secondfire-tool-calls-once.js"; // SECONDFIRE: tool-calls-once
+import { TOOL_CALL_REPLIES } from "../voice/secondfire-tool-calls-once.prompt.js"; // SECONDFIRE: tool-calls-once
 import { LIVE_VOICE_HANDED_OVER, LIVE_VOICE_TOOL_REPLIES } from "./live-voice.prompt.js";
 import { sayExactly } from "./secondfire-call-answer.prompt.js"; // SECONDFIRE: call-answer
 
@@ -45,6 +47,7 @@ export class LiveVoiceModel {
   private pending: ((session: RealtimeVoiceSession) => void)[] = [];
   /** Delegations and tool calls that this session can still be answered in. */
   private readonly answerable = new Set<string>();
+  private tools = new ToolCallLog(); // SECONDFIRE: tool-calls-once
   private said = "";
   private lastSpeaker: "agent" | "party" | undefined;
   private callerSpoke = false;
@@ -90,9 +93,23 @@ export class LiveVoiceModel {
       if (speak) this.unsaid.push({ text: news, marked: this.session.delegates ?? false });
       // A tool call takes one answer, a delegation any number.
       if (!this.session.delegates) this.answerable.delete(callId);
+      this.tools.answered(callId, text, speak); // SECONDFIRE: tool-calls-once
       this.session.toolResult(callId, text, speak);
     } else if (speak) {
       this.instruct(news);
+    }
+  }
+
+  // SECONDFIRE: tool-calls-once
+  /** Does a tool call. The model is told if that breaks off, maybe after it was done. */
+  async works<T extends { callId: string }>(call: T, work: (call: T) => Promise<void>) {
+    const { callId } = call;
+    try {
+      await work(call);
+    } catch (error) {
+      if (this.answerable.has(callId) && this.tools.open(callId))
+        this.answer(callId, TOOL_CALL_REPLIES.failed, true);
+      throw error;
     }
   }
 
@@ -107,7 +124,10 @@ export class LiveVoiceModel {
     this.muted = false;
     const callId = session.delegates ? undefined : callIds.find((id) => this.answerable.delete(id));
     if (callId === undefined) session.instruct(sayExactly(line));
-    else session.toolResult(callId, sayExactly(line), true);
+    else {
+      this.tools.answered(callId, sayExactly(line), true); // SECONDFIRE: tool-calls-once
+      session.toolResult(callId, sayExactly(line), true);
+    }
   }
 
   /** Reports the last unfinished lines before it returns. */
@@ -126,6 +146,9 @@ export class LiveVoiceModel {
 
   private async openSession(request: LiveVoiceModelHost["request"]): Promise<OpenedLiveVoice> {
     let current = true;
+    // SECONDFIRE: tool-calls-once
+    this.tools = new ToolCallLog();
+    const session = () => (current ? this.session : undefined);
     const opened = await this.host.open(
       {
         ...request,
@@ -133,12 +156,13 @@ export class LiveVoiceModel {
           if (current && !this.closed && !(this.muted && speaker === "agent"))
             request.onCaption?.(speaker, text);
         },
-        onEvent: (event) => {
+        // SECONDFIRE: tool-calls-once
+        onEvent: toolCallsOnce(this.tools, session, (event) => {
           if (!current) return;
           if (event.type === "closed") current = false;
           // SECONDFIRE: call-answer
           for (const accepted of this.host.accept?.(event) ?? [event]) this.take(accepted);
-        },
+        }),
       },
       this.account,
     );

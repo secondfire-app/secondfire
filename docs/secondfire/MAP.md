@@ -3798,6 +3798,36 @@ A signed-in browser or installed Home Screen site can receive and test private b
 
 Run `pnpm exec vitest run packages/adapters/src/providers/notifications/web-push apps/web/src/pwa/secondfire-web-push.test.ts packages/adapters/src/notifications/expo-push.test.ts apps/web/src/pages/shell/use-browser-notifications.test.tsx` with the [local test database](LOCAL-DATABASE.md) and `VERIFY_DATABASE=1`. No test contacts a push service.
 
+## `tool-calls-once` — A repeated tool call does its work once
+
+A voice service can report the same tool call twice, with the same `callId`. The second one used to go to the bot as another request, or press the keys of a phone call again. `ToolCallLog` remembers the calls of one voice session and says what each one is, in live calls and in outbound phone calls:
+
+- **New.** It is done. So is every call with a missing or empty id, each on its own.
+- **At work.** The first is not finished, and its outcome answers both.
+- **Done.** Nothing runs again. Where the session waits for a result each time it reports a call (`awaitsRepeatedCalls`, today Gemini Live), the model gets the same outcome again. Elsewhere it has it already, and would say it twice.
+- **Failed.** The outcome is that it broke off and may have been done all the same. The model is told once, and a repeat gets that too, never a second try.
+- **In conflict.** The id belongs to another tool or other arguments. It is not done and the log says so, without the arguments. Where the session waits, the model is asked for a new call.
+
+**Always guaranteed** within one voice session: a call with an id runs at most once. **Not guaranteed:** a service that gives a repeat another id, or none, is taken for a new request; and a session that takes over numbers its calls afresh, so work it asks for again runs again. So does work asked for again after the server restarts.
+
+An adapter that keeps its own list of calls it waits for asks `ToolCallLog.take` before it adds one, and tells it the outcome with `answered`. A repeat then never opens a wait that nothing will close.
+
+A hand-over without a tool (`delegation`) was already safe: each thing the caller says is handed over at most once.
+
+**Versions.** No migration or setting, and one optional field for voice adapters. The memory lives with the voice session, in the one process that has it, so older servers and apps are not affected.
+
+**Tests.** `pnpm exec vitest run packages/adapters/src/voice/secondfire-tool-calls-once.test.ts`. With the [disposable database](LOCAL-DATABASE.md), `VERIFY_DATABASE=1 pnpm exec vitest run --maxWorkers=1 packages/adapters/src/calls/live-voice-bridge.postgres.test.ts packages/adapters/src/phone-calls/phone-call-bridge.postgres.test.ts`.
+
+### Secondfire files
+
+- `packages/adapters/src/voice/secondfire-tool-calls-once.ts`
+- `packages/adapters/src/voice/secondfire-tool-calls-once.prompt.ts` — What the model reads of a failed or mistaken call.
+- `packages/adapters/src/voice/secondfire-tool-calls-once.test.ts`
+
+### Upstream hooks
+
+- `packages/adapters/src/calls/live-voice-model.ts` and `packages/adapters/src/phone-calls/phone-call-bridge.ts` listen to a session through it and tell it each outcome. `packages/adapters/src/calls/live-voice-bridge.ts` reports a tool that failed. `packages/adapter-kit/src/voice.ts` and `packages/adapters/src/providers/voice/google/google-realtime.ts` say that Gemini Live waits for a repeated call. `packages/adapters/src/calls/live-voice-bridge.postgres.test.ts` and `packages/adapters/src/phone-calls/phone-call-bridge.postgres.test.ts` repeat a call.
+
 ## `phone-model` — Outbound voice selection
 
 ### Secondfire files

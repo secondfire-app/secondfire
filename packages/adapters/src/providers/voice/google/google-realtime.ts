@@ -284,6 +284,7 @@ export function openGoogleRealtimeSession(
     context,
     (handle) => ({
       historySeeded: !!request.initialHistory,
+      awaitsRepeatedCalls: true, // SECONDFIRE: tool-calls-once
       liveUsage: meter?.read,
       appendAudio: (payload, boundedReplay) => {
         const audio = {
