@@ -127,7 +127,7 @@ describe.runIf(postgresOnly)("Space phone blocks", () => {
       expect(await list(peer.userId)).toHaveLength(1);
       const stop = () =>
         withLease(db.prisma, phoneCallLeaseKey(id), { ttlMs: PHONE_CALL_LEASE_MS }, async (lease) =>
-          callbackStore(db.prisma, id, lease)({ kind: "stop" }),
+          callbackStore(db.prisma, id, lease, {})({ kind: "stop" }),
         );
       await stop();
       const row = (await list(caller.userId))[0]!;

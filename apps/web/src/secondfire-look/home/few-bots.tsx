@@ -176,6 +176,7 @@ function SideDay({ home, day, now }: Pick<HomeParts, "home" | "day" | "now">) {
       state={kind}
       note={note}
       past={done}
+      amount={home.progress.get(id)?.amount}
     />
   );
   const time = clockText(now);
@@ -263,7 +264,9 @@ function DayLine({
   time,
   title,
   state,
+  amount,
 }: {
+  amount?: string;
   to: string;
   locationState?: unknown;
   past?: boolean;
@@ -276,7 +279,7 @@ function DayLine({
   const news: Record<typeof state, ReactNode> = {
     appointment: note,
     waiting: <Trans context="a bot">Waits for you</Trans>,
-    running: <Trans context="a bot">At work</Trans>,
+    running: amount ? <Trans>At work, {amount}</Trans> : <Trans context="a bot">At work</Trans>,
     failed: <Trans context="a job in the day">Did not succeed</Trans>,
     planned: <Trans context="an automation in the day">Starts by itself</Trans>,
     done: null,

@@ -63,6 +63,7 @@ export const PlanState = z.object({
   answers: z.array(z.union([z.string().max(200), z.number(), z.boolean(), z.null()])),
   doubts: z.number().int().min(0).max(2).optional(),
   human: z.boolean(),
+  handledAt: z.iso.datetime().optional(),
   optedOut: z.boolean(),
   unchecked: z.boolean().optional(),
   booking: z
@@ -164,7 +165,7 @@ export function callbackOutcome(facts: unknown, fallback?: string) {
           : "Booking uncertain. Check the calendar before confirming.",
       );
     else lines.push(it ? "Nessun appuntamento prenotato." : "No appointment booked.");
-    if (state.human && !booking && !state.optedOut)
+    if (state.human && !booking?.changeRequested && !state.optedOut && !state.unchecked)
       lines.push(it ? "Richiesta da gestire." : "Follow-up requested.");
   } else if (fallback) lines.push(fallback);
   return lines.join(" ").slice(0, 2000) || fallback;

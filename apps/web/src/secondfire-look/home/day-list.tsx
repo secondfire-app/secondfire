@@ -109,7 +109,9 @@ export function DayList(schedule: Schedule) {
                   {kind === "running" ? (
                     <>
                       <Dot />
-                      <Trans context="a bot">At work</Trans>
+                      {schedule.home.progress.get(id)?.text ?? (
+                        <Trans context="a bot">At work</Trans>
+                      )}
                     </>
                   ) : null}
                 </span>

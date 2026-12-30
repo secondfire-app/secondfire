@@ -1,5 +1,5 @@
 import { Trans, useLingui } from "@lingui/react/macro";
-import type { HomeStart } from "@secondfire/core/secondfire-home";
+import type { HomeJob, HomeStart } from "@secondfire/core/secondfire-home";
 import {
   clockText,
   endedText,
@@ -25,6 +25,7 @@ import {
   Warning,
   WorkingWords,
 } from "./parts";
+import { RowBar } from "./row-progress";
 import type { HomeModel } from "./use-home";
 
 /** A duration is available only when this job has actually started. */
@@ -64,25 +65,35 @@ export function WorkingRows({ home, now, limit }: { home: HomeModel; now: Date; 
   return (
     <ul>
       {home.jobs.working.slice(0, limit).map((job) => (
-        <Row
-          key={job.run.runId}
-          to={chatPath(job.run)}
-          face={<ChatFace run={job.run} chats={home} size={26} activity="working" />}
-          title={chatName(job.run, home)}
-          detail={<WorkingWords text={jobTitle(job)} />}
-          end={
-            <span className="look-work-time">
-              {job.run.home?.startedAt && Date.parse(job.run.home.startedAt) <= now.getTime() ? (
-                <time dateTime={job.run.home.startedAt}>
-                  {waitText(job.run.home.startedAt, now)}
-                </time>
-              ) : null}
-              <VoiceWave runId={job.run.runId} />
-            </span>
-          }
-        />
+        <WorkingRow key={job.run.runId} job={job} home={home} now={now} />
       ))}
     </ul>
+  );
+}
+
+function WorkingRow({ job, home, now }: { job: HomeJob; home: HomeModel; now: Date }) {
+  const { run } = job;
+  const step = home.progress.get(run.runId);
+  const started = run.home?.startedAt;
+  return (
+    <Row
+      to={chatPath(run)}
+      face={<ChatFace run={run} chats={home} size={26} activity="working" />}
+      title={chatName(run, home)}
+      detail={<WorkingWords text={step?.text ?? jobTitle(job)} />}
+      end={
+        step ? (
+          <RowBar step={step} />
+        ) : (
+          <span className="look-work-time">
+            {started && Date.parse(started) <= now.getTime() ? (
+              <time dateTime={started}>{waitText(started, now)}</time>
+            ) : null}
+            <VoiceWave runId={run.runId} />
+          </span>
+        )
+      }
+    />
   );
 }
 

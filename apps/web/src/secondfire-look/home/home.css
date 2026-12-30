@@ -222,6 +222,25 @@
     white-space: nowrap;
   }
 
+  .look-step-count {
+    display: inline-block;
+    flex: none;
+    width: 52px;
+    height: 4px;
+    border-radius: 2px;
+    overflow: hidden;
+    background: var(--look-raised-strong);
+    vertical-align: middle;
+  }
+
+  .look-step-count i {
+    display: block;
+    height: 100%;
+    border-radius: 2px;
+    background: var(--look-text);
+    transition: width 0.8s;
+  }
+
   .look-work-time {
     display: flex;
     align-items: center;

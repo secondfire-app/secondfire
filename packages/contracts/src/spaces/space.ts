@@ -163,6 +163,8 @@ export const SpaceChangeKind = z.enum([
   "windowWatch", // SECONDFIRE: own-window-watch
   "browserRouting",
   "phoneBlocks", // SECONDFIRE: phone-callbacks
+  "homeCalls", // SECONDFIRE: look
+  "homeProgress", // SECONDFIRE: look
   "browserSync",
   "capabilities",
   "deploymentModel",

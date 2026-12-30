@@ -247,6 +247,7 @@ export * from "./payments/purchase-poll.js";
 export * from "./payments/purchase-service.js";
 export * from "./personal-calendar/native-calendar.js";
 export * from "./phone-calls/callback/blocked-numbers.js"; // SECONDFIRE: phone-callbacks
+export * from "./phone-calls/callback/secondfire-home-calls.js"; // SECONDFIRE: look
 export { unblockNumber } from "./phone-calls/callback/store.js"; // SECONDFIRE: phone-callbacks
 export * from "./phone-calls/phone-call-bridge.js";
 export {

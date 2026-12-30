@@ -103,6 +103,7 @@ export * from "./runs/run-diagnostics.js";
 export * from "./runs/run-secrets.js";
 export * from "./runs/run-timing.js";
 export * from "./runs/run-turn-checkpoint.js";
+export * from "./runs/secondfire-record-progress.js"; // SECONDFIRE: look
 export * from "./runs/secondfire-single-turn.js"; // SECONDFIRE: single-turn-chat
 export * from "./spaces/availability.js";
 export * from "./spaces/cross-space-communication.js";

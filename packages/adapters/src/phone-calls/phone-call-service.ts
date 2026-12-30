@@ -50,6 +50,8 @@ import {
   callbacksEnabled,
   initialFacts,
 } from "./callback/plan.js"; // SECONDFIRE: phone-callbacks
+import { NO_PENDING_HANGUP, transitionCall } from "./callback/secondfire-call-transition.js"; // SECONDFIRE: look
+import { notifyCallCard, notifyHomeCalls } from "./callback/secondfire-home-calls.js"; // SECONDFIRE: look
 import { blockedCall, refreshOutcome, reviewLostHandover } from "./callback/store.js"; // SECONDFIRE: phone-callbacks
 import type { PhoneCallBlock } from "./phone-call-cards.js";
 import {
@@ -77,8 +79,6 @@ import { createCallWake } from "./phone-call-wakes.js";
 import { userPhoneLine } from "./phone-lines.js";
 import { phoneDestination } from "./secondfire-destinations.js"; // SECONDFIRE: phone-destinations
 import { checkPhoneModel } from "./secondfire-phone-model.js"; // SECONDFIRE: phone-model
-
-const NO_PENDING_HANGUP = { endReason: null, userHangupPending: false } as const;
 
 export const PHONE_CALL_ROUTES = {
   media: "/api/phone-calls/media",
@@ -111,7 +111,7 @@ export interface TelephonyLimits {
 export interface PhoneCallServiceDeps {
   review?: import("./callback/review.js").Reviewer; // SECONDFIRE: phone-callbacks
   prisma: PrismaClient;
-  events: Pick<ThreadEvents, "notify">;
+  events: Pick<ThreadEvents, "notify" | "publishSpaceChange">; // SECONDFIRE: look
   jobs: JobPublisher;
   realtime?: Pick<RealtimeFanout, "publish">;
   notifications?: NotificationProvider;
@@ -319,13 +319,12 @@ export class PhoneCallService {
     );
     if ("error" in created) return created;
     if ("status" in created) return { ok: true, callId, status: created.status as PhoneCallStatus };
-    await bestEffort(
-      "notify a placed call",
-      this.deps.events.notify(
-        run.threadId,
-        created.seq,
-        created.firstResponse ? run.id : undefined,
-      ),
+    // SECONDFIRE: look
+    await notifyCallCard(
+      this.deps.events,
+      run,
+      created.seq,
+      created.firstResponse ? run.id : undefined,
     );
     // Ringing is held too, but only the answered call is charged.
     const time = await holdSession(this.deps.prisma, "telephony", callId, this.hourMicros());
@@ -440,47 +439,14 @@ export class PhoneCallService {
     status: "connected" | "on_hold",
     lease: HeldLease,
   ): Promise<boolean> {
-    return this.transition(call, status === "connected" ? "on_hold" : "connected", status, lease);
+    // SECONDFIRE: look
+    const from = status === "connected" ? "on_hold" : "connected";
+    return transitionCall(this.deps, call, from, status, lease);
   }
 
   /** A late answer must never undo a hold or reset the connection time. */
   async answered(call: { id: string; threadId: string }, at = new Date()): Promise<void> {
-    await this.transition(call, "dialing", "connected", at);
-  }
-
-  private async transition(
-    call: { id: string; threadId: string },
-    from: "dialing" | "connected" | "on_hold",
-    status: "connected" | "on_hold",
-    source: Date | HeldLease,
-  ): Promise<boolean> {
-    const card = await runAsSystem("update a call's status", () =>
-      this.deps.prisma.$transaction(async (tx) => {
-        // Match finish and thread deletion: lock the thread before updating the call.
-        await tx.$queryRaw`SELECT id FROM threads WHERE id = ${call.threadId} FOR UPDATE`;
-        const moved = await tx.phoneCall.updateMany({
-          where: {
-            id: call.id,
-            threadId: call.threadId,
-            status: from === "dialing" ? from : { in: [from, status] },
-            ...NO_PENDING_HANGUP,
-          },
-          data: { status, connectedAt: source instanceof Date ? source : undefined },
-        });
-        if (!moved.count) return false as const;
-        if (!(source instanceof Date)) await assertLeaseHeld(tx, source);
-        return changePhoneCallCard(tx, call, (block) =>
-          block.status === status ? null : { ...block, status },
-        );
-      }, THREAD_LOCK_TRANSACTION_OPTIONS),
-    );
-    if (card) {
-      void bestEffort(
-        "notify a phone call card change",
-        this.deps.events.notify(call.threadId, card.seq),
-      );
-    }
-    return card !== false;
+    await transitionCall(this.deps, call, "dialing", "connected", at); // SECONDFIRE: look
   }
 
   /** Records transcript lines, refreshes the card's count, and returns how many fit. */
@@ -653,11 +619,7 @@ export class PhoneCallService {
     if ("recheck" in result) return this.recover(callId);
     await settleSession(this.deps.prisma, "telephony", callId);
     const { card, call } = result;
-    if (card)
-      void bestEffort(
-        "notify a phone call card change",
-        this.deps.events.notify(call.threadId, card.seq),
-      );
+    void notifyCallCard(this.deps.events, call, card?.seq); // SECONDFIRE: look
     await this.signal(callId);
     if (call.handoverUntil)
       await bestEffort("review an interrupted handover", reviewLostHandover(this.deps, call.id)); // SECONDFIRE: phone-callbacks
@@ -707,10 +669,12 @@ export class PhoneCallService {
         if (!claimed.count) return;
         await this.deps.jobs.cancelIn(tx, phoneCallWakeJobKey(callId));
         const wakeId = await createCallWake(tx, call, call.endReason);
-        return wakeId ? { wakeId, spaceId: call.spaceId, userId: call.userId } : undefined;
+        return { wakeId, spaceId: call.spaceId, userId: call.userId }; // SECONDFIRE: look
       }, THREAD_LOCK_TRANSACTION_OPTIONS),
     );
-    if (wake) await this.wakeCallRun(wake, wake.wakeId);
+    // SECONDFIRE: look
+    if (wake) void notifyHomeCalls(this.deps.events, wake);
+    if (wake?.wakeId) await this.wakeCallRun(wake, wake.wakeId);
   }
 
   private wakeCallRun(tenant: { spaceId: string; userId: string }, runId: string) {

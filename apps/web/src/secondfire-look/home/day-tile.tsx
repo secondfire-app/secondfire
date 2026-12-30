@@ -125,7 +125,10 @@ export function DayTile({
               )}
               <Lane
                 marks={marks}
-                elapsed={duration ? t`for ${duration}` : null}
+                elapsed={
+                  (active && home.progress.get(active.id)?.amount) ??
+                  (duration ? t`for ${duration}` : null)
+                }
                 nowMinute={nowMinute}
                 at={at}
                 start={firstHour * 60}

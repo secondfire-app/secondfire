@@ -98,6 +98,7 @@ export const SECONDFIRE_TABLE_PLANS: Readonly<Record<string, SkippedTable>> = {
   ),
   // Only a live reservation stops the move. Settled receipts never carry sessions to another host.
   pilot_home_sends: { skip: ENDED, ...leftWith(`${SPACE} AND state <> 'held'`) },
+  pilot_record_progress: { skip: ENDED, leaves: SPACE },
   secondfire_appearance: { skip: AGAIN, count: "user_id = ANY($2)" },
   secondfire_program_keys: {
     skip: "these keys work only on this install, and delete-source removes them: make new ones on the destination and give them to each program",

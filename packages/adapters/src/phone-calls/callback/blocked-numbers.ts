@@ -14,7 +14,10 @@ import { parsePhoneNumberFromString } from "libphonenumber-js/max";
 import { destination, unblockNumber } from "./store.js";
 
 type Viewer = { spaceId: string; userId: string };
-export async function blockAccess(db: PrismaClient, { spaceId, userId }: Viewer) {
+export async function blockAccess(
+  db: Pick<PrismaClient, "spaceMember">,
+  { spaceId, userId }: Viewer,
+) {
   const row = await db.spaceMember.findUnique({
     where: { spaceId_userId: { spaceId, userId } },
     select: { role: true, member: { select: { role: true } } },

@@ -5,6 +5,7 @@ import type {
   RealtimeVoiceSessionRequest,
 } from "@secondfire/adapter-kit";
 import { deferred, flush } from "@secondfire/core/test-async";
+import { createThreadEvents } from "@secondfire/db"; // SECONDFIRE: look
 import { afterAll, describe, expect, it, vi } from "vitest";
 import type { WebSocket } from "ws";
 import { InMemoryRealtimeFanout } from "../notifications/realtime.js";
@@ -103,6 +104,7 @@ postgres("phone call bridge (PostgreSQL)", () => {
     const firstAudio = deferred();
     const makeBridge = () =>
       new PhoneCallBridge({
+        events: createThreadEvents(db.prisma, realtime), // SECONDFIRE: look
         prisma: db.prisma,
         jobs: fakeJobs(),
         realtime,
