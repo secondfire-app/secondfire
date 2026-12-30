@@ -10,6 +10,11 @@ final class LiveSpeechPlayer {
     let after: (_ delay: TimeInterval, _ run: @escaping () -> Void) -> Void
     /// Calls `heard` once the buffer was played.
     let schedule: (_ buffer: AVAudioPCMBuffer, _ heard: @escaping () -> Void) -> Void
+    // SECONDFIRE: call-order
+    /// How much the node rendered since it started to play; nil when the engine is stopped.
+    let rendered: () -> TimeInterval?
+    /// How long what was rendered takes to come out of the speaker.
+    let latency: () -> TimeInterval
   }
 
   /// Providers send up to 100 ms at a time, so even the shortest lead waits for a second chunk:
@@ -38,6 +43,12 @@ final class LiveSpeechPlayer {
   /// A chunk that was given an `id` was played to its end.
   var onPlayed: ((_ id: Int) -> Void)?
   private var ids: [ObjectIdentifier: Int] = [:]
+  /// Where each scheduled buffer of `unheard` ends, on the clock of `Device.rendered`.
+  private var ends: [TimeInterval] = []
+  /// The longest since the engine started: sound may still be on its way to headphones just gone.
+  private var latency: TimeInterval = 0
+  /// A buffer that finds the node idle starts up to two render cycles after what `rendered` says.
+  private static let idleStart: TimeInterval = 0.05
 
   private let device: Device
   private var unheard: [AVAudioPCMBuffer] = []
@@ -80,7 +91,14 @@ final class LiveSpeechPlayer {
         node.scheduleBuffer(buffer, completionCallbackType: .dataPlayedBack) { _ in
           queue.async(execute: heard)
         }
-      })
+      },
+      // SECONDFIRE: call-order
+      rendered: {
+        guard let last = node.lastRenderTime, let time = node.playerTime(forNodeTime: last)
+        else { return nil }
+        return Double(time.sampleTime) / time.sampleRate
+      },
+      latency: { node.outputPresentationLatency })
   }
 
   /// `pause` is the silence the server left out before this chunk, when it says so. Waiting for
@@ -197,12 +215,14 @@ final class LiveSpeechPlayer {
     engineRunning = true
     if !unheard.isEmpty { speechBackAt = device.now() }
     reset()
+    latency = device.latency() // SECONDFIRE: call-order
     unheard.forEach(schedule)
     if !unheard.isEmpty { startOnceBuffered(first: true) }
   }
 
   private func reset() {
     generation &+= 1
+    ends = [] // SECONDFIRE: call-order
     playing = false
     restoreVolume()
     node.stop()
@@ -234,6 +254,9 @@ final class LiveSpeechPlayer {
   }
 
   private func schedule(_ buffer: AVAudioPCMBuffer) {
+    // SECONDFIRE: call-order
+    let earliest = device.rendered().map { $0 + Self.idleStart } ?? 0
+    ends.append(max(ends.last ?? 0, earliest) + duration(of: buffer))
     let scheduled = generation
     device.schedule(buffer) { [weak self] in self?.heard(scheduled) }
   }
@@ -255,6 +278,13 @@ final class LiveSpeechPlayer {
   private func heard(_ scheduled: Int) {
     guard scheduled == generation, !unheard.isEmpty else { return }
     // SECONDFIRE: call-order
+    // An engine that stops reports every buffer as played, maybe before it says that it stopped.
+    // What did not come out by then stays in `unheard`, and the restart plays it.
+    latency = max(latency, device.latency())
+    guard let rendered = device.rendered(), rendered >= ends[0] + latency else {
+      return device.after(0.02) { [weak self] in self?.heard(scheduled) }
+    }
+    ends.removeFirst()
     if let id = ids.removeValue(forKey: ObjectIdentifier(unheard.removeFirst())) { onPlayed?(id) }
     guard unheard.isEmpty else { return }
     reset()

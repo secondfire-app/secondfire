@@ -19,15 +19,34 @@ var reportedLate: [Int] = []
 // SECONDFIRE: call-order
 /// The chunks the player said it played, by the order they arrived in.
 var played: [Int] = []
+/// Those it said so of though they had not come out of the speaker.
+var playedTooSoon: [Int] = []
+
+/// When the system stops the engine by itself, every buffer is reported as played at once. This is
+/// when that reaches the player.
+enum Reports {
+  case beforeNotice, afterNotice, afterRestart
+}
 
 /// What the caller hears, as stretches of speech ("S"), quiet from the model ("q") and nothing ("-").
 /// The system can stop the engine for a while, as when headphones connect.
-func heard(_ arrivals: [Arrival], engineStops: Range<Int>? = nil) -> String {
+func heard(
+  _ arrivals: [Arrival], engineStops: Range<Int>? = nil,
+  reports: Reports? = nil, reportedAfter: TimeInterval = 0.09 // SECONDFIRE: call-order
+) -> String {
   let format = AVAudioFormat(standardFormatWithSampleRate: 24_000, channels: 1)!
   let engine = AVAudioEngine()
   var now = 0
   var timers: [(at: Int, run: () -> Void)] = []
-  var queued: [(kind: Character, left: Int, heard: () -> Void)] = []
+  var queued: [(kind: Character, left: Int, id: Int, heard: () -> Void)] = []
+  // SECONDFIRE: call-order
+  /// A buffer comes out 90 ms after its last step began, so 80 ms after its end; less for rounding.
+  let latency = 0.079
+  var stopped = false
+  var node: AVAudioPlayerNode?
+  var rendered = 0
+  var cameOut: Set<Int> = []
+  var dropped: [() -> Void] = []
   let after = { (delay: TimeInterval, run: @escaping () -> Void) in
     timers.append((now + Int((delay * 1000).rounded()), run))
   }
@@ -37,8 +56,13 @@ func heard(_ arrivals: [Arrival], engineStops: Range<Int>? = nil) -> String {
       now: { TimeInterval(now) / 1000 }, after: after,
       schedule: { buffer, heard in
         let level = buffer.floatChannelData![0][0]
-        queued.append((level > 0.1 ? "S" : level > 0 ? "q" : "-", Int(buffer.frameLength) / 24, heard))
-      }))
+        let id = Int((level * 32_768).rounded()) - 8_000 // SECONDFIRE: call-order
+        queued.append(
+          (level > 0.1 ? "S" : level > 0 ? "q" : "-", Int(buffer.frameLength) / 24, id, heard))
+      },
+      // SECONDFIRE: call-order
+      rendered: { !stopped && node?.isPlaying == true ? TimeInterval(rendered) / 1000 : nil },
+      latency: { latency }))
   reported = []
   reportedLate = []
   player.onGap = {
@@ -47,7 +71,13 @@ func heard(_ arrivals: [Arrival], engineStops: Range<Int>? = nil) -> String {
   }
   // SECONDFIRE: call-order
   played = []
-  player.onPlayed = { played.append($0) }
+  playedTooSoon = []
+  player.onPlayed = {
+    played.append($0)
+    if !cameOut.contains($0) { playedTooSoon.append($0) }
+  }
+  player.onStarted = { rendered = 0 }
+  node = player.node
   engine.attach(player.node)
   engine.connect(player.node, to: engine.mainMixerNode, format: format)
   try! engine.enableManualRenderingMode(.offline, format: format, maximumFrameCount: 240)
@@ -57,28 +87,48 @@ func heard(_ arrivals: [Arrival], engineStops: Range<Int>? = nil) -> String {
   var arriving = arrivals[...]
   var stretches: [(kind: Character, ms: Int)] = []
   while now < arrivals.last!.at + 2_000 {
+    // SECONDFIRE: call-order
     if now == engineStops?.lowerBound {
+      stopped = true
+      dropped = queued.map(\.heard)
+      queued = []
+      if reports == .beforeNotice { dropped.forEach { $0() } }
+    }
+    let notice = reports == .beforeNotice ? 50 : 0 // SECONDFIRE: call-order
+    if let stop = engineStops?.lowerBound, now == stop + notice {
       player.engineStopped()
       queued = []
+      if reports == .afterNotice { dropped.forEach { $0() } } // SECONDFIRE: call-order
     }
-    if now == engineStops?.upperBound { player.engineStarted() }
+    if now == engineStops?.upperBound {
+      stopped = false // SECONDFIRE: call-order
+      player.engineStarted()
+      if reports == .afterRestart { dropped.forEach { $0() } }
+    }
     while let next = arriving.first, next.at <= now {
       arriving.removeFirst()
-      let samples = [Int16](repeating: next.loud ? 8_000 : 100, count: chunk * 24)
+      let id = arrivals.count - arriving.count - 1 // SECONDFIRE: call-order
+      let samples = [Int16](repeating: next.loud ? 8_000 + Int16(id) : 100, count: chunk * 24)
       player.enqueue(
         samples.withUnsafeBufferPointer { Data(buffer: $0) },
         afterPause: next.pauseMs.map { TimeInterval($0) / 1000 },
-        id: arrivals.count - arriving.count - 1) // SECONDFIRE: call-order
+        id: id) // SECONDFIRE: call-order
     }
     let due = timers.filter { $0.at <= now }
     timers.removeAll { $0.at <= now }
     due.forEach { $0.run() }
     var kind: Character = "-"
-    if player.node.isPlaying, !queued.isEmpty {
+    if player.node.isPlaying, !stopped { rendered += step } // SECONDFIRE: call-order
+    if player.node.isPlaying, !stopped, !queued.isEmpty {
       kind = queued[0].kind
       queued[0].left -= step
       // The speaker reports a buffer about this long after it was handed over.
-      if queued[0].left <= 0 { after(0.09, queued.removeFirst().heard) }
+      if queued[0].left <= 0 {
+        // SECONDFIRE: call-order
+        let done = queued.removeFirst()
+        after(0.09) { if !stopped { cameOut.insert(done.id) } }
+        after(reportedAfter, done.heard)
+      }
     }
     if stretches.last?.kind == kind {
       stretches[stretches.count - 1].ms += step
@@ -213,11 +263,18 @@ do {
   expect("\(reported)", "[]")
 }
 // SECONDFIRE: call-order
-// Each chunk is reported once and in order, also around gaps, pauses and a stop of the engine.
-do {
-  let speech = (0..<10).map { Arrival(at: $0 * chunk + ($0 < 5 ? 0 : 300), pauseMs: $0 == 7 ? 200 : nil) }
-  for stop in [nil, 450..<700] {
-    _ = heard(speech, engineStops: stop)
-    expect("\(played)", "\(Array(0..<10))")
+// Each chunk is reported once, in order and only when it came out, also around gaps and pauses and
+// when the speaker reports it a little early.
+let speech = (0..<10).map { Arrival(at: $0 * chunk + ($0 < 5 ? 0 : 300), pauseMs: $0 == 7 ? 200 : nil) }
+for early in [0, 0.03, 0.09] {
+  _ = heard(speech, reportedAfter: 0.09 - early)
+  expect("\(played) \(playedTooSoon)", "\(Array(0..<10)) []")
+}
+// So it is when headphones are unplugged at any moment, whichever comes first: the buffers reported
+// as played, the notice that the engine stopped, or its restart.
+for reports in [Reports.beforeNotice, .afterNotice, .afterRestart] {
+  for stop in stride(from: 100, through: 2_000, by: step) {
+    _ = heard(speech, engineStops: stop..<(stop + 250), reports: reports)
+    expect("\(reports) \(stop) \(played) \(playedTooSoon)", "\(reports) \(stop) \(Array(0..<10)) []")
   }
 }
