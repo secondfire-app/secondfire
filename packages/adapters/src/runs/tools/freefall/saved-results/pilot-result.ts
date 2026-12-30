@@ -2,7 +2,8 @@ import type { Message } from "@earendil-works/pi-ai";
 import type { AgentRunRequest } from "@secondfire/adapter-kit";
 import { isRecord } from "@secondfire/core";
 import { USE_TOOL } from "../../../../tools/bridge-tool-names.js";
-import { PILOT_EARLIER } from "../pilot-work.prompt.js";
+import { PILOT_NOT_AVAILABLE } from "../pilot-work.prompt.js";
+import { isSystemResult } from "./system-results.js";
 
 const PILOT_WORK = "pilot_work";
 type Segment = NonNullable<AgentRunRequest["history"][number]["segments"]>[number];
@@ -16,7 +17,7 @@ export function savedPilotResult<T>(tool: string, result: T): T {
 }
 
 /**
- * Every result that can be long starts with this, so a shortened one still says that no words are in it. It is one
+ * Every result of now kept as JSON starts with this, so a shortened one still says that no words are in it. It is one
  * character long, so it also comes first from a JSON column.
  */
 export const PILOT_RESULT_MARK = { v: 2 } as const;
@@ -25,21 +26,12 @@ const MARKED = `${JSON.stringify(PILOT_RESULT_MARK).slice(0, -1)},`;
 const NOTICES = /^(?:\[[^\n]*\]\n)*/;
 
 /**
- * The same of a result kept as text. A whole one loses the words alone. A shortened one stays as it is when it has
- * the mark, and otherwise nothing of it is given: where the words are in it cannot be told.
+ * The same of a result kept as text, which may be shortened or have parts hidden. Only one that is surely without
+ * the words is given: one with the mark, or one of the system's own. In any other they cannot be told apart.
  */
 function savedPilotText(text: string): string {
-  const notices = NOTICES.exec(text)![0];
-  const body = text.slice(notices.length);
-  // An error, or a note that stands for a result.
-  if (!body.startsWith("{")) return text;
-  try {
-    const result: unknown = JSON.parse(body);
-    if (!isRecord(result) || !("said" in result)) return text;
-    return notices + JSON.stringify(savedPilotResult(PILOT_WORK, result));
-  } catch {
-    return body.startsWith(MARKED) ? text : PILOT_EARLIER;
-  }
+  const body = text.slice(NOTICES.exec(text)![0].length);
+  return body.startsWith(MARKED) || isSystemResult(text) ? text : PILOT_NOT_AVAILABLE;
 }
 
 /** The messages of a saved turn, without those words in any result of Pilot. */

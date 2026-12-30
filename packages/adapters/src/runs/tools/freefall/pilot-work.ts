@@ -22,7 +22,7 @@ import {
   pilotWorkSteps,
 } from "@secondfire/db";
 import type { RunContext } from "../../assembly/run-context.js";
-import { refusal } from "../../turn/tool-refusal.js";
+import { refusal, refusalCode } from "../../turn/tool-refusal.js";
 import type { ToolCall } from "../run-tool-gate.js";
 import type { ToolRequest } from "../run-tool-request.js";
 import { modelRefusal } from "./lent-model.js";
@@ -76,6 +76,15 @@ import { ownScreen } from "./secondfire-engine.js";
 export const pilotCardStep = Symbol("pilotCardStep");
 type Ask = (args: Record<string, unknown>) => Promise<unknown>;
 
+/** A refusal of this tool, marked like every other result of now. */
+const no = (code: string, error: string) => refusal(code, error, PILOT_RESULT_MARK);
+
+/** The same of the refusal of the model that drives the turn. */
+function unfitModel(ctx: RunContext) {
+  const refused = modelRefusal(ctx);
+  return refused && no(refusalCode(refused)!, refused.error);
+}
+
 type WorkRun = {
   run: freefallAccess.Owner & { trigger: string };
   thread: Parameters<typeof freefallUserRun>[2];
@@ -123,12 +132,12 @@ function closedBy({ request, result }: { request: unknown; result: unknown }) {
 
 async function propose(ctx: RunContext, request: ToolRequest, ask: Ask) {
   const work = PilotWorkSchema.safeParse(request.args);
-  if (!work.success) return refusal("pilot_work_arguments", PILOT_ARGUMENTS);
+  if (!work.success) return no("pilot_work_arguments", PILOT_ARGUMENTS);
   if (!pilotWorkRun(ctx) || !ctx.deps.sandbox.pageBrowser)
-    return refusal("pilot_work_unavailable", PILOT_UNAVAILABLE);
+    return no("pilot_work_unavailable", PILOT_UNAVAILABLE);
   if (containsSecret(work.data, ctx.secrets) || hasCardNumber(work.data.task))
-    return refusal("pilot_work_secret", PILOT_ENDINGS.person);
-  const refused = modelRefusal(ctx);
+    return no("pilot_work_secret", PILOT_ENDINGS.person);
+  const refused = unfitModel(ctx);
   if (refused) return refused;
   // A no, or an action nobody knows the end of, closes this kind of work for the whole run.
   const closed = await ctx.deps.prisma.externalEffect.findFirst({
@@ -144,20 +153,17 @@ async function propose(ctx: RunContext, request: ToolRequest, ask: Ask) {
     orderBy: { createdAt: "desc" },
     select: { request: true, result: true },
   });
-  if (closed) {
-    const no = refusal("pilot_work_closed", closedBy(closed));
-    return { ...PILOT_RESULT_MARK, ...no, ...(await also(ctx)) };
-  }
+  if (closed) return { ...no("pilot_work_closed", closedBy(closed)), ...(await also(ctx)) };
   // The yes is for one site, and the card shows it. Pilot's own browser is empty until it opens that.
   const { url } = work.data;
-  if (!url) return refusal("pilot_work_site", PILOT_NEEDS_URL);
+  if (!url) return no("pilot_work_site", PILOT_NEEDS_URL);
   if (!(await ctx.deps.prisma.$transaction(pilotKeysStay)))
-    return refusal("pilot_work_keys", PILOT_KEYS);
-  if (await pilotHasScreen(ctx, ctx.runId)) return refusal("pilot_work_busy", PILOT_WORKING);
+    return no("pilot_work_keys", PILOT_KEYS);
+  if (await pilotHasScreen(ctx, ctx.runId)) return no("pilot_work_busy", PILOT_WORKING);
   const computer = await ctx.computer.get("tool", request.name);
   const boot = ctx.context.pilotBoot;
   if (!boot || !(await ownScreen(ctx, computer, null)))
-    return refusal("pilot_work_closed", PILOT_ENDINGS.closed);
+    return no("pilot_work_closed", PILOT_ENDINGS.closed);
   const pilot: PilotPlan = {
     computerId: ctx.computer.stored.id,
     boot: inOwnBrowser(boot),
@@ -204,7 +210,7 @@ export async function pilotWork(
   const { prisma } = ctx.deps;
   if (!approved) {
     await endPilotWork(prisma, [ctx.runId]);
-    return call.finish(refusal("pilot_work_closed", PILOT_ENDINGS.closed));
+    return call.finish(no("pilot_work_closed", PILOT_ENDINGS.closed));
   }
   const { id, work, plan } = approved;
   const job = plan.job ?? id;
@@ -220,19 +226,19 @@ export async function pilotWork(
     );
   if (!pilotWorkRun(ctx) || !ctx.deps.sandbox.pageBrowser) {
     await end();
-    return call.finish(refusal("pilot_work_closed", PILOT_ENDINGS.closed));
+    return call.finish(no("pilot_work_closed", PILOT_ENDINGS.closed));
   }
   // Another task got its yes first. The computer never heard of this job, so there is nothing to close there.
   if (!plan.job && (await pilotHasScreen(ctx, ctx.runId))) {
     await closePilotJob(prisma, ctx.runId, job);
-    return call.finish(refusal("pilot_work_busy", PILOT_WORKING));
+    return call.finish(no("pilot_work_busy", PILOT_WORKING));
   }
   let steps: PilotWorkStep[] = [];
   let outcome: PilotOutcome;
   let page: Awaited<ReturnType<typeof pilotPage>> | undefined;
   let expiresAt = 0;
   try {
-    const refused = modelRefusal(ctx);
+    const refused = unfitModel(ctx);
     if (refused) {
       await end();
       return await call.finish(refused);
@@ -299,7 +305,12 @@ export async function pilotWork(
     const { expiresAt } = outcome;
     // Closed before the card exists: once asked, only the answer to it can press anything.
     if (
-      !(await call.persistEffectResult({ ok: true, completed: steps.length, note: PILOT_WAITS }))
+      !(await call.persistEffectResult({
+        ...PILOT_RESULT_MARK,
+        ok: true,
+        completed: steps.length,
+        note: PILOT_WAITS,
+      }))
     ) {
       await end();
       return call.finish(report("uncertain", steps));

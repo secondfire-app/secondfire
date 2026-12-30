@@ -101,6 +101,7 @@ import {
   PILOT_TURN,
   PILOT_UNREAD,
   PILOT_UNSEEN,
+  PILOT_WAITS,
   PILOT_WORKING,
 } from "./pilot-work.prompt.js";
 
@@ -877,6 +878,12 @@ describePostgres("A Pilot job on PostgreSQL", () => {
 
   it("ends the whole job on a no, and starts no other in the same task", async () => {
     const runId = await upToSend();
+    // The note of the card that waits stays readable, as every result of now.
+    const { result: waits } = await system.externalEffect.findFirstOrThrow({
+      where: { runId, kind: "pilot_work", status: "completed" },
+    });
+    expect(JSON.stringify(waits)).toMatch(/^\{"v":2,/);
+    expect(waits).toMatchObject({ note: PILOT_WAITS });
     calls.push({ task: "Prepara l'ordine 12 in un altro modo" });
     await answer(runId, "deny");
     expect(await permits()).toEqual([]);

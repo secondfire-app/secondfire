@@ -3,21 +3,37 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { AssistantMessage, Message, ToolCall } from "@earendil-works/pi-ai";
 import type { AgentRunRequest } from "@secondfire/adapter-kit";
+import { SECONDFIRE_FREEFALL_STOPPED_ERROR } from "@secondfire/core";
 import { expect, it, vi } from "vitest";
+import {
+  DENIED_ACTION_ERROR,
+  resolveDuplicateEffectGate,
+} from "../../approvals/approval-effect.js";
 import { messageReplay } from "../../runs/assembly/reply-context.js";
-import { PILOT_EARLIER } from "../../runs/tools/freefall/pilot-work.prompt.js";
+import { pilotRoute } from "../../runs/tools/freefall/pilot-work.js";
+import {
+  PILOT_ARGUMENTS,
+  PILOT_NOT_AVAILABLE,
+  PILOT_WAITS,
+} from "../../runs/tools/freefall/pilot-work.prompt.js";
 import {
   PILOT_RESULT_MARK,
   stepsWithoutPilotWords,
   withoutPilotWords,
 } from "../../runs/tools/freefall/saved-results/pilot-result.js";
-import { bounded, TOOL_CALL_TEXT_MAX_CHARS } from "../../runs/turn/tool-step-calls.js";
+import {
+  bounded,
+  keptToolResult,
+  TOOL_CALL_TEXT_MAX_CHARS,
+} from "../../runs/turn/tool-step-calls.js";
 import { restoreTurnCheckpoint, serializeTurnCheckpoint } from "../../runs/turn/turn-checkpoint.js";
 import { builtinAgentTools } from "../../tools/builtin.tool-definition.js";
+import { toolNotAvailableNote } from "../context/history-replay.prompt.js";
 import { toolResultRecoveryNotice } from "../context/tool-result-recovery.prompt.js";
 import { PiAgentRuntime } from "./pi-runtime.js";
 import { HISTORY_ASSISTANT, NO_USAGE } from "./pi-runtime-history.js";
 import { readTurnTranscript } from "./pi-runtime-transcript.js";
+import { toolCallBudgetWarning } from "./tools/tool-call-budget.prompt.js";
 
 const model = {
   provider: "openai-compatible",
@@ -133,10 +149,8 @@ it.each([
     }),
   });
   expect(executeTool).toHaveBeenCalledOnce();
-  for (const all of [sent, kept]) {
-    expect(all).toContain("Ordine 12");
-    expect(all).not.toContain("girasole");
-  }
+  expect(sent).toContain(PILOT_NOT_AVAILABLE);
+  for (const all of [sent, kept]) expect(all).not.toContain("girasole");
 });
 
 const reply = (result: string, transcript?: Message[]) => {
@@ -173,10 +187,8 @@ it.each([
 ])("reads a finished turn again %s, without the words", async (_name, tools) => {
   const history = reply(old(WORDS), [...worked(direct), answered]);
   const { sent, kept } = await turn({ history, tools });
-  for (const all of [sent, kept]) {
-    expect(all).toContain("Ordine 12");
-    expect(all).not.toContain("girasole");
-  }
+  expect(sent).toContain(PILOT_NOT_AVAILABLE);
+  for (const all of [sent, kept]) expect(all).not.toContain("girasole");
 });
 
 // A kept result has its first 700 characters and its last 300.
@@ -232,7 +244,7 @@ it.each([
   ["that only has its start", old(LONG_WORDS).slice(0, 400)],
   ["after the product's notice", `${toolResultRecoveryNotice("job")}\n${cut(old(LONG_WORDS))}`],
 ])("gives nothing of a shortened result of a version before, %s", async (_name, result) => {
-  expect(await readAgain(result)).toEqual(Array(3).fill(PILOT_EARLIER));
+  expect(await readAgain(result)).toEqual(Array(3).fill(PILOT_NOT_AVAILABLE));
 });
 
 it.each([
@@ -250,14 +262,70 @@ it.each([
     expect(String(again).endsWith(`\n${result}`)).toBe(true);
 });
 
-it("takes only the words out of a whole result, and leaves every other text", async () => {
-  // The page may say the same as the field.
-  const page = { title: "Ordini", text: 'Il campo "said":"girasole" è qui' };
-  const without = JSON.stringify({ ok: true, done: [], page });
-  const whole = JSON.stringify({ ok: true, done: [], said: WORDS, page });
-  expect(await readAgain(whole)).toEqual(Array(3).fill(without));
-  for (const result of [without, now, "[result not kept]", "The action was not allowed."])
-    expect(await readAgain(result)).toEqual(Array(3).fill(result));
+/** A result as the product saves it with the reply, when a value it must hide opens the JSON. */
+const hidden = (said: string) => {
+  const text = old(said);
+  return keptToolResult(
+    {
+      name: "pilot_work",
+      executionId: "job",
+      durationMs: 1,
+      result: { content: [{ type: "text", text }] },
+    },
+    [text.slice(0, '{"ok":true'.length)],
+  )!;
+};
+
+it.each([
+  ["whole", WORDS],
+  ["shortened", LONG_WORDS],
+])(
+  "gives nothing of a %s result of a version before whose start is hidden",
+  async (_name, said) => {
+    const result = hidden(said);
+    expect(result.startsWith("[redacted]")).toBe(true);
+    expect(result).toContain("girasole");
+    expect(await readAgain(result)).toEqual(Array(3).fill(PILOT_NOT_AVAILABLE));
+  },
+);
+
+it.each([
+  ["a whole result of a version before", old(WORDS)],
+  ["a whole one that had no words", JSON.stringify({ ok: true, done: [] })],
+  ["an error nobody listed", "Something broke."],
+  ["a no with words after it", `${JSON.stringify({ error: DENIED_ACTION_ERROR })} girasole`],
+])("gives nothing of %s", async (_name, result) => {
+  expect(await readAgain(result)).toEqual(Array(3).fill(PILOT_NOT_AVAILABLE));
+});
+
+const denied = resolveDuplicateEffectGate({ status: "denied" }, "pilot_work");
+const no = JSON.stringify(denied.action === "return" && denied.result);
+const warning = toolCallBudgetWarning(2, 50);
+
+it.each([
+  ["the person's no", no],
+  ["their Stop", JSON.stringify({ error: SECONDFIRE_FREEFALL_STOPPED_ERROR, stopped: true })],
+  ["a command that is not there", "pilot_work is not available. Use a name find_tool lists."],
+  ["a no replayed with Pilot off", `${no}${toolNotAvailableNote("pilot_work")}`],
+  ["a no with the budget's warning", `${no}\n${warning}`],
+  ["the sentence that stands for a result", PILOT_NOT_AVAILABLE],
+  ["a result of now", now],
+  ["a note of waiting of now", JSON.stringify({ ...PILOT_RESULT_MARK, note: PILOT_WAITS })],
+])("leaves %s as it is", async (_name, result) => {
+  expect(await readAgain(result)).toEqual(Array(3).fill(result));
+});
+
+it("marks a short refusal, so it stays readable", async () => {
+  const request = { name: "pilot_work", args: {} };
+  const refused = await pilotRoute(
+    {} as Parameters<typeof pilotRoute>[0],
+    request as Parameters<typeof pilotRoute>[1],
+    undefined,
+    async () => undefined,
+  );
+  const result = JSON.stringify(refused);
+  expect(result).toBe(JSON.stringify({ ...PILOT_RESULT_MARK, error: PILOT_ARGUMENTS }));
+  expect(await readAgain(result)).toEqual(Array(3).fill(result));
 });
 
 it("leaves another tool's result that holds the word", () => {
