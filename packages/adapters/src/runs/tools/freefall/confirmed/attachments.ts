@@ -1,11 +1,11 @@
 import { createHash } from "node:crypto";
 import type { ComputerFile, ConnectorCall } from "@secondfire/adapter-kit";
 import { decodeAttachmentBase64, formatFileSize, isRecord } from "@secondfire/core";
-import { withAllowedConnections } from "../../../integrations/connection-context.js";
-import type { RunContext } from "../../assembly/run-context.js";
-import type { ToolCall } from "../run-tool-gate.js";
-import { connectorFileReader } from "../run-tools-files.js";
-import { asRecord } from "./groups.js";
+import { withAllowedConnections } from "../../../../integrations/connection-context.js";
+import type { RunContext } from "../../../assembly/run-context.js";
+import type { ToolCall } from "../../run-tool-gate.js";
+import { connectorFileReader } from "../../run-tools-files.js";
+import { asRecord } from "../groups.js";
 
 /** A file that leaves with an action. One read from the computer is known by its bytes. */
 export interface OutgoingFile {

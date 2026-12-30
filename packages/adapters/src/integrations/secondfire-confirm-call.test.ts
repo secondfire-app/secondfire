@@ -122,7 +122,7 @@ const DIGITALOCEAN = { token: "dop_v1_fake-token", identitySecret: "fake-identit
 
 type Case = [string, string, string, (fetch: typeof globalThis.fetch) => ConnectorProvider];
 
-// Composio has its own cases in runs/tools/freefall/confirmed-call.test.ts.
+// Composio has its own cases in runs/tools/freefall/confirmed/confirmed-call.test.ts.
 describe("a call that has to be confirmed right before it leaves", () => {
   it.each<Case>([
     [

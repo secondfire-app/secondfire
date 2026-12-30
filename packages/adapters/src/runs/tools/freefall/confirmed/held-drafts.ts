@@ -1,9 +1,9 @@
 import type { ConnectorTool } from "@secondfire/adapter-kit";
 import { ACTIVE_RUN_STATUSES } from "@secondfire/core";
 import { storedMessageBlocks } from "@secondfire/db";
-import type { RunContext } from "../../assembly/run-context.js";
+import type { RunContext } from "../../../assembly/run-context.js";
+import { appAction, isListedRead } from "../app-operations.js";
 import type { Action } from "./action-fingerprint.js";
-import { appAction, isListedRead } from "./app-operations.js";
 
 /** Whether an argument is the code, or an address that contains it. */
 const names = (value: unknown, id: string): boolean =>

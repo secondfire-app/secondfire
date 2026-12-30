@@ -1,16 +1,16 @@
 import type { ConnectorEvent, ConnectorTool } from "@secondfire/adapter-kit";
 import type { MessageBlock } from "@secondfire/contracts";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { ApprovalCardOptions } from "../../../approvals/approval-ask.js";
-import { composioSessionToolBatch } from "../../../providers/integration/composio/composio-batch.js";
-import { ComposioConnector } from "../../../providers/integration/composio/composio-connector.js";
-import type { RunContext } from "../../assembly/run-context.js";
-import type { ToolCall } from "../run-tool-gate.js";
-import { completeCard } from "./complete-card.js";
-import { COMPOSIO_MAIL, FakeMailboxes } from "./composio-mail.test-support.js";
+import type { ApprovalCardOptions } from "../../../../approvals/approval-ask.js";
+import { composioSessionToolBatch } from "../../../../providers/integration/composio/composio-batch.js";
+import { ComposioConnector } from "../../../../providers/integration/composio/composio-connector.js";
+import type { RunContext } from "../../../assembly/run-context.js";
+import type { ToolCall } from "../../run-tool-gate.js";
+import { completeCard } from "../complete-card.js";
+import { mandatoryActions } from "../mandatory-actions.js";
+import { UNSHOWABLE } from "../mandatory-actions.prompt.js";
 import { confirmedCall, rememberGate } from "./confirmed-call.js";
-import { mandatoryActions } from "./mandatory-actions.js";
-import { UNSHOWABLE } from "./mandatory-actions.prompt.js";
+import { COMPOSIO_MAIL, FakeMailboxes } from "./mail-apps.test-support.js";
 
 const BATCH = "COMPOSIO_MULTI_EXECUTE_TOOL";
 type Ask = Extract<MessageBlock, { kind: "ask" }>;

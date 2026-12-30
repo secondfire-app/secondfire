@@ -11,10 +11,10 @@ import { messagesFor } from "../../../mcp/secondfire-gmail.js";
 import type { RunContext } from "../../assembly/run-context.js";
 import { refusal } from "../../turn/tool-refusal.js";
 import type { ToolCall } from "../run-tool-gate.js";
-import type { Action, Shown } from "./action-fingerprint.js";
-import { actionsOf, lookAt } from "./action-fingerprint.js";
+import type { Action, Shown } from "./confirmed/action-fingerprint.js";
+import { actionsOf, lookAt } from "./confirmed/action-fingerprint.js";
+import { touchesHeldDraft } from "./confirmed/held-drafts.js";
 import { asRecord, groupEntries, strayFields, unclearGroup } from "./groups.js";
-import { touchesHeldDraft } from "./held-drafts.js";
 import type { Unshowable } from "./mandatory-actions.prompt.js";
 import { UNSHOWABLE } from "./mandatory-actions.prompt.js";
 

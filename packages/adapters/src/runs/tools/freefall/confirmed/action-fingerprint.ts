@@ -3,17 +3,17 @@ import type { ConnectorCall } from "@secondfire/adapter-kit";
 import type { OutgoingDraft } from "@secondfire/contracts";
 import { stableJsonValue } from "@secondfire/core/node/approval-effect-key";
 import { bestEffort } from "@secondfire/logging";
-import type { ApprovalCardOptions } from "../../../approvals/approval-ask.js";
-import type { RunContext } from "../../assembly/run-context.js";
-import type { ToolCall } from "../run-tool-gate.js";
-import { accountOf } from "./account.js";
-import { appAction } from "./app-operations.js";
+import type { ApprovalCardOptions } from "../../../../approvals/approval-ask.js";
+import type { RunContext } from "../../../assembly/run-context.js";
+import type { ToolCall } from "../../run-tool-gate.js";
+import { accountOf } from "../account.js";
+import { appAction } from "../app-operations.js";
+import { asRecord, groupEntries } from "../groups.js";
+import type { Unshowable } from "../mandatory-actions.prompt.js";
+import type { Draft } from "../outgoing-mail.js";
+import { shownEmail } from "../outgoing-mail.js";
 import type { OutgoingFile } from "./attachments.js";
 import { carriedFiles, computerFiles, listed } from "./attachments.js";
-import { asRecord, groupEntries } from "./groups.js";
-import type { Unshowable } from "./mandatory-actions.prompt.js";
-import type { Draft } from "./outgoing-mail.js";
-import { shownEmail } from "./outgoing-mail.js";
 
 type Fields = Record<string, unknown>;
 

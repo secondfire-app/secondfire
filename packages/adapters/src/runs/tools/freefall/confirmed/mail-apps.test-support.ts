@@ -1,4 +1,4 @@
-import type { ComposioClient } from "../../../providers/integration/composio/composio-connector.js";
+import type { ComposioClient } from "../../../../providers/integration/composio/composio-connector.js";
 
 type Field = "string" | "array" | "boolean" | "integer" | "object" | "file";
 interface Schema {
@@ -140,7 +140,7 @@ function checkFields(tool: string, args: Record<string, unknown>) {
   }
 }
 
-export interface FakeDraft {
+interface FakeDraft {
   version: number;
   to: string;
   body: string;

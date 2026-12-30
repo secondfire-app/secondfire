@@ -80,7 +80,7 @@ import { locationInputRefusal, refusal } from "../turn/tool-refusal.js";
 import { connectorReads, personalActionsInScope } from "./connector-reads.js";
 import { approvalBlock, cardDeadline, notifyApproval } from "./freefall/card.js"; // SECONDFIRE: command-lab
 import { refuseUnshowable } from "./freefall/complete-card.js"; // SECONDFIRE: command-lab
-import { rememberGate } from "./freefall/confirmed-call.js"; // SECONDFIRE: command-lab
+import { rememberGate } from "./freefall/confirmed/confirmed-call.js"; // SECONDFIRE: command-lab
 import * as mandatory from "./freefall/mandatory-actions.js"; // SECONDFIRE: command-lab
 import { refuseUnreadCall } from "./interrupted-actions/secondfire-interrupted-actions.js"; // SECONDFIRE: interrupted-actions
 import { writeReachesCommandControlFile } from "./run-file-links.js";

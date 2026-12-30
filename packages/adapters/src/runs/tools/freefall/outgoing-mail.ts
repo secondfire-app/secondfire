@@ -5,8 +5,8 @@ import { stableJsonValue } from "@secondfire/core/node/approval-effect-key";
 import { bestEffort } from "@secondfire/logging";
 import { withAllowedConnections } from "../../../integrations/connection-context.js";
 import type { RunContext } from "../../assembly/run-context.js";
-import type { OutgoingFile } from "./attachments.js";
-import { listed } from "./attachments.js";
+import type { OutgoingFile } from "./confirmed/attachments.js";
+import { listed } from "./confirmed/attachments.js";
 import { asRecord } from "./groups.js";
 import type { Unshowable } from "./mandatory-actions.prompt.js";
 
