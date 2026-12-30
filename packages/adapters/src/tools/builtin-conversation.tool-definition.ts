@@ -170,6 +170,12 @@ export const conversationTools: ConnectorTool[] = [
       properties: {
         question: { type: "string", maxLength: 240 },
         detail: { type: "string", maxLength: 4_000 },
+        // SECONDFIRE: work-continuity
+        more_questions: {
+          type: "boolean",
+          description:
+            "True only if more items remain in a user-requested series of questions, one at a time.",
+        },
         detail_markdown: { type: "boolean" },
         multiple: { type: "boolean" },
         options: {

@@ -1,5 +1,8 @@
 import { conversationalWorkTrigger } from "@secondfire/secondfire/work-continuity";
 
+export const QUESTION_SERIES_CHECK =
+  "Review the user's last answer and original request. If they still want the series, ask exactly the next unanswered question now with ask_user. Acknowledging one answer does not finish the series. Respect a pause, cancellation or change of subject. If finished, give the requested result. Do not repeat any action or question.";
+
 function quotedThread(threadId: string): string {
   return threadId.replaceAll('"', "");
 }
@@ -8,6 +11,7 @@ function continuityInstruction(threadId: string): string {
   const thread = quotedThread(threadId);
   return [
     "Writing a reply with no tool call ends the turn. Do not end on a promise, a progress note, or an apology while the work is unfinished.",
+    "For a series the user explicitly wants one question at a time, call ask_user once per item with more_questions=true except on the last one. After each answer ask the next unanswered question immediately, unless the user pauses, stops or changes the request. After the last answer deliver the requested result.",
     "After remember or update_bot saves a correction from the user, continue that work in the same turn.",
     "Stop only when the work is finished, when you are blocked and have called ask_user, or when you are waiting on another bot or a subagent and you have said what you are waiting for.",
     `Record the work on this chat's scratchpad. The first line of the item's notes is exactly one of: work-continuity: phase=in_progress thread="${thread}", work-continuity: phase=waiting_user thread="${thread}", work-continuity: phase=waiting_bot peer="Name" thread="${thread}", or work-continuity: phase=done thread="${thread}".`,

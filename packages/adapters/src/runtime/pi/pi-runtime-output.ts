@@ -37,7 +37,7 @@ import {
 import { isHistoryReply } from "./pi-runtime-history.js";
 import { modelTargetKey, sameModelTarget } from "./pi-runtime-models.js";
 import type { PiSessionHandle } from "./pi-session.js";
-import { notedWorkTool } from "./secondfire-work-continuation.js"; // SECONDFIRE: work-continuity
+import { answeredSeriesItem, notedWorkTool } from "./secondfire-work-continuation.js"; // SECONDFIRE: work-continuity
 import type { agentToolDefinitions, ToolHost } from "./tools/pi-runtime-tools.js";
 import {
   redactAskUserDetailInMessage,
@@ -285,6 +285,9 @@ export function createTurnOutput(host: ToolHost, quotaContinuation?: { text: str
             continuation = await request.continueOpenWork({
               text: messageText,
               toolNames: [...workToolNames],
+              // SECONDFIRE: work-continuity
+              moreQuestions:
+                Boolean(request.turnCheckpoint) && answeredSeriesItem(agent.state.messages),
               aborted: signal.aborted || Boolean(turnSignal?.aborted),
               pausePending: host.pausePending,
             });

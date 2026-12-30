@@ -77,6 +77,7 @@ function builtinParameters(tool: ConnectorTool) {
     return Type.Object({
       question: Type.String({ maxLength: 240 }),
       detail: Type.Optional(Type.String({ maxLength: MAX_APPROVAL_DETAIL_LENGTH })),
+      more_questions: Type.Optional(Type.Boolean()), // SECONDFIRE: work-continuity
       detail_markdown: Type.Optional(Type.Boolean()),
       multiple: Type.Optional(Type.Boolean()),
       options: Type.Array(Type.String({ minLength: 1, maxLength: 80 }), {

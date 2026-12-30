@@ -1,3 +1,4 @@
+import type { AgentMessage } from "@earendil-works/pi-agent-core";
 import type { SpaceChangeKind } from "@secondfire/contracts";
 import { getLogger } from "@secondfire/logging";
 import type { WorkContinuationItem, WorkStopReason } from "@secondfire/secondfire/work-continuity";
@@ -10,11 +11,33 @@ import {
   workToolName,
 } from "@secondfire/secondfire/work-continuity";
 import {
+  QUESTION_SERIES_CHECK,
   workContinueFollowUp,
   workMarkWaitingFollowUp,
 } from "../../runs/assembly/secondfire-turn-continuity.prompt.js";
 import { signalScratchpadChange } from "../../runs/assembly/secondfire-work-signal.js";
 import { isExactNoResponse } from "../../runs/assembly/silent-reply.js";
+
+/** Only the first reply immediately after a single, explicitly marked question qualifies. */
+export function answeredSeriesItem(messages: readonly AgentMessage[]): boolean {
+  const answer = messages.at(-2);
+  const question = messages.at(-3);
+  if (
+    answer?.role !== "toolResult" ||
+    answer.toolName !== "ask_user" ||
+    answer.isError ||
+    question?.role !== "assistant"
+  )
+    return false;
+  const calls = question.content.filter((part) => part.type === "toolCall");
+  const call = calls[0];
+  return (
+    calls.length === 1 &&
+    call?.name === "ask_user" &&
+    call.id === answer.toolCallId &&
+    call.arguments.more_questions === true
+  );
+}
 
 export function notedWorkTool(toolName: string, args: unknown): string {
   return workToolName(toolName, args);
@@ -46,7 +69,9 @@ export function createWorkContinuation(input: {
   toolNames: readonly string[];
   aborted: boolean;
   pausePending: boolean;
+  moreQuestions?: boolean;
 }) => Promise<string | null> {
+  let checkedSeries = false;
   let continuations = 0;
   const baseLogFields = {
     "work_continuity.trigger": input.trigger,
@@ -55,6 +80,7 @@ export function createWorkContinuation(input: {
     ...(input.botId ? { "bot.id": input.botId } : {}),
   };
   return async (turn) => {
+    if (checkedSeries) return null;
     let items: readonly WorkContinuationItem[] = [];
     try {
       items = await input.loadItems();
@@ -65,6 +91,7 @@ export function createWorkContinuation(input: {
     const decision = evaluateWorkContinuation({
       trigger: input.trigger,
       guest: input.guest,
+      moreQuestions: turn.moreQuestions,
       continuations,
       aborted: turn.aborted,
       pausePending: turn.pausePending,
@@ -77,6 +104,10 @@ export function createWorkContinuation(input: {
       quiet: input.quiet || isExactNoResponse(turn.text),
       scratchpadOffered: input.scratchpadOffered,
     });
+    if (decision.action === "check-questions") {
+      checkedSeries = true;
+      return QUESTION_SERIES_CHECK;
+    }
     if (decision.action === "stop") {
       if (decision.stopReason) {
         let stopWrite: WorkWriteResult | undefined;

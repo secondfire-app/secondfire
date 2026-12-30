@@ -293,6 +293,7 @@ export interface AgentRunRequest {
   // SECONDFIRE: work-continuity
   /** When a text-only stop leaves work open, return the next instruction. Null ends the turn. */
   continueOpenWork?: (input: {
+    moreQuestions?: boolean; // SECONDFIRE: work-continuity
     text: string;
     toolNames: readonly string[];
     aborted: boolean;

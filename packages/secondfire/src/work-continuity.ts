@@ -103,6 +103,7 @@ function readItem(item: WorkContinuationItem, threadId: string) {
 }
 
 type WorkContinuationInput = {
+  moreQuestions?: boolean;
   trigger: string;
   guest: boolean;
   continuations: number;
@@ -119,7 +120,7 @@ type WorkContinuationInput = {
 };
 
 type WorkContinuationDecision =
-  | { action: "continue" | "mark-waiting" }
+  | { action: "continue" | "mark-waiting" | "check-questions" }
   | {
       action: "stop";
       stopReason?: WorkStopReason;
@@ -166,6 +167,15 @@ export function evaluateWorkContinuation(input: WorkContinuationInput): WorkCont
   if (markers.some((marker) => marker.phase === "waiting_user" || marker.phase === "waiting_bot")) {
     return { action: "stop", openItemCount, maxSpent };
   }
+  if (
+    input.moreQuestions &&
+    input.trigger === "user" &&
+    input.continuations === 0 &&
+    input.toolNames.length === 0 &&
+    markers.length === 0
+  ) {
+    return { action: "check-questions" };
+  }
   if (promisesMoreWork(input.text)) {
     if (input.continuations >= MAX_WORK_CONTINUATIONS_PER_RUN) {
       return { action: "stop", stopReason: "run_cap", openItemCount, maxSpent };
@@ -181,7 +191,7 @@ export function evaluateWorkContinuation(input: WorkContinuationInput): WorkCont
  */
 export function decideWorkContinuation(
   input: WorkContinuationInput,
-): "continue" | "mark-waiting" | null {
+): "continue" | "mark-waiting" | "check-questions" | null {
   const decision = evaluateWorkContinuation(input);
   return decision.action === "stop" ? null : decision.action;
 }
