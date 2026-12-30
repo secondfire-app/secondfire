@@ -24,6 +24,10 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  processes:
+    if: github.event_name != 'pull_request'
+    uses: ./.github/workflows/secondfire-nightly-processes.yml
+
   suites:
     name: Every PostgreSQL suite (${{ matrix.shard }}/4)
     runs-on: ubuntu-latest

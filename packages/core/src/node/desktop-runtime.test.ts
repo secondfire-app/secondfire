@@ -48,6 +48,7 @@ import {
 } from "./desktop-runtime.js";
 // These tests bring their own folder; the script that finds the real one has its own test.
 import { DESKTOP_ROOT_SCRIPT } from "./secondfire-desktop-root.js"; // SECONDFIRE: agent-desktop
+import { prepareTestDesktop } from "./secondfire-desktop-root.test-support.js"; // SECONDFIRE: agent-desktop
 
 const JOINED_COMMAND = `import os, time
 raw = open("/proc/self/cmdline", "rb").read().rstrip(b"\\0")
@@ -789,6 +790,7 @@ describe("shared Linux desktop lifecycle", () => {
     "writes a screen's menu from the image menu with its own browser launcher (imageMenu=%s, managed=%s)",
     (imageMenu, managed) => {
       const root = mkdtempSync(path.join(tmpdir(), "desktop-menu-test-"));
+      const runtime = prepareTestDesktop(path.join(root, "runtime")); // SECONDFIRE: agent-desktop
       roots.push(root);
       if (imageMenu !== "missing") {
         writeFileSync(
@@ -812,9 +814,7 @@ describe("shared Linux desktop lifecycle", () => {
       )
         .replaceAll("/etc/rakazo/fluxbox/menu", path.join(root, "image-menu"))
         .replaceAll("/tmp/fluxbox-home-", path.join(root, "flux-"))
-        // SECONDFIRE: agent-desktop
-        .replaceAll(DESKTOP_ROOT_SCRIPT, "")
-        .replaceAll("/tmp/secondfire-desktop", root)
+        .replaceAll("/tmp/secondfire-desktop", runtime) // SECONDFIRE: agent-desktop
         .replaceAll("/usr/share/novnc", root);
       const result = spawnSync(
         "bash",
@@ -828,7 +828,7 @@ describe("shared Linux desktop lifecycle", () => {
         { encoding: "utf8", timeout: 5000 },
       );
       expect(result.status, result.stderr).toBe(0);
-      const launcher = path.join(root, "browser-launch-20");
+      const launcher = path.join(runtime, "browser-launch-20"); // SECONDFIRE: agent-desktop
       expect(readFileSync(path.join(root, "flux-20/.fluxbox/menu"), "utf8")).toBe(
         imageMenu === "readable"
           ? [
@@ -1403,9 +1403,7 @@ describe("shared Linux desktop lifecycle", () => {
       );
       chmodSync(path.join(bin, "rakazo-browser"), 0o755);
       const command = ensureScreenCommand(0, "bot", "token", screenEnv)
-        // SECONDFIRE: agent-desktop
-        .replaceAll(DESKTOP_ROOT_SCRIPT, "")
-        .replaceAll("/tmp/secondfire-desktop", path.join(root, "runtime"))
+        .replaceAll("/tmp/secondfire-desktop", prepareTestDesktop(path.join(root, "runtime"))) // SECONDFIRE: agent-desktop
         .replaceAll("/usr/share/novnc", root);
       const cdpChecked = command.indexOf("\nfi\n", command.indexOf("CDP not ready")) + 4;
       const profile = browserProfilePathForScreen("bot", screenEnv);
@@ -1548,7 +1546,7 @@ describe("shared Linux desktop lifecycle", () => {
     const dbusSendLog = path.join(root, "dbus-send-log");
     const pidLog = path.join(root, "pid-log");
     const recorderLog = path.join(root, "recorder-log");
-    mkdirSync(runtime);
+    prepareTestDesktop(runtime); // SECONDFIRE: agent-desktop
     const gateway = net.createServer();
     await new Promise<void>((resolve) => gateway.listen(0, "127.0.0.1", resolve));
     const gatewayAddress = gateway.address();
@@ -1769,9 +1767,7 @@ describe("shared Linux desktop lifecycle", () => {
     const relocate = (script: string) =>
       script
         .replaceAll("/usr/libexec", libexec)
-        // SECONDFIRE: agent-desktop
-        .replaceAll(DESKTOP_ROOT_SCRIPT, "")
-        .replaceAll("/tmp/secondfire-desktop", runtime)
+        .replaceAll("/tmp/secondfire-desktop", runtime) // SECONDFIRE: agent-desktop
         .replaceAll("/usr/share/novnc", root)
         .replaceAll("/tmp/fluxbox-home-", path.join(root, "flux-"));
     const run = (script: string, displayUp: boolean) =>
