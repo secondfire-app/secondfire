@@ -1935,7 +1935,7 @@ On the web and in the Mac app a person can turn on **New look** in Settings, Gen
 - `apps/api/src/threads/secondfire-home-activity.ts`
 - `apps/api/src/threads/secondfire-home-results.ts`
 - `apps/api/src/threads/secondfire-home-results.postgres.test.ts`
-- `packages/secondfire/migrations/20270330010000_secondfire_result_audience/migration.sql` — One nullable column and a delete trigger. Preserve the last audience in the same update that clears the routine link. Do not retain the title or instructions here. Missing historical audiences stay hidden. Recheck `routineActorVisibleWhere`, `deleteSpentRoutine`, `endRoutinePastItsEnd` and `runs.routineId` on upstream changes. Old versions can ignore the column and keep deleting routines. Roll back the reader first and leave the additive migration in place.
+- `packages/secondfire/migrations/20270330010000_secondfire_result_audience/migration.sql` — The nullable `homeRoutineAudience` column and the `keep_home_routine_audience` delete trigger sit outside the historical database rename. Run the clean install, upgrade, rollback and reinstall rehearsal after schema changes. Preserve the last audience in the same update that clears the routine link. Do not retain the title or instructions here. Missing historical audiences stay hidden. Recheck `routineActorVisibleWhere`, `deleteSpentRoutine`, `endRoutinePastItsEnd` and `runs.routineId` on upstream changes. Old versions can ignore the column and keep deleting routines. Roll back the reader first and leave the additive migration in place.
 - `packages/contracts/src/runs/secondfire-home-results.ts`
 - `packages/contracts/src/runs/secondfire-home.ts`
 - `apps/api/src/threads/secondfire-home-mail.ts`

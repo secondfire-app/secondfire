@@ -25,7 +25,7 @@ export function homeResultsRoute({ authed, deps }: RouterContext) {
 const pageSize = 50;
 
 // Older, already unlinked timers have no reliable audience. Never infer one from the run owner.
-const automated = Prisma.sql`(r."routineId" IS NOT NULL OR r."secondfireRoutineAudience" IS NOT NULL)`;
+const automated = Prisma.sql`(r."routineId" IS NOT NULL OR r."homeRoutineAudience" IS NOT NULL)`;
 
 // Generate civil dates first, then resolve each midnight independently. Local days can be 23 or 25 hours.
 function weeks(now: Date, zone: string) {
@@ -73,8 +73,8 @@ function completed(actor: Actor, owner: boolean, now: Date) {
         OR (r.trigger = 'routine' AND ${automated})
       )
       AND ((r."routineId" IS NULL AND (
-        r."secondfireRoutineAudience" IS NULL OR cardinality(r."secondfireRoutineAudience") = 0
-        OR ${actor.userId} = ANY(r."secondfireRoutineAudience")
+        r."homeRoutineAudience" IS NULL OR cardinality(r."homeRoutineAudience") = 0
+        OR ${actor.userId} = ANY(r."homeRoutineAudience")
       )) OR EXISTS (
         SELECT 1 FROM routines a
         WHERE a.id = r."routineId" AND a."spaceId" = r."spaceId" AND a."botId" = r."botId"
