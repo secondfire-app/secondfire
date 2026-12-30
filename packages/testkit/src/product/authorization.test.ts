@@ -391,6 +391,11 @@ describeWithDatabase("API authorization and resource isolation", () => {
       ["dashboard/homeMail", target], // SECONDFIRE: look
       ["dashboard/homeSend", { ...target, version: "0".repeat(64), action: "reserve" }], // SECONDFIRE: home-send
       ["dashboard/homeSources", { botId: "missing-bot" }], // SECONDFIRE: look
+      // SECONDFIRE: home-send
+      [
+        "dashboard/reviseHomeMail",
+        { ...target, version: "0".repeat(64), subject: "Plan", body: "Review" },
+      ],
       ["feedback/submit", { kind: "feedback", description: "Test" }],
       ["apiKeys/list"],
       ["apiKeys/settingsPage"],
