@@ -78,6 +78,31 @@ export function browserWorkTests(fixture: Fixture) {
       expect(f.pauseRunForInput).toHaveBeenCalledTimes(2);
       expect(f.effects.map((e) => e.status)).toEqual(["completed", "completed", "intended"]);
     });
+    it("returns a completed read on recovery without executing it twice", async () => {
+      const { f, run, allow } = setup();
+      allow("grant");
+      f.setCalls([call("a")]);
+      await f.run();
+      await f.run();
+      expect(f.effects).toHaveLength(1);
+      expect(run).toHaveBeenCalledOnce();
+      expect(f.pauseRunForInput).not.toHaveBeenCalled();
+    });
+
+    it("reads a new block before a second use of the same grant", async () => {
+      const rules: ActionApprovalRule[] = [];
+      const { f, run, allow } = setup(rules);
+      allow("grant");
+      run.mockImplementationOnce(async () => {
+        rules.push({ effect: "deny", matchKind: "tool", matchValue: "browser_run" });
+        return { ok: true, url: site, title: "Test" };
+      });
+      f.setCalls([call("a"), call("b", "headings")]);
+      await f.run(true);
+      expect(run).toHaveBeenCalledOnce();
+      expect(f.pauseRunForInput).not.toHaveBeenCalled();
+    });
+
     it("refuses the first read if the owner revoked before resume", async () => {
       const { f, run } = setup();
       f.setCalls([call("a")]);
