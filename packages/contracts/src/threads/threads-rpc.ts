@@ -28,6 +28,7 @@ import {
 } from "./external-conversations.js";
 import { MessageReactionSchema } from "./reactions.js";
 import { SEARCH_QUERY_MAX_LENGTH, SearchQueryOutputSchema } from "./search.js";
+import { companyRequests } from "./secondfire-company-requests.js"; // SECONDFIRE: look
 import { homeMail, homeSend, reviseHomeMail } from "./secondfire-home-mail.js"; // SECONDFIRE: look
 import { homeSources } from "./secondfire-home-sources.js"; // SECONDFIRE: look
 import { stopRun } from "./secondfire-home-stop.js"; // SECONDFIRE: look
@@ -511,6 +512,7 @@ export const threadsRpc = {
       .output(z.object({ ok: z.literal(true) })),
   },
   dashboard: {
+    companyRequests, // SECONDFIRE: look
     homeMail, // SECONDFIRE: look
     homeSend, // SECONDFIRE: home-send
     homeSources, // SECONDFIRE: look

@@ -2370,6 +2370,27 @@
       "message": "Draft updated. Review the new request.",
       "context": "replaces a superseded email confirmation",
       "translation": "Draft updated. Review the new request."
+    },
+    "XThHuy": {
+      "message": "Checking other Spaces…",
+      "translation": "Checking other Spaces…"
+    },
+    "ES_PUx": {
+      "message": "Other Spaces unavailable. Try again",
+      "translation": "Other Spaces unavailable. Try again"
+    },
+    "xRnzZm": {
+      "message": "{amount, plural, one {# request in another Space} other {# requests in other Spaces}}",
+      "translation": "{amount, plural, one {# request in another Space} other {# requests in other Spaces}}"
+    },
+    "vgwZ5h": {
+      "message": "Review the request",
+      "translation": "Review the request"
+    },
+    "7u98PJ": {
+      "message": "from all Spaces",
+      "context": "origin of the requests",
+      "translation": "from all Spaces"
     }
   },
   "es": {
@@ -7822,6 +7843,27 @@
       "message": "Draft updated. Review the new request.",
       "context": "replaces a superseded email confirmation",
       "translation": "Bozza modificata. Controlla la nuova richiesta."
+    },
+    "XThHuy": {
+      "message": "Checking other Spaces…",
+      "translation": "Controllo gli altri Space…"
+    },
+    "ES_PUx": {
+      "message": "Other Spaces unavailable. Try again",
+      "translation": "Gli altri Space non rispondono. Riprova"
+    },
+    "xRnzZm": {
+      "message": "{amount, plural, one {# request in another Space} other {# requests in other Spaces}}",
+      "translation": "{amount, plural, one {# richiesta in un altro Space} other {# richieste negli altri Space}}"
+    },
+    "vgwZ5h": {
+      "message": "Review the request",
+      "translation": "Leggi la richiesta"
+    },
+    "7u98PJ": {
+      "message": "from all Spaces",
+      "context": "origin of the requests",
+      "translation": "da tutti gli Space"
     }
   },
   "ja": {

@@ -88,11 +88,12 @@ function Home() {
   });
   const parts = { home, now, layout, room, day, onList: setList };
   const count = home.roster ? home.bots.length : null;
+  const small = (home.company.size ?? count ?? 0) <= 2;
   return (
     <main ref={page} className="look-home" data-layout={layout} data-testid="look-home">
       {count === 0 ? (
-        <NoBots home={home} now={now} />
-      ) : count === 1 || count === 2 ? (
+        <NoBots home={home} now={now} onList={setList} />
+      ) : count !== null && small ? (
         <FewBots {...parts} />
       ) : home.readings.roster.missing === "failed" ? (
         <Unread home={home} now={now} onList={setList} />

@@ -14,6 +14,7 @@ import {
 import type { UseQueryResult } from "@tanstack/react-query";
 import { keepPreviousData, skipToken, useQuery } from "@tanstack/react-query";
 import { useLab } from "../../lib/use-lab";
+import { useCompanyRequests } from "../company/use-company-requests";
 import { cardsQuery, rosterQuery, useLookQueries } from "../look-reads";
 
 /** Whether what a tile shows was read, and when. */
@@ -62,6 +63,7 @@ function useBotDay(now: Date) {
   const me = useQuery(queries.me.queryOptions());
   const roster = useQuery({ ...rosterQuery(queries), ...inFrame });
   const cards = useQuery({ ...cardsQuery(queries), ...inFrame, enabled: cardPage });
+  const company = useCompanyRequests(queries, cardPage, roster.isError ? undefined : roster.data);
   const active = useQuery({
     ...queries.runs.list.queryOptions({ input: { filter: "active", home: true } }),
     ...live,
@@ -103,6 +105,7 @@ function useBotDay(now: Date) {
   });
   return {
     rosterDenied: denied(roster.error),
+    company,
     me: me.data,
     roster: roster.data,
     space: roster.data?.spaces.find(({ id }) => id === roster.data.current.id),

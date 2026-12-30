@@ -194,6 +194,7 @@ export function standInServer({
     me: () => me,
     "spaces/list": () => ({ current: space, spaces, firstBotDue: newcomer }),
     "dashboard/homeSources": () => ({ mail: false, calendar: false, invoices: false }),
+    "dashboard/companyRequests": () => ({ sources: [] }),
     "dashboard/list": ({ home }) => ({
       items: cards,
       pendingCount: cards.length,
