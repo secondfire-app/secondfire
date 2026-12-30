@@ -5,6 +5,7 @@ import { execFileSync, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { readdirSync, readFileSync } from "node:fs";
 import { expectDocker } from "./cutover-lib.mjs";
+import { checkPendingDrops } from "./rehearsal/pending-drops.mjs";
 import { judge, planMigrations, readShape } from "./update-lib-database.mjs";
 
 expectDocker(process.env.EXPECT_DOCKER);
@@ -245,6 +246,7 @@ try {
   for (const db of ["fresh", "upgrade"])
     query(apply(windowed.filter((name) => name > migration)), db);
   checkTaskReturn();
+  checkPendingDrops({ container, folders, install, apply, query });
 
   // The other order: the host is on the rename already and gets every windowed migration after it.
   query(install(names.filter((name) => !windowed.includes(name))), "late");

@@ -31,7 +31,8 @@ settings or the migrations change.`,
   main(opts) {
     console.log(`Docker ${runDocker(["version", "--format", "{{.Server.Version}}"])}`);
     console.log(`Compose ${runDocker(["compose", "version", "--short"])}`);
-    requireNoUpdate(readUpdate(opts));
+    const last = readUpdate(opts);
+    requireNoUpdate(last);
     const found = timed("Look at both versions", () => inspect(opts));
     const { database, services, stacks, from, to, images, known } = found;
     console.log(`From ${images.from} to ${images.to}.`);
@@ -56,15 +57,23 @@ settings or the migrations change.`,
         "The worker copies legacy boards after opening. Check its startup and the copied lists before the next update. Returning does not sync later edits between boards and lists.",
       );
     const result = timed("Try the migrations on a copy of the database", () =>
-      tryMigrations({ ...found, plan }),
+      tryMigrations({ ...found, plan, last }),
     );
     console.log(describeTimes(result.seconds));
     if (result.changes.length)
       console.log(
         `Note: the update changes what is already written in ${listed(result.changes)}. Going back keeps the new values.`,
       );
-    const { needs, reasons } = result;
-    writeCheck(opts, { from, to, database: database.name, applied: done, needs, reasons });
+    const { needs, reasons, checkedDrops } = result;
+    writeCheck(opts, {
+      from,
+      to,
+      database: database.name,
+      applied: done,
+      needs,
+      reasons,
+      checkedDrops,
+    });
     if (!reasons.length) {
       console.log(
         "Way back: open. After the site opens, going back keeps what people wrote, until the next update.",

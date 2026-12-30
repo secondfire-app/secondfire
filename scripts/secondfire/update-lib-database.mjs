@@ -6,6 +6,7 @@ import { spawnSync } from "node:child_process";
 import { closeSync, openSync } from "node:fs";
 import { docker, duration, lines, listed, runDocker } from "./cutover-lib.mjs";
 import { query } from "./cutover-lib-database.mjs";
+import { pendingDrops, protectDrops } from "./update-lib-drops.mjs";
 
 const TRIAL = "update_trial";
 /** Written on the databases that these scripts make, so that they never drop another one. */
@@ -317,7 +318,7 @@ export function lastLines({ stdout, stderr }) {
  * Runs the migrations of the new version on a copy of the database in use, while people work, and
  * says what the version in use would lose. The copy is removed.
  */
-export function tryMigrations({ database, stacks, known, plan }) {
+export function tryMigrations({ database, stacks, known, plan, last }) {
   const seconds = {};
   const measure = (name, work) => {
     const started = Date.now();
@@ -349,6 +350,8 @@ export function tryMigrations({ database, stacks, known, plan }) {
     };
     // What the version in use needs is what its own migrations leave, also those that still wait.
     const own = plan.runs.filter((name) => known.includes(name));
+    const checkedDrops = pendingDrops(known, applied(trial));
+    protectDrops(trial, checkedDrops, last);
     if (own.length) twice(stacks.inUse, own);
     const needs = readShape(trial);
     const before = contentsOf(trial, needs);
@@ -359,6 +362,7 @@ export function tryMigrations({ database, stacks, known, plan }) {
     const after = contentsOf(trial, needs, now);
     return {
       needs,
+      checkedDrops,
       reasons: losses(needs, now, accepts(trial)),
       changes: Object.keys(after).filter((table) => after[table] !== before[table]),
       seconds,

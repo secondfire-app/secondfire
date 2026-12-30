@@ -26,6 +26,7 @@ import {
   writeUpdate,
 } from "./update-lib.mjs";
 import { applied, judge, lastLines, saveDatabase } from "./update-lib-database.mjs";
+import { pendingDrops, protectDrops } from "./update-lib-drops.mjs";
 
 /** Restores the backup on trial and compares it with the database, as in the move. */
 function checkBackup({ project, expectDocker, inUse }, file) {
@@ -62,13 +63,16 @@ Without --apply it only checks.`,
   --accept-no-return          The owner accepts an update without a way back
   --apply                     Do it`,
   main(opts) {
-    requireNoUpdate(readUpdate(opts));
+    const last = readUpdate(opts);
+    requireNoUpdate(last);
     const { stacks, services, doors, database, from, to, known } = inspect(opts);
     requireSpace(opts, database, 2);
     const check = readCheck(opts);
     const done = applied(database);
+    const drops = pendingDrops(known, done);
     const same =
       check?.from === from &&
+      (check.checkedDrops ?? []).join() === drops.join() &&
       check.to === to &&
       check.database === database.name &&
       check.applied.join() === done.join();
@@ -91,6 +95,7 @@ Without --apply it only checks.`,
     mkdirSync(folder, { mode: 0o700 });
     saveSettings(opts, stacks, doors, path.join(folder, "settings"));
     let state = {
+      beforeDrops: drops.length ? last : undefined,
       ...{ phase: "closing", opened: false, from, to, applied: done, needs: check.needs },
       ...{ database: { name: database.name, owner: database.owner }, folder },
       ...{ accepted: check.reasons, closedAt: new Date().toISOString() },
@@ -113,7 +118,10 @@ Without --apply it only checks.`,
           up(stacks.inUse, "data-init", "--exit-code-from", "data-init"),
         );
       const files = timed("List the names of the files", () => filesBefore(opts, stacks.next));
-      next({ phase: "migrating", backup });
+      if (applied(database).join() !== done.join())
+        throw new Error("Le migrazioni sono cambiate durante la chiusura. Ripeti la verifica.");
+      protectDrops(database, drops, last);
+      next({ phase: "migrating", backup, beforeDrops: undefined });
       timed("Migrate", () => migrate(stacks.next));
       next({ phase: "starting" });
       timed("Start the new version, closed", () => {

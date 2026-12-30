@@ -453,7 +453,11 @@ export function goBack(opts, update, { fromBackup = false } = {}) {
   });
   const left = judge(database, update.needs);
   if (left.length) throw new Error(`After the return ${listed(left)}.`);
-  writeUpdate(opts, { ...state, phase: "returned", returnedAt: new Date().toISOString() });
+  // A refusal before migrate must leave the previous return available, even after a restart.
+  writeUpdate(
+    opts,
+    state.beforeDrops ?? { ...state, phase: "returned", returnedAt: new Date().toISOString() },
+  );
 }
 
 export const tooLate = (reasons, { savedAt }) =>
