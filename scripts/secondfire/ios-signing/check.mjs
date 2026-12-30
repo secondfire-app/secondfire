@@ -17,6 +17,25 @@ const temp = process.env.RUNNER_TEMP;
 const work = mkdtempSync(path.join(temp, "ios-check-"));
 const script = "apps/secondfire/ios-testflight.py";
 const list = () => execFileSync("security", ["list-keychains", "-d", "user"], { encoding: "utf8" });
+
+const page = setupPage();
+const material = async (name, changes) => {
+  mkdirSync(path.join(work, name));
+  return inventMaterial(path.join(work, name), changes);
+};
+const good = await material("good");
+const { secret } = await page.signingSecret(good.key, good.certificate, good.profile);
+
+// codesign must find who issued a certificate. GitHub's Macs carry Apple's intermediates, so the
+// invented authority gets its own keychain in their place.
+const authority = path.join(work, "authority.keychain-db");
+const lists = [...list().matchAll(/"(.+)"/g)].map((match) => match[1]);
+for (const args of [
+  ["create-keychain", "-p", "invented", authority],
+  ["add-certificates", "-k", authority, path.join(work, "good/authority.pem")],
+  ["list-keychains", "-d", "user", "-s", ...lists, authority],
+])
+  execFileSync("security", args);
 const before = list();
 
 function unpack(name) {
@@ -61,14 +80,6 @@ function refused(what, secret, expected, number) {
   rmSync(path.dirname(app), { recursive: true });
   console.log(`Refused: ${what}.`);
 }
-
-const page = setupPage();
-const material = async (name, changes) => {
-  mkdirSync(path.join(work, name));
-  return inventMaterial(path.join(work, name), changes);
-};
-const good = await material("good");
-const { secret } = await page.signingSecret(good.key, good.certificate, good.profile);
 
 refused("a missing key", "", /SECONDFIRE_IOS_SIGNING secret is missing/);
 refused("another build number", secret, /CFBundleVersion/, "2.1");

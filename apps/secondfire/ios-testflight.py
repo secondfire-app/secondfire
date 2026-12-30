@@ -58,7 +58,7 @@ def run(what, *command, data=None, env=None):
     result = subprocess.run([str(part) for part in command], input=data, capture_output=True, env=env)
     if result.returncode:
         output = (result.stdout + b"\n" + result.stderr).decode(errors="replace")
-        lines = [line for line in output.splitlines() if re.search(r"error|fail|denied|invalid|unable", line, re.I)]
+        lines = [line for line in output.splitlines() if re.search(r"error|errSec|fail|denied|invalid|unable", line, re.I)]
         raise Stop("\n".join([f"{what} failed.", *(redact(line)[:400] for line in lines[-12:])]))
     return result
 
