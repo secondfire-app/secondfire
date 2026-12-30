@@ -24,6 +24,9 @@ export function homeResultsRoute({ authed, deps }: RouterContext) {
 
 const pageSize = 50;
 
+// Older, already unlinked timers have no reliable audience. Never infer one from the run owner.
+const automated = Prisma.sql`(r."routineId" IS NOT NULL OR r."secondfireRoutineAudience" IS NOT NULL)`;
+
 // Generate civil dates first, then resolve each midnight independently. Local days can be 23 or 25 hours.
 function weeks(now: Date, zone: string) {
   const day = wallClock(now, zone).slice(0, 10);
@@ -47,6 +50,9 @@ function completed(actor: Actor, owner: boolean, now: Date) {
     WHERE ${activityChatSql(actor, owner)}
       AND (t."memberUserId" IS NULL OR t."memberUserId" = ${actor.userId})
       AND (t."botId" = b.id OR t."memberBotId" = b.id OR EXISTS (
+        SELECT 1 FROM external_conversations ec
+        WHERE ec.id = t."externalConversationId" AND ec."spaceId" = t."spaceId" AND ec."botId" = b.id
+      ) OR EXISTS (
         SELECT 1 FROM chat_groups g
         WHERE g.id = t."groupId" AND g."spaceId" = t."spaceId" AND g."archivedAt" IS NULL
           AND (SELECT count(*) FROM chat_group_members gm JOIN bots active ON active.id = gm."botId"
@@ -54,6 +60,9 @@ function completed(actor: Actor, owner: boolean, now: Date) {
       ))
       AND r.status = 'completed' AND r."completedAt" <= ${now}
       AND r."delegatedFromRunId" IS NULL
+      AND (NOT r."groupReplyOptional" OR EXISTS (
+        SELECT 1 FROM messages m WHERE m."threadId" = t.id AND m."runId" = r.id AND m.role = 'bot'
+      ))
       AND (
         r.trigger IN ('user','skill','reaction','messaging','webhook')
         OR (r.trigger = 'follow_up' AND NOT starts_with(COALESCE(r."clientNonce",''),${APP_CONNECTION_FOLLOW_UP_NONCE_PREFIX})
@@ -61,9 +70,12 @@ function completed(actor: Actor, owner: boolean, now: Date) {
             SELECT 1 FROM messages src
             WHERE src.id = r."sourceMessageId" AND src."threadId" = t.id AND src.role = 'user'
           ))
-        OR (r.trigger = 'routine' AND r."routineId" IS NOT NULL)
+        OR (r.trigger = 'routine' AND ${automated})
       )
-      AND (r."routineId" IS NULL OR EXISTS (
+      AND ((r."routineId" IS NULL AND (
+        r."secondfireRoutineAudience" IS NULL OR cardinality(r."secondfireRoutineAudience") = 0
+        OR ${actor.userId} = ANY(r."secondfireRoutineAudience")
+      )) OR EXISTS (
         SELECT 1 FROM routines a
         WHERE a.id = r."routineId" AND a."spaceId" = r."spaceId" AND a."botId" = r."botId"
           AND (a."memberUserId" = ${actor.userId} OR (a."memberUserId" IS NULL AND (
@@ -90,12 +102,12 @@ async function totals(
     .map((from, i) => Prisma.sql`(${i}::int, ${from}::timestamp, ${starts[i + 1]}::timestamp)`);
   const rows = await tx.$queryRaw<{ slot: number; done: number; automated: number }[]>`
     SELECT d.slot, count(DISTINCT r."taskId")::int AS done,
-      (count(DISTINCT r."taskId") FILTER (WHERE r."routineId" IS NOT NULL))::int AS automated
+      (count(DISTINCT r."taskId") FILTER (WHERE r.automated))::int AS automated
     FROM (VALUES ${Prisma.join(dates)}) AS d(slot,lo,hi)
     JOIN (
-      SELECT r."taskId",r."routineId",r."completedAt" ${scope}
+      SELECT r."taskId",${automated} AS automated,r."completedAt" ${scope}
        AND r."completedAt" >= ${starts[0]} AND r."completedAt" < ${starts.at(-1)}
-       AND (r."completedAt" >= ${starts[today]} OR r."routineId" IS NOT NULL)
+       AND (r."completedAt" >= ${starts[today]} OR ${automated})
     ) r ON r."completedAt" >= d.lo AND r."completedAt" < d.hi
     GROUP BY d.slot`;
   const automations: number[] = Array(14).fill(0);
@@ -107,6 +119,8 @@ type Match = Pick<HomeResult, "runId" | "botId" | "threadId" | "groupId"> & {
   startedAt: Date | null;
   completedAt: Date;
   routineId: string | null;
+  automated: boolean;
+  external: boolean;
   sourceId: string | null;
   replyId: string | null;
 };
@@ -148,14 +162,14 @@ async function describe(
       })
     : [];
   const byRoutine = new Map(names.map((row) => [row.id, row.name]));
-  return rows.map(({ sourceId, replyId, routineId, startedAt, completedAt, ...row }) => {
+  return rows.map(({ sourceId, replyId, routineId, external, startedAt, completedAt, ...row }) => {
     const source = sourceId ? byId.get(sourceId) : undefined;
     const visible = !hidden.has(row.threadId);
     const request =
       visible && source?.threadId === row.threadId && source.role === "user" ? source : undefined;
     const reply = visible && replyId ? byId.get(replyId) : undefined;
-    const label = routineId
-      ? visible
+    const label = row.automated
+      ? routineId && visible
         ? byRoutine.get(routineId)
         : undefined
       : request &&
@@ -165,8 +179,8 @@ async function describe(
         )?.text;
     return {
       ...row,
-      messageId: reply?.id ?? request?.id,
-      automated: !!routineId,
+      // Like recent activity, a linked conversation opens its bot. Its messages live elsewhere.
+      messageId: external ? undefined : (reply?.id ?? request?.id),
       label:
         typeof label === "string" && label
           ? truncatePlainText(plainTextFromMarkdown(label).replace(/\s+/g, " ").trim(), 120)
@@ -199,10 +213,11 @@ export async function readHomeResults(
       const counts = before || automations ? undefined : await totals(tx, scope, range);
       const rows = await tx.$queryRaw<Match[]>`
       SELECT r.id AS "runId",r."botId",r."threadId",t."groupId",r."startedAt",r."completedAt",r."routineId",r."sourceMessageId" AS "sourceId",
+        ${automated} AS automated, (t."externalConversationId" IS NOT NULL) AS external,
         (SELECT m.id FROM messages m WHERE m."threadId" = t.id AND m."runId" = r.id AND m.role = 'bot' ORDER BY m.seq DESC LIMIT 1) AS "replyId"
       ${scope}
         AND r."completedAt" >= ${range.starts[from]} AND r."completedAt" < ${range.starts[until]}
-        ${automations ? Prisma.sql`AND r."routineId" IS NOT NULL` : Prisma.empty}
+        ${automations ? Prisma.sql`AND ${automated}` : Prisma.empty}
         ${before ? Prisma.sql`AND (r."completedAt",r.id) < (${new Date(before.completedAt)},${before.runId})` : Prisma.empty}
       ORDER BY r."completedAt" DESC, r.id DESC
       LIMIT ${pageSize + 1}`;

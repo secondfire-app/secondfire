@@ -1,16 +1,20 @@
 import { randomUUID } from "node:crypto";
+import { deleteSpentRoutine } from "@secondfire/adapters";
 import type { Actor, HomeResultCursor } from "@secondfire/contracts";
 import type { Prisma, PrismaClient } from "@secondfire/db";
 import {
   asSystem,
   createDb,
   createRepos,
+  createThreadEvents,
   createThreadMessage,
+  finalizeRun,
   provisionMessagingIdentity,
   runAsSystem,
   runAsTenant,
 } from "@secondfire/db";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { listSpaceRuns } from "./runs.js";
 import { readHomeResults } from "./secondfire-home-results.js";
 
 const url = process.env.DATABASE_URL;
@@ -33,6 +37,15 @@ describe.skipIf(!url || process.env.VERIFY_DATABASE !== "1")(
         readHomeResults(prisma, actor, { timezone, before, automations }, clock),
       );
 
+    const makeBot = (name: string) =>
+      runAsTenant(owner, () =>
+        createRepos(prisma).createBot(owner, {
+          name,
+          description: "",
+          instructions: "",
+          notifyOnFinish: false,
+        }),
+      );
     beforeAll(() => {
       db = createDb(url!);
       prisma = db.prisma;
@@ -52,14 +65,7 @@ describe.skipIf(!url || process.env.VERIFY_DATABASE !== "1")(
       await system.member.create({
         data: { id, organizationId: owner.spaceId, userId: id, role: "member", createdAt: now },
       });
-      const bot = await runAsTenant(owner, () =>
-        createRepos(prisma).createBot(owner, {
-          name: "Quotes",
-          description: "",
-          instructions: "",
-          notifyOnFinish: false,
-        }),
-      );
+      const bot = await makeBot("Quotes");
       botId = bot.id;
       threadId = bot.threadId!;
     });
@@ -101,6 +107,157 @@ describe.skipIf(!url || process.env.VERIFY_DATABASE !== "1")(
           crons: [],
         },
       });
+    /** Close the leased run through the same transaction that chooses whether to save a reply. */
+    const finish = async (data: Partial<Prisma.RunUncheckedCreateInput>, text?: string) => {
+      const current = await run({
+        ...data,
+        leaseOwner: "worker",
+        leaseFence: 1,
+        status: "running",
+        completedAt: null,
+      });
+      const attempt = await system.attempt.create({
+        data: { runId: current.id, fence: 1, status: "running" },
+      });
+      const result = await finalizeRun(system, {
+        spaceId: current.spaceId,
+        threadId: current.threadId,
+        botId: current.botId,
+        runId: current.id,
+        taskId: current.taskId,
+        attemptId: attempt.id,
+        leaseOwner: "worker",
+        leaseFence: 1,
+        outcome: "completed",
+        blocks: text ? [{ kind: "text", text }] : [],
+      });
+      if (!result) throw new Error("Lease lost");
+      await system.run.update({ where: { id: current.id }, data: { completedAt: now } });
+      return { id: current.id, messageId: result.messageId };
+    };
+
+    it.each(["once", "expired", "manual"])(
+      "keeps the right audience and both weekly counts after removing a %s routine",
+      async (kind) => {
+        const shared = await routine();
+        const personal = await routine(owner.userId);
+        for (const entry of [shared, personal]) {
+          await system.routine.update({
+            where: { id: entry.id },
+            data: {
+              crons: kind === "once" ? ["@once"] : ["0 9 * * *"],
+              active: kind !== "once",
+              lastRunAt: now,
+              nextRunAt: null,
+              endsAt: kind === "expired" ? now : null,
+            },
+          });
+          await run({
+            trigger: "routine",
+            routineId: entry.id,
+            completedAt: new Date("2027-01-05T13:20:00Z"),
+          });
+          await finish({ trigger: "routine", routineId: entry.id }, "Ready");
+        }
+        const before = [await read(), await read(member)];
+        expect(before.map((page) => page?.totals?.today)).toEqual([2, 1]);
+        for (const entry of [shared, personal]) {
+          if (kind === "manual") {
+            await runAsTenant(owner, () => prisma.routine.delete({ where: { id: entry.id } }));
+          } else {
+            const removed = await runAsSystem("Clean up a spent timer", () =>
+              deleteSpentRoutine(
+                { prisma, events: createThreadEvents(prisma) },
+                {
+                  spaceId: owner.spaceId,
+                  userId: owner.userId,
+                  routineId: entry.id,
+                },
+              ),
+            );
+            expect(removed).toBe(true);
+          }
+        }
+        for (const [i, actor] of [owner, member].entries()) {
+          const after = await read(actor);
+          expect(after?.totals).toEqual(before[i]?.totals);
+          expect(after?.items.map((j) => j.runId)).toEqual(before[i]?.items.map((j) => j.runId));
+          for (const period of ["thisWeek", "lastWeek"] as const) {
+            const page = await read(actor, undefined, now, "Europe/Rome", period);
+            expect(page?.items).toHaveLength(i === 0 ? 2 : 1);
+            expect(page?.items.every((j) => j.automated && !j.label)).toBe(true);
+          }
+        }
+        await system.bot.update({ where: { id: botId }, data: { access: "selected" } });
+        expect((await read(member))?.items).toEqual([]);
+      },
+    );
+
+    it("never infers the private audience from the run owner or an orphaned timer", async () => {
+      const ownedByMember = await routine(member.userId);
+      const kept = await run({ trigger: "routine", routineId: ownedByMember.id });
+      await system.routine.delete({ where: { id: ownedByMember.id } });
+      await run({ trigger: "routine" });
+      expect((await read(owner))?.items).toEqual([]);
+      expect((await read(member))?.items.map((item) => item.runId)).toEqual([kept.id]);
+    });
+
+    it("matches the recent chats for shared channels and a person's linked business account", async () => {
+      const personal = await makeBot("Sales");
+      const linked = async (prefix: string, linkedBot: string) => {
+        const conversation = await system.externalConversation.create({
+          data: {
+            spaceId: owner.spaceId,
+            botId: linkedBot,
+            userId: member.userId,
+            provider: "telegram",
+            workspaceId: prefix + randomUUID(),
+            externalKey: randomUUID(),
+            conversationId: randomUUID(),
+          },
+        });
+        const thread = await system.thread.create({
+          data: {
+            spaceId: owner.spaceId,
+            userId: member.userId,
+            externalConversationId: conversation.id,
+          },
+        });
+        return finish(
+          { threadId: thread.id, botId: linkedBot, trigger: "messaging", userId: member.userId },
+          "Ready",
+        );
+      };
+      const shared = await linked("room:", botId);
+      const privateChat = await linked("biz:", personal.id);
+      for (const actor of [owner, member]) {
+        const ids = actor === owner ? [shared.id] : [shared.id, privateChat.id];
+        const recent = await runAsTenant(actor, () => listSpaceRuns(prisma, actor, "recent"));
+        expect(recent.map((row) => row.runId).sort()).toEqual(ids.sort());
+        const results = await read(actor);
+        expect(results?.totals?.today).toBe(ids.length);
+        expect(results?.items.map((job) => job.runId).sort()).toEqual(ids);
+        expect(results?.items.every((job) => !job.messageId)).toBe(true);
+      }
+    });
+
+    it("excludes an optional bot that finished without answering a group", async () => {
+      const other = await makeBot("Sales");
+      const scope = { spaceId: owner.spaceId, userId: owner.userId };
+      const group = await system.chatGroup.create({
+        data: { ...scope, name: "Quotes", members: { create: [{ botId }, { botId: other.id }] } },
+      });
+      const thread = await system.thread.create({ data: { ...scope, groupId: group.id } });
+      const input = { threadId: thread.id, groupReplyOptional: true };
+      const silent = await finish(input);
+      const answer = await finish({ ...input, botId: other.id }, "I can do it.");
+      expect(silent.messageId).toBeUndefined();
+      expect(answer.messageId).toBeTruthy();
+      const page = await read(member);
+      expect(page?.totals?.today).toBe(1);
+      expect(page?.items.map((row) => row.runId)).toEqual([answer.id]);
+    });
+
     it("counts unique successful tasks and pages one busy chat without losing tied completion times", async () => {
       for (let i = 0; i < 51; i++) await run();
       const failed = await run({ status: "failed" });
@@ -143,14 +300,7 @@ describe.skipIf(!url || process.env.VERIFY_DATABASE !== "1")(
     });
 
     it("counts only chats the person can still open, even after a group loses a bot", async () => {
-      const other = await runAsTenant(owner, () =>
-        createRepos(prisma).createBot(owner, {
-          name: "Invoices",
-          description: "",
-          instructions: "",
-          notifyOnFinish: false,
-        }),
-      );
+      const other = await makeBot("Invoices");
       const scope = { spaceId: owner.spaceId, userId: owner.userId };
       const group = await system.chatGroup.create({
         data: { ...scope, name: "Sales", members: { create: [{ botId }, { botId: other.id }] } },
