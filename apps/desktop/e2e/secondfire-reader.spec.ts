@@ -37,7 +37,10 @@ test("Home shows the proposed PDF in the thumbnail and the reader", async () => 
         return win.getContentBounds();
       });
       await page.addInitScript(() => {
-        if (window === window.top) localStorage.setItem("secondfire.look.reader", "new");
+        if (window !== window.top) return;
+        // The first page may already have remembered the current look for this window.
+        sessionStorage.setItem("secondfire.look.reader", "new");
+        localStorage.setItem("secondfire.look.reader", "new");
       });
       await page.goto(`${server.origin}/app`, {
         waitUntil: "domcontentloaded",
