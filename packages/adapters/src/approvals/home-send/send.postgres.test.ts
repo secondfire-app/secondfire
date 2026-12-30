@@ -126,7 +126,7 @@ describe.skipIf(!url || process.env.VERIFY_DATABASE !== "1")(
             status: "pending",
             detailFormat: "text",
             detail:
-              "To: a@example.test\nSubject: Review\nAttachments: note.png\n\nMessage\nPlease read",
+              "To: a@example.test\nSubject: Review\nAttachments: note.png (68 B)\n\nMessage\nPlease read",
             actions: [
               { id: "allow", label: "Once" },
               { id: "deny", label: "No" },
