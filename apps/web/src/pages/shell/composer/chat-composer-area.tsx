@@ -221,13 +221,14 @@ export const ChatComposerArea = memo(function ChatComposerArea({
   ]);
   const openConnections = useCallback(() => openSettings("models"), [openSettings]);
   const openBilling = useCallback(() => openSettings("billing"), [openSettings]);
+  // SECONDFIRE: translations
   const sendStateRef = useRef({
     composer,
     inGroup,
     active,
     startSideChat,
     replyTarget: composer.replyTarget,
-  });
+  }); // SECONDFIRE: translations
   sendStateRef.current = {
     composer,
     inGroup,

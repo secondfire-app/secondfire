@@ -1116,7 +1116,7 @@ describe("push without previews", () => {
       await new ExpoPushProvider(tokens, {
         desktop,
         previews: false,
-        locale: async (userId) => (userId === "user-1" ? "it" : null),
+        locale: async (userId) => (userId === "user-1" ? "it" : null), // SECONDFIRE: web-push
       }).send(
         {
           ...ids,
@@ -1144,7 +1144,7 @@ describe("push without previews", () => {
             ...shared,
             to: "ExponentPushToken[plain]",
             tag: "t",
-            title: "Nuovo messaggio",
+            title: "Nuovo messaggio", // SECONDFIRE: web-push
             body: "",
             data,
           },
@@ -1153,7 +1153,7 @@ describe("push without previews", () => {
             to: "ExponentPushToken[android]",
             data: {
               ...data,
-              notificationTitle: "Nuovo messaggio",
+              notificationTitle: "Nuovo messaggio", // SECONDFIRE: web-push
               notificationBody: "",
               notificationBadge: 2,
             },
@@ -1162,7 +1162,7 @@ describe("push without previews", () => {
       );
       expect(desktop.send).toHaveBeenCalledOnce();
       expect(JSON.stringify(desktop.send.mock.calls)).not.toContain("Private");
-      expect(JSON.stringify(desktop.send.mock.calls)).toContain("Nuovo messaggio");
+      expect(JSON.stringify(desktop.send.mock.calls)).toContain("Nuovo messaggio"); // SECONDFIRE: web-push
     },
   );
 });
