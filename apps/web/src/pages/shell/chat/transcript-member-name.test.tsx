@@ -1,4 +1,4 @@
-// @vitest-environment jsdom
+// @vitest-environment ctrl-dom
 import type { ThreadMessage } from "@secondfire/contracts";
 import { foldPeerReplies } from "@secondfire/core";
 import type { ComponentProps, RefObject } from "react";

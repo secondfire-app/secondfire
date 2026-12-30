@@ -633,7 +633,7 @@ describe("shared Linux desktop lifecycle", () => {
       '[ "$(cat /tmp/secondfire-desktop/desktop-targets/view-1)" != "$desired" ]',
     );
     expect(command).toContain(
-      "browser=$(command -v rakazo-browser || command -v google-chrome || command -v google-chrome-stable || command -v chromium || command -v chromium-browser)",
+      "command -v google-chrome || command -v google-chrome-stable || command -v chromium || command -v chromium-browser)",
     );
     const lines = command.split("\n");
     const unsetAt = lines.findIndex((line) => line.includes("unset LD_PRELOAD"));
@@ -682,6 +682,7 @@ describe("shared Linux desktop lifecycle", () => {
         .replaceAll("/tmp/secondfire-desktop", runtime)
         .replaceAll("/var/tmp/rakazo-browser-$UID", "optional-browser")
         .replaceAll("/tmp/rakazo", runtime)
+        .replaceAll("/opt/", `${root}/opt/`)
         .replaceAll("/usr/share/novnc", root);
       const launcherWritten = script.indexOf("\nchmod 700 ");
       expect(launcherWritten).toBeGreaterThan(-1);
@@ -721,6 +722,24 @@ describe("shared Linux desktop lifecycle", () => {
       expect(rawLines).toContain(`--remote-debugging-port=${debugPort}`);
       expect(rawLines).toContain(`--user-data-dir=${profile}`);
       expect(rawLines.at(-1)).toBe("https://example.test");
+
+      const chromeArgs = path.join(root, "chrome-args");
+      const chromeDir = path.join(root, "opt/google/chrome");
+      const scriptDir = path.join(root, "opt/desktop-wrappers");
+      mkdirSync(chromeDir, { recursive: true });
+      mkdirSync(scriptDir, { recursive: true });
+      writeRecorder(path.join(chromeDir, "google-chrome"), chromeArgs);
+      writeRecorder(path.join(scriptDir, "google-chrome"), rawArgs);
+      rmSync(rawArgs);
+      const viaScript = spawnSync(launcher, ["https://example.test"], {
+        encoding: "utf8",
+        timeout: 5_000,
+        env: { PATH: `${scriptDir}${path.delimiter}/usr/bin:/bin` },
+      });
+      expect(viaScript.status, viaScript.stderr).toBe(0);
+      expect(existsSync(rawArgs)).toBe(false);
+      expect(readFileSync(chromeArgs, "utf8")).toContain(`--user-data-dir=${profile}`);
+      rmSync(path.join(root, "opt"), { recursive: true });
 
       // Older images delegate to Chromium by name, without checking the selection.
       writeFileSync(path.join(wrapperBin, "rakazo-browser"), '#!/bin/sh\nexec chromium "$@"\n');

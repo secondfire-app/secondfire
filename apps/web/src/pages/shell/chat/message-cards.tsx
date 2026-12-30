@@ -222,15 +222,19 @@ export function AppConnectCard({
   threadId,
   messageId,
   block,
+  onDone,
 }: {
   botId: string;
   threadId: string;
   messageId?: string;
   block: Extract<MessageBlock, { kind: "app_connect" }>;
+  onDone?: () => void | Promise<void>;
 }) {
   const { t } = useLingui();
   const [busy, setBusy] = useState(false);
-  const [localStatus, setLocalStatus] = useState<"pending" | "connected">(block.status);
+  const [localStatus, setLocalStatus] = useState<"pending" | "connected" | "dismissed">(
+    block.status,
+  );
   const preset = mcpPresetForBlock(block);
   const [endpointUrl, setEndpointUrl] = useState(preset?.defaultUrl ?? "");
   const [token, setToken] = useState("");
@@ -295,10 +299,12 @@ export function AppConnectCard({
     setToken("");
     setDevicePrompt(null);
     setOauthSetupServer(null);
-    if (appCard) return;
-    await rpc.onboarding
-      .appConnected(appConnectedInput(botId, threadId, block, messageId))
-      .catch(() => undefined);
+    if (!appCard) {
+      await rpc.onboarding
+        .appConnected(appConnectedInput(botId, threadId, block, messageId))
+        .catch(() => undefined);
+    }
+    await onDone?.();
   }
 
   async function authorize(editClient = false, selectedId?: string) {
@@ -418,6 +424,10 @@ export function AppConnectCard({
       action={
         status === "connected" ? (
           <SuccessPop label={t`Connected`} />
+        ) : status === "dismissed" ? (
+          <span className="text-body-sm text-muted-foreground">
+            <Trans>Dismissed</Trans>
+          </span>
         ) : needsForm || oauthSetupServer || (existing && !adding) ? null : canAuthorize &&
           retryParent ? (
           <Button onClick={retryParent}>
@@ -442,7 +452,7 @@ export function AppConnectCard({
         )
       }
     >
-      {status !== "connected" && !loadingParent && showAccountActions ? (
+      {status === "pending" && !loadingParent && showAccountActions ? (
         <div className="mt-3 space-y-2">
           {!adding &&
             connected.map((row) => (
@@ -492,7 +502,7 @@ export function AppConnectCard({
           ) : null}
         </div>
       ) : null}
-      {status !== "connected" && devicePrompt ? (
+      {status === "pending" && devicePrompt ? (
         <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-lg bg-muted/60 px-3 py-2">
           <code className="font-mono text-body-lg font-medium tracking-wider text-foreground">
             {devicePrompt.userCode}
@@ -519,7 +529,7 @@ export function AppConnectCard({
           </div>
         </div>
       ) : null}
-      {status !== "connected" && oauthSetupServer && canAuthorize ? (
+      {status === "pending" && oauthSetupServer && canAuthorize ? (
         <Suspense fallback={null}>
           <LazyMcpOAuthClientSetup
             server={oauthSetupServer}
@@ -530,7 +540,7 @@ export function AppConnectCard({
           />
         </Suspense>
       ) : null}
-      {status !== "connected" && needsForm && !oauthSetupServer && canAuthorize ? (
+      {status === "pending" && needsForm && !oauthSetupServer && canAuthorize ? (
         <form
           className="mt-3 space-y-2.5"
           onSubmit={(event) => {
@@ -690,11 +700,13 @@ export function McpApprovalCard({
   threadId,
   messageId,
   block,
+  onDone,
 }: {
   botId: string | undefined;
   threadId: string | undefined;
   messageId?: string;
   block: Extract<MessageBlock, { kind: "mcp_approval" }>;
+  onDone?: () => void | Promise<void>;
 }) {
   const { t } = useLingui();
   const client = useSpaceRpc();
@@ -743,6 +755,7 @@ export function McpApprovalCard({
       setSetup(null);
       await client.mcp.assignments.approve({ botId, serverId, threadId, messageId });
       setLocalStatus("connected");
+      await onDone?.();
     } catch (err) {
       setError(errorDetails(err, t`Could not approve this server`));
       setLocalStatus("pending");
@@ -760,6 +773,7 @@ export function McpApprovalCard({
         await client.mcp.assignments.dismiss({ botId, serverId, threadId, messageId });
       }
       setLocalStatus("dismissed");
+      await onDone?.();
     } catch (err) {
       setLocalStatus("pending");
       setError(errorDetails(err, t`Could not dismiss this server`));

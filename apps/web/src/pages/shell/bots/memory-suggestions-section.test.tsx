@@ -1,4 +1,4 @@
-// @vitest-environment jsdom
+// @vitest-environment ctrl-dom
 
 import type { MemorySuggestion, MemorySuggestionList } from "@secondfire/contracts";
 import { flush } from "@secondfire/core/test-async";

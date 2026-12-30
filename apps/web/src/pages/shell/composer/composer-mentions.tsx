@@ -4,7 +4,7 @@ import { composerMentionSegments, mentionChipKey } from "@secondfire/core";
 import { BotAvatar } from "@secondfire/ui-web"; // SECONDFIRE: flames
 import { Clock, Puzzle, User, X } from "lucide-react";
 import type { ComponentProps, ReactNode, Ref } from "react";
-import { Fragment, useState } from "react";
+import { Fragment, useMemo, useState } from "react";
 import { botLabel } from "../../../lib/bots/secondfire-label"; // SECONDFIRE: flames
 import { FALLBACK_BOT_COLOR } from "../chat/chat-shared";
 
@@ -135,13 +135,17 @@ export function ComposerMentionHighlights({
   targets: readonly ComposerMention[];
   className: string;
 }) {
-  const current = new Map(targets.map((target) => [mentionChipKey(target), target]));
+  const current = useMemo(
+    () =>
+      bindings.length ? new Map(targets.map((target) => [mentionChipKey(target), target])) : null,
+    [bindings.length, targets],
+  );
   return (
     <div ref={ref} inert aria-hidden className={className}>
       {composerMentionSegments(text, bindings).map((segment, index) => {
         const binding = segment.binding;
         if (!binding) return <Fragment key={index}>{segment.text}</Fragment>;
-        const mention = current.get(mentionChipKey(binding.mention)) ?? binding.mention;
+        const mention = current?.get(mentionChipKey(binding.mention)) ?? binding.mention;
         return (
           <span
             key={index}

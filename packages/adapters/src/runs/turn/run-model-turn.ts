@@ -17,9 +17,12 @@ import {
   saveRunTurnCheckpoint,
 } from "@secondfire/db";
 import { bestEffort, getLogger } from "@secondfire/logging";
+import { pilotLiveMemoryModelAllowed } from "@secondfire/secondfire/runtime"; // SECONDFIRE: memory
+import { includedDecisionModel, passConfidenceFloor } from "../../approvals/decision-models.js";
 import type { CallTurnMessage } from "../../calls/secondfire-call-turns.js"; // SECONDFIRE: call-answer
 import { logCallTurn } from "../../calls/secondfire-call-turns.js"; // SECONDFIRE: call-answer
 import { buildAgentMemoryPrompt } from "../../memory/memory-context.prompt.js";
+import { nativeLiveMemory } from "../../memory/native-live-memory.js";
 import { prepareRoutineScript } from "../../routines/routine-script.js";
 import {
   isPersonalCheckIn,
@@ -229,7 +232,6 @@ function modelTurnRequest(
     currentRunRequiresImageInput,
     currentTurnImages,
     currentTurnMessage,
-    liveMemory,
     emptyResponseText,
     groupReplyOptional,
     memoryDocuments,
@@ -238,7 +240,7 @@ function modelTurnRequest(
     scratchpadContext,
     turnBlocks,
   } = turn.turnContext;
-  const { scripted } = turn.model;
+  const { resolved, scripted } = turn.model;
   const { currentTurnFiles, pendingTurnFiles } = turn.computer;
   const {
     botEmail,
@@ -293,6 +295,37 @@ function modelTurnRequest(
     taskPrompt,
   ).text;
   const redactedMemoryContext = memoryText ? redactSecrets(memoryText, runSecrets) : undefined;
+  const decisionDescriptor =
+    turn.turnContext.useNativeLiveMemory &&
+    activeModel["model.provider"] !== "local" &&
+    pilotLiveMemoryModelAllowed() // SECONDFIRE: memory
+      ? includedDecisionModel()
+      : undefined;
+  const decisionApiKey = decisionDescriptor?.deploymentApiKey(process.env);
+  const canUseDecisionModel =
+    Boolean(decisionDescriptor && decisionApiKey) &&
+    (!resolved.zeroDataRetention || Boolean(decisionDescriptor?.dataRetentionControl));
+  const liveMemory =
+    turn.turnContext.useNativeLiveMemory && redactedMemoryContext
+      ? nativeLiveMemory(
+          memoryDocuments,
+          redactedMemoryContext,
+          runSecrets,
+          context.signal,
+          taskPrompt,
+          canUseDecisionModel && decisionDescriptor && decisionApiKey
+            ? {
+                provider: decisionDescriptor.create({
+                  apiKey: decisionApiKey,
+                  ...(resolved.zeroDataRetention ? { zeroDataRetention: true } : {}),
+                }),
+                model: decisionDescriptor.id,
+                minConfidence: passConfidenceFloor(decisionDescriptor.calibration),
+                context,
+              }
+            : undefined,
+        )
+      : turn.turnContext.liveMemory;
   const redactedScratchpadContext = scratchpadContext
     ? redactSecrets(scratchpadContext, runSecrets)
     : undefined;

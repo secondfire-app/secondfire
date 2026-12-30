@@ -1,4 +1,4 @@
-// @vitest-environment jsdom
+// @vitest-environment ctrl-dom
 import type { SpaceMembers } from "@secondfire/contracts";
 import type { Deferred } from "@secondfire/core/test-async";
 import { deferred } from "@secondfire/core/test-async";

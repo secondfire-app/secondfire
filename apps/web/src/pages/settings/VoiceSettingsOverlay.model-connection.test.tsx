@@ -1,4 +1,4 @@
-// @vitest-environment jsdom
+// @vitest-environment ctrl-dom
 
 import { deferred, flush } from "@secondfire/core/test-async";
 import type * as UiWeb from "@secondfire/ui-web";

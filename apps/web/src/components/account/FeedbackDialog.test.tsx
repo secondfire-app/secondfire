@@ -1,4 +1,4 @@
-// @vitest-environment jsdom
+// @vitest-environment ctrl-dom
 
 import { FEEDBACK_ISSUE_URL, SUPPORT_EMAIL } from "@secondfire/contracts";
 import { flush } from "@secondfire/core/test-async";

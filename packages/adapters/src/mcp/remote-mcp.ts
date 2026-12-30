@@ -115,6 +115,8 @@ export interface RemoteMcpOptions extends RemoteTransportDependencies, RemoteUrl
   /** Who a call's questions go to; without an `ask` they are declined. */
   asker?: McpCallAsker;
   toolActor?: GmailScreenOptions["actor"]; // SECONDFIRE: gmail-screen
+  /** Receives a call's result as the server sent it, before the returned copy is trimmed. */
+  onResult?: (result: unknown) => void;
 }
 
 /** A reusable Streamable HTTP session failed below the protocol: the guarded
@@ -223,17 +225,8 @@ export async function callRemoteMcpTool(
     options,
     (client, signal, router) => {
       const dispatch = () =>
-        callMcpTool(
-          client,
-          signal,
-          router,
-          options.asker,
-          toolName,
-          args,
-          long,
-          projectResult,
-          gmail,
-        ); // SECONDFIRE: gmail-screen
+        // SECONDFIRE: gmail-screen
+        callMcpTool(client, signal, router, options, toolName, args, projectResult, gmail);
       return options.authorizeTool ? options.authorizeTool(toolName).then(dispatch) : dispatch();
     },
     // A long call keeps its own clock, which leaves out the time a person spends answering.
@@ -260,10 +253,9 @@ async function callMcpTool(
   client: Client,
   signal: AbortSignal | undefined,
   router: McpElicitationRouter | undefined,
-  asker: McpCallAsker | undefined,
+  { asker, onResult, longToolCalls: long }: RemoteMcpOptions,
   toolName: string,
   args: Record<string, unknown>,
-  long: boolean,
   projectResult?: (result: unknown) => unknown,
   gmail?: GmailRemoteCallHook<RemoteMcpOptions>, // SECONDFIRE: gmail-screen
 ): Promise<unknown> {
@@ -281,6 +273,7 @@ async function callMcpTool(
           timeout: MCP_TIMEOUT_MS,
         });
   const result = await (gmail ? gmail.screenCall(pending) : pending); // SECONDFIRE: gmail-screen
+  onResult?.(result);
   const isError = result.isError === true;
   const envelope = {
     content: withoutDuplicatedStructuredText(result.content, result.structuredContent, isError),
@@ -973,7 +966,7 @@ function assertUnmixedAddresses(addresses: ResolvedAddress[]): void {
   const hasPrivate = addresses.some((entry) => isNonPublicAddress(entry.address));
   const hasPublic = addresses.some((entry) => !isNonPublicAddress(entry.address));
   if (hasPrivate && hasPublic) {
-    throw new ConnectionSetupError("Connector URL resolves to a private address");
+    throw new ConnectionSetupError(`Connector URL ${privateAddressReason(addresses)}`);
   }
 }
 

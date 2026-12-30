@@ -42,7 +42,6 @@ import {
   ensureUnifiedPlanAllowance,
   evictReadCache,
   expireModelCredits,
-  extendByokTrialCheckout,
   fundableCreditMicros,
   hasBillingAccess,
   hasModelAccess,
@@ -83,6 +82,7 @@ import {
   subscriptionStarted,
   yearlyPlan,
 } from "./byok-terms.js";
+import { trialCheckoutOpened } from "./checkout-emails.js";
 import type { UnderLease } from "./checkout-lease.js";
 import { withCheckoutLease } from "./checkout-lease.js";
 import { createComputerSizes, readComputerUsage } from "./computer-usage.js";
@@ -509,7 +509,7 @@ export function createBillingService(deps: {
         }
         // The session starts expiring at its creation, so the hold lasts from there too. A
         // failure here must not give the hold back: the session exists and stays payable.
-        if (hold) await extendByokTrialCheckout(prisma, organizationId, hold);
+        if (hold) await trialCheckoutOpened(deps, organizationId, actor.userId, hold);
         return session;
       });
       deps.analytics?.capture(actor.userId, {

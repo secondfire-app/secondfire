@@ -1,4 +1,4 @@
-// @vitest-environment jsdom
+// @vitest-environment ctrl-dom
 import type { ProductEvent } from "@secondfire/contracts";
 import { BotAvatar, BotAvatarActivityProvider } from "@secondfire/ui-web";
 import { act } from "react";

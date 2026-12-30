@@ -1,4 +1,4 @@
-// @vitest-environment jsdom
+// @vitest-environment ctrl-dom
 
 import type { Bot } from "@secondfire/contracts";
 import { foldPeerReplies } from "@secondfire/core";

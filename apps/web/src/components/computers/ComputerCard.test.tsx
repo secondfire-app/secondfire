@@ -1,4 +1,4 @@
-// @vitest-environment jsdom
+// @vitest-environment ctrl-dom
 
 import { TAKEOVER_COMPUTER_DONE_STATE, TAKEOVER_COMPUTER_PENDING_STATE } from "@secondfire/core";
 import { QueryClient } from "@tanstack/react-query";

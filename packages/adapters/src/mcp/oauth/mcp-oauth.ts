@@ -33,6 +33,7 @@ import {
   McpOAuthClientRequiredError,
   McpOAuthRefusedError,
   McpOAuthServerMismatchError,
+  McpOAuthUnsupportedAuthError,
 } from "./mcp-oauth-errors.js";
 import type { McpOAuthSummary, OAuthMaterial, TokenGrant } from "./mcp-oauth-material.js";
 import {
@@ -45,6 +46,7 @@ import {
   sameOAuthClient,
   summarize,
 } from "./mcp-oauth-material.js";
+import type { McpOAuthRequirements } from "./mcp-oauth-network.js";
 import {
   authorizeAtIssuer,
   inspectOAuthRequirements,
@@ -130,7 +132,7 @@ export class McpOAuthBroker {
   async inspectOAuthRequirements(
     endpoint: string,
     signal?: AbortSignal,
-  ): Promise<{ oauthClientRequired: boolean; authorizationServer: string | null }> {
+  ): Promise<McpOAuthRequirements> {
     return inspectOAuthRequirements(
       this.defaultClients,
       this.network,
@@ -355,7 +357,11 @@ export class McpOAuthBroker {
           await authorizeAtIssuer(provider, target, provider.wrapFetch(networkFetch.fetch));
       }
     } catch (error) {
-      if (error instanceof McpOAuthServerMismatchError) throw error;
+      if (
+        error instanceof McpOAuthServerMismatchError ||
+        error instanceof McpOAuthUnsupportedAuthError
+      )
+        throw error;
       if (
         needsMcpOAuthClient(error) ||
         (!loaded.material.oauthClient &&

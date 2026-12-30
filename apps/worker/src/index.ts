@@ -7,11 +7,13 @@ import {
 } from "@secondfire/adapters";
 import { loadRootEnv } from "@secondfire/core/node/load-root-env";
 import {
+  exitOnShutdownSignalsDuringStartup,
   STOP_WITH_COMPUTERS_SIGNAL,
   stopOnShutdownSignals,
 } from "@secondfire/core/node/shutdown-signals";
 import { startWorkerHealth, watchWorkerMemory } from "./health.js";
 
+exitOnShutdownSignalsDuringStartup();
 loadRootEnv();
 await unwrapEnvFromKeyManager();
 
@@ -235,6 +237,11 @@ async function main() {
     jobs,
     encryptionKey: env.encryptionKey,
     expoAccessToken: process.env.EXPO_ACCESS_TOKEN,
+    pushPreviewsEnabled: parseEnvFlag(
+      "PUSH_PREVIEWS_ENABLED",
+      process.env.PUSH_PREVIEWS_ENABLED,
+      true,
+    ),
     apnsVoip: apnsVoipConfig(process.env),
   });
   foundation.useWorkActivities(workActivities);

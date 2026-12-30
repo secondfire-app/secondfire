@@ -158,6 +158,7 @@ export { gmailScreenConfigFromEnv } from "./mcp/secondfire-model-armor.js"; // S
 export * from "./media/image-markup.js";
 export * from "./media/media-generation-factory.js";
 export * from "./media/media-generation-provider.js";
+export { MEDIA_JOB_KIND } from "./media/media-generation-tools.js";
 export * from "./media/media-model-choices.js";
 export { imageConnectionProvider } from "./media/media-sources.js";
 export * from "./media/media-usage.js";
@@ -462,6 +463,7 @@ export {
 } from "./secrets/bot-secrets.js";
 export * from "./secrets/key-provider-factory.js";
 export * from "./secrets/run-secret.js";
+export { matchesSecretRef, secretRefDigest } from "./secrets/secret-changes.js";
 export * from "./secrets/secret-cleanup.js";
 export * from "./secrets/secret-migration.js";
 export * from "./secrets/secret-persistence.js";

@@ -10,13 +10,15 @@ function replaceLine(line, replacement) {
   dockerfile = `${before}\n${replacement}\n${after}`;
 }
 
-const generate = "RUN pnpm --filter @secondfire/db generate";
+// The server and web builds are separate stages, and each one needs the preset.
+const serverBuild =
+  "RAKAZO_ALLOW_DEV_SECRETS=1 pnpm --parallel --filter @secondfire/api --filter @secondfire/worker build";
 replaceLine(
-  generate,
-  `RUN cp -R packages/secondfire/migrations/. packages/db/prisma/migrations/\n${generate}`,
+  `RUN ${serverBuild}`,
+  `RUN cp -R packages/secondfire/migrations/. packages/db/prisma/migrations/\nRUN . apps/secondfire/deployment.sh && ${serverBuild}`,
 );
-const build = "RAKAZO_ALLOW_DEV_SECRETS=1 pnpm --parallel \\";
-replaceLine(`RUN ${build}`, `RUN . apps/secondfire/deployment.sh && ${build}`);
+const webBuild = "RAKAZO_ALLOW_DEV_SECRETS=1 pnpm --filter @secondfire/web build";
+replaceLine(`RUN ${webBuild}`, `RUN . apps/secondfire/deployment.sh && ${webBuild}`);
 
 // The model runs beside the server worker. Never expose its socket to the browser.
 const freefall = await readFile(

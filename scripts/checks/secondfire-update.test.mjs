@@ -182,6 +182,21 @@ test("only what the version in use needs closes the way back", () => {
   assert.match(reasons({ queue: ["20"] })[0], /job queue/);
 });
 
+test("the wider price rule for live calls leaves the way back open only in place of the old one", () => {
+  const speech = (text) => ({
+    ...{ columns: { "public.speech_costs.reservedMicros": "bigint" }, names: [], rights: [] },
+    ...{ required: [], queue: [], tables: [], empty: [] },
+    rules: text
+      ? [{ table: "public.speech_costs", text, columns: ["reservedMicros"], type: "c" }]
+      : [],
+  });
+  const wider = `CHECK ((("reservedMicros" > 0) OR (("reservedMicros" = 0) AND (operation = 'live'::text) AND (unit = 'seconds'::text) AND ("microsPerUnit" = (0)::double precision))))`;
+  const narrow = speech('CHECK (("reservedMicros" > 0))');
+  assert.deepEqual(losses(narrow, speech(wider)), []);
+  assert.match(losses(speech(), speech(wider))[0], /new rule/);
+  assert.match(losses(narrow, speech('CHECK (("reservedMicros" > 1))'))[0], /new rule/);
+});
+
 test("a folder that changed is told only when nothing in it explains why", () => {
   const found = [
     ...["changed\tdirectory\t.", "changed\tregular file\t./replaced", "filled\t\t./pages"],

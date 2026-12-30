@@ -26,7 +26,8 @@
     "./reserved-images": "./src/secondfire-reserved-images.tsx",
     "./text-direction": "./src/text-direction.ts",
     "./user-markdown": "./src/user-markdown.ts",
-    "./web": "./src/markdown.web.tsx"
+    "./web": "./src/markdown.web.tsx",
+    "./web-context": "./src/web-context.ts"
   },
   "scripts": {
     "check": "tsrs --noEmit -p tsconfig.json",

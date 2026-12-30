@@ -1,4 +1,4 @@
-// @vitest-environment jsdom
+// @vitest-environment ctrl-dom
 
 import { deferred } from "@secondfire/core/test-async";
 import * as Clipboard from "expo-clipboard";

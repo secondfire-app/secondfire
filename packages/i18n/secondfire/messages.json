@@ -7328,6 +7328,22 @@
       "message": "Meeting invitations",
       "context": "first steps on Home",
       "translation": "Inviti alle riunioni"
+    },
+    "UGBJro": {
+      "message": "Could not dismiss card",
+      "translation": "Impossibile ignorare la scheda"
+    },
+    "Gk2UNe": {
+      "message": "Could not dismiss this card",
+      "translation": "Impossibile ignorare questa scheda"
+    },
+    "BZ7F26": {
+      "message": "Fullscreen {name}",
+      "translation": "{name} a schermo intero"
+    },
+    "fqqdSD": {
+      "message": "Generating video…",
+      "translation": "Creo il video…"
     }
   },
   "ja": {

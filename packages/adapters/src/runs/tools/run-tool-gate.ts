@@ -50,6 +50,8 @@ import { PHONE_APP_USAGE_TOOL } from "../../devices/tools/phone-app-usage.tool-d
 import { macReadGate, macReadKinds } from "../../mac-messages/secondfire-mac-reads.js"; // SECONDFIRE: mac-reads
 import { confirmSend, gmailReview, needsGmailReview } from "../../mcp/secondfire-gmail-send.js"; // SECONDFIRE: gmail-send
 import { reportBotMessageWait } from "../../messaging/bot-messages.js";
+import { businessChatRecipient } from "../../messaging/team-chat/team-chat-messaging.js";
+import { REPLY_BUSINESS_CHAT } from "../../messaging/team-chat/team-chat-tools.tool-definition.js";
 import { findConnectedModelCredential } from "../../models/model-selection.js";
 import { paidRequestEffect } from "../../payments/paid-request.js";
 import type { PurchaseApproval } from "../../payments/purchase-gate.js";
@@ -91,7 +93,11 @@ import { SUGGEST_APPROVAL_RULE } from "./run-tools-approval-rules.js";
 import { emailApprovalPreview } from "./run-tools-email.js";
 import { callMediaTool } from "./run-tools-files.js";
 import { callPaidService } from "./run-tools-integrations.js";
-import { USER_COMPUTER_TOOLS, userComputerCallRefusal } from "./run-tools-user-computer.js";
+import {
+  USER_COMPUTER_TOOLS,
+  userComputerCallRefusal,
+  userComputerCardArgs,
+} from "./run-tools-user-computer.js";
 import * as freefallGate from "./secondfire-freefall-gate.js"; // SECONDFIRE: command-lab
 import { isBotRoutineShell } from "./secondfire-routine-shell.js"; // SECONDFIRE: command-lab
 
@@ -235,6 +241,31 @@ export async function gateToolCall(
   if (fetchUrl) {
     args = urlWatch ? { ...args, watch: { ...watch, url: fetchUrl } } : { ...args, url: fetchUrl };
     effectRequest = name === "paid_request" ? paidRequestEffect(args) : args;
+  }
+  if (name === REPLY_BUSINESS_CHAT) {
+    const conversation = ctx.thread.externalConversationId
+      ? await deps.prisma.externalConversation?.findFirst({
+          where: {
+            id: ctx.thread.externalConversationId,
+            spaceId: run.spaceId,
+            botId: ctx.bot.id,
+          },
+          select: { externalKey: true, displayName: true },
+        })
+      : null;
+    if (!conversation) {
+      return {
+        result: refusal(
+          "business_chat_required",
+          "Only a Telegram Business conversation can be answered here.",
+        ),
+      };
+    }
+    const trustedTo = businessChatRecipient(conversation);
+    if (args.to !== trustedTo) {
+      args = { ...args, to: trustedTo };
+      effectRequest = args;
+    }
   }
 
   const mode = await approvalModeForRunContext(ctx);
@@ -689,14 +720,15 @@ export async function gateToolCall(
         : undefined,
     outgoingDraft: connectorTool?.outgoingDraft,
     allowOutgoingDraft:
-      Boolean(
+      name === REPLY_BUSINESS_CHAT ||
+      (Boolean(
         name === "send_email" ||
           connectorTool?.outgoingDraft ||
           connectorTool?.batch?.outgoingDrafts,
       ) &&
-      (personalDraft || ctx.source.ownerStartedRun) &&
-      !ctx.source.messagingChannelRun &&
-      !ctx.thread.groupId,
+        (personalDraft || ctx.source.ownerStartedRun) &&
+        !ctx.source.messagingChannelRun &&
+        !ctx.thread.groupId),
     ...freefallGate.freefallCardOptions(freefallState, ctx), // SECONDFIRE: command-lab
   };
 
@@ -897,6 +929,9 @@ async function showApprovalCard(ctx: RunContext, call: ToolCall, card: ApprovalC
   await ctx.computer.checkpoint.flush();
   await persistTurnCheckpoint(ctx, executionId);
   await ctx.settleRunningHelpers();
+  const cardArgs = USER_COMPUTER_TOOLS.has(name)
+    ? await userComputerCardArgs(ctx, name, args)
+    : args;
   const paused = await deps.events.pauseRunForInput({
     spaceId: run.spaceId,
     threadId: run.threadId,
@@ -922,7 +957,7 @@ async function showApprovalCard(ctx: RunContext, call: ToolCall, card: ApprovalC
           data: { approvalDeadline: deadline },
         });
     },
-    blocks: [await approvalBlock(ctx, call, card)], // SECONDFIRE: command-lab
+    blocks: [await approvalBlock(ctx, call, card, cardArgs)], // SECONDFIRE: command-lab
   });
   // Lost the lease. Pausing without a card would strand the run.
   if (!paused) {

@@ -35,6 +35,8 @@ export function deviceKind(userAgent = "") {
 interface Question {
   since: number;
   approval: boolean;
+  /** The model spoke to these words before it handed them over, and nothing was muted since. */
+  replied: boolean;
 }
 
 type LastWordsHost = ConstructorParameters<typeof LastWords>;
@@ -43,7 +45,7 @@ interface CallAnswerHost {
   /** Asks the live model to say this line, for one of these questions. */
   ask(line: string, callIds: string[]): void;
   /** Gives the live model the answer to a question; without `speak` it takes it in silently. */
-  answer(callId: string, text: string, speak: boolean): void;
+  answer(callId: string, text: string, speak: boolean, optional?: boolean): void;
   /** What the live model says of itself. */
   session(): Pick<RealtimeVoiceSession, "language" | "speaksOncePerCall"> | undefined;
   /** Runs `say` when it would not talk over anyone, if `stillTrue` then. */
@@ -107,12 +109,24 @@ class CallAnswer {
   begin(id: string, nonce?: string) {
     if (nonce) this.pace?.begin(id, nonce);
     this.delegated = true;
-    this.pending.set(id, { since: performance.now(), approval: false });
+    this.pending.set(id, {
+      since: performance.now(),
+      approval: false,
+      replied: this.modelReplied,
+    });
     this.callerSpoke = false;
     // Words of an answer already heard say nothing about the new question.
     if (this.given.read) this.given.words = [];
     if (this.modelReplied) this.cued = true;
     this.cueIn(this.modelReplied ? CUE_AFTER_REPLY_MS : CALL_CUE_AFTER_MS);
+  }
+
+  /**
+   * Whether the caller may have heard the answer from the model already. A guess that was muted
+   * makes the model believe it was, so its result is always read.
+   */
+  repliedFirst(id: string) {
+    return this.pending.get(id)?.replied ?? false;
   }
 
   get waiting() {
@@ -231,9 +245,10 @@ class CallAnswer {
     outcome?: Parameters<CallAnswer["delivered"]>[3],
     final?: boolean,
     text = said,
+    optional = false,
   ) => {
     this.delivered(id, said, spoken, outcome, final);
-    this.host.answer(id, text, spoken);
+    this.host.answer(id, text, spoken, optional);
   };
 
   /** Handles news the model is not given: a line of the server says it, or the model already has. */
@@ -349,6 +364,7 @@ class CallAnswer {
   }
 
   private mute(): RealtimeVoiceEvent[] {
+    for (const question of this.pending.values()) question.replied = false;
     this.drop();
     return [];
   }
@@ -398,7 +414,7 @@ export function callAnswer(
   const reply = new CallAnswer(
     {
       ask: (line, callIds) => now().model?.say(line, callIds),
-      answer: (callId, text, speak) => now().model?.answer(callId, text, speak),
+      answer: (callId, text, speak, optional) => now().model?.answer(callId, text, speak, optional),
       session: () => now().model?.session,
       whenFree: (say, stillTrue, direct) =>
         floor.speak({ say, unprompted: false, stillTrue, direct }),

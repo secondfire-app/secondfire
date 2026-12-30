@@ -8,7 +8,13 @@ import { proposalNotice } from "../../lifecycle/secondfire-proposal-notice.js";
 import { warnOfEarlierActions } from "../interrupted-actions/secondfire-interrupted-actions.js";
 import type { ToolCall } from "../run-tool-gate.js";
 
-export async function approvalBlock(ctx: RunContext, call: ToolCall, card: ApprovalCardOptions) {
+export async function approvalBlock(
+  ctx: RunContext,
+  call: ToolCall,
+  card: ApprovalCardOptions,
+  /** What the card shows of the call, with a computer's name in place of its id. */
+  shown: ToolCall["args"],
+) {
   const { name, args, applied } = call;
   await freefallAccess.rememberPilotConfirmation(ctx.deps.prisma, ctx.run, applied!.effect.id);
   const allowPermanentApprovals =
@@ -17,7 +23,9 @@ export async function approvalBlock(ctx: RunContext, call: ToolCall, card: Appro
   const block = buildApprovalAskBlock(
     applied!.effect.id,
     name,
-    name === "update_bot" && "previousInstructions" in args ? { ...args, botId: ctx.bot.id } : args,
+    name === "update_bot" && "previousInstructions" in args
+      ? { ...args, botId: ctx.bot.id }
+      : shown,
     ctx.secrets,
     {
       ...card,

@@ -1,4 +1,4 @@
-// @vitest-environment jsdom
+// @vitest-environment ctrl-dom
 
 import type { MessageReaction } from "@secondfire/contracts";
 import { act } from "react";

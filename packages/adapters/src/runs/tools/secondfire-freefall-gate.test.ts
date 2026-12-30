@@ -3327,6 +3327,7 @@ describe("Freefall real-bot computer action proposals", () => {
 
   it.each([
     ["send_email", { to: "recipient@example.test", subject: "Test", body: "Body" }],
+    ["reply_business_chat", { message: "Hello" }],
     ["delete_email", { id: "fake-mail" }],
     ["secret_request", { name: "test" }],
     ["forget_secret", { name: "test" }],

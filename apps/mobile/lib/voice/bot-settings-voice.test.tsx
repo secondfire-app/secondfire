@@ -1,4 +1,4 @@
-// @vitest-environment jsdom
+// @vitest-environment ctrl-dom
 
 import { BOT_COLORS, BOT_SETTINGS_SECTIONS } from "@secondfire/contracts";
 import { deferred } from "@secondfire/core/test-async";
