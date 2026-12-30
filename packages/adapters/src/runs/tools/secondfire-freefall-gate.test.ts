@@ -3340,6 +3340,14 @@ describe("Freefall real-bot computer action proposals", () => {
     });
     delete process.env.SECONDFIRE_FREEFALL_BOTS;
     const ctx = h.makeCtx();
+    if (name === "reply_business_chat") {
+      Object.assign(ctx.thread, { externalConversationId: "conversation-1" });
+      Object.assign(ctx.deps.prisma, {
+        externalConversation: {
+          findFirst: async () => ({ externalKey: "222", displayName: "Example Person" }),
+        },
+      });
+    }
     const request = await resolveToolRequest(ctx, name, args, "sensitive");
     if ("error" in request) throw new Error(request.error);
     await gateToolCall(ctx, request, undefined);

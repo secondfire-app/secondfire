@@ -610,7 +610,8 @@ postgres("live voice bridge (PostgreSQL)", () => {
       expect(session.toolResults).toEqual([
         {
           callId: "d1",
-          output: resultFor("Jaki dzień był 11 dni temu?", "To był piątek.", true),
+          // SECONDFIRE: call-answer: the muted words were never heard, so the result is read in full.
+          output: resultFor("Jaki dzień był 11 dni temu?", "To był piątek."),
           respond: true,
         },
       ]),
@@ -782,7 +783,8 @@ postgres("live voice bridge (PostgreSQL)", () => {
         expect(spoken(session).map(([, text]) => text)).toEqual([
           "Piszę maila.",
           needsApproval,
-          resultFor("Wyślij maila do Ani.", "Mail do Ani wysłany.", true),
+          // SECONDFIRE: call-answer: the muted words were never heard, so the result is read in full.
+          resultFor("Wyślij maila do Ani.", "Mail do Ani wysłany."),
         ]),
       LULL,
     );
