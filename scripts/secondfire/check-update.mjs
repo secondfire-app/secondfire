@@ -38,6 +38,7 @@ import {
   project,
   siteMissing,
   sql,
+  startAgain,
   startFirst,
   startUpdate,
   update,
@@ -125,6 +126,59 @@ const parts = {
       (name) => statSync(`${folder}/${name}`).mode & 0o077,
     );
     assert.deepEqual(shared, []);
+  },
+
+  hold() {
+    const drop = "20260202000000_drop_old_choice";
+    const known = "20260101000000_first,20260201000000_colour,20260203000000_triggers";
+    const env = envFile("env-hold");
+    const to = (version, list) => between("second", version, { to: envFile("env-hold", list) });
+    step("The update before held one migration back");
+    goForward(there);
+    update("open", [...there, apply]);
+    write("on the second");
+
+    step("A list that leaves out anything else is refused, and changes nothing");
+    const refused = (list) => update("check", to("patch", list), /is not the list/);
+    refused(known.replace("20260201000000_colour,", ""));
+    refused(`${known},20260201000000_colour`);
+    refused(`${known},${drop}_more`);
+    sql(`DELETE FROM _deferred_migrations WHERE name = '${drop}'`);
+    refused(known);
+    sql(`INSERT INTO _deferred_migrations VALUES ('${drop}')`);
+    update("check", to("third", known), /may run none. This one would run 20260401000000_size/);
+    mustBe("second", true);
+
+    step("The next update keeps it waiting, also when the site starts again");
+    const said = update("check", to("patch", known));
+    assert.match(said, /Migrations that run: none/);
+    assert.match(said, new RegExp(`runs no migration.*go on waiting.*: ${drop}`));
+    assert.match(said, /Way back: open\./);
+    // With another list than the one of the check, it would run what nobody tried.
+    const other = [...to("patch", `${known},${drop}`), apply];
+    update("apply", other, /were not checked on this database/);
+    update("apply", [...to("patch", known), apply]);
+    mustBe("patch", false);
+    update("open", [...to("patch", `${known},${drop}`), apply], /is not the one of the test/);
+    mustBe("patch", false);
+    update("open", [...to("patch", known), apply]);
+    for (let i = 0; i < 2; i += 1) startAgain("patch", env);
+    mustBe("patch", true);
+    assert.equal(hasColumn("old_choice"), true);
+    write("on the patch");
+
+    step("It goes back, and what the first version reads is still there");
+    update("return", [...to("patch", known), apply]);
+    mustBe("second", true);
+    assert.equal(hasColumn("old_choice"), true);
+    assert.equal(names(), "ada,nora,on the second,on the patch");
+
+    step("With the whole list, an update runs it");
+    const whole = to("patch", `${known},${drop}`);
+    assert.match(update("check", whole), new RegExp(`Migrations that run: ${drop}`));
+    for (const script of ["apply", "open"]) update(script, [...whole, apply]);
+    assert.equal(hasColumn("old_choice"), false);
+    onlyOwn();
   },
 
   "no-return"() {

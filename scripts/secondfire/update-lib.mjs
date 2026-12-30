@@ -39,7 +39,7 @@ import {
 import { loadFrontDoor, readFrontDoor } from "./cutover-lib-door.mjs";
 import { requireStore } from "./cutover-lib-files.mjs";
 import { migrationsOfImage } from "./cutover-lib-version.mjs";
-import { judge, plain, restoreBackup, unfinished } from "./update-lib-database.mjs";
+import { judge, plain, restoreBackup, unfinished, waitingOn } from "./update-lib-database.mjs";
 import { lock } from "./update-lib-lock.mjs";
 
 const GB = 1024 ** 3;
@@ -156,7 +156,7 @@ export function timed(text, work) {
 }
 
 // What was done, in "<project>-cutover": "update-check" is the last proof, "update" the last update.
-// update: { phase, opened, closedAt, savedAt, from, to, applied, needs, accepted, database, folder,
+// update: { phase, opened, closedAt, savedAt, from, to, applied, held, needs, accepted, database, folder,
 //           backup, tested, touched, fromBackup, restored }
 
 const UNFINISHED = ["closing", "migrating", "starting", "opening", "returning"];
@@ -207,17 +207,22 @@ const mountsOf = (stack, services) =>
 const KEYS = /^(ENCRYPTION_|MASTER_KEY|BETTER_AUTH_SECRET$|SECRET_STORE$|CONTENT_ENCRYPTION$)/;
 
 /**
- * The migrations of the version in use, once the new environment file is known to hold them all.
- * Without that list, the second start of the new version removes what the other one still reads.
+ * The migrations that the new environment file says are deployed. It must hold all those of the
+ * version in use: without that list, the second start of the new version removes what the other
+ * one still reads. It may leave out only some that `waiting` returns, which held them back and
+ * never ran them. Those are `held`, and go on waiting.
  */
-export function requireList({ envFile }, stack, image, name = image) {
-  const known = [...migrationsOfImage(image).keys()].sort();
-  const list = stack.services.migrate.environment?.[LIST] ?? "";
-  if (list.split(",").sort().join() !== known.join())
+export function requireList({ envFile }, stack, image, waiting, name = image) {
+  const all = [...migrationsOfImage(image).keys()].sort();
+  const known = (stack.services.migrate.environment?.[LIST] ?? "").split(",").sort();
+  const held = all.filter((migration) => !known.includes(migration));
+  const kept = all.filter((migration) => !held.includes(migration));
+  const allowed = held.length ? waiting() : [];
+  if (known.join() !== kept.join() || held.some((migration) => !allowed.includes(migration)))
     throw new Error(
       `${LIST} in ${envFile} is not the list of the version in use, "${name}". Without it, migrate removes at its second start what that version still reads. Write the list again.`,
     );
-  return known;
+  return { known, held };
 }
 
 /**
@@ -323,7 +328,9 @@ export function inspect(opts) {
     to: stacks.next.services.migrate.image,
   };
   const [from, to] = [idOf(images.from), idOf(images.to)];
-  const known = requireList(next, stacks.next, from, images.from);
+  const { known, held } = requireList(
+    ...[next, stacks.next, from, () => waitingOn(database), images.from],
+  );
   // The check of the backup would find it with the site closed. goBack removes only a later one.
   if (query(database, `SELECT 1 FROM pg_database WHERE datname = '${BACKUP_TRIAL}'`).length)
     throw new Error(
@@ -332,7 +339,7 @@ export function inspect(opts) {
   const broken = unfinished(database);
   if (broken.length)
     throw new Error(`An earlier migration did not finish: ${listed(broken)}. Ask for help.`);
-  return { stacks, services, doors, database, from, to, images, known, before };
+  return { stacks, services, doors, database, from, to, images, known, held, before };
 }
 
 /** Free space for one more database of the same size on the Docker disk, and for the backup. */
