@@ -61,13 +61,6 @@ export class LiveTranscript {
     return ENDS_IN_CUE.test(words.map(({ text }) => text).join(""));
   }
 
-  // SECONDFIRE: call-answer
-  /** Whether the model's open line answers these words, by when they were said; 0 if unknown. */
-  answering(at: number): boolean {
-    const answer = this.open("agent")?.words[0];
-    return !!answer && at > 0 && at - answer.at < EARLY_ANSWER_MS;
-  }
-
   /** The model is audible, so its line goes on even while no words arrive, as in long numbers. */
   agentAudible(): void {
     const line = this.open("agent");

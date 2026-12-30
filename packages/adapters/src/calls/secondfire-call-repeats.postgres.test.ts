@@ -14,6 +14,16 @@ const VOICE = Buffer.from(
 );
 const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 const calls = liveCallFixture();
+type Call = Awaited<ReturnType<typeof connect>>;
+
+/** A model that does as told: it reads a result unless it may say nothing about it. */
+async function obeys({ live }: Call, told: string, line: string, at: number) {
+  if (told.includes("say nothing")) return;
+  live.readResult(at);
+  live.said(line, at);
+  live.play(VOICE);
+  await pause(1_500);
+}
 
 /**
  * A call with the parts that decide it: GPT Live's conversation, the bridge, the bot's runs and
@@ -54,11 +64,13 @@ async function connect(app: "new" | "older" | "oldest" = "new") {
 }
 
 const postgres = postgresOnly ? describe : describe.skip;
+// No result is optional. That the model spoke, and was heard, proves neither that it said this
+// answer nor that it can stay silent without opening the voice to a guess about another request.
 postgres("a result the caller may have heard already (PostgreSQL)", () => {
   afterEach(() => calls.endCalls());
   afterAll(() => calls.close());
 
-  it("may stay unsaid when the reply was heard before the caller's words were transcribed", async () => {
+  it("is read although the reply was heard before the caller's words were transcribed", async () => {
     const { live, answer, told, playedAll } = await connect();
     live.heard(ASKED, 100);
     live.said("Quattro.", 1_100);
@@ -66,10 +78,10 @@ postgres("a result the caller may have heard already (PostgreSQL)", () => {
     live.delegated("sum");
     await playedAll();
     await answer("Quattro.");
-    expect(await told()).toBe(resultFor(ASKED, "Quattro.", true));
+    expect(await told()).toBe(resultFor(ASKED, "Quattro."));
   });
 
-  it("may stay unsaid when the last of the caller's words come after the reply began", async () => {
+  it("is read although the last of the caller's words come after the reply began", async () => {
     const { live, answer, told, playedAll } = await connect();
     live.heard("Quanto fa due", 100);
     live.said("Quattro.", 1_100);
@@ -78,7 +90,7 @@ postgres("a result the caller may have heard already (PostgreSQL)", () => {
     live.delegated("sum");
     await playedAll();
     await answer("Quattro.");
-    expect(await told()).toBe(resultFor(ASKED, "Quattro.", true));
+    expect(await told()).toBe(resultFor(ASKED, "Quattro."));
   });
 
   it("is read in full when the model's words were held back", async () => {
@@ -105,7 +117,7 @@ postgres("a result the caller may have heard already (PostgreSQL)", () => {
     expect(await told()).toBe(resultFor(ASKED, "Quattro."));
   });
 
-  it("is still known when a helper brings it late, whatever was held back about a later question", async () => {
+  it("is read when a helper brings it late, after the answer to a later question", async () => {
     const { live, answer, answerThroughHelper, told, playedAll } = await connect();
     live.heard(ASKED, 100);
     live.said("Quattro.", 1_100);
@@ -133,7 +145,7 @@ postgres("a result the caller may have heard already (PostgreSQL)", () => {
     await pause(1_500);
 
     await helperReturns("Quattro.");
-    expect(await told(3)).toBe(resultFor(ASKED, "Quattro.", true));
+    expect(await told(3)).toBe(resultFor(ASKED, "Quattro."));
   });
 
   it.each(["older", "oldest"] as const)(
@@ -149,4 +161,44 @@ postgres("a result the caller may have heard already (PostgreSQL)", () => {
       expect(await told()).toBe(resultFor(ASKED, "Quattro."));
     },
   );
+
+  it("keeps a guess about a second request out after a first answer the caller heard", async () => {
+    const call = await connect();
+    const { live, answer, told, playedAll, device } = call;
+    live.heard(ASKED, 100);
+    live.said("Quattro.", 1_100);
+    live.play(VOICE);
+    live.delegated("sum");
+    await playedAll();
+    await pause(1_500);
+    // The first result waits while the caller speaks, so both requests are open when it comes.
+    live.heard("E gli", 9_000);
+    await answer("Quattro.");
+    live.heard(" ordini?", 9_200);
+    live.delegated("orders");
+    await obeys(call, await told(), "Quattro.", 14_000);
+    const heard = device.chunks;
+    live.said("Nessun ordine.", 18_000);
+    live.play(VOICE);
+    await pause(1_500);
+    expect(device.chunks).toBe(heard);
+
+    await answer("Tre ordini.");
+    expect(await told(2)).toBe(resultFor("E gli ordini?", "Tre ordini."));
+  });
+
+  it("reads both answers to one sentence when the model had said only the first", async () => {
+    const call = await connect();
+    const { live, answer, told, playedAll, device } = call;
+    const both = "Quanto fa due più due e quanti ordini ci sono?";
+    live.heard(both, 100);
+    live.said("Quattro.", 1_100);
+    live.play(VOICE);
+    live.delegated("both");
+    await playedAll();
+    await pause(1_500);
+    await answer("Quattro. Tre ordini.");
+    await obeys(call, await told(), "Quattro. Tre ordini.", 5_000);
+    await vi.waitFor(() => expect(device.chunks).toBe(2), SLOW);
+  });
 });

@@ -172,8 +172,7 @@ export class LiveConversation {
       if (!this.callerSpoke) this.options.onFirstWords?.();
       this.callerSpoke = true;
       this.bargeInWordsHeard = true;
-      const late = this.transcript.answering(at); // SECONDFIRE: call-answer
-      this.onEvent({ type: "party_speaking", ...(late ? { late } : {}) }); // SECONDFIRE: call-answer
+      this.onEvent({ type: "party_speaking" });
     }
     this.lastWordAt = Date.now();
     this.wordsSinceDelegation = true;

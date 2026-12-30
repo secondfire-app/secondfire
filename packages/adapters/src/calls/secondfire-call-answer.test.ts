@@ -24,11 +24,7 @@ function call({
   const asked: string[] = [];
   const floor = new LiveVoiceFloor();
   const play = (event: RealtimeVoiceEvent) => {
-    if (event.type === "audio") {
-      heard.push(`(${event.payload})`);
-      seq += 1;
-      gate.sent(event.payload, seq);
-    }
+    if (event.type === "audio") heard.push(`(${event.payload})`);
     if (event.type === "transcript" && event.speaker === "agent") heard.push(event.text);
   };
   const model = {
@@ -36,12 +32,7 @@ function call({
     answer: () => {},
     session: session as RealtimeVoiceSession,
   };
-  let seq = 0;
-  let playedTo = Number.POSITIVE_INFINITY;
-  const heardByCaller = { playedWhole: ({ to }: { to: number }) => to <= playedTo };
-  const gate = callAnswer(floor, "ios", () => ({
-    ...{ model, delegations: { leaving }, heard: heardByCaller },
-  }));
+  const gate = callAnswer(floor, "ios", () => ({ model, delegations: { leaving } }));
   gate.speaks(undefined, locale);
   const take = (event: RealtimeVoiceEvent) => gate.accept(event, marks).forEach(play);
   return {
@@ -56,10 +47,6 @@ function call({
       take({ type: "transcript", speaker: "agent", text, relayed });
     },
     answer: (id: string, text: string) => gate.delivered(id, text, true, "answer"),
-    /** The device goes away and plays nothing more. */
-    stopsPlaying: () => {
-      playedTo = seq;
-    },
   };
 }
 
@@ -118,68 +105,6 @@ describe("while the bot looks something up", () => {
     vi.advanceTimersByTime(1_500);
     goodbye.voice("A presto!", "ciao");
     expect(goodbye.heard).toEqual(["(ciao)", "A presto!"]);
-  });
-});
-
-describe("whether the caller may know the answer already", () => {
-  it("only after the model spoke aloud first, and never once a guess was muted", () => {
-    const silent = call();
-    silent.gate.begin("lead");
-    expect(silent.gate.known("lead", "Due lead.")).toBe(false);
-
-    const c = call();
-    c.caller("Quanti lead oggi?");
-    c.voice("Due lead.");
-    c.gate.begin("lead");
-    expect(c.gate.known("lead", "Due lead.")).toBe(true);
-    c.voice("Anzi, tre lead.");
-    expect(c.heard).not.toContain("Anzi, tre lead.");
-    expect(c.gate.known("lead", "Due lead.")).toBe(false);
-  });
-
-  it("not when the device did not play it, or while more of it is held back", () => {
-    const c = call();
-    c.stopsPlaying();
-    c.caller("Quanti lead oggi?");
-    c.voice("Due lead.");
-    c.gate.begin("lead");
-    expect(c.gate.known("lead", "Due lead.")).toBe(false);
-
-    const held = call();
-    held.caller("Quanti lead oggi?");
-    held.voice("Due lead.");
-    held.gate.begin("lead");
-    held.take({ type: "audio", payload: "suono" });
-    expect(held.gate.known("lead", "Due lead.")).toBe(false);
-  });
-
-  it("tells the late transcript of a question from another question", () => {
-    const c = call();
-    c.take({ type: "party_speaking" });
-    c.take({ type: "audio", payload: "suono" });
-    c.take({ type: "party_speaking", late: true });
-    c.caller("Quanti lead oggi?");
-    c.gate.begin("lead");
-    // Its own words end only now, and nothing of them was held back.
-    c.take({ type: "transcript", speaker: "agent", text: "Due lead." });
-    c.take({ type: "party_speaking" });
-    c.caller("E gli ordini?");
-    c.gate.begin("ordini");
-    expect(c.gate.known("lead", "Due lead.")).toBe(true);
-    expect(c.gate.known("ordini", "Tre ordini.")).toBe(false);
-  });
-
-  it("not for an earlier question either if words nobody heard can be about it", () => {
-    const c = call();
-    c.caller("Quanti lead oggi?");
-    c.voice("Due lead.");
-    c.gate.begin("lead");
-    c.caller("E gli ordini?");
-    c.gate.begin("ordini");
-    c.voice("Nessun ordine.");
-    expect(c.gate.known("lead", "Due lead.")).toBe(true);
-    c.voice("I lead sono quattro.");
-    expect(c.gate.known("lead", "Due lead.")).toBe(false);
   });
 });
 
