@@ -812,7 +812,7 @@ export class LiveVoiceBridge {
             });
             return;
           case "tool_call":
-            void bestEffort("live-voice.tool-call", handleBotTool(event));
+            void bestEffort("live-voice.tool-call", model?.works(event, handleBotTool)); // SECONDFIRE: tool-calls-once
             return;
           case "closed":
             void cleanup(event.error);
