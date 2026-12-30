@@ -1366,6 +1366,11 @@
       "context": "computer command preview",
       "translation": "This press may send or pay for something."
     },
+    "cef9Cf": {
+      "message": "Freefall's own check sees a risk here.",
+      "context": "computer command preview",
+      "translation": "Freefall's own check sees a risk here."
+    },
     "rAziAv": {
       "message": "Space",
       "context": "keyboard key",
@@ -5178,6 +5183,11 @@
       "message": "This press may send or pay for something.",
       "context": "computer command preview",
       "translation": "Questo clic può inviare o pagare qualcosa."
+    },
+    "cef9Cf": {
+      "message": "Freefall's own check sees a risk here.",
+      "context": "computer command preview",
+      "translation": "Il controllo di Freefall vede un rischio qui."
     },
     "rAziAv": {
       "message": "Space",

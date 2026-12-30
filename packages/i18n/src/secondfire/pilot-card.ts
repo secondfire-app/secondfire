@@ -61,6 +61,10 @@ const says = (): Record<string, string> => ({
     message: "This press may send or pay for something.",
     context: "computer command preview",
   }),
+  [wire.risk]: t({
+    message: "Freefall's own check sees a risk here.",
+    context: "computer command preview",
+  }),
   [wire.sends]: t({
     message: "The page tried to send something. It was stopped.",
     context: "computer command preview",

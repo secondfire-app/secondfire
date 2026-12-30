@@ -91,19 +91,22 @@ def held_line(summary, pending):
     return asked_line(summary)
 
 
-# What the click may be part of, in the words of Freefall's own question. The card says it in ours.
+# Why Freefall asks, in the words of its own question. The card says it in ours.
 PARTS = {"send a message": "message", "send a reply": "message", "forward a message": "message",
          "submit a form": "form", "post it": "post", "make a booking": "booking"}
 BLIND = "this click may press Send, Submit or Pay"
+# Its general reasons: the score of the model, the name of the control, its own lists, or what has the keyboard.
+RISKS = re.compile(r"risk \d|target is |always asks: |deletes: |sends: |sends again: |the focused element is "
+                   r"|multiline text presses Return")
 
 
 def part_of(reason):
-    """Why Freefall asks about a click it cannot name. None when it says something else; "" when it is unknown."""
+    """Why Freefall asks: what the click may be part of, or a risk it sees. None when nobody can tell."""
     from freefall.brain.loop import TASK_COMMIT_ASK
 
     if reason.startswith(TASK_COMMIT_ASK):
-        return PARTS.get(reason.removeprefix(TASK_COMMIT_ASK).partition(". ")[0], "")
-    return "commit" if BLIND in reason else None
+        return PARTS.get(reason.removeprefix(TASK_COMMIT_ASK).partition(". ")[0])
+    return "commit" if BLIND in reason else "risk" if RISKS.match(reason) else None
 
 
 def hides(line, wanted):
@@ -129,7 +132,7 @@ async def drive(ws, session, controls):
     from freefall.brain.say_turn import SAID_CONFIRM, act_kinds
 
     active = pending = outcome = why = None
-    said, problem, question = [], None, None
+    problem = question = None
     while True:
         event = json.loads(await ws.recv())
         require(event["session"] == session and not controls.failed)
@@ -144,13 +147,11 @@ async def drive(ws, session, controls):
                 # A turn that only speaks ends the task as done too: its words are then the last note.
                 asked = question is not None and data["notes"][-1:] == [question]
                 ending = problem or ("stopped" if data["state"] == "stopped" else "asked" if asked else "done")
-                return dict(ending=str(ending)[:40], said=" ".join(said)[-2000:])
+                return dict(ending=str(ending)[:40])
             continue
         if kind == "say":
             # Freefall shows some lines only as the run ends, after they came as commands.
             question = data["text"]
-            if question[:1000] not in said:
-                said.append(question[:1000])
             continue
         if kind == "error":
             problem = data["code"]
@@ -163,7 +164,7 @@ async def drive(ws, session, controls):
                 # The model asks in its own words before any line: that is a question for the chat, not a gesture.
                 require(data["outcome"] == "confirm")
                 acts = act_kinds(question)
-                return dict(ending="asked", said=" ".join(said)[-2000:], **(dict(act=min(acts)) if len(acts) == 1 else {}))
+                return dict(ending="asked", **(dict(act=min(acts)) if len(acts) == 1 else {}))
             require(pending and pending["cmd_id"] == data["cmd_id"])
             if not data.get("withdrawn"):
                 require(outcome is None)
@@ -175,14 +176,14 @@ async def drive(ws, session, controls):
             wanted = gestures(parse(line, view))
             require(isinstance(wanted, list))
             if hides(line, wanted):
-                return dict(ending="person", said="")
+                return dict(ending="person")
             part = part_of(why)
-            if part == "":
-                return dict(ending="unclear", said="")
+            if part is None:
+                return dict(ending="unclear")
             if "target" in pending:
                 require((pending["target"]["x"], pending["target"]["y"]) == (wanted[0]["x"], wanted[0]["y"]))
             await asyncio.to_thread(controls.request, status="ask", gestures=wanted, line=line,
-                                    revision=view["revision"], **(dict(part=part) if part else {}))
+                                    revision=view["revision"], part=part)
             raise ValueError("The worker asks the person, never this session")
         elif kind == "computer.commands":
             require(pending and outcome == "allow")
@@ -194,18 +195,15 @@ async def drive(ws, session, controls):
             if command.verb == "wait":
                 await asyncio.sleep(min(command.args["ms"], 3000) / 1000)
             elif command.verb in ("say", "done"):
-                # A turn that also acts tells its words only here.
-                text = command.args["text"]
-                question = text if command.verb == "say" else None
-                if said[-1:] != [text[:1000]]:
-                    said.append(text[:1000])
+                # A turn that also acts tells its words only here. They end here: a page may have put them there.
+                question = command.args["text"] if command.verb == "say" else None
             elif command.verb not in LOCAL:
                 wanted = gestures(command)
                 if isinstance(wanted, str):
                     error = wanted
                 elif hides(item["line"], wanted):
                     # The model said yes to a kind of text, not to this one. The person writes it.
-                    return dict(ending="person", said="")
+                    return dict(ending="person")
                 else:
                     reply = await asyncio.to_thread(
                         controls.request, status="gesture", gestures=wanted, line=item["line"],

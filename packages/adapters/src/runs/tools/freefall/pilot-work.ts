@@ -1,6 +1,7 @@
 import type { PilotFile, PilotPlan, PilotWork } from "@secondfire/contracts";
 import {
   PILOT_FILES_FOLDER,
+  PILOT_PAGE_TEXT_MAX,
   PilotPlanSchema,
   PilotWorkSchema,
   pilotSite,
@@ -45,13 +46,13 @@ import {
   pilotEnding,
   pilotPage,
   pressApproved,
-  secretsOf,
   workAlone,
 } from "./pilot-session.js";
 import { afterPerson, personTurn, takeBack } from "./pilot-turn.js";
 import type { PilotEnding } from "./pilot-work.prompt.js";
 import {
   PILOT_ARGUMENTS,
+  PILOT_CUT,
   PILOT_ENDINGS,
   PILOT_FILES,
   PILOT_KEYS,
@@ -64,6 +65,7 @@ import {
   PILOT_STOPPED,
   PILOT_TURN,
   PILOT_UNAVAILABLE,
+  PILOT_UNREAD,
   PILOT_WAITS,
   PILOT_WORKING,
   pilotQuestion,
@@ -316,10 +318,6 @@ export async function pilotWork(
     return answer;
   }
   const { ending, act, what } = outcome;
-  const said =
-    ending === "asked"
-      ? undefined
-      : publishable(ctx, outcome.said, [work, steps.map((step) => step.what), seen.page]);
   ended ??= await end({ files: true });
   if (ending === "still") await tellAgain(ctx.deps, { ...ctx.run, id: ctx.runId });
   const { late, lateOpened, sure, none, leaked, files } = ended;
@@ -337,23 +335,15 @@ export async function pilotWork(
     ...(await also(ctx)),
     ...(unknown && { unknown }),
     ...(ending === "asked" && !lost && { ask: pilotQuestion(work.task, act) }),
-    ...(said && { said }),
-    ...(seen.page && { page: seen.page }),
+    ...(page && shown(seen)),
     ...downloaded(ctx, files),
   });
 }
 
-const WORDS = /[\p{L}\p{N}]+(?:[.,:/@_-][\p{L}\p{N}]+)*/gu;
-/**
- * What Freefall said, or nothing: its model reads every page on the way. No secret or card passes, nor
- * a number or a code that is not in `known`, what the report tells anyway.
- */
-function publishable(ctx: RunContext, said = "", known: unknown[]) {
-  if (hasCardNumber(said) || containsSecret(said, secretsOf(ctx))) return;
-  const shown = JSON.stringify(known).replace(/\\+[nrt"]/g, " ");
-  const told = new Set(shown.match(WORDS));
-  const codes = (said.match(WORDS) ?? []).filter((word) => /\p{N}|\p{Lu}.*\p{Lu}/u.test(word));
-  return codes.every((code) => told.has(code)) ? said : undefined;
+/** The last page, and what keeps the bot from finding an answer there. */
+function shown({ page }: Seen) {
+  if (!page || "elsewhere" in page) return { ...(page && { page }), about_page: PILOT_UNREAD };
+  return { page, ...(page.text.length >= PILOT_PAGE_TEXT_MAX && { about_page: PILOT_CUT }) };
 }
 
 /** Where the bot finds what the job downloaded. The names come from the site. */

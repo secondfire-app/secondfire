@@ -125,6 +125,9 @@ it("says a Pilot card in the person's language and leaves the page's own words a
     "Pilot non sa che cosa fa.",
     "Questo clic può far parte dell'invio di un messaggio.",
   ]);
+  const risk = { ...step, reason: "engine", part: "risk" } as const;
+  const seen = shown(pilotCard({ task: "x" }, { ...plan, job: "j", step: risk })).detail;
+  expect(seen).toContain("Il controllo di Freefall vede un rischio qui.");
   // What the page did as it moved is no press, and what was under the pointer says nothing about it.
   const moved = { ...step, gesture: { kind: "scroll", x: 1, y: 1, dx: 0, dy: 9 }, reason: "sends" };
   const scrolled = pilotCard({ task: "x" }, { ...plan, job: "j", step: moved } as never);

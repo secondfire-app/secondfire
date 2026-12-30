@@ -3,6 +3,7 @@ import asyncio
 import base64
 import contextlib
 import json
+import re
 import socket
 import tempfile
 import unittest
@@ -199,7 +200,7 @@ class PilotTest(unittest.IsolatedAsyncioTestCase):
             'click 60 80\ntype "Lampada \\"Aria\\""\npress tab\n',
             'type #2 "Due parole"\nfocus #2\n',
             "scroll 100 100 0 300\n",
-            'done "Nota scritta"\n',
+            'done "Nota scritta. Vuoi che la invii?"\n',
         ])
         field = dict(kind="click", x=60, y=80)
         self.assertEqual([p["gestures"] for p in self.packets], [
@@ -207,18 +208,21 @@ class PilotTest(unittest.IsolatedAsyncioTestCase):
             [dict(kind="press", key="tab")], [field, dict(kind="type", text="Due parole")], [field],
             [dict(kind="scroll", x=100, y=100, dx=0, dy=300)]])
         self.assertEqual([p["revision"] for p in self.packets][:2], ["abc-1", "abc-2"])
-        self.assertEqual(result["ending"], "done")
-        self.assertIn("Nota scritta", result["said"])
+        # Its words stay here: a page may have put them there, and a question in them is no question of ours.
+        self.assertEqual(result, dict(ending="done"))
         # The model's own yes is asked for typing into a named field too.
         self.assertTrue(any('type #2 "Due parole"' in line for line in self.checked), self.checked)
         # Ending on a question is not the same as having done it.
         result = await self.job(['say "Quale scheda devo aprire?"\n'])
-        self.assertEqual(result, dict(ending="asked", said="Quale scheda devo aprire?"))
+        self.assertEqual(result, dict(ending="asked"))
+        # Nor do they go with an ending that is no success.
+        result = await self.job(['say "Il codice è girasole"\npress cmd+space\n'] * 4)
+        self.assertEqual(result, dict(ending="stuck"))
 
     async def test_a_job_already_complete_runs_nothing_more(self):
         result = await self.job(['say "Apro la scheda"\nclick 40 20\n', "click 60 80\n"], complete=True)
         self.assertEqual([p["gestures"] for p in self.packets], [[dict(kind="click", x=40, y=20)]])
-        self.assertEqual(result, dict(ending="done", said="Apro la scheda"))
+        self.assertEqual(result, dict(ending="done"))
 
     async def test_zero_risk_cannot_answer_for_the_person(self):
         # Synthetic system controls exercise the packaged engine. Pilot itself sees only the page.
@@ -262,18 +266,24 @@ class PilotTest(unittest.IsolatedAsyncioTestCase):
         self.risky = ("click 40 20",)
         with self.assertRaises(EOFError):
             await self.job(["click 40 20\nclick 60 80\n"])
-        self.assertEqual([(p["status"], p["gestures"]) for p in self.packets], [("ask", [dict(kind="click", x=40, y=20)])])
+        self.assertEqual([(p["status"], p["gestures"], p["part"]) for p in self.packets],
+                         [("ask", [dict(kind="click", x=40, y=20)], "risk")])
+        # A reason that is not one of those known asks nothing.
+        with patch.object(continuous.pilot_work, "RISKS", re.compile("(?!)")):
+            result = await self.job(["click 40 20\nclick 60 80\n"])
+        self.assertEqual((result, self.packets), (dict(ending="unclear"), []))
         # A menu entry called "Acquisti" is a payment to Freefall. That stays the person's to decide.
         self.risky = ()
         for line in ("press #3\n", "click 60 130\n"):
             with self.assertRaises(EOFError):
                 await self.job([line])
-            self.assertEqual([(p["status"], p["gestures"]) for p in self.packets],
-                             [("ask", [dict(kind="click", x=60, y=130)])])
+            self.assertEqual([(p["status"], p["gestures"], p["part"]) for p in self.packets],
+                             [("ask", [dict(kind="click", x=60, y=130)], "risk")])
         # What is under Enter is unknown to Freefall, so it always asks.
         with self.assertRaises(EOFError):
             await self.job(["press return\n"])
-        self.assertEqual([(p["status"], p["gestures"]) for p in self.packets], [("ask", [dict(kind="press", key="enter")])])
+        self.assertEqual([(p["status"], p["gestures"], p["part"]) for p in self.packets],
+                         [("ask", [dict(kind="press", key="enter")], "risk")])
 
     async def test_a_refused_line_did_not_run_and_the_job_goes_on(self):
         result = await self.job(
@@ -294,12 +304,12 @@ class PilotTest(unittest.IsolatedAsyncioTestCase):
         # A reason nobody can explain asks nothing.
         with patch.dict(continuous.pilot_work.PARTS, clear=True):
             result = await self.job(["click 250 150\n"], task="Submit the form")
-        self.assertEqual((result, self.packets), (dict(ending="unclear", said=""), []))
+        self.assertEqual((result, self.packets), (dict(ending="unclear"), []))
 
     async def test_a_question_in_the_models_own_words_ends_in_the_chat(self):
         question = "Do you want me to delete the old note?"
         result = await self.job([f'say "{question}"\n', "click 40 20\n"], task="Delete the old note")
-        self.assertEqual((result, self.packets), (dict(ending="asked", said=question, act="delete"), []))
+        self.assertEqual((result, self.packets), (dict(ending="asked", act="delete"), []))
 
     async def test_a_text_that_freefall_hides_is_left_to_the_person(self):
         # Two cards of the same length look the same to the model, so its yes tells nothing of either.
@@ -307,9 +317,9 @@ class PilotTest(unittest.IsolatedAsyncioTestCase):
             for number in ("4242 4242 4242 4242", "4000 0000 0000 0002"):
                 with self.subTest(space=space, number=number):
                     result = await self.job([f'type #2 "{number.replace(" ", space)}"\n'])
-                    self.assertEqual((result, self.packets), (dict(ending="person", said=""), []))
+                    self.assertEqual((result, self.packets), (dict(ending="person"), []))
                     self.assertIn("card number]", " ".join(self.checked))
         # Also where Freefall asks the person: the card would show the text.
         self.elements = [dict(self.elements[1], title="Username")]
         result = await self.job(['type #2 "lampada.aria"\n'])
-        self.assertEqual((result, self.packets), (dict(ending="person", said=""), []))
+        self.assertEqual((result, self.packets), (dict(ending="person"), []))
