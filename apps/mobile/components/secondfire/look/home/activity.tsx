@@ -1,5 +1,6 @@
 import { useLingui } from "@lingui/react/macro";
 import type { DashboardCardItem } from "@secondfire/contracts";
+import { showReversingMarks } from "@secondfire/core";
 import { orderedDay } from "@secondfire/core/secondfire-home";
 import { cardTitle, clockText } from "@secondfire/i18n/secondfire-home";
 import { Text, View } from "react-native";
@@ -7,6 +8,7 @@ import type { MobileBot } from "../../../../lib/api/mobile-types";
 import { CardFace } from "./deck";
 import { Face, Row } from "./parts";
 import type { PhoneDay } from "./read";
+import { requestPreview } from "./request-words";
 import { type, useInk } from "./theme";
 import type { OpenChat } from "./work";
 
@@ -30,7 +32,7 @@ export function Requests({ day, bots, open, review }: ActivityProps) {
           <Row
             key={screen.threadId}
             label={t`Needs you at the computer`}
-            detail={bot?.name}
+            detail={bot && showReversingMarks(bot.name)}
             icon="screen"
             face={bot ? <Face bot={bot} /> : null}
             action={() => open(screen.botId, screen.groupId)}
@@ -40,8 +42,8 @@ export function Requests({ day, bots, open, review }: ActivityProps) {
       {day.needs.cards.map((card) => (
         <Row
           key={card.id}
-          label={cardTitle(card)}
-          detail={card.botName}
+          label={requestPreview(card, cardTitle(card))}
+          detail={showReversingMarks(card.botName)}
           face={
             <View style={{ marginRight: 6 }}>
               <CardFace card={card} size={32} />
@@ -78,7 +80,11 @@ export function DayList({ day, bots, open, review }: ActivityProps) {
         key={mark.id}
         face={<Face bot={bot} size={32} />}
         label={mark.label}
-        detail={[bot.name, labels[mark.kind], mark.from !== null ? clockText(at) : ""]
+        detail={[
+          showReversingMarks(bot.name),
+          labels[mark.kind],
+          mark.from !== null ? clockText(at) : "",
+        ]
           .filter(Boolean)
           .join(" · ")}
         action={() => (request ? review(request) : open(bot.id, job?.run.groupId))}

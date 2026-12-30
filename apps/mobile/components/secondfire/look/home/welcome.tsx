@@ -1,5 +1,5 @@
 import { useLingui } from "@lingui/react/macro";
-import { portraitArt, portraitValue } from "@secondfire/core";
+import { portraitArt, portraitValue, showReversingMarks } from "@secondfire/core";
 import { cardTitle, firstJobDraft } from "@secondfire/i18n/secondfire-home";
 import { useIsFocused, useRouter } from "expo-router";
 import { useContext } from "react";
@@ -13,6 +13,7 @@ import { Draft } from "./compose";
 import { Glow } from "./deck";
 import { Face, Row, Tile } from "./parts";
 import type { PhoneDay } from "./read";
+import { requestPreview } from "./request-words";
 import type { PhoneFrameProps } from "./tabs";
 import { type, useInk } from "./theme";
 
@@ -67,13 +68,17 @@ export function Welcome({
       </View>
       <View style={{ alignItems: "center", gap: 6 }}>
         <Face bot={bot} size={104} />
-        <Text style={type("request", ink.text)}>{bot.name}</Text>
+        <Text style={type("request", ink.text)}>{showReversingMarks(bot.name)}</Text>
         {bot.description ? (
           <Text style={[type("second", ink.textSoft), { textAlign: "center" }]}>
-            {bot.description}
+            {showReversingMarks(bot.description)}
           </Text>
         ) : null}
-        {opening ? <Text style={type("message", ink.text)}>{cardTitle(opening)}</Text> : null}
+        {opening ? (
+          <Text style={type("message", ink.text)}>
+            {requestPreview(opening, cardTitle(opening))}
+          </Text>
+        ) : null}
       </View>
       <Draft userId={userId} bot={bot} open={open} example={example} dismissExample={dismiss} />
     </View>

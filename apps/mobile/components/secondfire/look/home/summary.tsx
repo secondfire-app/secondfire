@@ -1,4 +1,5 @@
 import { useLingui } from "@lingui/react/macro";
+import { showReversingMarks } from "@secondfire/core";
 import { firstName, initials } from "@secondfire/core/secondfire-home";
 import { dateText, greetingText, startText } from "@secondfire/i18n/secondfire-home";
 import { useRouter } from "expo-router";
@@ -98,7 +99,7 @@ export function Heading({
 export function useNextWords(day: PhoneDay, firstName?: string) {
   const { t } = useLingui();
   if (day.first && firstName) return t`Here is ${firstName}.`;
-  const bot = day.needs?.cards[0]?.botName;
+  const bot = showReversingMarks(day.needs?.cards[0]?.botName ?? "");
   if (bot && day.needs?.count === 1) return t`${bot} is waiting for your answer.`;
   const next = day.starts.today[0];
   if (next) {

@@ -19,6 +19,7 @@ import {
   rpcQuery,
 } from "../../../../lib/query/query";
 import { useScreenQuery } from "../../../../lib/query/screen-query";
+import { requestPreview } from "./request-words";
 import { phoneRequests } from "./requests";
 import type { PhoneInbox } from "./tabs";
 
@@ -98,7 +99,7 @@ export function usePhoneDay(inbox: PhoneInbox) {
     routines,
     starts: starts.today,
     cards: needs?.cards ?? [],
-    cardTitle: cardInDay,
+    cardTitle: (item) => requestPreview(item, cardInDay(item)),
     jobTitle,
   });
   const first =

@@ -1,5 +1,6 @@
 import { useLingui } from "@lingui/react/macro";
 import type { DashboardCardItem } from "@secondfire/contracts";
+import { reversingMarksWarning, showReversingMarks } from "@secondfire/core";
 import { requestDrawing } from "@secondfire/core/secondfire-home";
 import { cardSubject, cardTitle } from "@secondfire/i18n/secondfire-home";
 import type { ReactNode } from "react";
@@ -11,6 +12,7 @@ import { BotAvatar } from "../../../bots/bot-avatar";
 import { Badge, Icon } from "./drawing";
 import { Button, Face } from "./parts";
 import type { PhoneDay } from "./read";
+import { markedRequest } from "./request-words";
 import { type, useInk } from "./theme";
 
 export function Glow({ color, center }: { color: string; center?: boolean }) {
@@ -108,7 +110,7 @@ export function RequestDeck({
   review: (card: DashboardCardItem) => void;
 }) {
   const ink = useInk();
-  const { t } = useLingui();
+  const { t, i18n } = useLingui();
   const needs = day.needs;
   if (!needs) return null;
   const screen = needs.screens[0];
@@ -120,7 +122,7 @@ export function RequestDeck({
         <View style={{ flexDirection: "row", alignItems: "center", gap: 18 }}>
           {bot ? <Face bot={bot} size={38} /> : <Icon name="screen" color={ink.text} />}
           <View style={{ flex: 1 }}>
-            <Text style={type("tileTitle", ink.text)}>{bot?.name}</Text>
+            <Text style={type("tileTitle", ink.text)}>{bot && showReversingMarks(bot.name)}</Text>
             <Text style={type("message", ink.textSoft)}>{t`Needs you at the computer`}</Text>
           </View>
         </View>
@@ -134,6 +136,7 @@ export function RequestDeck({
       </View>
     ) : null;
   const subject = cardSubject(card.block);
+  const marked = markedRequest(card, space);
   return (
     <Pile count={needs.count}>
       <View
@@ -141,6 +144,9 @@ export function RequestDeck({
       >
         <CardFace card={card} />
         <View style={{ flex: 1, gap: 2 }}>
+          {marked ? (
+            <Text style={type("second", ink.text)}>{reversingMarksWarning(i18n.locale)}</Text>
+          ) : null}
           <Text style={[type("request", ink.text), { fontSize: 17.5, lineHeight: 22 }]}>
             {cardTitle(card)}
           </Text>
@@ -159,7 +165,7 @@ export function RequestDeck({
       <View style={{ flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 5 }}>
         <Icon name="layers" size={16} color={ink.textSoft} />
         <Text style={[type("second", ink.textSoft), { flex: 1 }]}>
-          {space ? `${space} · ${card.botName}` : card.botName}
+          {showReversingMarks(space ? `${space} · ${card.botName}` : card.botName)}
         </Text>
       </View>
       <Button secondary action={() => review(card)} label={t`Read and decide`} />
