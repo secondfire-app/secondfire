@@ -20,7 +20,9 @@ type Call = Pick<
   | "userHangupPending"
 >;
 
-function stateOf(call: Call): HomeCall["status"] | undefined {
+const unansweredWindow = 7 * 24 * 60 * 60 * 1000;
+
+function stateOf(call: Call, since: number): HomeCall["status"] | undefined {
   if (call.userHangupPending || call.wakePending) return;
   const plan = Array.isArray(call.facts) ? undefined : PlanState.safeParse(call.facts).data;
   if ((!Array.isArray(call.facts) && !plan) || plan?.optedOut || plan?.unchecked || plan?.handledAt)
@@ -35,10 +37,8 @@ function stateOf(call: Call): HomeCall["status"] | undefined {
   }
   if (!call.endedAt) return;
   // A noisy line can also result in a handoff. Do not claim the other party asked.
-  if (plan?.human) {
-    if (plan.booking?.changeRequested) return "change";
-    if (!plan.booking) return "follow_up";
-  }
+  if (plan?.human) return plan.booking?.changeRequested ? "change" : "follow_up";
+  if (call.endedAt.getTime() < since) return;
   if (call.endReason === "busy" || call.endReason === "no_answer") return call.endReason;
 }
 
@@ -52,8 +52,9 @@ export async function homeCallStatuses(
   const statuses = new Map<string, HomeCall["status"]>();
   if (!contentEncryptionOf(prisma)?.ring) return statuses;
   const destinations = new Map<string, string>();
+  const since = Date.now() - unansweredWindow;
   for (const call of calls) {
-    const status = stateOf(call);
+    const status = stateOf(call, since);
     if (!status) continue;
     destinations.set(call.id, await destination(prisma, spaceId, call.toNumber));
     statuses.set(call.id, status);

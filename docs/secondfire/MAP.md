@@ -1917,6 +1917,8 @@ On the web and in the Mac app a person can turn on **New look** in Settings, Gen
 
 **Phone follow-ups.** `phoneCalls.home` and `phoneCalls.finishFollowUp` require the pilot, an enabled phone service, current non-guest Space membership and the caller's own card in a visible conversation. A reserved chat never supplies a call preview or a follow-up action. Read a page of at most 50 visible calls, newest first. Show an unresolved request for a person or a booking change only from the sealed callback plan. Suppress pending handovers, opt-outs, unchecked state and current Space blocks. Separate busy and unanswered calls from requests. Live status and connection time come from the provider events already stored by the call service. The list returns the card label and goal, omitting the number, answers, transcript and outcome. Completing a follow-up locks and checks the call again and records its handling time in the existing plan. It never dials. No migration. Only a client requesting `homeCalls` on the existing stream receives a content-free signal on its own user and Space scope.
 
+Both the active call and a late handover review use `callback/store.ts` to publish `phoneBlocks` to the whole Space after the refusal commits. A follow-up survives a booked or uncertain appointment. Only an explicit change is labelled as a change. Busy or unanswered attempts expire after seven days. Follow-ups remain until handled.
+
 **Phone tests.** `pnpm exec vitest run apps/api/src/phone-calls/secondfire-home-calls.postgres.test.ts packages/adapters/src/phone-calls/phone-call-service.postgres.test.ts` with the local trial database. Check trigger placement when the phone service changes how it commits a card, status or handover. Use `dashboardVisibility` and `canReadThreadBlocks` from the database package, as in the dashboard and mail approval path.
 
 ### Secondfire files
@@ -1927,7 +1929,7 @@ On the web and in the Mac app a person can turn on **New look** in Settings, Gen
 - `apps/api/src/phone-calls/secondfire-home-calls.ts`
 - `apps/api/src/phone-calls/secondfire-home-calls.postgres.test.ts`
 - `apps/api/src/phone-calls/secondfire-home-calls.test.ts`
-- `packages/adapters/src/phone-calls/callback/secondfire-home-calls.ts`
+- `packages/adapters/src/phone-calls/callback/secondfire-home-calls.ts` and `packages/adapters/src/phone-calls/callback/secondfire-home-calls.test.ts`
 - `packages/contracts/src/phone-calls/secondfire-home-calls.ts`
 - `apps/api/src/threads/secondfire-home-activity.ts`
 - `packages/contracts/src/runs/secondfire-home.ts`
@@ -1965,6 +1967,7 @@ On the web and in the Mac app a person can turn on **New look** in Settings, Gen
 - `packages/contracts/src/meetings/calendar.ts` and `apps/api/src/meetings/calendar/calendar-routes.ts` — A request for connection status can include a single boolean for the signed-in person after the existing bot access check. Earlier callers still receive just availability.
 - `apps/web/src/pages/space/Calendar.tsx` — Uses the same selection for its own clicks and a verified appointment link from Home. In the new look the two pages share meeting titles based on the calendar source and known platform names.
 - `apps/api/src/phone-calls/phone-call-routes.ts`, `packages/contracts/src/phone-calls/phone-calls.ts` and `packages/contracts/src/index.ts` — Register the caller's list and completion action.
+- `apps/api/src/phone-calls/app-phone-calls.ts`, `packages/adapters/src/phone-calls/phone-call-bridge.ts` and `packages/adapters/src/phone-calls/phone-call-bridge.postgres.test.ts` — Pass the same Space events to the live callback as the handover review.
 - `packages/adapters/src/index.ts` and `packages/adapters/src/phone-calls/phone-call-service.ts` — Keep thread signals and add one private update when a call, its status or a handover changes.
 - `apps/api/src/routes/account.ts`, `packages/contracts/src/spaces/space.ts`, `packages/contracts/src/threads/threads-rpc.ts` and `apps/web/src/lib/query/space-changes.ts` — Scope the optional Home call signal to its caller.
 - `packages/ui-web/src/group-avatar.tsx` draws the first two members when the frame provides portraits.
