@@ -396,6 +396,7 @@ describe("resolveDuplicateEffectGate", () => {
     ).toEqual({ action: "return", result });
   });
 
+  // SECONDFIRE: freefall-engine
   it.each(["completed", "uncertain"])(
     "leaves out what Freefall's model said in a %s job of an earlier version",
     (status) => {
