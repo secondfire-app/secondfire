@@ -618,18 +618,21 @@ it("withdraws a send when a reminder deadline no longer leaves five seconds with
   server.answers["dashboard/homeMail"] = () => ({ ...mail, deadline });
   await openApp("/app");
   await shows("Send to Ari");
-  await vi.advanceTimersByTimeAsync(13500);
-  expect(text()).not.toContain("Send to Ari");
+  await vi.advanceTimersByTimeAsync(Date.parse(deadline) - Date.now() - 5001);
+  expect(text()).toContain("Send to Ari");
+  await vi.advanceTimersByTimeAsync(1);
+  await vi.waitFor(() => expect(text()).not.toContain("Send to Ari"));
   expect(text()).toContain("Read and decide");
   expect(server.requests).not.toContain("dashboard/homeSend");
-  await vi.advanceTimersByTimeAsync(5200);
-  expect(text()).not.toContain("Edit");
+  await vi.advanceTimersByTimeAsync(Date.parse(deadline) - Date.now());
+  await vi.waitFor(() => expect(text()).not.toContain("Edit"));
 });
 
 it("keeps the typed text but prevents saving the instant its deadline passes", async () => {
   const deadline = new Date(NOW.getTime() + 18000).toISOString();
   const { server } = await editDraft(deadline);
-  await vi.advanceTimersByTimeAsync(19000);
+  await vi.advanceTimersByTimeAsync(Date.parse(deadline) - Date.now());
+  await vi.waitFor(() => expect(document.querySelector(".look-revise [role=alert]")).toBeTruthy());
   keepDraft();
   expect(document.querySelector(".look-revise [role=alert]")?.textContent).toContain(
     "may have changed",
