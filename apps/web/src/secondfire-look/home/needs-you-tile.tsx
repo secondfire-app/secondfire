@@ -1,5 +1,6 @@
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
 import type { DashboardCardItem, Space } from "@secondfire/contracts";
+import { showReversingMarks } from "@secondfire/core";
 import type { HomeJob, NeedsYou, ScreenRequest } from "@secondfire/core/secondfire-home";
 import { waitsInSpace } from "@secondfire/core/secondfire-home";
 import { Link } from "react-router-dom";
@@ -191,11 +192,11 @@ export function ScreenRow({ screen, home }: { screen: ScreenRequest; home: HomeM
     <Link className="look-ask-row" to={chatPath(screen)}>
       <BotFace bot={bot} size={28} activity="waiting" />
       <span className="look-row-text">
-        <b>{bot?.name}</b>
+        <b>{bot && showReversingMarks(bot.name)}</b>
         <span>
           {group ? (
             <>
-              {group.name}
+              {showReversingMarks(group.name)}
               <Dot />
             </>
           ) : null}
@@ -243,7 +244,7 @@ export function WaitingSpaces({ spaces }: { spaces: readonly Space[] }) {
             onClick={() => openSpace(space.id)}
           >
             <i className="look-dot" aria-hidden="true" />
-            {space.name}
+            {showReversingMarks(space.name)}
           </button>
         ))}
       </span>
@@ -277,7 +278,7 @@ export function FailedLine({
             other="# jobs did not succeed today"
           />
         </b>
-        <span>{names}</span>
+        <span>{showReversingMarks(names)}</span>
       </span>
       <Icon name="nextSmall" />
     </button>

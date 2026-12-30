@@ -2,7 +2,7 @@ import { Icon } from "../icons";
 import "./bot-tile.css";
 import { Trans, useLingui } from "@lingui/react/macro";
 import type { Bot, HomeSources } from "@secondfire/contracts";
-import { chatThreadKey } from "@secondfire/core";
+import { chatThreadKey, showReversingMarks } from "@secondfire/core";
 import type { HomeJob } from "@secondfire/core/secondfire-home";
 import { waitsFor } from "@secondfire/core/secondfire-home";
 import { endedText, jobResult, jobTitle } from "@secondfire/i18n/secondfire-home";
@@ -57,6 +57,7 @@ export function BotTile({
   const known = !reading.missing && !reading.old;
   // With nothing to read about it, the bot stands in the middle with the place to write below it.
   const centred = first || (alone && known && !waits && !job);
+  const name = showReversingMarks(bot.name);
   const spaceName = home.spaces.length > 1 ? (home.roster?.current.name ?? null) : null;
   const threadKey = chatThreadKey(`bot:${bot.id}`, bot.threadId);
   const card = placed && !first ? cards[0] : undefined;
@@ -83,7 +84,7 @@ export function BotTile({
         first && "look-bot-first",
       )}
       style={botColor(bot)}
-      aria-label={bot.name}
+      aria-label={name}
       data-testid="look-bot"
     >
       {placed ? (
@@ -97,9 +98,9 @@ export function BotTile({
           </Link>
           <div>
             <h2>
-              <Link to={`/app/${bot.id}`}>{bot.name}</Link>
+              <Link to={`/app/${bot.id}`}>{name}</Link>
             </h2>
-            {bot.description ? <p>{bot.description}</p> : null}
+            {bot.description ? <p>{showReversingMarks(bot.description)}</p> : null}
             {known || waits ? (
               <Status waits={waits} job={job} now={now} stopped={stopped !== null} />
             ) : null}

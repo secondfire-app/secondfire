@@ -3,7 +3,7 @@ import { Icon } from "../icons";
 import "./day.css";
 import { Trans, useLingui } from "@lingui/react/macro";
 import type { Bot } from "@secondfire/contracts";
-import { portraitValue } from "@secondfire/core";
+import { portraitValue, showReversingMarks } from "@secondfire/core";
 import type { DayLane, DayMark } from "@secondfire/core/secondfire-home";
 import { dayHours } from "@secondfire/core/secondfire-home";
 import { clockText, hourText, minuteText } from "@secondfire/i18n/secondfire-home";
@@ -111,6 +111,7 @@ export function DayTile({
         ) : null}
         {lanes.map(({ botId, marks }) => {
           const bot = home.botById.get(botId);
+          const name = bot && showReversingMarks(bot.name);
           const active = marks.find(({ kind }) => kind === "running");
           const duration = active && workDuration(starts.get(active.id), now);
           return (
@@ -118,7 +119,7 @@ export function DayTile({
               {bot ? (
                 <Link className="look-who" to={`/app/${bot.id}`}>
                   <BotFace bot={bot} size={20} />
-                  <b title={bot.name}>{bot.name}</b>
+                  <b title={name}>{name}</b>
                 </Link>
               ) : (
                 <span />
