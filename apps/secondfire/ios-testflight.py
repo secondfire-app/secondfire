@@ -2,7 +2,7 @@
 """Check, sign and send the Secondfire iPhone app. See docs/secondfire/IPHONE-RELEASE.md.
 
 Standard library only: the signing job installs nothing. Output of codesign, security and altool can
-name the account, so it is kept and only redacted error lines are printed.
+name the account, so it is never printed: the log gets fixed sentences and Apple's own error codes.
 """
 
 import argparse
@@ -27,6 +27,9 @@ ENVIRONMENT = "secondfire-ios-testflight"
 BUNDLE_ID = "app.secondfire.ios"
 SIGNING_SECRET = "SECONDFIRE_IOS_SIGNING"
 UPLOAD_SECRET = "SECONDFIRE_APP_STORE_CONNECT"
+RULESET = json.loads(Path(__file__).with_name("ios-branch-ruleset.json").read_text())
+# App Store Connect accepts this build. docs/secondfire/IPHONE-RELEASE.md says how to change it.
+XCODE, XCODE_BUILD = "27.3", "27C47"
 KEYCHAIN = "secondfire-ios.keychain-db"
 VERSION = re.compile(r"\d+\.\d+\.\d+")
 BUILD = re.compile(r"[1-9]\d{0,8}(\.\d{1,4}){0,2}")
@@ -47,19 +50,11 @@ def hide(*values):
                     print(f"::add-mask::{line.strip()}", flush=True)
 
 
-def redact(text):
-    for value in sorted(hidden, key=len, reverse=True):
-        text = text.replace(value, "[hidden]")
-    text = re.sub(r"[\w.+-]+@[\w-]+(\.[\w-]+)+", "[hidden]", text)
-    return re.sub(r"\([A-Z0-9]{10}\)", "([hidden])", text)
-
-
 def run(what, *command, data=None, env=None):
     result = subprocess.run([str(part) for part in command], input=data, capture_output=True, env=env)
     if result.returncode:
-        output = (result.stdout + b"\n" + result.stderr).decode(errors="replace")
-        lines = [line for line in output.splitlines() if re.search(r"error|errSec|fail|denied|invalid|unable", line, re.I)]
-        raise Stop("\n".join([f"{what} failed.", *(redact(line)[:400] for line in lines[-12:])]))
+        names = sorted(set(re.findall(r"\berrSec[A-Za-z]+\b", (result.stdout + result.stderr).decode(errors="replace"))))
+        raise Stop(" ".join([f"{what} failed (exit {result.returncode}).", *names]))
     return result
 
 
@@ -88,23 +83,41 @@ def bundle(name, kind, fields):
 # --- gate -----------------------------------------------------------------------------------------
 
 
-def gate_problems(run_context, environment, branches):
-    """Reasons this run may not build. GitHub enforces the same rules before it hands over a secret."""
+def matches(live, wanted):
+    """Whether a live rule has every setting of the file. GitHub may add settings of its own."""
+    plain = lambda value: sorted(json.dumps(item, sort_keys=True) for item in value) if isinstance(value, list) else value
+    return all(plain(live.get(key)) == plain(value) for key, value in wanted.items())
+
+
+def gate_problems(run_context, environment, branches, rules):
+    """Reasons this run may not go on. GitHub enforces the same rules before it hands over a secret."""
     problems = []
     if run_context.get("GITHUB_EVENT_NAME") != "workflow_dispatch":
         problems.append("Start this by hand from Actions, never from a pull request or a push.")
+    if run_context.get("GITHUB_RUN_ATTEMPT") != "1":
+        problems.append("This run was started again. Start a new one with Run workflow.")
+    if run_context.get("RUNNER_DEBUG") == "1":
+        problems.append("Debug logging is on. Start a new run without it.")
     if run_context.get("GITHUB_REPOSITORY") != REPOSITORY:
         problems.append(f"This runs only in {REPOSITORY}.")
     if run_context.get("GITHUB_REF") != f"refs/heads/{BRANCH}":
         problems.append(f"Choose the branch {BRANCH} under Use workflow from.")
-    if run_context.get("GITHUB_REF_PROTECTED") != "true":
-        problems.append(f"The branch {BRANCH} is not protected yet.")
+    ruleset, reviewer = run_context.get("RULESET_ID"), run_context.get("REVIEWER_ID")
+    if not ruleset or not reviewer:
+        problems.append("The variables SECONDFIRE_IOS_RULESET and SECONDFIRE_IOS_REVIEWER are not set yet.")
+        return problems
+    live = {rule["type"]: rule.get("parameters") or {} for rule in rules or [] if str(rule.get("ruleset_id")) == ruleset}
+    for rule in RULESET["rules"]:
+        if rule["type"] not in live or not matches(live[rule["type"]], rule.get("parameters", {})):
+            problems.append(f"The rule {rule['type']} on {BRANCH} is not the one in ios-branch-ruleset.json.")
     if environment is None:
         problems.append(f"The {ENVIRONMENT} environment does not exist yet, so there are no signing keys.")
         return problems
-    rules = environment.get("protection_rules") or []
-    if not any(rule.get("type") == "required_reviewers" and rule.get("reviewers") for rule in rules):
-        problems.append(f"The {ENVIRONMENT} environment does not ask for approval.")
+    reviewers = [(entry.get("type"), str((entry.get("reviewer") or {}).get("id")))
+                 for rule in environment.get("protection_rules") or [] if rule.get("type") == "required_reviewers"
+                 for entry in rule.get("reviewers") or []]
+    if reviewers != [("User", reviewer)]:
+        problems.append(f"The {ENVIRONMENT} environment must ask for the approval of its one expected reviewer.")
     if environment.get("can_admins_bypass") is not False:
         problems.append(f"The {ENVIRONMENT} environment lets administrators bypass its rules.")
     policy = environment.get("deployment_branch_policy") or {}
@@ -120,17 +133,83 @@ def github(path):
         return json.loads(result.stdout)
     if b"404" in result.stderr:
         return None
-    raise Stop("GitHub did not answer about the environment. Try again.")
+    raise Stop("GitHub did not answer about the protections. Try again.")
 
 
 def gate(_args):
     path = f"repos/{REPOSITORY}/environments/{ENVIRONMENT}"
     environment = github(path)
     branches = environment and (github(f"{path}/deployment-branch-policies") or {}).get("branch_policies")
-    problems = gate_problems(os.environ, environment, branches)
+    problems = gate_problems(os.environ, environment, branches, github(f"repos/{REPOSITORY}/rules/branches/{BRANCH}"))
     if problems:
-        raise Stop("\n".join(["Nothing was built.", *problems]))
-    print("Protected branch, manual start and environment rules are in place.")
+        raise Stop("\n".join(["Stopped before any key was used.", *problems]))
+    print("Manual start, branch rule, reviewer and environment are the expected ones.")
+
+
+# --- access of the automation ---------------------------------------------------------------------
+
+
+def access(args):
+    """Proves that the login this runs with cannot approve a build or change what protects the keys.
+
+    Every request is harmless if GitHub accepts it: it rejects a rehearsal, or changes and deletes nothing.
+    Only GitHub's refusal of the token itself counts, not a missing item or a rate limit.
+    """
+    repo = f"repos/{REPOSITORY}"
+    headers = subprocess.run(["gh", "api", "-i", "rate_limit"], capture_output=True).stdout.decode(errors="replace")
+    if not re.search(r"^HTTP/\S+ 200", headers) or re.search(r"^x-oauth-scopes:", headers, re.I | re.M):
+        raise Stop("This is not a fine-grained token. A login or a classic token has its owner's full powers.")
+    waiting = [entry["environment"]["id"] for entry in github(f"{repo}/actions/runs/{args.run}/pending_deployments") or []
+               if entry["environment"]["name"] == ENVIRONMENT]
+    rules = [rule["ruleset_id"] for rule in github(f"{repo}/rules/branches/{BRANCH}") or []]
+    if not waiting or not rules:
+        raise Stop("Apply the branch rule and leave a run waiting for approval, then repeat this.")
+    environment = f"{repo}/environments/{ENVIRONMENT}"
+    requests = {
+        "approve or reject a build": ("POST", f"{repo}/actions/runs/{args.run}/pending_deployments",
+                                      {"environment_ids": waiting, "state": "rejected", "comment": "Access check"}),
+        "change the branch rule": ("PUT", f"{repo}/rulesets/{rules[0]}", {}),
+        "change the environment": ("POST", f"{environment}/deployment-branch-policies", {"name": BRANCH, "type": "branch"}),
+        "change the environment's secrets": ("DELETE", f"{environment}/secrets/SECONDFIRE_ACCESS_CHECK", {}),
+        "change the repository's secrets": ("DELETE", f"{repo}/actions/secrets/SECONDFIRE_ACCESS_CHECK", {}),
+        "change the repository's variables": ("DELETE", f"{repo}/actions/variables/SECONDFIRE_ACCESS_CHECK", {}),
+    }
+    allowed = []
+    for what, (method, path, body) in requests.items():
+        result = subprocess.run(["gh", "api", "-X", method, path, "--input", "-"], input=json.dumps(body).encode(), capture_output=True)
+        refused = result.returncode and b"Resource not accessible by personal access token" in result.stdout + result.stderr
+        print(f"{'Refused' if refused else 'NOT REFUSED'}: {what}.")
+        if not refused:
+            allowed.append(what)
+    refuse(["Do not add the keys: this access is not separate from the owner's."] if allowed else [])
+    print("This access cannot approve a build or change its protections.")
+
+
+# --- approval notice ------------------------------------------------------------------------------
+
+
+def notice(args):
+    """What the account holder compares before approving, so it is in Italian."""
+    commit = os.environ["GITHUB_SHA"]
+    values = {"version": VERSION, "build": BUILD, "artifact": re.compile(r"\d+"), "sha256": re.compile(r"[0-9a-f]{64}")}
+    if not re.fullmatch(r"[0-9a-f]{40}", commit) or not all(rule.fullmatch(getattr(args, name)) for name, rule in values.items()):
+        raise Stop("A value of the approval notice is missing or malformed.")
+    rows = (("Commit", commit), ("Versione", args.version), ("Build", args.build), ("App", BUNDLE_ID),
+            ("Pacchetto", args.artifact), ("Impronta SHA-256", args.sha256), ("Xcode", f"{XCODE} ({XCODE_BUILD})"))
+    with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as summary:
+        summary.write("### Da confrontare prima di approvare\n\n| | |\n|---|---|\n")
+        summary.writelines(f"| {name} | `{value}` |\n" for name, value in rows)
+        summary.write("\nApprova solo se tutti i valori sono uguali a quelli che hai ricevuto.\n")
+
+
+def xcode(_args):
+    app = Path(f"/Applications/Xcode_{XCODE}.app")
+    if not app.exists():
+        raise Stop(f"This Mac has no Xcode {XCODE}. Choose a version Apple accepts in ios-testflight.py.")
+    run("Choosing Xcode", "sudo", "xcode-select", "-s", app / "Contents/Developer")
+    if run("Reading the Xcode version", "xcodebuild", "-version").stdout.split()[-1].decode() != XCODE_BUILD:
+        raise Stop(f"Xcode {XCODE} on this Mac is not build {XCODE_BUILD}.")
+    print(f"Xcode {XCODE} ({XCODE_BUILD}).")
 
 
 # --- unsigned app ---------------------------------------------------------------------------------
@@ -144,6 +223,7 @@ def app_problems(app, version, build):
         "CFBundleShortVersionString": version,
         "CFBundleVersion": build,
         "DTPlatformName": "iphoneos",
+        "DTXcodeBuild": XCODE_BUILD,
         "UIBackgroundModes": ["audio"],
     }
     problems = [f"{key} is {info.get(key)!r}, not {value!r}." for key, value in expected.items() if info.get(key) != value]
@@ -151,9 +231,6 @@ def app_problems(app, version, build):
         problems.append("The version must be three numbers.")
     if not BUILD.fullmatch(build):
         problems.append("The build must be one to three numbers.")
-    # App Store Connect accepts only builds made with Xcode 26 or later.
-    if int(str(info.get("DTXcode", "0"))[:2] or 0) < 26:
-        problems.append("The app was not built with Xcode 26 or later.")
     if "ITSAppUsesNonExemptEncryption" in info:
         problems.append("The build answers the encryption question. The account holder must answer it.")
     if read_plist(app / "Expo.plist").get("EXUpdatesEnabled") is not False:
@@ -350,9 +427,22 @@ def write_pem(folder, der):
 # --- upload ---------------------------------------------------------------------------------------
 
 
+# Apple's words can name the account, so the log gets the matching sentence instead.
+REASONS = (
+    (r"unable to authenticate|NOT_AUTHORIZED|\b401\b", "Apple did not accept the API key."),
+    (r"FORBIDDEN|\b403\b|insufficient|not have (the )?(required )?permission", "The role of the API key may not do this."),
+    (r"agreement", "An agreement waits for the account holder in App Store Connect."),
+    (r"already been used|DUPLICATE|redundant binary|must contain a higher version", "Apple already has this build number."),
+    (r"no suitable application|cannot determine the apple id", "App Store Connect has no app with this identifier."),
+    (r"SDK version|unsupported (xcode|sdk)", "Apple does not accept this Xcode version."),
+    (r"provisioning profile|code ?sign|signature|entitlement", "Apple refused the signature, the profile or the permissions."),
+    (r"timed? ?out|network|could not connect|\b50\d\b", "Apple's service did not answer."),
+)
+
+
 def altool_problems(what, code, output):
     """altool in Xcode 26 can report a failure and still exit with 0, so its words count too."""
-    failed = [line for line in output.splitlines() if re.search(r"\berror:|\bERROR\b|FAILED", line)]
+    failed = "\n".join(line for line in output.splitlines() if re.search(r"\berror:|\bERROR\b|FAILED", line))
     if code == 0 and not failed:
         if re.search(rf"\b{what}( '.*')? SUCCEEDED|\b{what} succeeded", output, re.I):
             return []
@@ -361,7 +451,10 @@ def altool_problems(what, code, output):
             print("::warning::Apple's check ended without a clear answer.")
             return []
         return ["Apple's tool ended without a clear answer. Look in App Store Connect before you try again."]
-    return ["Apple refused the app.", *(redact(line)[:400] for line in failed[-12:])]
+    reasons = [sentence for words, sentence in REASONS if re.search(words, failed or output, re.I)]
+    codes = sorted(set(re.findall(r"\bITMS-\d{4,6}\b", output)))
+    return ["Apple refused the app.", *(reasons or ["The reason is not one this log knows. Look in App Store Connect."]),
+            *([f"Apple's codes: {', '.join(codes)}."] if codes else [])]
 
 
 def upload(args):
@@ -390,7 +483,8 @@ def clean(_args):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(required=True)
-    for action, options in ((gate, ()), (unsigned, ("app", "entitlements", "version", "build")),
+    for action, options in ((gate, ()), (access, ("run",)), (xcode, ()),
+                            (notice, ("version", "build", "artifact", "sha256")), (unsigned, ("app", "entitlements", "version", "build")),
                             (sign, ("app", "ipa", "version", "build")), (upload, ("ipa",)), (clean, ())):
         command = commands.add_parser(action.__name__)
         command.set_defaults(action=action)
@@ -401,8 +495,10 @@ def main():
     signal.signal(signal.SIGTERM, lambda *_: sys.exit("Stopped."))
     try:
         args.action(args)
-    except Stop as stop:
-        for line in str(stop).splitlines():
+    except Exception as error:
+        # A traceback can quote a file of the account.
+        text = str(error) if isinstance(error, Stop) else f"Stopped by an unexpected {type(error).__name__}."
+        for line in text.splitlines():
             print(f"::error::{line}" if os.environ.get("GITHUB_ACTIONS") == "true" else line, file=sys.stderr)
         sys.exit(1)
 

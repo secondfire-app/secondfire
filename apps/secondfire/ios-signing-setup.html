@@ -20,11 +20,11 @@
   button { font: inherit; padding: .55rem 1rem; margin: .3rem .4rem .3rem 0; border: 1px solid var(--line); border-radius: .7rem; background: transparent; color: inherit; cursor: pointer; }
   button:disabled { opacity: .4; cursor: default; }
   [role=status] { min-height: 1.5rem; white-space: pre-line; }
-  [role=status].bad { color: var(--bad); }
+  .bad { color: var(--bad); }
 </style>
 
 <h1>Firma di Secondfire per iPhone</h1>
-<p class="soft">Questa pagina lavora solo sul tuo computer e non usa la rete.</p>
+<p id="network" role="status" class="soft"></p>
 
 <section>
   <h2>1. Richiesta per Apple</h2>
@@ -39,9 +39,7 @@
   <label><span>Certificato di Apple (.cer)</span><input id="certificate" type="file" accept=".cer"></label>
   <label><span>Profilo di Apple (.mobileprovision)</span><input id="profile" type="file" accept=".mobileprovision"></label>
   <p id="signing-status" role="status"></p>
-  <div id="signing-copy" hidden>
-    <button type="button" data-copy="name">Copia il nome</button><button type="button" data-copy="value">Copia il testo</button>
-  </div>
+  <button type="button" id="save-signing" disabled>Salva il primo testo</button>
 </section>
 
 <section>
@@ -49,9 +47,7 @@
   <label><span>Chiave API di Apple (AuthKey_….p8)</span><input id="api-key" type="file" accept=".p8"></label>
   <label><span>Issuer ID</span><input id="issuer" type="text" autocomplete="off" spellcheck="false"></label>
   <p id="upload-status" role="status"></p>
-  <div id="upload-copy" hidden>
-    <button type="button" data-copy="name">Copia il nome</button><button type="button" data-copy="value">Copia il testo</button>
-  </div>
+  <button type="button" id="save-upload" disabled>Salva il secondo testo</button>
 </section>
 
 <script id="core">
@@ -142,11 +138,21 @@ function readCertificate(bytes) {
   };
 }
 
+/** Browser errors for a damaged key are in English and do not name the file. */
+async function importKey(what, text, algorithm, extractable) {
+  const bytes = fromPem(text);
+  try {
+    return await crypto.subtle.importKey("pkcs8", bytes, algorithm, extractable, ["sign"]);
+  } catch {
+    throw new Error(`${what} non è leggibile o è di un altro tipo.`);
+  }
+}
+
 const makeSecret = (kind, fields) => btoa(JSON.stringify({ v: 1, kind, ...fields }));
 
 /** The first secret. The build repeats these checks; here they save a failed run. */
 async function signingSecret(keyText, certificateBytes, profileBytes, now = new Date()) {
-  const key = await crypto.subtle.importKey("pkcs8", fromPem(keyText), RSA, true, ["sign"]);
+  const key = await importKey("La chiave .pem", keyText, RSA, true);
   const { kty, n, e } = await crypto.subtle.exportKey("jwk", key);
   const open = await crypto.subtle.importKey("jwk", { kty, n, e }, RSA, true, ["verify"]);
   const certificate = readCertificate(certificateBytes);
@@ -183,7 +189,7 @@ async function signingSecret(keyText, certificateBytes, profileBytes, now = new 
 async function uploadSecret(fileName, keyText, issuerText) {
   const keyId = /AuthKey_([A-Z0-9]{8,14})/.exec(fileName)?.[1];
   if (!keyId) throw new Error("Il nome del file deve essere quello dato da Apple, AuthKey_….p8.");
-  await crypto.subtle.importKey("pkcs8", fromPem(keyText), { name: "ECDSA", namedCurve: "P-256" }, false, ["sign"]);
+  await importKey("La chiave .p8", keyText, { name: "ECDSA", namedCurve: "P-256" }, false);
   const issuer = issuerText.trim();
   if (!/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(issuer))
     throw new Error("L’Issuer ID non è completo. Copialo dalla pagina di Apple.");
@@ -222,48 +228,52 @@ $("save-request").onclick = () => {
   show("request-status", "Carica su Apple solo il file della richiesta.");
 };
 
-/** Reads the fields again on every change, and shows the copy buttons only for a good result. */
-function prepare(fields, status, buttons, secretName, make) {
+const network = () =>
+  show(
+    "network",
+    navigator.onLine ? "La rete è attiva. Staccala prima di continuare." : "La rete è staccata. Puoi continuare.",
+    navigator.onLine,
+  );
+network();
+addEventListener("online", network);
+addEventListener("offline", network);
+
+/** Reads the fields again on every change, and saves the text only for a good result. */
+function prepare(fields, status, button, secretName, make) {
   let secret = "";
   let turn = 0;
   const read = async () => {
     const mine = ++turn;
     secret = "";
-    $(buttons).hidden = true;
+    $(button).disabled = true;
     show(status, "");
     if (fields.some((id) => !($(id).files?.length || (!$(id).files && $(id).value.trim())))) return;
     try {
       const result = await make();
       if (mine !== turn) return;
       secret = result.secret;
-      $(buttons).hidden = false;
+      $(button).disabled = false;
       show(status, result.text);
     } catch (error) {
-      // Browser errors for a damaged key are in English and say nothing useful.
+      // Damaged files also cause errors of the browser itself, in English.
       if (mine === turn) show(status, error instanceof DOMException || error instanceof TypeError ? "Uno dei file non è leggibile. Scaricalo di nuovo." : error.message, true);
     }
   };
   for (const id of fields) $(id).oninput = read;
-  for (const button of $(buttons).children)
-    button.onclick = async () => {
-      const name = button.dataset.copy === "name";
-      try {
-        await navigator.clipboard.writeText(name ? secretName : secret);
-        show(status, name ? `Nome copiato: ${secretName}` : "Testo copiato. Incollalo solo nell’ambiente protetto di GitHub.");
-      } catch {
-        show(status, "Il browser non ha copiato. Premi di nuovo.", true);
-      }
-    };
+  $(button).onclick = () => {
+    save(`${secretName}.txt`, secret);
+    show(status, `Salvato in ${secretName}.txt.`);
+  };
 }
 const file = (id) => $(id).files[0];
 const bytes = async (id) => new Uint8Array(await file(id).arrayBuffer());
-prepare(["key", "certificate", "profile"], "signing-status", "signing-copy", "SECONDFIRE_IOS_SIGNING", async () => {
+prepare(["key", "certificate", "profile"], "signing-status", "save-signing", "SECONDFIRE_IOS_SIGNING", async () => {
   const { secret, ends } = await signingSecret(await file("key").text(), await bytes("certificate"), await bytes("profile"));
-  return { secret, text: `Tutto corrisponde. Da rifare entro il ${ends.toLocaleDateString("it")}.` };
+  return { secret, text: `Chiave, certificato e profilo vanno insieme e sono per ${BUNDLE_ID}. Scadenza: ${ends.toLocaleDateString("it")}. Se sono validi lo decide Apple.` };
 });
-prepare(["api-key", "issuer"], "upload-status", "upload-copy", "SECONDFIRE_APP_STORE_CONNECT", async () => ({
+prepare(["api-key", "issuer"], "upload-status", "save-upload", "SECONDFIRE_APP_STORE_CONNECT", async () => ({
   secret: await uploadSecret(file("api-key").name, await file("api-key").text(), $("issuer").value),
-  text: "La chiave è leggibile.",
+  text: "La chiave è leggibile e l’Issuer ID è completo. Se funzionano lo dirà Apple al primo invio.",
 }));
 </script>
 </html>

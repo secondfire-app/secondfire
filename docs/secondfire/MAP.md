@@ -2631,7 +2631,8 @@ For iOS over-the-air updates, set `RAKAZO_UPDATES_URL=https://secondfire.app/api
 - `apps/secondfire/docker-compose.mobile-updates.yml`
 - `apps/secondfire/electron-builder.mjs`
 - `apps/secondfire/ios-signing-setup.html` is the offline page that makes the certificate request and the two secrets.
-- `apps/secondfire/ios-testflight.py` checks the protections, signs, verifies and uploads the iPhone app.
+- `apps/secondfire/ios-branch-ruleset.json` is the branch rule to apply, which the iPhone workflow compares with GitHub's.
+- `apps/secondfire/ios-testflight.py` checks the protections and the automation's access, signs, verifies and uploads the iPhone app.
 - `apps/secondfire/ios-testflight.test.py`
 - `apps/secondfire/mac-display-names.mjs` localizes the Mac bundle and renames the Electron helpers before signing.
 - `apps/secondfire/mac-keychain-list.mjs` keeps the signing keychain on the search list only while packaging.

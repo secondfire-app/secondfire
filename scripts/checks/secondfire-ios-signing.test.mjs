@@ -1,12 +1,14 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { after, before, describe, it } from "node:test";
 import { inventMaterial, setupPage } from "../secondfire/ios-signing/material.mjs";
 
 const root = path.resolve(import.meta.dirname, "../..");
+const { parse } = createRequire(path.join(root, "packages/core/package.json"))("yaml");
 const read = (file) => readFileSync(path.join(root, file), "utf8");
 const page = setupPage();
 const issuer = "00000000-0000-4000-8000-000000000000";
@@ -73,7 +75,12 @@ describe("iPhone signing setup page", () => {
       ],
     ];
     for (const [files, message] of refusals) await assert.rejects(sign(files), { message });
+    await assert.rejects(sign({ ...good, key: good.apiKey }), /La chiave \.pem non è leggibile/);
     await assert.rejects(page.uploadSecret("key.p8", good.apiKey, issuer), /nome del file/);
+    await assert.rejects(
+      page.uploadSecret("AuthKey_INVENTED01.p8", good.key, issuer),
+      /La chiave \.p8 non è leggibile/,
+    );
     await assert.rejects(
       page.uploadSecret("AuthKey_INVENTED01.p8", good.apiKey, "short"),
       /Issuer ID/,
@@ -99,8 +106,31 @@ describe("iPhone TestFlight workflow", () => {
   it("shows secrets only to the approved signing job", () => {
     assert.match(workflow.slice(beforeSigning.length), /environment: secondfire-ios-testflight/);
     assert.doesNotMatch(beforeSigning + action, /secrets\.|environment:/);
+    const signing = workflow.slice(beforeSigning.length);
+    const recheck = signing.indexOf("ios-testflight.py gate");
+    assert.ok(recheck > 0 && recheck < signing.indexOf("secrets.SECONDFIRE"));
     const installs = /pnpm|npm |setup-node|secondfire-ios-build/;
     assert.doesNotMatch(workflow.slice(beforeSigning.length), installs);
+  });
+
+  it("pins the Xcode Apple accepts", () => {
+    assert.doesNotMatch(workflow + action, /Xcode_\*|xcode-select/);
+    for (const text of [workflow, action]) assert.match(text, /ios-testflight\.py xcode/);
+  });
+
+  it("requires only checks that every pull request reports", () => {
+    const { jobs, on } = parse(read(".github/workflows/secondfire-checks.yml"));
+    assert.equal(on.pull_request, null, "A filter would leave required checks pending.");
+    const names = Object.values(jobs).flatMap(({ name, strategy, if: condition }) => {
+      assert.equal(condition, undefined, `${name} may not run.`);
+      const [[key, values]] = Object.entries(strategy?.matrix ?? { "": [""] });
+      return values.map((value) => name.replace(`\${{ matrix.${key} }}`, value));
+    });
+    const { rules } = JSON.parse(read("apps/secondfire/ios-branch-ruleset.json"));
+    const required = rules.find(({ type }) => type === "required_status_checks").parameters;
+    for (const { context } of required.required_status_checks)
+      assert.ok(names.includes(context), context);
+    assert.equal(required.required_status_checks.length, 14);
   });
 
   it("pins every action and uses no cache", () => {
