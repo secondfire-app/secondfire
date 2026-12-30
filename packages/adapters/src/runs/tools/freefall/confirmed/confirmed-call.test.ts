@@ -105,6 +105,7 @@ function start({ editable = false } = {}) {
   };
 
   return {
+    connector,
     mail,
     disk,
     connections,
@@ -223,15 +224,20 @@ describe("what the person saw is what leaves", () => {
     it("sends nothing when it changes while the connector prepares", async () => {
       const world = start();
       await world.ask([entry]);
-      const list = world.mail.accounts;
-      // The connector lists the accounts first: the yes was given and nothing was read again yet.
-      Object.defineProperty(world.mail, "accounts", {
-        get: () => {
-          Object.defineProperty(world.mail, "accounts", { value: list });
-          change(world);
-          return list;
-        },
-        configurable: true,
+      const { connector, mail } = world;
+      const execute = connector.execute.bind(connector);
+      vi.spyOn(connector, "execute").mockImplementation((call, context) => {
+        // Reading the draft again is not the send. The send first lists the accounts.
+        if (!call.executionId.endsWith(":read")) {
+          const list = mail.accounts;
+          const get = () => {
+            Object.defineProperty(mail, "accounts", { value: list });
+            change(world);
+            return list;
+          };
+          Object.defineProperty(mail, "accounts", { get, configurable: true });
+        }
+        return execute(call, context);
       });
       expect(await world.run([entry])).toEqual({ error: expect.stringMatching(/did not run/) });
       expect(world.mail.sent).toEqual([]);
