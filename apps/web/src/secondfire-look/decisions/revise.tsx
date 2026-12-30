@@ -10,7 +10,7 @@ import { canDisplay, MailDocument, useReviewedMail } from "../home/mail-files";
 import { BotFace } from "../home/parts";
 import { RequestFace } from "../home/request-face";
 import { Icon } from "../icons";
-import { WhenDue } from "./later";
+import { usePastDue, WhenDue } from "./later";
 import "./revise.css";
 import type { ReactNode } from "react";
 import { createContext, useId, useRef, useState } from "react";
@@ -27,6 +27,7 @@ type Draft = {
   card: DashboardCardItem;
   mail: HomeMail;
   command: SendCommand;
+  deadline?: string;
 };
 
 export const Editing = createContext<((draft: Draft) => void) | null>(null);
@@ -64,6 +65,7 @@ function Revise({
   now,
   mail,
   command,
+  deadline,
   removed,
   close,
 }: Draft & { now: Date; removed: boolean; close: () => void }) {
@@ -87,7 +89,7 @@ function Revise({
   const [discard, ask] = useState(false);
   const online = useOnline();
   const current = useReviewedMail(card, 0, "edit");
-  const expired = !!mail.deadline && Date.parse(mail.deadline) <= now.getTime();
+  const expired = usePastDue(now, deadline);
   const stale =
     state === "stale" ||
     removed ||
@@ -96,6 +98,8 @@ function Revise({
       (current.mail?.review?.version !== command.version ||
         !current.mail.review.editable ||
         !!current.mail.review.held));
+  // A later network error cannot turn a rejected revision back into an editable one.
+  if (stale && state !== "stale" && state !== "saving") setState("stale");
   const changed = subject !== mail.subject || body !== mail.body || address !== original;
   const valid =
     !!address.trim() &&
@@ -115,6 +119,7 @@ function Revise({
   };
   async function save() {
     if (!userId || !spaceId || saving.current || !canSave) return;
+    if (deadline && Date.parse(deadline) <= Date.now()) return setState("stale");
     saving.current = true;
     setState("saving");
     try {
@@ -160,7 +165,7 @@ function Revise({
               <b>{cardTitle(card)}</b>
               <p>{showReversingMarks(card.botName)}</p>
             </div>
-            {mail.deadline ? <WhenDue now={now} deadline={mail.deadline} /> : null}
+            {deadline ? <WhenDue now={now} deadline={deadline} /> : null}
           </header>
           <div className="look-revise-fields">
             <Field>

@@ -9,7 +9,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@secondfire/ui-web";
-import { use } from "react";
+import { use, useCallback, useSyncExternalStore } from "react";
 import type { StoredPreference } from "../../lib/preferences/stored-preference";
 import { createStoredPreference } from "../../lib/preferences/stored-preference";
 import { useQueryUserId } from "../../lib/query/query";
@@ -108,13 +108,29 @@ export function useDecisionStage(now: Date) {
   };
 }
 
+/** The page clock ticks every minute. Wake once inside that minute to retire a sensitive action. */
+export function usePastDue(now: Date, deadline?: string, lead = 0) {
+  const cutoff = deadline ? Date.parse(deadline) - lead : Infinity;
+  const near = cutoff > now.getTime() && cutoff <= now.getTime() + 60_000;
+  const subscribe = useCallback(
+    (notify: () => void) => {
+      if (!near) return () => {};
+      const timer = setTimeout(notify, Math.max(0, cutoff - Date.now()));
+      return () => clearTimeout(timer);
+    },
+    [near, cutoff],
+  );
+  return useSyncExternalStore(subscribe, () => Date.now() >= cutoff);
+}
+
 export function WhenDue({ now, deadline }: { now: Date; deadline: string }) {
   const { t } = useLingui();
+  const expired = usePastDue(now, deadline);
   const due = new Date(deadline);
   const time = sameDay(due, now) ? dueTime(due) : startText(due, now);
   return (
     <time className="look-deadline" dateTime={deadline}>
-      {Date.parse(deadline) <= now.getTime() ? (
+      {expired ? (
         <Trans context="an approval request">Expired</Trans>
       ) : sameDay(due, now) ? (
         t`Due ${ph({ time })}`

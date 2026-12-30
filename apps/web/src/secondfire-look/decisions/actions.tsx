@@ -8,7 +8,7 @@ import { Link } from "react-router-dom";
 import { Icon } from "../icons";
 import { cardPath } from "../look-address";
 import { useOnline } from "../online";
-import { Later } from "./later";
+import { Later, usePastDue } from "./later";
 import { Editing } from "./revise";
 import { useDecision } from "./undo";
 
@@ -63,13 +63,15 @@ export function Actions({
   const person = firstName(name) || address;
   const { entry, reserve } = useDecision(command, address, mail?.review?.held);
   const expires = deadline ? Date.parse(deadline) : Infinity;
+  const tooLate = usePastDue(now, deadline, 5000);
+  const expired = usePastDue(now, deadline);
   const available = !!(
     edit &&
     !marked &&
     detail &&
     reserve &&
     online &&
-    expires > now.getTime() + 5000 &&
+    !tooLate &&
     (!file || preview)
   );
   useLayoutEffect(() => {
@@ -142,12 +144,14 @@ export function Actions({
       command &&
       edit &&
       mail?.review?.editable &&
-      expires > now.getTime() ? (
+      !expired ? (
         <button
           className="look-button"
           type="button"
           data-tone="open"
-          onClick={() => edit({ bot, card, mail, command })}
+          onClick={() => {
+            if (expires > Date.now()) edit({ bot, card, mail, command, deadline });
+          }}
         >
           <Trans context="edit an email on Home">Edit</Trans>
         </button>

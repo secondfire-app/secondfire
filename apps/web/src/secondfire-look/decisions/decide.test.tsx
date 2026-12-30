@@ -298,11 +298,11 @@ const otherMail = {
   review: { ...mail.review, version: "b".repeat(64), editable: true as const },
 };
 
-async function editDraft() {
+async function editDraft(deadline?: string) {
   const cards = [reviewed];
   const bots = [author];
   const server = standInServer({ bots, cards });
-  server.answers["dashboard/homeMail"] = () => mail;
+  server.answers["dashboard/homeMail"] = () => ({ ...mail, deadline });
   await openApp("/app");
   await shows("Send to Ari", "Edit");
   press("Edit");
@@ -542,9 +542,9 @@ it("keeps Undo above the floating chats instead of behind the veil", async () =>
   vi.stubGlobal(
     "IntersectionObserver",
     class {
-      constructor(private callback: (entries: { intersectionRatio: number }[]) => void) {}
+      constructor(private callback: (entries: Partial<IntersectionObserverEntry>[]) => void) {}
       observe(node: Element) {
-        if (node.classList.contains("look-undo-slot")) this.callback([{ intersectionRatio: 1 }]);
+        this.callback([{ target: node, intersectionRatio: 1, isIntersecting: true }]);
       }
       unobserve() {}
       disconnect() {}
@@ -563,13 +563,12 @@ it("keeps Undo above the floating chats instead of behind the veil", async () =>
   button.dispatchEvent(
     new MouseEvent("click", { bubbles: true, detail: 1, clientX: 240, clientY: 120 }),
   );
-  await vi.waitFor(() =>
-    expect(!!document.querySelector(".look-undo-slot [data-look-undo]")).toBe(true),
-  );
-  document.querySelector<HTMLElement>('.look-bar [aria-label="Chat"]')!.click();
+  await vi.waitFor(() => expect(!!document.querySelector("article [data-look-undo]")).toBe(true));
+  document.querySelector<HTMLElement>('[data-testid="look-bar"] [aria-label="Chat"]')!.click();
   await settle();
   expect(!!document.querySelector('[data-testid="look-chats"]')).toBe(true);
-  expect(!!document.querySelector(".look-receipts [data-look-undo]")).toBe(true);
+  expect(document.querySelector("[data-look-undo]")).toBeTruthy();
+  expect(document.querySelector("article [data-look-undo]")).toBeNull();
   expect(server.requests.filter((v) => v === "dashboard/homeSend")).toHaveLength(1);
 });
 
@@ -589,4 +588,53 @@ it("prevents the second mouse down from blurring Undo after a double click", asy
     false,
   );
   expect(document.activeElement?.hasAttribute("data-look-undo")).toBe(true);
+});
+
+it("keeps a confirmed change warning and the unsaved copy through a subsequent network error", async () => {
+  const { server } = await editDraft();
+  server.answers["dashboard/homeMail"] = () => otherMail;
+  server.signal({ type: "runs" });
+  await settle();
+  const notice = () => document.querySelector(".look-revise [role=alert]")?.textContent;
+  expect(notice()).toContain("may have changed");
+  server.answers["dashboard/homeMail"] = () => {
+    throw new Error("Connection interrupted");
+  };
+  server.signal({ type: "integrations" });
+  await settle();
+  keepDraft();
+  expect(notice()).toContain("may have changed");
+  press("Save draft");
+  await settle();
+  expect(server.requests).not.toContain("dashboard/reviseHomeMail");
+});
+
+it("withdraws a send when a reminder deadline no longer leaves five seconds within this minute", async () => {
+  const deadline = new Date(NOW.getTime() + 18000).toISOString();
+  const server = standInServer({
+    bots: [author],
+    cards: [{ ...reviewed, approvalDeadline: deadline }],
+  });
+  server.answers["dashboard/homeMail"] = () => ({ ...mail, deadline });
+  await openApp("/app");
+  await shows("Send to Ari");
+  await vi.advanceTimersByTimeAsync(13500);
+  expect(text()).not.toContain("Send to Ari");
+  expect(text()).toContain("Read and decide");
+  expect(server.requests).not.toContain("dashboard/homeSend");
+  await vi.advanceTimersByTimeAsync(5200);
+  expect(text()).not.toContain("Edit");
+});
+
+it("keeps the typed text but prevents saving the instant its deadline passes", async () => {
+  const deadline = new Date(NOW.getTime() + 18000).toISOString();
+  const { server } = await editDraft(deadline);
+  await vi.advanceTimersByTimeAsync(19000);
+  keepDraft();
+  expect(document.querySelector(".look-revise [role=alert]")?.textContent).toContain(
+    "may have changed",
+  );
+  press("Save draft");
+  await settle();
+  expect(server.requests).not.toContain("dashboard/reviseHomeMail");
 });
