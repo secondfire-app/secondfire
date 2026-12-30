@@ -1,6 +1,6 @@
 import { Trans } from "@lingui/react/macro";
 import type { Bot, Group, RunActivityRow } from "@secondfire/contracts";
-import { clockText, waitText } from "@secondfire/i18n/secondfire-home";
+import { clockText } from "@secondfire/i18n/secondfire-home";
 import { BotAvatar, cn, GroupAvatar } from "@secondfire/ui-web";
 import type { CSSProperties, ReactNode } from "react";
 import { useId } from "react";
@@ -195,10 +195,7 @@ export const Dot = () => (
   </i>
 );
 
-/** Wait for the first full minute of a measured job before saying how long it has taken. */
-export function workDuration(started: string | undefined, now: Date) {
-  return started && now.getTime() - Date.parse(started) >= 60_000 ? waitText(started, now) : null;
-}
+export { workDuration } from "@secondfire/i18n/secondfire-home";
 
 /** Keep numbers steady under the light, including decimals and non-Latin digits. */
 export function WorkingWords({ text }: { text: string }) {

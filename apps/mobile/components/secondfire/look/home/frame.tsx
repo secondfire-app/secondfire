@@ -10,7 +10,9 @@ import { DayList, Requests } from "./activity";
 import { PhoneBar } from "./bar";
 import { Ask } from "./compose";
 import { RequestDeck } from "./deck";
+import { FewDay } from "./few-day";
 import { More } from "./more";
+import { PageFade } from "./page-fade";
 import { Button, Row, Tile } from "./parts";
 import { usePhoneDay } from "./read";
 import { Sheet } from "./sheet";
@@ -20,7 +22,7 @@ import { type, useInk } from "./theme";
 import { Today } from "./today";
 import { Steps, Welcome } from "./welcome";
 import type { OpenChat } from "./work";
-import { Automations, BotWork, JobRows } from "./work";
+import { Automations, BotWork, JobRows, Pair } from "./work";
 
 type Panel = "ask" | "spaces" | "requests" | "work" | "today";
 type Opening = { panel: Panel; botId?: string };
@@ -44,7 +46,7 @@ export function PhoneHome(props: PhoneFrameProps) {
     work: t`At work`,
     today: t`Today`,
   };
-  const next = useNextWords(day, bots[0]?.name);
+  const next = useNextWords(day, bots);
   const open = (action: () => void) => {
     if (!sheet) {
       action();
@@ -82,7 +84,8 @@ export function PhoneHome(props: PhoneFrameProps) {
       ) : (
         <ActivityIndicator />
       );
-    if (tab === "more") return <More me={me} />;
+    if (tab === "more")
+      return <More me={me} space={space?.name} spaces={() => show({ panel: "spaces" })} />;
     if (tab === "automations") return <Automations bots={bots} day={day} create={newBot} />;
     return (
       <>
@@ -131,11 +134,11 @@ export function PhoneHome(props: PhoneFrameProps) {
             <Button label={t`Create a bot`} action={newBot} />
           </View>
         ) : null}
-        {!many && !first
-          ? bots.map((bot) => (
-              <BotWork key={bot.id} bot={bot} day={day} open={chat} ask={() => ask(bot.id)} />
-            ))
-          : null}
+        {bots.length === 2 ? (
+          <Pair bots={bots} day={day} open={chat} />
+        ) : bots.length === 1 && !first && bots[0] ? (
+          <BotWork bot={bots[0]} day={day} open={chat} ask={() => ask(bots[0]?.id)} />
+        ) : null}
         {bots.length === 1 ? (
           <Steps
             checklist={checklist}
@@ -144,7 +147,16 @@ export function PhoneHome(props: PhoneFrameProps) {
             automate={() => switchTo("automations")}
           />
         ) : null}
-        {!first ? <Today day={day} bots={bots} open={() => show({ panel: "today" })} /> : null}
+        {many ? (
+          <Today day={day} bots={bots} open={() => show({ panel: "today" })} />
+        ) : !first ? (
+          <FewDay
+            day={day}
+            bots={bots}
+            open={() => show({ panel: "today" })}
+            automations={() => switchTo("automations")}
+          />
+        ) : null}
         {many && day.jobs.working.length ? (
           <Tile title={t`At work`}>
             <JobRows jobs={day.jobs.working} bots={bots} open={chat} now={day.now} />
@@ -174,8 +186,8 @@ export function PhoneHome(props: PhoneFrameProps) {
           keyboardDismissMode="interactive"
           keyboardShouldPersistTaps="handled"
           contentContainerStyle={{
-            paddingTop: insets.top + 5,
-            paddingBottom: 24,
+            paddingTop: insets.top + 7,
+            paddingBottom: insets.bottom + 88,
             paddingLeft: insets.left + 16,
             paddingRight: insets.right + 16,
           }}
@@ -188,6 +200,7 @@ export function PhoneHome(props: PhoneFrameProps) {
           {section()}
         </ScrollView>
       )}
+      {tab !== "chat" ? <PageFade /> : null}
       <PhoneBar
         current={tab}
         go={switchTo}

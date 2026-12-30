@@ -1,3 +1,4 @@
+import { showReversingMarks } from "@secondfire/core";
 import { lookHeight } from "@secondfire/secondfire-brand/look";
 import type { IconName } from "@secondfire/secondfire-brand/look-icons";
 import type { ReactNode } from "react";
@@ -67,8 +68,9 @@ export function Button({
 }
 
 export function Row({
-  label,
-  detail,
+  label: title,
+  detail: subtitle,
+  time,
   icon,
   face,
   action,
@@ -76,17 +78,20 @@ export function Row({
 }: {
   label: string;
   detail?: string;
+  time?: string;
   icon?: IconName;
   face?: ReactNode;
   action: () => void;
   selected?: boolean;
 }) {
   const ink = useInk();
+  const label = showReversingMarks(title);
+  const detail = subtitle && showReversingMarks(subtitle);
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityState={selected === undefined ? undefined : { selected }}
-      accessibilityLabel={detail ? `${label}. ${detail}` : label}
+      accessibilityLabel={[label, detail, time].filter(Boolean).join(". ")}
       onPress={action}
       style={({ pressed }) => ({
         flexDirection: "row",
@@ -110,7 +115,11 @@ export function Row({
           </Text>
         ) : null}
       </View>
-      <Icon name={selected ? "check" : "nextSmall"} size={18} color={ink.textFaint} />
+      {time ? (
+        <Text style={type("second", ink.textSoft)}>{time}</Text>
+      ) : (
+        <Icon name={selected ? "check" : "nextSmall"} size={18} color={ink.textFaint} />
+      )}
     </Pressable>
   );
 }

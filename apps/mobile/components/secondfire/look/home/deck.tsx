@@ -5,7 +5,7 @@ import { requestDrawing } from "@secondfire/core/secondfire-home";
 import { cardSubject, cardTitle } from "@secondfire/i18n/secondfire-home";
 import type { ReactNode } from "react";
 import { useId } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { Text, View } from "react-native";
 import Svg, { Defs, RadialGradient, Rect, Stop } from "react-native-svg";
 import type { MobileBot } from "../../../../lib/api/mobile-types";
 import { BotAvatar } from "../../../bots/bot-avatar";
@@ -15,24 +15,47 @@ import type { PhoneDay } from "./read";
 import { markedRequest } from "./request-words";
 import { type, useInk } from "./theme";
 
-export function Glow({ color, center }: { color: string; center?: boolean }) {
+const lights = {
+  first: { x: "50%", y: 60, rx: 320 * 0.74, ry: 230 * 0.74 },
+  solo: { x: 52, y: 34, rx: 300 * 0.74, ry: 190 * 0.74 },
+  pair: { x: 42, y: 34, rx: 220 * 0.74, ry: 150 * 0.74 },
+  request: { x: "16%", y: -10, rx: 330, ry: 190 },
+} as const;
+
+/** Keep the whole ellipse in the SVG. The rounded tile clips it at its own edges. */
+export function Glow({ color, place = "request" }: { color: string; place?: keyof typeof lights }) {
   const id = useId().replaceAll(":", "");
+  const ink = useInk();
+  const { x, y, rx, ry } = lights[place];
+  const opacity =
+    place === "request" ? 1 : (place === "first" ? 0.22 : 0.2) - (ink.light ? 0.05 : 0);
   return (
-    <View style={StyleSheet.absoluteFill} pointerEvents="none">
-      <Svg width="100%" height="100%" accessible={false}>
+    <View
+      pointerEvents="none"
+      style={{
+        position: "absolute",
+        left: x,
+        marginLeft: -rx,
+        top: y - ry,
+        width: rx * 2,
+        height: ry * 2,
+        opacity,
+      }}
+    >
+      <Svg
+        width="100%"
+        height="100%"
+        viewBox="0 0 2 2"
+        preserveAspectRatio="none"
+        accessible={false}
+      >
         <Defs>
-          <RadialGradient
-            id={id}
-            cx={center ? "50%" : "16%"}
-            cy={center ? "23%" : "-4%"}
-            rx="92%"
-            ry="91%"
-          >
+          <RadialGradient id={id} cx="50%" cy="50%" r="50%">
             <Stop offset="0" stopColor={color} />
             <Stop offset="1" stopColor={color} stopOpacity={0} />
           </RadialGradient>
         </Defs>
-        <Rect width="100%" height="100%" fill={`url(#${id})`} />
+        <Rect width={2} height={2} fill={`url(#${id})`} />
       </Svg>
     </View>
   );
@@ -41,7 +64,20 @@ export function Glow({ color, center }: { color: string; center?: boolean }) {
 function Pile({ children, count }: { children: ReactNode; count: number }) {
   const ink = useInk();
   return (
-    <View style={{ marginTop: 15, marginBottom: count > 1 ? 14 : 0 }}>
+    <View
+      style={{
+        marginTop: 15,
+        marginBottom: count > 1 ? 14 : 0,
+        ...(ink.light
+          ? {
+              shadowColor: ink.deckShadow,
+              shadowOpacity: 0.08,
+              shadowRadius: 13,
+              shadowOffset: { width: 0, height: 8 },
+            }
+          : {}),
+      }}
+    >
       {[3, 2]
         .filter((layer) => count >= layer)
         .map((layer) => (
@@ -55,7 +91,7 @@ function Pile({ children, count }: { children: ReactNode; count: number }) {
               height: 40,
               borderBottomLeftRadius: 20,
               borderBottomRightRadius: 20,
-              backgroundColor: layer === 2 ? ink.tileTop : ink.tile,
+              backgroundColor: layer === 2 ? ink.nextCard : ink.lastCard,
               borderColor: ink.line,
               borderWidth: 1,
             }}

@@ -1,4 +1,4 @@
-import { lookTokens } from "@secondfire/secondfire-brand/look";
+import { lookTokens, phoneLookFor } from "@secondfire/secondfire-brand/look";
 import { symbolColors } from "@secondfire/secondfire-brand/symbol";
 import type { ResolvedAppearance } from "@secondfire/ui-tokens";
 import { tokensForAppearance as defaults } from "@secondfire/ui-tokens";
@@ -9,8 +9,8 @@ const surfaces = {
 };
 
 const phone = {
-  light: { ...defaults("light"), ...lookTokens("light") },
-  dark: { ...defaults("dark"), ...lookTokens("dark") },
+  light: { ...defaults("light"), ...lookTokens("light", phoneLookFor("light")) },
+  dark: { ...defaults("dark"), ...lookTokens("dark", phoneLookFor("dark")) },
 };
 
 export function tokensForAppearance(appearance: ResolvedAppearance, newLook = false) {

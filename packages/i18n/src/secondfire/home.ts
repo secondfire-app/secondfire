@@ -60,3 +60,8 @@ export function waitText(since: string, now: Date): string {
   if (unit === "minutes") return t`${ph({ count })} min`;
   return unit === "hours" ? t`${ph({ count })} h` : t`${ph({ count })} d`;
 }
+
+/** Wait for the first full minute of a measured job before saying how long it has taken. */
+export function workDuration(started: string | undefined, now: Date) {
+  return started && now.getTime() - Date.parse(started) >= 60_000 ? waitText(started, now) : null;
+}

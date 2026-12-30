@@ -1,7 +1,13 @@
 import { useLingui } from "@lingui/react/macro";
-import { portraitArt, portraitValue } from "@secondfire/core";
+import { portraitArt, portraitValue, showReversingMarks } from "@secondfire/core";
 import type { HomeJob } from "@secondfire/core/secondfire-home";
-import { endedText, jobResult, jobTitle, startText } from "@secondfire/i18n/secondfire-home";
+import {
+  endedText,
+  jobResult,
+  jobTitle,
+  startText,
+  workDuration,
+} from "@secondfire/i18n/secondfire-home";
 import { useRouter } from "expo-router";
 import { Pressable, Text, View } from "react-native";
 import type { MobileBot } from "../../../../lib/api/mobile-types";
@@ -12,6 +18,98 @@ import type { PhoneDay } from "./read";
 import { type, useInk } from "./theme";
 
 export type OpenChat = (botId: string, groupId?: string | null) => void;
+
+function waits(day: PhoneDay, id: string) {
+  return (
+    day.needs?.cards.some((item) => item.botId === id) ||
+    day.needs?.screens.some((screen) => screen.botId === id)
+  );
+}
+
+export function Pair({ bots, day, open }: { bots: MobileBot[]; day: PhoneDay; open: OpenChat }) {
+  const { t } = useLingui();
+  const ink = useInk();
+  return (
+    <View style={{ flexDirection: "row", gap: 12, marginTop: 12 }}>
+      {bots.map((bot) => {
+        const job = day.jobs.working.find((entry) => entry.run.botId === bot.id);
+        const duration = workDuration(job?.run.home?.startedAt, day.now);
+        const waiting = !job && waits(day, bot.id);
+        const latest =
+          !job && !waiting
+            ? day.jobs.finished.find((entry) => entry.run.botId === bot.id)
+            : undefined;
+        const detail = duration
+          ? t`At work for ${duration}`
+          : job
+            ? t({ message: "At work", context: "a bot" })
+            : waiting
+              ? t({ message: "Waits for you", context: "a bot" })
+              : latest
+                ? jobResult(latest)
+                : bot.description;
+        const color = portraitArt(portraitValue(bot), bot.id).color;
+        return (
+          <Pressable
+            key={bot.id}
+            accessibilityRole="button"
+            onPress={() => open(bot.id, (job ?? latest)?.run.groupId)}
+            style={({ pressed }) => ({
+              flex: 1,
+              minHeight: 158,
+              padding: 13,
+              borderRadius: 22,
+              borderWidth: 1,
+              borderColor: ink.line,
+              backgroundColor: pressed ? ink.raisedStrong : ink.tileTop,
+              overflow: "hidden",
+              alignItems: "flex-start",
+            })}
+          >
+            <Glow color={color} place="pair" />
+            <Face bot={bot} size={58} status={job?.run.status} />
+            <Text
+              style={{
+                marginTop: "auto",
+                paddingTop: 12,
+                fontSize: 17,
+                fontWeight: "600",
+                lineHeight: 22,
+                letterSpacing: -0.27,
+                color: ink.text,
+              }}
+            >
+              {showReversingMarks(bot.name)}
+            </Text>
+            {detail ? (
+              <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+                {waiting ? (
+                  <View
+                    style={{
+                      width: 7,
+                      height: 7,
+                      borderRadius: 4,
+                      backgroundColor: ink.needsYouDot,
+                    }}
+                  />
+                ) : null}
+                <Text
+                  style={[
+                    type("second", waiting ? ink.needsYou : ink.textSoft),
+                    { flexShrink: 1, lineHeight: 20 },
+                  ]}
+                  numberOfLines={3}
+                >
+                  {showReversingMarks(detail)}
+                </Text>
+              </View>
+            ) : null}
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
 
 export function BotWork({
   bot,
@@ -26,16 +124,17 @@ export function BotWork({
 }) {
   const { t } = useLingui();
   const ink = useInk();
-  const name = bot.name;
+  const name = showReversingMarks(bot.name);
   const running = day.jobs.working.find((job) => job.run.botId === bot.id);
-  const finished = day.jobs.finished.filter((job) => job.run.botId === bot.id && !job.run.groupId);
+  const finished = day.jobs.finished.filter((job) => job.run.botId === bot.id);
   const color = portraitArt(portraitValue(bot), bot.id).color;
   const label = t`Write to ${name}`;
+  const calm = !running && day.needs && day.workingKnown && !waits(day, bot.id);
   return (
     <View
       style={{
         marginTop: 12,
-        paddingTop: 16,
+        paddingTop: calm ? 24 : 16,
         paddingHorizontal: 14,
         paddingBottom: 6,
         borderRadius: 22,
@@ -45,20 +144,36 @@ export function BotWork({
         borderWidth: 1,
       }}
     >
-      <View style={{ position: "absolute", left: 0, right: 0, top: 0, height: 205, opacity: 0.2 }}>
-        <Glow color={color} />
-      </View>
+      <Glow color={color} place={calm ? "first" : "solo"} />
       <Pressable
-        onPress={() => open(bot.id)}
+        onPress={() => open(bot.id, running?.run.groupId)}
         accessibilityRole="button"
-        style={{ flexDirection: "row", alignItems: "center", gap: 14 }}
+        style={{
+          flexDirection: calm ? "column" : "row",
+          alignItems: "center",
+          gap: calm ? 12 : 16,
+          paddingHorizontal: 2,
+        }}
       >
-        <Face bot={bot} size={66} />
-        <View style={{ flex: 1, gap: 3 }}>
-          <Text style={type("request", ink.text)}>{bot.name}</Text>
+        <Face bot={bot} size={calm ? 96 : 64} status={running?.run.status} />
+        <View style={{ flex: calm ? undefined : 1, alignItems: calm ? "center" : "stretch" }}>
+          <Text
+            style={[
+              type("request", ink.text),
+              calm ? { fontSize: 22, lineHeight: 28, textAlign: "center" } : null,
+            ]}
+          >
+            {name}
+          </Text>
           {running || bot.description ? (
-            <Text style={type("message", ink.textSoft)} numberOfLines={3}>
-              {running ? jobTitle(running) : bot.description}
+            <Text
+              style={[
+                type("message", ink.textSoft),
+                { fontSize: 15, lineHeight: 20, textAlign: calm ? "center" : "left" },
+              ]}
+              numberOfLines={3}
+            >
+              {showReversingMarks(running ? jobTitle(running) : (bot.description ?? ""))}
             </Text>
           ) : null}
         </View>
@@ -70,7 +185,8 @@ export function BotWork({
         style={{
           flexDirection: "row",
           gap: 12,
-          marginVertical: 10,
+          marginTop: 14,
+          marginBottom: 6,
           alignItems: "center",
           paddingHorizontal: 14,
           paddingVertical: 10,
@@ -84,15 +200,20 @@ export function BotWork({
         <Text style={[type("message", ink.textSoft), { flex: 1 }]}>{label}</Text>
         <Icon name="edit" color={ink.text} size={18} />
       </Pressable>
-      {finished.slice(0, 3).map((job) => (
-        <Row
-          key={job.run.runId}
-          label={jobResult(job)}
-          detail={endedText(job.run.updatedAt, day.now)}
-          face={<Icon name="check" color={ink.done} size={18} />}
-          action={() => open(bot.id)}
-        />
-      ))}
+      {finished.slice(0, calm ? 3 : 2).map((job) => {
+        const label = jobTitle(job);
+        const result = jobResult(job);
+        return (
+          <Row
+            key={job.run.runId}
+            label={label}
+            detail={result !== label ? result : undefined}
+            time={endedText(job.run.updatedAt, day.now)}
+            face={<Icon name="check" color={ink.done} size={18} />}
+            action={() => open(bot.id, job.run.groupId)}
+          />
+        );
+      })}
     </View>
   );
 }

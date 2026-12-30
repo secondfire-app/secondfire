@@ -126,12 +126,44 @@ export const lookLight = {
 export const lookFor = (appearance: ResolvedAppearance): LookColors =>
   appearance === "light" ? lookLight : lookDark;
 
+/** The phone page sits behind the system status area and the floating bottom controls. */
+const phone = {
+  light: {
+    ...lookLight,
+    light: true,
+    glassShadow: "#181822",
+    deckShadow: "#5A3C0A",
+    page: "#F1F1F4",
+    needsYouGlow: "#FFEBCB",
+    nextCard: "#FAFAFB",
+    lastCard: "#F0F0F3",
+    selected: "rgba(24, 24, 34, 0.075)",
+    glass: "rgba(255, 255, 255, 0.76)",
+  },
+  dark: {
+    ...lookDark,
+    light: false,
+    glassShadow: "#000000",
+    page: "#111113",
+    tile: "#1C1C1F",
+    tileTop: "#1F1F23",
+    needsYouGlow: "rgba(242, 183, 110, 0.16)",
+    nextCard: "#26262A",
+    lastCard: "#1A1A1D",
+    selected: "rgba(255, 255, 255, 0.12)",
+    glass: "rgba(44, 44, 49, 0.74)",
+  },
+} as const;
+export const phoneLookFor = (appearance: ResolvedAppearance) => phone[appearance];
+
 /**
  * The app's own tokens in this look. Components keep asking for `background` or `primary` and
  * take the look without knowing about it; a token left out keeps today's value.
  */
-export function lookTokens(appearance: ResolvedAppearance): Partial<WebColorTokens> {
-  const look = lookFor(appearance);
+export function lookTokens(
+  appearance: ResolvedAppearance,
+  look: LookColors = lookFor(appearance),
+): Partial<WebColorTokens> {
   // A pointed-at or chosen control tints what is under it, so it reads on every plane.
   const tint = appearance === "light" ? "rgba(24, 24, 34, 0.07)" : "rgba(255, 255, 255, 0.07)";
   return {

@@ -3,6 +3,7 @@ import { lookHeight } from "@secondfire/secondfire-brand/look";
 import type { IconName } from "@secondfire/secondfire-brand/look-icons";
 import { Pressable, Text, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { GlassSurface } from "../../../native/glass-surface";
 import { Icon } from "./drawing";
 import type { PhoneTab } from "./tabs";
 import { type, useInk } from "./theme";
@@ -32,20 +33,22 @@ export function PhoneBar({
   ];
   const askLabel = t({ message: "Ask", context: "phone Home" });
   const n = count && current !== "home" ? count : 0;
-  const surface = {
-    borderColor: ink.lineStrong,
-    backgroundColor: ink.tileTop,
-    borderRadius: 32,
-    borderWidth: 1,
-    height: lookHeight.phone.bottomBar,
-    alignItems: "center",
-    justifyContent: "center",
-  } as const;
+  const fallback = {
+    borderColor: ink.light ? ink.line : ink.lineStrong,
+    backgroundColor: ink.glass,
+    borderWidth: 0.75,
+    shadowColor: ink.glassShadow,
+    shadowOpacity: ink.light ? 0.13 : 0.3,
+    shadowRadius: ink.light ? 13 : 15,
+    shadowOffset: { width: 0, height: ink.light ? 8 : 10 },
+  };
+  const surface = { borderRadius: 32, height: lookHeight.phone.bottomBar };
   return (
     <View
       style={{
-        backgroundColor: ink.page,
-        paddingTop: 6,
+        ...(current === "chat"
+          ? { backgroundColor: ink.page, paddingTop: 6 }
+          : { position: "absolute", bottom: 0, left: 0, right: 0 }),
         paddingBottom: Math.max(8, bottom - 12),
         paddingLeft: left + (compact ? 8 : 16),
         paddingRight: right + (compact ? 8 : 16),
@@ -54,76 +57,89 @@ export function PhoneBar({
         flexDirection: "row",
       }}
     >
-      <View
-        accessibilityRole="tablist"
-        style={[
-          surface,
-          { flexDirection: "row", paddingHorizontal: 3, flex: 1, maxWidth: compact ? 340 : 282 },
-        ]}
+      <GlassSurface
+        style={[surface, { flex: 1, maxWidth: compact ? 340 : 282 }]}
+        fallbackStyle={fallback}
       >
-        {items.map(({ key, label, icon }) => {
-          const selected = key === current;
-          const color = selected ? ink.text : ink.textSoft;
-          const badge = key === "home" ? n : 0;
-          return (
-            <Pressable
-              key={key}
-              accessibilityRole="tab"
-              accessibilityState={{ selected }}
-              accessibilityLabel={badge ? t`${label}, ${badge} waiting` : label}
-              style={({ pressed }) => ({
-                flex: key === "automations" ? 1.54 : 1,
-                minWidth: 44,
-                height: 54,
-                gap: 2,
-                alignItems: "center",
-                justifyContent: "center",
-                borderRadius: 28,
-                backgroundColor: selected || pressed ? ink.raisedStrong : undefined,
-              })}
-              onPress={() => go(key)}
-            >
-              <Icon name={icon} color={color} size={23} />
-              <Text style={type("barName", color)} adjustsFontSizeToFit numberOfLines={1}>
-                {label}
-              </Text>
-              {badge ? (
-                <View
-                  style={{
-                    position: "absolute",
-                    left: "50%",
-                    marginLeft: 5,
-                    top: 4,
-                    minWidth: 19,
-                    minHeight: 19,
-                    borderRadius: 10,
-                    paddingHorizontal: 5,
-                    backgroundColor: ink.needsYouDot,
-                    alignItems: "center",
-                    justifyContent: "center",
-                  }}
-                >
-                  <Text style={type("barName", ink.decideText)}>{badge}</Text>
-                </View>
-              ) : null}
-            </Pressable>
-          );
-        })}
-      </View>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={askLabel}
-        onPress={ask}
-        style={({ pressed }) => [
-          surface,
-          { width: compact ? 59 : 66, gap: 2, opacity: pressed ? 0.7 : 1 },
-        ]}
-      >
-        <Icon name="speak" color={ink.text} size={23} />
-        <Text style={type("barName", ink.text)} numberOfLines={1} adjustsFontSizeToFit>
-          {askLabel}
-        </Text>
-      </Pressable>
+        <View
+          accessibilityRole="tablist"
+          style={{
+            flex: 1,
+            flexDirection: "row",
+            paddingHorizontal: 3,
+            alignItems: "center",
+            justifyContent: "center",
+          }}
+        >
+          {items.map(({ key, label, icon }) => {
+            const selected = key === current;
+            const color = selected ? ink.text : ink.textSoft;
+            const badge = key === "home" ? n : 0;
+            return (
+              <Pressable
+                key={key}
+                accessibilityRole="tab"
+                accessibilityState={{ selected }}
+                accessibilityLabel={badge ? t`${label}, ${badge} waiting` : label}
+                style={({ pressed }) => ({
+                  flex: key === "automations" ? (compact ? 2 : 1.54) : 1,
+                  minWidth: 44,
+                  height: 54,
+                  gap: 2,
+                  alignItems: "center",
+                  justifyContent: "center",
+                  borderRadius: 28,
+                  backgroundColor: selected || pressed ? ink.selected : undefined,
+                })}
+                onPress={() => go(key)}
+              >
+                <Icon name={icon} color={color} size={23} />
+                <Text style={type("barName", color)} adjustsFontSizeToFit numberOfLines={1}>
+                  {label}
+                </Text>
+                {badge ? (
+                  <View
+                    style={{
+                      position: "absolute",
+                      left: "50%",
+                      marginLeft: 5,
+                      top: 4,
+                      minWidth: 19,
+                      minHeight: 19,
+                      borderRadius: 10,
+                      paddingHorizontal: 5,
+                      backgroundColor: ink.needsYouDot,
+                      alignItems: "center",
+                      justifyContent: "center",
+                    }}
+                  >
+                    <Text style={type("barName", ink.decideText)}>{badge}</Text>
+                  </View>
+                ) : null}
+              </Pressable>
+            );
+          })}
+        </View>
+      </GlassSurface>
+      <GlassSurface style={[surface, { width: compact ? 59 : 66 }]} fallbackStyle={fallback}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={askLabel}
+          onPress={ask}
+          style={({ pressed }) => ({
+            flex: 1,
+            justifyContent: "center",
+            alignItems: "center",
+            gap: 2,
+            opacity: pressed ? 0.7 : 1,
+          })}
+        >
+          <Icon name="speak" color={ink.text} size={23} />
+          <Text style={type("barName", ink.text)} numberOfLines={1} adjustsFontSizeToFit>
+            {askLabel}
+          </Text>
+        </Pressable>
+      </GlassSurface>
     </View>
   );
 }

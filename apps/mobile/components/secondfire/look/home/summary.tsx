@@ -1,10 +1,10 @@
 import { useLingui } from "@lingui/react/macro";
 import { showReversingMarks } from "@secondfire/core";
 import { firstName, initials } from "@secondfire/core/secondfire-home";
-import { dateText, greetingText, startText } from "@secondfire/i18n/secondfire-home";
+import { dateText, greetingText } from "@secondfire/i18n/secondfire-home";
 import { useRouter } from "expo-router";
 import { Pressable, Text, View } from "react-native";
-import type { MobileMe } from "../../../../lib/api/mobile-types";
+import type { MobileBot, MobileMe } from "../../../../lib/api/mobile-types";
 import { activeOrganization, useOrganizations } from "../../../../lib/spaces/organizations";
 import { Icon, Mark } from "./drawing";
 import type { PhoneDay } from "./read";
@@ -13,7 +13,7 @@ import { type, useInk } from "./theme";
 export function Heading({
   me,
   now,
-  space,
+  space: selected,
   spaces,
   second,
 }: {
@@ -26,9 +26,10 @@ export function Heading({
   const { t } = useLingui();
   const ink = useInk();
   const router = useRouter();
-  const name = firstName(me.name);
-  const person = initials(me.name);
-  const company = activeOrganization(useOrganizations().data)?.name;
+  const name = showReversingMarks(firstName(me.name));
+  const person = initials(showReversingMarks(me.name ?? ""));
+  const space = showReversingMarks(selected ?? "");
+  const company = showReversingMarks(activeOrganization(useOrganizations().data)?.name ?? "");
   return (
     <>
       <View
@@ -96,17 +97,24 @@ export function Heading({
   );
 }
 
-export function useNextWords(day: PhoneDay, firstName?: string) {
+export function useNextWords(day: PhoneDay, bots: MobileBot[]) {
   const { t } = useLingui();
-  if (day.first && firstName) return t`Here is ${firstName}.`;
-  const bot = showReversingMarks(day.needs?.cards[0]?.botName ?? "");
-  if (bot && day.needs?.count === 1) return t`${bot} is waiting for your answer.`;
-  const next = day.starts.today[0];
-  if (next) {
-    const time = startText(new Date(next.at), day.now);
-    return t`Next automation ${time}.`;
-  }
-  return dateText(day.now);
+  const name = showReversingMarks(bots[0]?.name ?? "");
+  if (day.first && name) return t({ message: `Here is ${name}.`, context: "introduces a new bot" });
+  if (bots.length === 0 || bots.length > 2) return dateText(day.now);
+  const card = day.needs?.cards[0];
+  const asks = showReversingMarks(card?.botName ?? "");
+  if (asks && card?.block.kind === "ask" && card.block.approvalEffectId)
+    return t`${asks} waits for your yes.`;
+  const waiting =
+    asks ||
+    showReversingMarks(bots.find((bot) => bot.id === day.needs?.screens[0]?.botId)?.name ?? "");
+  if (waiting) return t`${waiting} waits for you.`;
+  const working = showReversingMarks(
+    bots.find((bot) => bot.id === day.jobs.working[0]?.run.botId)?.name ?? "",
+  );
+  if (working) return t`${working} is at work.`;
+  return day.needs && day.workingKnown ? t`Nothing waits for you.` : dateText(day.now);
 }
 
 export function Counts({

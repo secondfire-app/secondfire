@@ -2398,10 +2398,6 @@
       "message": "Finished",
       "translation": "Finished"
     },
-    "Sq7bOP": {
-      "message": "Here is {firstName}.",
-      "translation": "Here is {firstName}."
-    },
     "Ls_ijz": {
       "message": "Hide these steps",
       "translation": "Hide these steps"
@@ -2413,10 +2409,6 @@
     "w5kCW6": {
       "message": "Needs you at the computer",
       "translation": "Needs you at the computer"
-    },
-    "4FcRXA": {
-      "message": "Next automation {time}.",
-      "translation": "Next automation {time}."
     },
     "XE-5Q1": {
       "message": "No bots at work",
@@ -2445,10 +2437,6 @@
     "XCnTRr": {
       "message": "{active} at work",
       "translation": "{active} at work"
-    },
-    "QyTY3a": {
-      "message": "{bot} is waiting for your answer.",
-      "translation": "{bot} is waiting for your answer."
     },
     "WyaSXM": {
       "message": "{count} of {total}",
@@ -7921,10 +7909,6 @@
       "message": "Finished",
       "translation": "Finito"
     },
-    "Sq7bOP": {
-      "message": "Here is {firstName}.",
-      "translation": "Ecco {firstName}."
-    },
     "Ls_ijz": {
       "message": "Hide these steps",
       "translation": "Nascondi questi passaggi"
@@ -7936,10 +7920,6 @@
     "w5kCW6": {
       "message": "Needs you at the computer",
       "translation": "Ha bisogno di te al computer"
-    },
-    "4FcRXA": {
-      "message": "Next automation {time}.",
-      "translation": "Prossima automazione {time}."
     },
     "XE-5Q1": {
       "message": "No bots at work",
@@ -7964,10 +7944,6 @@
     "XCnTRr": {
       "message": "{active} at work",
       "translation": "{active} al lavoro"
-    },
-    "QyTY3a": {
-      "message": "{bot} is waiting for your answer.",
-      "translation": "{bot} aspetta una tua risposta."
     },
     "WyaSXM": {
       "message": "{count} of {total}",

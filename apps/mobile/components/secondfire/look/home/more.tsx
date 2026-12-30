@@ -1,5 +1,6 @@
 import { useLingui } from "@lingui/react/macro";
 import { enabledWorkspaceApps } from "@secondfire/contracts";
+import { showReversingMarks } from "@secondfire/core";
 import type { IconName } from "@secondfire/secondfire-brand/look-icons";
 import type { Href } from "expo-router";
 import { useRouter } from "expo-router";
@@ -15,17 +16,18 @@ const appIcons = {
   dashboard: "dashboard",
   mail: "mail",
   calendar: "calendar",
-  collections: "layers",
+  collections: "table",
 } as const;
-export function More({ me }: { me: MobileMe }) {
+export function More({ me, space, spaces }: { me: MobileMe; space?: string; spaces: () => void }) {
   const { t } = useLingui();
   const ink = useInk();
   const router = useRouter();
   const { fontScale } = useWindowDimensions();
   const apps = enabledWorkspaceApps(me.labs, { showCollections: me.collectionsEnabled !== false });
+  const scope = showReversingMarks(space ?? "") || t({ message: "Spaces", context: "phone Home" });
   const links: Link[] = [
     { name: t`Computers`, icon: "screen", to: "/computers" },
-    { name: t`Voice`, icon: "phone", to: "/voice" },
+    { name: t`Phone calls`, icon: "phone", to: "/voice" },
     { name: t`Files`, icon: "folder", to: "/artifacts" },
     { name: t`Memory`, icon: "book", to: "/memory" },
     ...apps
@@ -43,6 +45,28 @@ export function More({ me }: { me: MobileMe }) {
   ];
   return (
     <>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={scope}
+        onPress={spaces}
+        style={{
+          flexDirection: "row",
+          alignItems: "center",
+          gap: 7,
+          marginLeft: 5,
+          minHeight: 44,
+          marginBottom: 8,
+        }}
+      >
+        <Icon name="layers" size={18} color={ink.textSoft} />
+        <Text
+          style={[type("second", ink.text), { fontWeight: "600", flexShrink: 1 }]}
+          numberOfLines={1}
+        >
+          {scope}
+        </Text>
+        <Icon name="downSmall" size={15} color={ink.textSoft} />
+      </Pressable>
       <Text
         accessibilityRole="header"
         style={[type("pageTitle", ink.text), { marginHorizontal: 6, marginBottom: 15 }]}
@@ -58,7 +82,7 @@ export function More({ me }: { me: MobileMe }) {
               gap: 8,
               flexDirection: "row",
               alignItems: "center",
-              padding: 15,
+              padding: 14,
               minHeight: 88,
               borderRadius: 22,
               borderWidth: 1,
@@ -66,8 +90,8 @@ export function More({ me }: { me: MobileMe }) {
               backgroundColor: pressed ? ink.raised : ink.tile,
             })}
           >
-            <Icon name={icon} color={ink.textSoft} />
-            <Text style={[type("row", ink.text), { flex: 1 }]}>{name}</Text>
+            <Icon name={icon} size={20} color={ink.textSoft} />
+            <Text style={[type("row", ink.text), { flex: 1, fontWeight: "600" }]}>{name}</Text>
           </Pressable>
         ))}
       </View>
@@ -80,6 +104,12 @@ export function More({ me }: { me: MobileMe }) {
         <Row label={t`Meetings`} icon="meeting" action={() => router.push("/meetings")} />
         <Row label={t`Search`} icon="search" action={() => router.push("/search")} />
         <Row label={t`Settings`} icon="settings" action={() => router.push("/account")} />
+        <Row
+          label={t({ message: "Spaces", context: "phone Home" })}
+          detail={scope}
+          icon="layers"
+          action={spaces}
+        />
       </Tile>
     </>
   );

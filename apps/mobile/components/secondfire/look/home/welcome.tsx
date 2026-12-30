@@ -63,19 +63,29 @@ export function Welcome({
         overflow: "hidden",
       }}
     >
-      <View style={{ position: "absolute", top: 0, left: 0, right: 0, height: 260, opacity: 0.22 }}>
-        <Glow center color={tint} />
-      </View>
-      <View style={{ alignItems: "center", gap: 6 }}>
+      <Glow place="first" color={tint} />
+      <View style={{ alignItems: "center" }}>
         <Face bot={bot} size={104} />
-        <Text style={type("request", ink.text)}>{showReversingMarks(bot.name)}</Text>
+        <Text
+          style={[
+            type("request", ink.text),
+            { marginTop: 12, fontSize: 22, lineHeight: 28, textAlign: "center" },
+          ]}
+        >
+          {showReversingMarks(bot.name)}
+        </Text>
         {bot.description ? (
-          <Text style={[type("second", ink.textSoft), { textAlign: "center" }]}>
+          <Text
+            style={[
+              type("second", ink.textSoft),
+              { textAlign: "center", fontSize: 15.5, lineHeight: 21 },
+            ]}
+          >
             {showReversingMarks(bot.description)}
           </Text>
         ) : null}
         {opening ? (
-          <Text style={type("message", ink.text)}>
+          <Text style={[type("message", ink.text), { marginTop: 8, textAlign: "center" }]}>
             {requestPreview(opening, cardTitle(opening))}
           </Text>
         ) : null}
