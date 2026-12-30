@@ -354,7 +354,7 @@ def altool_problems(what, code, output):
     """altool in Xcode 26 can report a failure and still exit with 0, so its words count too."""
     failed = [line for line in output.splitlines() if re.search(r"\berror:|\bERROR\b|FAILED", line)]
     if code == 0 and not failed:
-        if re.search(rf"{what} SUCCEEDED|No errors", output):
+        if re.search(rf"\b{what}( '.*')? SUCCEEDED|\b{what} succeeded", output, re.I):
             return []
         if what == "VERIFY":
             # The upload that follows checks the app again.
