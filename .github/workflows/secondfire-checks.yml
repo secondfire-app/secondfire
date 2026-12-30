@@ -14,13 +14,6 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  # Time the existing suite once on the same runner used by main. Remove this job after measuring.
-  process-timing:
-    if: github.event_name == 'pull_request' && github.event.action == 'opened'
-    uses: ./.github/workflows/test-suites.yml
-    with:
-      runner: ubuntu-latest
-
   typecheck:
     name: Workspace typecheck
     runs-on: ubuntu-latest
