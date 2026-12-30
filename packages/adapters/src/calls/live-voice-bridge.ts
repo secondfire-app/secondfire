@@ -364,7 +364,9 @@ export class LiveVoiceBridge {
           send: (message) => device.send(message),
           cut: cutOffSpeech,
         });
-    const reply = callAnswer(floor, params.device, () => ({ model, delegations }), pace); // SECONDFIRE: call-answer
+    // SECONDFIRE: call-answer
+    const own = () => ({ model, delegations, heard: order?.heard });
+    const reply = callAnswer(floor, params.device, own, pace);
     const playback = new LiveVoicePlayback();
     let provider: string | undefined;
     /** Chat writes of the call, one after another so they keep the order of the conversation. */
@@ -626,12 +628,13 @@ export class LiveVoiceBridge {
                         answer(callId, said, true, news.kind, final);
                       } else {
                         // Only now is it clear what the model has said itself meanwhile.
-                        const heard = delegations.heardSince(callId) && reply.repliedFirst(callId);
+                        const heard = reply.known(callId, said); // SECONDFIRE: call-answer
                         const { resultFor } = LIVE_VOICE_DELEGATION_REPLIES;
                         const text = resultFor(news.request, said, heard);
                         answer(callId, said, true, news.kind, final, text, heard); // SECONDFIRE: call-answer
                       }
                       if (last) delegations?.settled(callId);
+                      if (last) reply.settled(callId); // SECONDFIRE: call-answer
                       order?.heard.give(news); // SECONDFIRE: call-order
                     });
                   },
@@ -750,6 +753,7 @@ export class LiveVoiceBridge {
               },
               model?.owesWords,
             );
+            reply.sent(event.payload, seq); // SECONDFIRE: call-answer
             return order?.heard.sent(event, seq); // SECONDFIRE: call-order
           }
           case "speech_partial":

@@ -97,7 +97,9 @@ export type RealtimeVoiceEvent =
    * Sent by a session that `delegates` whenever new words of the far end arrive, ahead of the
    * `transcript` they end up in. Unlike `speech_started` it leaves playback alone.
    */
-  | { type: "party_speaking" }
+  // SECONDFIRE: call-answer
+  /** `late`: the model was already answering these words, which are only now transcribed. */
+  | { type: "party_speaking"; late?: boolean }
   /**
    * A finished line of speech: the model's own (`agent`) or the far end's (`party`). `relayed`
    * marks the model reading out a result it was handed with `toolResult`.

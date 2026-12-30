@@ -3,12 +3,15 @@ import type { RealtimeVoiceEvent, RealtimeVoiceSession } from "@secondfire/adapt
 import type { CallLine } from "@secondfire/core";
 import { CALL_CUE_AFTER_MS, callLines } from "@secondfire/core";
 import { getLogger, withoutLogContext } from "@secondfire/logging";
+import { isLoud } from "../voice/pcm-loudness.js";
 import { LIVE_VOICE_DELEGATION_REPLIES } from "./live-voice.prompt.js";
 import type { LiveVoiceFloor } from "./live-voice-floor.js";
 import type { LiveVoiceModel } from "./live-voice-model.js";
 import type { LiveVoiceNews } from "./live-voice-news.js";
 import { repeatsLiveModel } from "./live-voice-news.js";
+import type { CallHeard } from "./secondfire-call-heard.js";
 import { LastWords } from "./secondfire-call-last-words.js";
+import { OwnReplies } from "./secondfire-call-own-replies.js";
 import type { LivePace } from "./secondfire-live-pace.js";
 import {
   leftToRead,
@@ -42,8 +45,6 @@ export function deviceKind(userAgent = "") {
 interface Question {
   since: number;
   approval: boolean;
-  /** The model spoke to these words before it handed them over, and nothing was muted since. */
-  replied: boolean;
 }
 
 type LastWordsHost = ConstructorParameters<typeof LastWords>;
@@ -61,6 +62,8 @@ interface CallAnswerHost {
   muted(ms: number): void;
   /** The caller said goodbye and the call is about to end. */
   leaving(): boolean;
+  /** Whether the device played all of this sound. */
+  played: ConstructorParameters<typeof OwnReplies>[0];
 }
 
 /**
@@ -82,6 +85,8 @@ class CallAnswer {
   private delegated = false;
   private held: RealtimeVoiceEvent[] = [];
   private heldChars = 0;
+  /** What is held has words in it, and not only the quiet after the last ones. */
+  private heldSpeech = false;
   /** The model is about to read what it was given, or reads it now. */
   private reading = false;
   /** What is left of the last thing it was given to read, to know it after an interruption. */
@@ -94,13 +99,14 @@ class CallAnswer {
   private cueTurn = 0;
   /** The caller spoke since the last question was handed over. */
   private callerSpoke = false;
-  /** The model was heard since the caller last spoke. */
-  private modelReplied = false;
+  private readonly replies: OwnReplies;
 
   constructor(
     private readonly host: CallAnswerHost,
     readonly pace?: LivePace,
-  ) {}
+  ) {
+    this.replies = new OwnReplies(host.played);
+  }
 
   /** `language`: chosen for the call. `locale`: of the caller's app. */
   speaks(language: string | undefined, locale?: string | null) {
@@ -116,24 +122,28 @@ class CallAnswer {
   begin(id: string, nonce?: string) {
     if (nonce) this.pace?.begin(id, nonce);
     this.delegated = true;
-    this.pending.set(id, {
-      since: performance.now(),
-      approval: false,
-      replied: this.modelReplied,
-    });
+    this.pending.set(id, { since: performance.now(), approval: false });
+    const replied = this.replies.begin(id);
     this.callerSpoke = false;
     // Words of an answer already heard say nothing about the new question.
     if (this.given.read) this.given.words = [];
-    if (this.modelReplied) this.cued = true;
-    this.cueIn(this.modelReplied ? CUE_AFTER_REPLY_MS : CALL_CUE_AFTER_MS);
+    if (replied) this.cued = true;
+    this.cueIn(replied ? CUE_AFTER_REPLY_MS : CALL_CUE_AFTER_MS);
   }
 
-  /**
-   * Whether the caller may have heard the answer from the model already. A guess that was muted
-   * makes the model believe it was, so its result is always read.
-   */
-  repliedFirst(id: string) {
-    return this.pending.get(id)?.replied ?? false;
+  /** Whether the caller may have heard this result from the model already. */
+  known(id: string, result: string) {
+    return !this.heldSpeech && this.replies.known(id, result);
+  }
+
+  /** This sound of the model went on to the device. */
+  sent(payload: string, seq?: number) {
+    this.replies.sent(payload, seq);
+  }
+
+  /** No more news about this question can come. */
+  settled(id: string) {
+    this.replies.settled(id);
   }
 
   get waiting() {
@@ -157,7 +167,11 @@ class CallAnswer {
       case "party_speaking":
         this.callerSpeaks();
         // The provider cut its own reply off, so what was held of it will never end.
-        if (event.type === "speech_started") this.drop();
+        if (event.type === "speech_started") {
+          this.drop();
+          this.replies.interrupted();
+        }
+        if (event.type === "speech_started" || !event.late) this.replies.callerSpeaks();
         return [event];
       case "closed":
         this.drop();
@@ -167,11 +181,14 @@ class CallAnswer {
           this.hold(event);
           return [];
         }
-        this.modelReplied = true;
         return [event];
       case "transcript":
-        if (event.speaker === "agent") return this.judge(event, marks);
+        if (event.speaker === "agent") {
+          this.replies.lineEnded();
+          return this.judge(event, marks);
+        }
         this.callerSpeaks();
+        this.replies.callerSaid();
         this.pace?.heard();
         // One already on its way answers these words too.
         if (this.pending.size && !this.cueTimer) this.cueIn(CALL_CUE_AFTER_MS);
@@ -216,7 +233,9 @@ class CallAnswer {
       this.stopCue();
       return this.pass(event);
     }
-    return this.mute();
+    // Nobody heard it, and the model takes it for said.
+    this.drop(event.text);
+    return [];
   }
 
   /**
@@ -347,7 +366,6 @@ class CallAnswer {
   private callerSpeaks() {
     this.pace?.cancel("caller");
     this.callerSpoke = true;
-    this.modelReplied = false;
     // What the model says next can be about their new words. The result is still known by its text.
     this.reading = false;
   }
@@ -362,14 +380,15 @@ class CallAnswer {
     this.host.muted(MUTED_TAIL_MS);
     if (this.heldChars > HELD_CHARS_MAX) return;
     this.heldChars += event.payload.length;
+    this.heldSpeech ||= isLoud(Buffer.from(event.payload, "base64"));
     this.held.push(event);
     if (this.heldChars > HELD_CHARS_MAX) this.held = [];
   }
 
   private release() {
     const { held } = this;
+    this.heldSpeech = false;
     this.drop();
-    if (held.length) this.modelReplied = true;
     return held;
   }
 
@@ -377,13 +396,10 @@ class CallAnswer {
     return [...this.release(), event];
   }
 
-  private mute(): RealtimeVoiceEvent[] {
-    for (const question of this.pending.values()) question.replied = false;
-    this.drop();
-    return [];
-  }
-
-  private drop() {
+  /** `text`: the words of what was held, if they are known. */
+  private drop(text?: string) {
+    if (this.heldSpeech) this.replies.unheard(text);
+    this.heldSpeech = false;
     this.held = [];
     this.heldChars = 0;
     this.host.muted(0);
@@ -422,6 +438,7 @@ export function callAnswer(
   now: () => {
     model?: Pick<LiveVoiceModel, "say" | "answer" | "session">;
     delegations?: { leaving: boolean };
+    heard?: Pick<CallHeard, "playedWhole">;
   },
   pace?: LivePace,
 ) {
@@ -434,6 +451,7 @@ export function callAnswer(
         floor.speak({ say, unprompted: false, stillTrue, direct }),
       muted: (ms) => floor.modelMuted(ms),
       leaving: () => !!now().delegations?.leaving,
+      played: (sound) => !!now().heard?.playedWhole(sound),
     },
     pace,
   );

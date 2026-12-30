@@ -130,6 +130,14 @@ export class CallHeard {
     this.settle();
   }
 
+  /** Whether the device played this sound from its first piece to its last. */
+  playedWhole(sound: Stretch): boolean {
+    return (
+      [...this.playedFrom].some(([from, to]) => from <= sound.from && sound.to <= to) &&
+      ![...this.unsent].some((seq) => sound.from <= seq && seq <= sound.to)
+    );
+  }
+
   /** This sound never gets to the device. */
   missed(seq?: number): void {
     if (seq !== undefined) this.unsent.add(seq);
@@ -170,10 +178,7 @@ export class CallHeard {
 
   /** Takes the answers whose sound the device played from its first piece to its last. */
   private settle(): void {
-    const whole = ({ sent }: { sent: Stretch }) =>
-      [...this.playedFrom].some(([from, to]) => from <= sent.from && sent.to <= to) &&
-      ![...this.unsent].some((seq) => sent.from <= seq && seq <= sent.to);
-    const heard = this.said.filter(whole);
+    const heard = this.said.filter(({ sent }) => this.playedWhole(sent));
     if (!heard.length) return;
     this.said = this.said.filter((line) => !heard.includes(line));
     for (const { messageId } of heard) this.messages.add(messageId);
