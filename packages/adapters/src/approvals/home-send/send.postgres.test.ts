@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import type { JobPublisher } from "@secondfire/adapter-kit";
-import type { HomeSendInput } from "@secondfire/contracts";
+import type { HomeMailRevision, HomeSendInput, HomeSendTarget } from "@secondfire/contracts";
 import { CATALOG_APPROVAL_TOOL } from "@secondfire/contracts";
 import type { PrismaClient } from "@secondfire/db";
 import {
@@ -9,6 +9,7 @@ import {
   createThreadEvents,
   createThreadMessage,
   dropHomeSend,
+  pendingAskIn,
   provisionMessagingIdentity,
   runAsSystem,
   runAsTenant,
@@ -16,6 +17,7 @@ import {
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { receipt } from "./receipt.js";
 import { readProposal } from "./review.js";
+import { reviseMail } from "./revise.js";
 import { decideSend, releaseSend } from "./send.js";
 
 const url = process.env.DATABASE_URL;
@@ -47,7 +49,7 @@ describe.skipIf(!url || process.env.VERIFY_DATABASE !== "1")(
       await db.prisma.$disconnect();
       await db.pool.end();
     });
-    async function fixture() {
+    async function fixture(attached = true) {
       const { spaceId, userId, botId, threadId } = person;
       const devices = [randomUUID(), randomUUID()];
       await system.session.createMany({
@@ -98,7 +100,7 @@ describe.skipIf(!url || process.env.VERIFY_DATABASE !== "1")(
             to: ["a@example.test"],
             subject: "Review",
             body: "Please read",
-            attachments: [{ filename: "note.png", data }],
+            attachments: attached ? [{ filename: "note.png", data }] : [],
           },
         },
       ];
@@ -124,8 +126,9 @@ describe.skipIf(!url || process.env.VERIFY_DATABASE !== "1")(
             text: "Send?",
             status: "pending",
             detailFormat: "text",
-            detail:
-              "To: a@example.test\nSubject: Review\nAttachments: note.png\n\nMessage\nPlease read",
+            detail: attached
+              ? "To: a@example.test\nSubject: Review\nAttachments: note.png\n\nMessage\nPlease read"
+              : "To: a@example.test\nSubject: Review\n\nMessage\nPlease read",
             actions: [
               { id: "allow", label: "Once" },
               { id: "deny", label: "No" },
@@ -152,8 +155,8 @@ describe.skipIf(!url || process.env.VERIFY_DATABASE !== "1")(
         close: vi.fn(async () => {}),
       } satisfies JobPublisher;
       const deps = { prisma, jobs, events };
-      const view = () =>
-        runAsTenant(person, () => readProposal(prisma, person, { ...target, preview: 0 }, "offer"));
+      const view = (card: HomeSendTarget = target) =>
+        runAsTenant(person, () => readProposal(prisma, person, { ...card, preview: 0 }, "offer"));
       const version = (await view())?.review?.version;
       if (!version) throw new Error("Missing offer");
       const decide = (
@@ -163,6 +166,16 @@ describe.skipIf(!url || process.env.VERIFY_DATABASE !== "1")(
       ) =>
         runAsTenant(person, () =>
           decideSend(deps, person, device, { ...target, version, action, ...change }),
+        );
+      const edit = (changes: Partial<HomeMailRevision> = {}, device = devices[0]!) =>
+        runAsTenant(person, () =>
+          reviseMail(deps, person, device, {
+            ...target,
+            version,
+            subject: "Revised",
+            body: "Please review again",
+            ...changes,
+          }),
         );
       const release = () =>
         runAsTenant(person, () => releaseSend(deps, { runId: run.id, version }));
@@ -182,6 +195,7 @@ describe.skipIf(!url || process.env.VERIFY_DATABASE !== "1")(
         target,
         version,
         view,
+        edit,
         decide,
         release,
         ordinary,
@@ -196,11 +210,117 @@ describe.skipIf(!url || process.env.VERIFY_DATABASE !== "1")(
           }),
       };
     }
+    it("saves just one of two edits and retires the previous question on every device", async () => {
+      const f = await fixture();
+      const original = await f.view();
+      const results = await Promise.all(
+        f.devices.map((device, index) => f.edit({ subject: `Edit ${index}` }, device)),
+      );
+      expect(results.filter(Boolean)).toHaveLength(1);
+      const next = results.find((result) => result !== null)!;
+      expect(next.messageId).not.toBe(f.target.messageId);
+      expect(await f.view()).toBeNull();
+      expect(await f.edit()).toBeNull();
+      expect(await f.decide("reserve")).toBeNull();
+      expect(await f.ordinary()).toBe(false);
+      expect(
+        await runAsTenant(person, () =>
+          f.deps.events.answerRunInput({
+            ...f.target,
+            approvalEffectId: undefined,
+            spaceId: person.spaceId,
+            answeredByUserId: person.userId,
+            answer: "allow",
+          }),
+        ),
+      ).toBe(false);
+
+      const current = await f.view(next);
+      expect(current?.review?.original).toEqual({
+        to: original!.to,
+        subject: "Review",
+        body: "Please read",
+      });
+      expect(current?.review?.version).not.toBe(f.version);
+      expect(current?.subject).toBe(`Edit ${results.indexOf(next)}`);
+      expect(current?.attachments).toEqual(original?.attachments);
+      expect(await f.status()).toEqual(["waiting_input", "intended"]);
+      expect(f.jobs.enqueue).not.toHaveBeenCalled();
+
+      const again = await f.edit({
+        ...next,
+        version: current!.review!.version,
+        body: "Final text",
+      });
+      const final = await f.view(again!);
+      expect(final?.review?.original).toEqual(current?.review?.original);
+      expect(final?.body).toBe("Final text");
+      expect(await f.view(next)).toBeNull();
+      const version = final!.review!.version;
+      const decision = await f.decide("reserve", f.devices[1], { ...again, version });
+      expect(decision?.state).toBe("held");
+      await system.$executeRaw`UPDATE pilot_home_sends SET accepted_at=accepted_at-interval '6 seconds', release_at=release_at-interval '6 seconds' WHERE id=${version}`;
+      await runAsTenant(person, () => releaseSend(f.deps, { runId: f.target.runId, version }));
+      expect(await f.status()).toEqual(["queued", "approved"]);
+      expect(f.jobs.enqueue).toHaveBeenCalledOnce();
+    });
+    it("allows a new address without a file and still requires a fresh decision", async () => {
+      const f = await fixture(false);
+      const next = await f.edit({ address: "other@example.test" });
+      const mail = await f.view(next!);
+      expect(mail?.to).toBe("other@example.test");
+      expect(mail?.review?.original?.to).toBe("a@example.test");
+      expect(await f.ordinary()).toBe(false);
+      expect(await f.decide("reserve", undefined, { ...next })).toBeNull();
+      expect(await f.status()).toEqual(["waiting_input", "intended"]);
+    });
+    it("draws marks on a revised card while the send keeps the exact typed codes", async () => {
+      const f = await fixture();
+      const subject = "Code \\u{202e}";
+      const body = "See \\u{2067} in this note";
+      const next = await f.edit({ subject, body });
+      const stored = await system.message.findUniqueOrThrow({
+        where: { id: next!.messageId },
+        select: { id: true, blocks: true },
+      });
+      const detail = pendingAskIn(stored)!.ask.detail;
+      expect(detail).toContain("Code \\u{5c}u{202e}");
+      expect(detail).toContain("See \\u{5c}u{2067} in this note");
+      const mail = await f.view(next!);
+      expect(mail).toMatchObject({ subject, body });
+      expect(
+        await f.edit({ ...next, version: mail!.review!.version, body: "unread\u202e" }),
+      ).toBeNull();
+      expect(await f.status()).toEqual(["waiting_input", "intended"]);
+    });
+    it("will not correct another session, reroute a file or edit a live reservation", async () => {
+      const f = await fixture();
+      expect(await f.edit({}, randomUUID())).toBeNull();
+      expect(await f.edit({ address: "other@example.test" })).toBeNull();
+      expect(await f.edit({ subject: "Review", body: "Please read" })).toBeNull();
+      expect(await f.edit({ body: " " })).toBeNull();
+      expect((await f.view())?.review?.version).toBe(f.version);
+      expect((await f.decide("reserve"))?.state).toBe("held");
+      expect(await f.edit()).toBeNull();
+      expect((await f.decide("cancel"))?.state).toBe("cancelled");
+      expect(await f.edit()).toBeNull();
+      const version = (await f.view())!.review!.version;
+      await f.swapFile();
+      expect(await f.edit({ version })).toBeNull();
+      expect(await f.status()).toEqual(["waiting_input", "intended"]);
+    });
     it("holds the exact proposal once, blocks an old client and releases only one answer across two attempts", async () => {
       const f = await fixture();
       const [first, again] = await Promise.all(f.devices.map((id) => f.decide("reserve", id)));
       expect(first?.state).toBe("held");
       expect(again).toMatchObject({ state: "held", releaseAt: first!.releaseAt });
+      // Compact cards may cancel another window's hold without asking for the file.
+      const compact = await runAsTenant(person, () =>
+        readProposal(f.deps.prisma, person, f.target, "offer"),
+      );
+      expect(compact?.attachments[0]?.preview).toBeUndefined();
+      expect(compact?.review?.held?.version).toBe(f.version);
+      expect(compact?.review?.editable).toBeUndefined();
       expect(f.jobs.enqueueIn).toHaveBeenCalledOnce();
       expect(f.jobs.enqueueIn.mock.calls[0]?.[1]).toMatchObject({
         name: "approval.release",

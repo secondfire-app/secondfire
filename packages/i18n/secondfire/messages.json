@@ -1992,6 +1992,74 @@
       "message": "for {duration}",
       "translation": "for {duration}"
     },
+    "5e1nrm": {
+      "message": "Pinned",
+      "context": "chat list",
+      "translation": "Pinned"
+    },
+    "5GCRF5": {
+      "message": "Latest",
+      "context": "chat list",
+      "translation": "Latest"
+    },
+    "8iAv-r": {
+      "message": "Unread",
+      "context": "chat list filter",
+      "translation": "Unread"
+    },
+    "Vqmrm1": {
+      "message": "Keep the list open",
+      "translation": "Keep the list open"
+    },
+    "RXJxmW": {
+      "message": "Stop keeping the list open",
+      "translation": "Stop keeping the list open"
+    },
+    "L413mB": {
+      "message": "New chat",
+      "context": "chat list",
+      "translation": "New chat"
+    },
+    "a4xYoA": {
+      "message": "Search chats",
+      "translation": "Search chats"
+    },
+    "QPVenW": {
+      "message": "Search messages",
+      "translation": "Search messages"
+    },
+    "_-U0Y_": {
+      "message": "Filter chats",
+      "translation": "Filter chats"
+    },
+    "Up0RoE": {
+      "message": "You have read everything",
+      "translation": "You have read everything"
+    },
+    "b06sFm": {
+      "message": "No groups here",
+      "translation": "No groups here"
+    },
+    "AT2K0x": {
+      "message": "Nobody is waiting for you",
+      "translation": "Nobody is waiting for you"
+    },
+    "f8OZUV": {
+      "message": "No chat matches",
+      "translation": "No chat matches"
+    },
+    "cJ4jwY": {
+      "message": "The chats could not be read.",
+      "translation": "The chats could not be read."
+    },
+    "p1P0MZ": {
+      "message": "{0}, your account",
+      "translation": "{0}, your account"
+    },
+    "2-eHYK": {
+      "message": "Import a bot",
+      "translation": "Import a bot"
+    },
     "FkAoBB": {
       "message": "Today's automations",
       "translation": "Today's automations"
@@ -2247,6 +2315,11 @@
       "message": "Until {end}",
       "context": "appointment ending on a later day",
       "translation": "Until {end}"
+    },
+    "NlbcGK": {
+      "message": "Draft updated. Review the new request.",
+      "context": "replaces a superseded email confirmation",
+      "translation": "Draft updated. Review the new request."
     }
   },
   "es": {
@@ -7297,6 +7370,74 @@
       "message": "for {duration}",
       "translation": "da {duration}"
     },
+    "5e1nrm": {
+      "message": "Pinned",
+      "context": "chat list",
+      "translation": "Fissate"
+    },
+    "5GCRF5": {
+      "message": "Latest",
+      "context": "chat list",
+      "translation": "Ultime"
+    },
+    "8iAv-r": {
+      "message": "Unread",
+      "context": "chat list filter",
+      "translation": "Da leggere"
+    },
+    "Vqmrm1": {
+      "message": "Keep the list open",
+      "translation": "Tieni aperto"
+    },
+    "RXJxmW": {
+      "message": "Stop keeping the list open",
+      "translation": "Non tenere aperto"
+    },
+    "L413mB": {
+      "message": "New chat",
+      "context": "chat list",
+      "translation": "Nuova chat"
+    },
+    "a4xYoA": {
+      "message": "Search chats",
+      "translation": "Cerca tra le chat"
+    },
+    "QPVenW": {
+      "message": "Search messages",
+      "translation": "Cerca nei messaggi"
+    },
+    "_-U0Y_": {
+      "message": "Filter chats",
+      "translation": "Filtra le chat"
+    },
+    "Up0RoE": {
+      "message": "You have read everything",
+      "translation": "Hai letto tutto"
+    },
+    "b06sFm": {
+      "message": "No groups here",
+      "translation": "Qui non ci sono gruppi"
+    },
+    "AT2K0x": {
+      "message": "Nobody is waiting for you",
+      "translation": "Nessuno ti aspetta"
+    },
+    "f8OZUV": {
+      "message": "No chat matches",
+      "translation": "Nessuna chat trovata"
+    },
+    "cJ4jwY": {
+      "message": "The chats could not be read.",
+      "translation": "Non riesco a leggere le chat."
+    },
+    "p1P0MZ": {
+      "message": "{0}, your account",
+      "translation": "{0}, il tuo account"
+    },
+    "2-eHYK": {
+      "message": "Import a bot",
+      "translation": "Importa un bot"
+    },
     "FkAoBB": {
       "message": "Today's automations",
       "translation": "Automazioni di oggi"
@@ -7552,6 +7693,11 @@
       "message": "Until {end}",
       "context": "appointment ending on a later day",
       "translation": "Fino a {end}"
+    },
+    "NlbcGK": {
+      "message": "Draft updated. Review the new request.",
+      "context": "replaces a superseded email confirmation",
+      "translation": "Bozza modificata. Controlla la nuova richiesta."
     }
   },
   "ja": {
