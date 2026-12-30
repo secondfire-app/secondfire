@@ -393,13 +393,11 @@ export class LiveVoiceBridge {
         log.info("live voice device out of reach");
         floor.hold();
         pace?.cancel("away"); // SECONDFIRE: live-speed
-        order?.heard.leave(); // SECONDFIRE: call-order
       },
       back: ({ catchUpMs, missedMs, replayMs, unheard, awaited }) => {
         const missed = replayMs ? "replayed" : unheard === undefined ? "nothing" : "to tell";
         log.info("live voice device back", { missed, missedMs, catchUpMs });
         floor.release({ catchUpMs, replayMs });
-        order?.heard.back(replayMs); // SECONDFIRE: call-order
         if (unheard === undefined) return;
         const backAt = Date.now();
         const tell = (lines: string) => model?.instruct(LIVE_VOICE_TOOL_REPLIES.missedWords(lines));
@@ -419,7 +417,7 @@ export class LiveVoiceBridge {
           stillTrue: () => true,
         });
       },
-      heard: () => order?.heard, // SECONDFIRE: call-order
+      heard: () => (closed ? undefined : order?.heard), // SECONDFIRE: call-order
       // SECONDFIRE: continuous-voice
       hungUp: (explicit) => {
         lost.disconnected = explicit === undefined; // SECONDFIRE: call-answer
@@ -449,7 +447,7 @@ export class LiveVoiceBridge {
       releaseUserSlot();
       if (unsent) await reply.lastWords?.send(unsent); // SECONDFIRE: call-answer
       await bestEffort("live-voice.flush-transcripts", transcriptChain);
-      await order?.heard.end(lost.disconnected); // SECONDFIRE: call-order
+      await order?.heard.end(); // SECONDFIRE: call-order
       error = (await stop?.failure) ?? error; // SECONDFIRE: continuous-voice
       if (!params.screen) reply.end(Boolean(error)); // SECONDFIRE: call-answer
       await lost.close(); // SECONDFIRE: call-answer
@@ -730,10 +728,11 @@ export class LiveVoiceBridge {
         if (closed) return;
         order?.follow(event); // SECONDFIRE: call-order
         switch (event.type) {
-          case "audio":
+          case "audio": {
             floor.modelSpoke(event.payload);
             playback.modelSpoke(event.payload, event.pauseMs);
-            device.send(
+            // SECONDFIRE: call-order
+            const seq = device.send(
               {
                 type: "audio",
                 payload: event.payload,
@@ -742,7 +741,8 @@ export class LiveVoiceBridge {
               },
               model?.owesWords,
             );
-            return;
+            return order?.heard.sent(event, seq); // SECONDFIRE: call-order
+          }
           case "speech_partial":
             screen?.preview(event.delta);
             return;

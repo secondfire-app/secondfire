@@ -22,6 +22,7 @@ import { WebSocket } from "ws";
 import { InMemoryRealtimeFanout } from "../notifications/realtime.js";
 import { fakeJobs, phoneCallFixture } from "../phone-calls/phone-call.test-support.js";
 import { LiveVoiceBridge } from "./live-voice-bridge.js";
+import { marked, TestDevice } from "./secondfire-call-device.test-support.js";
 
 const SLOW = { timeout: 10_000 };
 
@@ -54,6 +55,8 @@ interface ToolResult {
   respond: boolean;
 }
 
+let marks = 0;
+
 /** A voice service that says and hears what the test makes it. */
 class TestVoice implements RealtimeVoiceSession {
   constructor(
@@ -83,8 +86,11 @@ class TestVoice implements RealtimeVoiceSession {
   hear(text: string, itemId?: string) {
     this.emit({ type: "transcript", speaker: "party", text, itemId });
   }
+  /** Gives the mark of this sound, which a device reports once it has played it. */
   sound(ms = 0, itemId?: string) {
-    this.emit({ type: "audio", payload: Buffer.alloc(ms * 48).toString("base64"), itemId });
+    marks += 1;
+    this.emit({ type: "audio", payload: marked(ms, marks), itemId });
+    return marks;
   }
   /** All of the line's sound was made. */
   soundDone(itemId: string) {
@@ -109,7 +115,16 @@ export function liveCallFixture() {
   let own: ReturnType<typeof createDb> | undefined;
   const open: (() => Promise<void>)[] = [];
 
-  async function connect({ delegates = true, resume = false } = {}) {
+  /**
+   * `app`: "new" reports what it played, "older" does not, "oldest" cannot take a call back either.
+   */
+  async function connect({
+    delegates = true,
+    app = "new" as "new" | "older" | "oldest",
+    openVoice = undefined as
+      | ((request: Omit<RealtimeVoiceSessionRequest, "apiKey">) => Promise<RealtimeVoiceSession>)
+      | undefined,
+  } = {}) {
     own ??= createDb(process.env.DATABASE_URL ?? "", { encryptContent: true });
     const { prisma, pool } = own;
     const { fixture } = db;
@@ -133,6 +148,7 @@ export function liveCallFixture() {
       trustedOrigin: () => true,
       resolveBotThread: async () => ({ botId, threadId }),
       openRealtime: async (_actor, request) => {
+        if (openVoice) return { provider: "test", session: await openVoice(request) };
         voice = new TestVoice(request, delegates, toolResults);
         return { provider: "test", session: voice };
       },
@@ -141,17 +157,19 @@ export function liveCallFixture() {
     http.on("upgrade", bridge.handleUpgrade);
     await new Promise<void>((resolve) => http.listen(0, "127.0.0.1", resolve));
     const { port } = http.address() as AddressInfo;
-    const dial = (query: string) => {
+    const dial = (query: string, callId = "call-1") => {
       const client = new WebSocket(
-        `ws://127.0.0.1:${port}/api/voice/live?botId=${botId}&callId=call-1${query}`,
+        `ws://127.0.0.1:${port}/api/voice/live?botId=${botId}&callId=${callId}${query}`,
       );
       const got: LiveVoiceServerMessage[] = [];
       client.on("message", (raw) => got.push(JSON.parse(raw.toString())));
       open.push(async () => client.terminate());
       return { client, got };
     };
-    const { client, got } = dial(resume ? "&resume=offer" : "");
+    const { client, got } = dial(app === "oldest" ? "" : "&resume=offer");
+    const device = new TestDevice(client, app === "new");
     open.push(async () => {
+      device.close();
       await bridge.close();
       await new Promise<void>((resolve) => http.close(() => resolve()));
     });
@@ -219,6 +237,7 @@ export function liveCallFixture() {
         await idle();
       },
       client,
+      device,
       got,
       idle,
       rows,
@@ -281,7 +300,7 @@ export function liveCallFixture() {
           );
         }),
       hangUp: async () => {
-        client.send(JSON.stringify({ type: "end" }));
+        device.hangUp();
         await vi.waitFor(() => expect(client.readyState).toBe(client.CLOSED), SLOW);
         await idle();
       },
@@ -292,24 +311,36 @@ export function liveCallFixture() {
         await pong;
       },
       drop: async () => {
-        client.terminate();
+        device.lose();
         await vi.waitFor(() => expect(client.readyState).toBe(client.CLOSED), SLOW);
       },
       comeBack: async () => {
         const ready = got.find((message) => message.type === "ready");
         const back = dial("&resume=return");
         await once(back.client, "open");
-        const say = (message: object) => back.client.send(JSON.stringify(message));
-        say({ type: "return", token: ready?.resume?.token, received: 0 });
-        say({ type: "alive", received: 0 });
-        await vi.waitFor(() => expect(back.got).not.toEqual([]), SLOW);
+        device.returns(back.client, ready?.resume?.token ?? "");
+        await vi.waitFor(
+          () => expect(back.got).toContainEqual(expect.objectContaining({ type: "returned" })),
+          SLOW,
+        );
         return {
           hangUp: async () => {
-            say({ type: "end" });
+            device.hangUp();
             await vi.waitFor(() => expect(back.client.readyState).toBe(back.client.CLOSED), SLOW);
             await idle();
           },
         };
+      },
+      /** Another device of the same person, on a call of its own with the bot. */
+      otherDevice: async () => {
+        const other = dial("&resume=offer", "call-2");
+        const its = new TestDevice(other.client);
+        open.push(async () => its.close());
+        await vi.waitFor(
+          () => expect(other.got).toContainEqual(expect.objectContaining({ type: "ready" })),
+          SLOW,
+        );
+        return its;
       },
     };
   }

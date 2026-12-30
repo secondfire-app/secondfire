@@ -1,19 +1,18 @@
 import type { RealtimeVoiceEvent } from "@secondfire/adapter-kit";
-import { LIVE_VOICE_SILENT_MS } from "@secondfire/contracts/voice-live";
+import type { LiveVoiceClientMessage } from "@secondfire/contracts/voice-live";
 import { audioMs } from "../voice/pcm-duration.js";
 import type { LiveVoiceNews } from "./live-voice-news.js";
 import { spokenWords } from "./secondfire-spoken-words.js";
 
 type Sound = Extract<RealtimeVoiceEvent, { type: "audio" }>;
+type Played = Extract<LiveVoiceClientMessage, { type: "played" }>;
 
-/** A player starts this much behind what it was sent. */
-const PLAYER_LEAD_MS = 100;
-/** A lost device is noticed this long after it fell silent, and what it was sent is in doubt. */
-const NOTICED_MS = LIVE_VOICE_SILENT_MS + 500;
 /** Nobody speaks faster, so less sound than this was not all of the words. */
 const WORD_MIN_MS = 60;
 /** So few words can be in any sentence. They count only as a line of their own. */
 const FEW_WORDS = 2;
+/** A device reports a new stretch after each interruption; the older ones are long settled. */
+const MAX_STRETCHES = 50;
 
 /** An answer the voice was given to read. */
 interface Answer {
@@ -23,14 +22,20 @@ interface Answer {
   begun: boolean;
 }
 
+/** From the first to the last number that sound was sent to the device under. */
+interface Stretch {
+  from: number;
+  to: number;
+}
+
 /** One line of the voice, under the name the service gives to both its sound and its words. */
 interface Line {
   answer: Answer;
   /** Chunks of sound the service made that did not go on to the device, or not yet. */
   kept: number;
   soundMs: number;
-  /** When the device has played what it was sent of it. */
-  until: number;
+  /** None for a device that gets no numbers, and so cannot say what it played. */
+  sent?: Stretch;
   /** The service said that this was all of its sound. */
   complete: boolean;
   words?: string[];
@@ -38,7 +43,7 @@ interface Line {
 
 const all = (words: string[]) => ` ${words.join(" ")} `;
 
-/** Whether this line said the whole answer, and all of its sound went to the device. */
+/** Whether this line said the whole answer, and all of its sound was sent to the device. */
 function proves({ answer, kept, soundMs, complete, words }: Line): boolean {
   if (!complete || kept || !words || soundMs < answer.words.length * WORD_MIN_MS) return false;
   return answer.words.length <= FEW_WORDS
@@ -48,21 +53,23 @@ function proves({ answer, kept, soundMs, complete, words }: Line): boolean {
 
 /**
  * Which messages of the bot the caller heard. The one proof is a line of the voice that has the
- * answer in its words and its own sound played to the end, without a break. Sound and words belong
- * together only by the name the service gives them, so a service that names no lines proves
- * nothing. After an interruption, a lost connection or anything else in doubt the message stays
- * unread.
+ * answer in its words, and the device's own word that it played all of that line's sound. Sound
+ * and words belong together only by the name the service gives them, so a service that names no
+ * lines proves nothing, and neither does a device that only received the sound or says nothing.
+ * How much time went by proves nothing either.
  */
 export class CallHeard {
   readonly messages = new Set<string>();
   private given: Answer | undefined;
   /** By the service's name for them; no line for one that can prove nothing any more. */
   private readonly lines = new Map<string, Line | undefined>();
-  /** Proven answers that the device still plays. */
-  private playing: { messageId: string; until: number }[] = [];
-  private playsUntil = 0;
-  private away = false;
-  private timer: ReturnType<typeof setTimeout> | undefined;
+  /** Lines that said an answer, until the device has played them. */
+  private said: { messageId: string; sent: Stretch }[] = [];
+  /** What the device played, by its first number. */
+  private readonly playedFrom = new Map<number, number>();
+  /** Sound that never reached the device, which cannot know that. */
+  private readonly unsent = new Set<number>();
+  private lastSent = 0;
   private saving: Promise<unknown> = Promise.resolve();
 
   constructor(
@@ -82,22 +89,19 @@ export class CallHeard {
     const { given } = this;
     if (given) given.begun = true;
     if (!itemId) return;
-    if (!this.lines.has(itemId)) {
-      const line = { kept: 0, soundMs: 0, until: 0, complete: false };
-      this.lines.set(itemId, given && !this.away ? { answer: given, ...line } : undefined);
-    }
+    if (!this.lines.has(itemId))
+      this.lines.set(itemId, given && { answer: given, kept: 0, soundMs: 0, complete: false });
     const line = this.lines.get(itemId);
     if (line) line.kept += 1;
   }
 
-  /** This sound goes on to the device. */
-  sound({ itemId, payload, pauseMs = 0 }: Sound): void {
-    const ms = audioMs(payload);
-    this.playsUntil = Math.max(Date.now(), this.playsUntil) + pauseMs + ms;
+  /** This sound was sent to the device under this number. */
+  sent({ itemId, payload }: Sound, seq?: number): void {
+    if (seq !== undefined) this.lastSent = seq;
     this.change(itemId, (line) => {
       line.kept -= 1;
-      line.soundMs += ms;
-      line.until = this.playsUntil;
+      line.soundMs += audioMs(payload);
+      line.sent = seq === undefined ? undefined : { from: line.sent?.from ?? seq, to: seq };
     });
   }
 
@@ -115,19 +119,25 @@ export class CallHeard {
     });
   }
 
-  /** The device stops what it plays, as when the caller speaks. */
-  cut(): void {
-    this.settle(PLAYER_LEAD_MS);
-    this.doubt();
-    this.playsUntil = 0;
+  /** What the device played, as an untrusted client gives it. */
+  played({ from, to }: Pick<Played, "from" | "to">): void {
+    const real = Number.isSafeInteger(from) && Number.isSafeInteger(to);
+    if (!real || from < 1 || from > to || to > this.lastSent) return;
+    this.playedFrom.delete(from);
+    this.playedFrom.set(from, to);
+    const [oldest] = this.playedFrom.keys();
+    if (this.playedFrom.size > MAX_STRETCHES) this.playedFrom.delete(oldest!);
+    this.settle();
   }
 
-  /** Nobody can tell any more whether what the voice said until now is played to its end. */
-  doubt(): void {
-    clearTimeout(this.timer);
-    this.playing = [];
+  /** This sound never gets to the device. */
+  missed(seq?: number): void {
+    if (seq !== undefined) this.unsent.add(seq);
+  }
+
+  /** The device stops what it plays, as when the caller speaks. */
+  cut(): void {
     this.forget();
-    for (const itemId of this.lines.keys()) this.lines.set(itemId, undefined);
   }
 
   /** The session broke off. Another one names its lines afresh. */
@@ -136,30 +146,8 @@ export class CallHeard {
     this.lines.clear();
   }
 
-  /** The device is out of reach: what it plays is not known. */
-  leave(): void {
-    this.away = true;
-    this.doubt();
-  }
-
-  /** It is back, and plays only now what it missed for this long. */
-  back(replayMs: number): void {
-    this.away = false;
-    this.playsUntil = Math.max(Date.now(), this.playsUntil) + replayMs;
-  }
-
-  /** The device had nothing to play for this long, by its own account. */
-  gap(ms: unknown): void {
-    if (typeof ms !== "number" || !(ms > 0)) return;
-    this.playsUntil += ms;
-    for (const line of [...this.lines.values(), ...this.playing]) if (line) line.until += ms;
-    this.wait();
-  }
-
-  /** The call is over. `lost`: the device went away without hanging up. */
-  async end(lost: boolean): Promise<void> {
-    this.settle(lost ? NOTICED_MS : PLAYER_LEAD_MS);
-    this.doubt();
+  /** The call is over, and what was heard is saved. */
+  async end(): Promise<void> {
     await this.saving;
   }
 
@@ -169,10 +157,10 @@ export class CallHeard {
     by(line);
     if (!proves(line)) return;
     this.lines.set(itemId, undefined);
-    const { messageId } = line.answer;
-    this.playing.push({ messageId, until: line.until });
     if (this.given === line.answer) this.given = undefined;
-    this.wait();
+    if (!line.sent) return;
+    this.said.push({ messageId: line.answer.messageId, sent: line.sent });
+    this.settle();
   }
 
   /** An answer whose reading broke off is not known from what comes later. */
@@ -180,25 +168,15 @@ export class CallHeard {
     if (this.given?.begun) this.given = undefined;
   }
 
-  private wait(): void {
-    clearTimeout(this.timer);
-    if (!this.playing.length) return;
-    const next = Math.min(...this.playing.map(({ until }) => until)) + NOTICED_MS;
-    this.timer = setTimeout(
-      () => {
-        this.settle(NOTICED_MS);
-        this.wait();
-      },
-      Math.max(0, next - Date.now()),
-    );
-  }
-
-  /** Takes what the device played to its end at least `ms` ago as heard. */
-  private settle(ms: number): void {
-    const over = this.playing.filter(({ until }) => Date.now() >= until + ms);
-    if (!over.length) return;
-    this.playing = this.playing.filter((answer) => !over.includes(answer));
-    for (const { messageId } of over) this.messages.add(messageId);
+  /** Takes the answers whose sound the device played from its first piece to its last. */
+  private settle(): void {
+    const whole = ({ sent }: { sent: Stretch }) =>
+      [...this.playedFrom].some(([from, to]) => from <= sent.from && sent.to <= to) &&
+      ![...this.unsent].some((seq) => sent.from <= seq && seq <= sent.to);
+    const heard = this.said.filter(whole);
+    if (!heard.length) return;
+    this.said = this.said.filter((line) => !heard.includes(line));
+    for (const { messageId } of heard) this.messages.add(messageId);
     this.saving = this.saving.then(this.save);
   }
 }

@@ -21,7 +21,7 @@ const STEPS = 30;
 
 /** Enough sound for all the words of a line. */
 const SPOKEN_MS = 250;
-/** Until a device has played it, with some time to spare. */
+/** Until a device has played it, unless it comes late. */
 const played = () => new Promise((resolve) => setTimeout(resolve, SPOKEN_MS + 150));
 
 const calls = liveCallFixture();
@@ -183,7 +183,13 @@ class Story {
   /** What this session reported with a name of its own, and can report again. */
   private named: { text: string; id: string; by: "party" | "agent" }[] = [];
   private finals: string[] = [];
-  private readonly answers: { text: string; known: boolean; over: boolean }[] = [];
+  private readonly answers: {
+    text: string;
+    known: boolean;
+    over: boolean;
+    /** The sound of its whole reading, under a name. */
+    sound?: number;
+  }[] = [];
   private readonly lost = new Set<string>();
   private readonly asked: string[] = [];
   private spokeSinceAsking = false;
@@ -204,7 +210,8 @@ class Story {
 
   /** Whether nobody can have heard or seen one of the answers. */
   get unread() {
-    return this.answers.some(({ known }) => !known);
+    const { played } = this.call.device;
+    return this.answers.some(({ known, sound }) => !known && !(sound && played.has(sound)));
   }
 
   /** Whether these sentences were said with nothing between them that is not the caller's. */
@@ -413,9 +420,13 @@ class Story {
     const id = this.name();
     if (stalls && !this.delegates) this.begins().text = text;
     given.over = true;
+    // The sound reaches the device at once, late, or only after it matters.
+    this.call.device.delayMs = this.random.pick([0, 0, 0, 60, 300, 1_000]);
     // It can be interrupted before any of its sound is there.
     const ms = whole ? SPOKEN_MS : this.random.pick([60_000, 0]);
-    if (ms) this.voice.sound(ms, id);
+    const sound = ms ? this.voice.sound(ms, id) : undefined;
+    // Without a name nobody can tell which sound was the answer.
+    if (whole && !stalls && id) given.sound ??= sound;
     const ends = () => {
       if (id) this.voice.soundDone(id);
       this.voice.say(text, this.delegates, id);
@@ -424,8 +435,6 @@ class Story {
     if (whole) await played();
     if (!this.begin(true)) this.start(this.name());
     if (late) await this.answersMeanwhile(ends);
-    // Without a name nobody can tell which sound was the answer.
-    given.known ||= whole && !stalls && id !== undefined;
     return true;
   }
 
@@ -467,7 +476,9 @@ const HAPPENS = [
     "keeps what is always guaranteed (delegates: %s, seed: %s)",
     async (delegates, seed) => {
       const random = dice(seed);
-      const call = await calls.connect({ delegates });
+      // Every tenth caller has an older app, which does not say what it played.
+      const app = seed % 10 === 9 ? "older" : "new";
+      const call = await calls.connect({ delegates, app });
       const story = new Story(call, delegates, random);
       const here = await Device.open(call, 100);
       let devices = [here];
@@ -491,7 +502,9 @@ const HAPPENS = [
           const together = row.role !== "user" || story.saidTogether(sentences(row));
           expect(together, `two sentences are one: ${row.text}, ${what}`).toBe(true);
         }
-        if (story.unread) expect(await call.unread(), `unread while in doubt, ${what}`).toBe(true);
+        const unread = await call.unread();
+        // Asked only now: the device may have played an answer to its end meanwhile.
+        if (story.unread) expect(unread, `unread while in doubt, ${what}`).toBe(true);
         return saved;
       };
       for (let step = 0; step < STEPS; ) {
@@ -519,6 +532,11 @@ const HAPPENS = [
         else if (random.chance(0.4)) other.leave();
       }
       await call.hangUp();
+      // The other way round: an answer that was played to its end is read.
+      if (!story.unread)
+        expect(await call.unread(), `read once heard, seed ${seed}: ${story.log.join(" ")}`).toBe(
+          false,
+        );
       for (const device of devices) device.leave();
       await check(true);
       for (const device of devices.slice(1)) while (await device.back(3));

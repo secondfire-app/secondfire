@@ -105,10 +105,7 @@ export class CallOrder {
   follow(event: RealtimeVoiceEvent): void {
     if (event.type === "speech_started") this.starts.callerStarts(event.itemId);
     if (event.type === "party_speaking") this.starts.callerSays();
-    if (event.type === "audio") {
-      this.starts.voiceSounds(event.itemId);
-      this.heard.sound(event);
-    }
+    if (event.type === "audio") this.starts.voiceSounds(event.itemId);
     if (event.type !== "transcript") return;
     const line = this.starts.ends(event);
     const speaker = event.speaker === "party" ? "user" : "bot";

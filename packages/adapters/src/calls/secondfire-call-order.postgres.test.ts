@@ -215,6 +215,159 @@ async function then(call: TestCall, happens: () => void) {
     },
   );
 
+  describe("reads an answer only on the device's word that it played it", () => {
+    const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+    /** The bot answers, and the voice is about to read it out. */
+    async function answered(text = "Due.", options: Parameters<typeof connect>[0] = {}) {
+      const call = await connect({ delegates: false, ...options });
+      call.voice.hear("Quanti sono?", "q");
+      await then(call, () => call.voice.ask("count", "Quanti sono?"));
+      await call.answer(text);
+      expect(await call.unread()).toBe(true);
+      return call;
+    }
+    /** All of one line, in chunks of 100 ms, faster than it is played. */
+    function read(call: TestCall, text = "Due.", ms = 400, item = "answer") {
+      for (let at = 0; at < ms; at += 100) call.voice.sound(100, item);
+      call.voice.soundDone(item);
+      call.voice.say(text, false, item);
+    }
+
+    it("is read when they hang up right after its end", async () => {
+      const call = await answered();
+      read(call);
+      await vi.waitFor(() => expect(call.device.chunks).toBe(4));
+      await wait(420);
+      await call.hangUp();
+      expect(await call.unread()).toBe(false);
+    });
+
+    it("is unread when no sound had arrived as they hung up", async () => {
+      const call = await answered();
+      call.device.delayMs = 5_000;
+      read(call);
+      await wait(600);
+      await call.hangUp();
+      expect(call.device.chunks).toBe(0);
+      expect(await call.unread()).toBe(true);
+    });
+
+    it("is unread when the connection stands still as they hang up", async () => {
+      const call = await answered();
+      call.client.pause();
+      read(call);
+      await wait(600);
+      call.device.hangUp();
+      await wait(350);
+      expect(call.device.chunks).toBe(0);
+      expect(await call.unread()).toBe(true);
+      call.client.resume();
+      await call.idle();
+    });
+
+    it("is unread when only half of it arrived", async () => {
+      const call = await answered();
+      call.device.takes = 2;
+      read(call);
+      await wait(700);
+      expect(call.device.chunks).toBe(2);
+      await call.hangUp();
+      expect(await call.unread()).toBe(true);
+    });
+
+    it("is unread when they hang up in the middle of it", async () => {
+      const call = await answered();
+      read(call, "Due.", 1_500);
+      await wait(700);
+      await call.hangUp();
+      expect(await call.unread()).toBe(true);
+    });
+
+    it("is unread when the report gets lost, or comes after the end", async () => {
+      const call = await answered();
+      call.device.silent = true;
+      read(call);
+      await wait(600);
+      const { received } = call.device;
+      call.device.hangUp();
+      call.device.say({ type: "played", from: 1, to: received });
+      await vi.waitFor(() => expect(call.client.readyState).toBe(call.client.CLOSED));
+      await call.idle();
+      expect(await call.unread()).toBe(true);
+    });
+
+    it("is unread when the report is of another answer", async () => {
+      const call = await answered("Sono due libri rossi.");
+      read(call, "Sono due libri rossi.");
+      await vi.waitFor(() => expect(call.device.chunks).toBe(4));
+      const first = call.device.received;
+      call.voice.start("cut");
+      call.voice.hear("E le penne?", "cut");
+      await then(call, () => call.voice.ask("pens", "E le penne?"));
+      await call.answer("Sono nove penne blu.");
+      read(call, "Sono nove penne blu.", 400, "second");
+      await vi.waitFor(() => expect(call.device.chunks).toBe(8));
+      expect(call.device.received).toBeGreaterThan(first);
+      await wait(600);
+      await call.hangUp();
+      expect(await call.unread()).toBe(true);
+    });
+
+    it.each(["older", "oldest"] as const)("is unread with an %s app", async (app) => {
+      const call = await answered("Due.", { app });
+      read(call);
+      await wait(700);
+      expect(call.device.chunks).toBe(4);
+      await call.hangUp();
+      expect(await call.unread()).toBe(true);
+      expect((await call.chat()).at(-1)).toBe("bot: Due.");
+    });
+
+    it("is read when the device comes back and plays the rest", async () => {
+      const call = await answered();
+      call.device.takes = 2;
+      read(call);
+      await vi.waitFor(() => expect(call.device.chunks).toBe(2));
+      await call.drop();
+      call.device.takes = Number.POSITIVE_INFINITY;
+      const back = await call.comeBack();
+      await vi.waitFor(() => expect(call.device.chunks).toBe(4));
+      await wait(500);
+      await back.hangUp();
+      expect(await call.unread()).toBe(false);
+    });
+
+    it("is unread when the device comes back and hangs up before the rest", async () => {
+      const call = await answered();
+      call.device.takes = 2;
+      read(call);
+      await vi.waitFor(() => expect(call.device.chunks).toBe(2));
+      await call.drop();
+      await wait(300);
+      await (await call.comeBack()).hangUp();
+      expect(await call.unread()).toBe(true);
+    });
+
+    it("is unread when another device reports the same sound", async () => {
+      const call = await answered();
+      const { voice, device } = call;
+      const other = await call.otherDevice();
+      // Both calls number their sound from one.
+      call.voice.sound(400, "other");
+      call.voice.sound(400, "other");
+      device.delayMs = 5_000;
+      for (let at = 0; at < 4; at += 1) voice.sound(100, "answer");
+      voice.soundDone("answer");
+      voice.say("Due.", false, "answer");
+      await vi.waitFor(() => expect(other.chunks).toBe(2));
+      await wait(1_000);
+      other.say({ type: "played", from: 1, to: other.received });
+      await call.hangUp();
+      expect(await call.unread()).toBe(true);
+    });
+  });
+
   it("keeps two sentences around a message in two rows when the later one ends first", async () => {
     const call = await connect();
     await then(call, () => call.voice.words("Conta i libri"));
@@ -375,7 +528,7 @@ async function then(call: TestCall, happens: () => void) {
   });
 
   it("keeps the places when the device drops and comes back", async () => {
-    const call = await connect({ resume: true });
+    const call = await connect();
     await lookUp(call);
     await then(call, () => call.voice.start());
     call.voice.hear("Ci sei?");
@@ -386,7 +539,7 @@ async function then(call: TestCall, happens: () => void) {
   });
 
   it("keeps the places when the call is lost for good", async () => {
-    const call = await connect();
+    const call = await connect({ app: "oldest" });
     await lookUp(call);
     await then(call, () => call.voice.start());
     call.voice.hear("Ci sei?");

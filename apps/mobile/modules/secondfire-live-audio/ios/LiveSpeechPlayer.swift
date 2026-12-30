@@ -34,6 +34,11 @@ final class LiveSpeechPlayer {
   /// `late` is how long the speech was missing; the player waits for the rest to win its lead back.
   var onGap: ((_ length: TimeInterval, _ late: TimeInterval) -> Void)?
 
+  // SECONDFIRE: call-order
+  /// A chunk that was given an `id` was played to its end.
+  var onPlayed: ((_ id: Int) -> Void)?
+  private var ids: [ObjectIdentifier: Int] = [:]
+
   private let device: Device
   private var unheard: [AVAudioPCMBuffer] = []
   /// Includes the lead still waiting to play, so a pipe reader can bound both memory and delay.
@@ -81,8 +86,9 @@ final class LiveSpeechPlayer {
   /// `pause` is the silence the server left out before this chunk, when it says so. Waiting for
   /// the chunk was then no gap: the speaker paused, and the pause is played as long as it was,
   /// except by speech that is behind, which catches up in it.
-  func enqueue(_ pcm16: Data, afterPause pause: TimeInterval? = nil) {
+  func enqueue(_ pcm16: Data, afterPause pause: TimeInterval? = nil, id: Int? = nil) {
     guard let buffer = decode(pcm16) else { return }
+    ids[ObjectIdentifier(buffer)] = id // SECONDFIRE: call-order
     let now = device.now()
     let first = unheard.isEmpty
     if pause != nil { pausesMarked = true }
@@ -171,6 +177,7 @@ final class LiveSpeechPlayer {
   func flush() {
     reset()
     unheard = []
+    ids = [:] // SECONDFIRE: call-order
     ranDryAt = nil
     silentSince = nil
     inGap = false
@@ -247,7 +254,8 @@ final class LiveSpeechPlayer {
 
   private func heard(_ scheduled: Int) {
     guard scheduled == generation, !unheard.isEmpty else { return }
-    unheard.removeFirst()
+    // SECONDFIRE: call-order
+    if let id = ids.removeValue(forKey: ObjectIdentifier(unheard.removeFirst())) { onPlayed?(id) }
     guard unheard.isEmpty else { return }
     reset()
     // Restarting the engine does not end this gap. Only new speech or a flush cancels it.

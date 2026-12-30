@@ -109,7 +109,7 @@ export const threadsRpc = {
         chatTarget.safeExtend({
           // SECONDFIRE: call-order
           /** The `cursor` of the chat on screen, `null` with none: also asks for `placed`. */
-          since: z.number().int().min(-1).nullable().optional(),
+          since: z.number().int().min(-1).max(2_147_483_647).nullable().optional(),
         }),
       )
       .output(ThreadSnapshotSchema),

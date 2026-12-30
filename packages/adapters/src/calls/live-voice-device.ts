@@ -64,7 +64,7 @@ interface LiveVoiceDeviceHost {
   back(missed: LiveVoiceReturn): void;
   // SECONDFIRE: call-order
   /** Learns what the device plays to its end. */
-  heard?(): Pick<CallHeard, "cut" | "gap" | "doubt"> | undefined;
+  heard?(): Pick<CallHeard, "cut" | "played" | "missed"> | undefined;
   hungUp(explicit?: boolean): void; // SECONDFIRE: continuous-voice
 }
 
@@ -142,7 +142,9 @@ export class LiveVoiceDevice {
     if (this.timeLimit) this.send(this.timeLimit);
   }
 
-  send(message: LiveVoiceCallMessage, awaited = false): void {
+  // SECONDFIRE: call-order
+  /** Gives the number it was sent under, if this device numbers what it gets. */
+  send(message: LiveVoiceCallMessage, awaited = false): number | undefined {
     if (this.ended) return;
     if (message.type === "speech_started") this.host.heard?.()?.cut(); // SECONDFIRE: call-order
     // The call's time limit can be known while it opens; the client takes it once it is ready.
@@ -172,8 +174,10 @@ export class LiveVoiceDevice {
     this.sent += 1;
     const numbered = { ...message, seq: this.sent };
     this.unconfirmed.push({ message: numbered, awaited });
-    if (this.unconfirmed.length > MAX_UNCONFIRMED) this.unconfirmed.shift();
+    // SECONDFIRE: call-order
+    if (this.unconfirmed.length > MAX_UNCONFIRMED) this.missed(this.unconfirmed.shift()?.message);
     if (!this.returning) this.transmit(numbered);
+    return this.sent; // SECONDFIRE: call-order
   }
 
   accepts(token: unknown): boolean {
@@ -247,7 +251,7 @@ export class LiveVoiceDevice {
     if (message.type === "audio") this.hear(message);
     else if (message.type === "alive") this.confirm(message.received);
     else {
-      if (message.type === "gap") this.host.heard?.()?.gap(message.ms); // SECONDFIRE: call-order
+      if (message.type === "played") this.host.heard?.()?.played(message); // SECONDFIRE: call-order
       this.host.other?.(message);
       return;
     }
@@ -325,6 +329,7 @@ export class LiveVoiceDevice {
     const asked = tell ? this.unconfirmed.filter(({ awaited }) => awaited) : [];
     for (const { message } of this.unconfirmed) {
       if (replay || message.type !== "audio") this.transmit(message);
+      else this.missed(message); // SECONDFIRE: call-order
     }
     if (!replay) {
       this.unconfirmed = this.unconfirmed.filter(({ message }) => message.type !== "audio");
@@ -354,11 +359,17 @@ export class LiveVoiceDevice {
     this.unconfirmed = this.unconfirmed.filter(({ message: { seq } }) => seq > last);
   }
 
+  // SECONDFIRE: call-order
+  /** The device never gets this sound, and cannot know that something is missing. */
+  private missed(message?: LiveVoiceServerMessage): void {
+    if (message?.type === "audio" && "seq" in message) this.host.heard?.()?.missed(message.seq);
+  }
+
   private transmit(message: LiveVoiceServerMessage): void {
     const { ws } = this;
     if (ws.readyState !== ws.OPEN) return;
     if (message.type === "audio" && ws.bufferedAmount > MAX_CLIENT_BUFFERED_BYTES) {
-      this.host.heard?.()?.doubt(); // SECONDFIRE: call-order
+      this.missed(message); // SECONDFIRE: call-order
       return;
     }
     ws.send(JSON.stringify(message));

@@ -84,6 +84,12 @@ export type LiveVoiceClientMessage =
       delayMs: number;
       sinceVoiceMs?: number;
     }
+  // SECONDFIRE: call-order
+  /**
+   * The device played all the sound it was sent under these `seq` numbers to its end, without a
+   * break. Only this proves that the caller heard it; a client that never says it proves nothing.
+   */
+  | { type: "played"; from: number; to: number }
   /** Playback is ready even when the caller has muted the microphone. */
   | { type: "playback_ready" }
   /**

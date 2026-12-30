@@ -16,6 +16,9 @@ struct Arrival {
 var reported: [Int] = []
 /// How long the speech was missing in each, in milliseconds.
 var reportedLate: [Int] = []
+// SECONDFIRE: call-order
+/// The chunks the player said it played, by the order they arrived in.
+var played: [Int] = []
 
 /// What the caller hears, as stretches of speech ("S"), quiet from the model ("q") and nothing ("-").
 /// The system can stop the engine for a while, as when headphones connect.
@@ -42,6 +45,9 @@ func heard(_ arrivals: [Arrival], engineStops: Range<Int>? = nil) -> String {
     reported.append(Int(($0 * 1000).rounded()))
     reportedLate.append(Int(($1 * 1000).rounded()))
   }
+  // SECONDFIRE: call-order
+  played = []
+  player.onPlayed = { played.append($0) }
   engine.attach(player.node)
   engine.connect(player.node, to: engine.mainMixerNode, format: format)
   try! engine.enableManualRenderingMode(.offline, format: format, maximumFrameCount: 240)
@@ -61,7 +67,8 @@ func heard(_ arrivals: [Arrival], engineStops: Range<Int>? = nil) -> String {
       let samples = [Int16](repeating: next.loud ? 8_000 : 100, count: chunk * 24)
       player.enqueue(
         samples.withUnsafeBufferPointer { Data(buffer: $0) },
-        afterPause: next.pauseMs.map { TimeInterval($0) / 1000 })
+        afterPause: next.pauseMs.map { TimeInterval($0) / 1000 },
+        id: arrivals.count - arriving.count - 1) // SECONDFIRE: call-order
     }
     let due = timers.filter { $0.at <= now }
     timers.removeAll { $0.at <= now }
@@ -204,4 +211,13 @@ do {
 do {
   _ = heard((0..<3).flatMap { reply in (0..<6).map { Arrival(at: reply * 2_000 + $0 * chunk) } })
   expect("\(reported)", "[]")
+}
+// SECONDFIRE: call-order
+// Each chunk is reported once and in order, also around gaps, pauses and a stop of the engine.
+do {
+  let speech = (0..<10).map { Arrival(at: $0 * chunk + ($0 < 5 ? 0 : 300), pauseMs: $0 == 7 ? 200 : nil) }
+  for stop in [nil, 450..<700] {
+    _ = heard(speech, engineStops: stop)
+    expect("\(played)", "\(Array(0..<10))")
+  }
 }
