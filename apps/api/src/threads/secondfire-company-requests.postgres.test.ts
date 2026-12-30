@@ -152,6 +152,23 @@ describe.skipIf(!url || process.env.VERIFY_DATABASE !== "1")(
       runAsTenant(actor, () => readCompanyRequests(prisma, actor, cursor));
     const all = (actor: Actor) => otherRequests((cursor) => read(actor, cursor));
 
+    it("keeps a warning outside a short link and never cuts through a drawn code", async () => {
+      const source = await bot(await space("Orders"));
+      await cards(source, 1);
+      const text = "A".repeat(155);
+      const { id } = await system.message.findFirstOrThrow({
+        where: { threadId: source.threadId, seq: 100 },
+        select: { id: true },
+      });
+      await system.message.update({
+        where: { id },
+        data: { blocks: [{ kind: "ask", status: "pending", text: `${text}\u202eabc.exe` }] },
+      });
+      const links = await all(owner);
+      expect(links).toEqual([expect.objectContaining({ title: text, marked: true })]);
+      expect(JSON.stringify(links)).not.toContain("\u202e");
+    });
+
     it("uses the current company, skips the open Space and hides paused or deleting Spaces", async () => {
       const orders = await space("Orders");
       const external = await space("Outside", colleague);

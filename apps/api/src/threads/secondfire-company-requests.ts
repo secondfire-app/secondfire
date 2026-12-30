@@ -7,7 +7,13 @@ import type {
   CompanyRequestsPage,
   DashboardCardItem,
 } from "@secondfire/contracts";
-import { plainTextFromMarkdown, sliceWellFormed } from "@secondfire/core";
+import {
+  askHasReversingMarks,
+  cutWholeMarks,
+  plainTextFromMarkdown,
+  showReversingMarks,
+  sliceWellFormed,
+} from "@secondfire/core";
 import type { PrismaClient } from "@secondfire/db";
 import { restrictedMemoryThreadIds, runAsTenant } from "@secondfire/db";
 import { pilotEnabled, pilotWorkspaceAppEnabled } from "@secondfire/secondfire/runtime";
@@ -56,9 +62,13 @@ function cardLink(card: DashboardCardItem, hidden: boolean): CompanyRequestLink 
   const { id, botId, createdAt, kind } = card;
   const link = { kind: "card" as const, id, botId, createdAt };
   if (hidden) return link;
+  // Detect marks in the original, including text that does not fit in this link.
+  const plain = plainTextFromMarkdown(card.title);
+  const title = showReversingMarks(plain);
   return {
     ...link,
-    title: sliceWellFormed(plainTextFromMarkdown(card.title), 160),
+    title: cutWholeMarks(title, sliceWellFormed(title, 160).length),
+    ...(title !== plain || askHasReversingMarks(card.block) ? { marked: true as const } : {}),
     ...(kind === "app_connect" || kind === "mcp_approval" ? { connect: true as const } : {}),
   };
 }

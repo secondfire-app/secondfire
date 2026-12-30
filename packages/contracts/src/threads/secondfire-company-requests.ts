@@ -19,6 +19,7 @@ const Link = z.discriminatedUnion("kind", [
     createdAt: IsoDate,
     title: z.string().optional(),
     connect: z.literal(true).optional(),
+    marked: z.literal(true).optional(),
   }),
   z.object({
     kind: z.literal("screen"),
