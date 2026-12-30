@@ -101,7 +101,13 @@ export function lookSignalled(queries: SpaceQueries, signal: string): Promise<vo
       predicate: (query) => query.meta?.homeAppointments === true,
     });
   }
-  if (roster || signal === "capabilities" || signal === "phoneBlocks" || signal === "homeCalls") {
+  if (signal === "homeCalls") {
+    return refreshQueriesAfterInFlight<QueryFilters>(queryClient, {
+      queryKey: queries.phoneCalls.home.key(),
+    });
+  }
+  // An access change or a refusal must supersede a request still in flight.
+  if (roster || signal === "capabilities" || signal === "phoneBlocks") {
     void refreshQueriesAfterSignal<QueryFilters>(queryClient, {
       queryKey: queries.phoneCalls.home.key(),
     });

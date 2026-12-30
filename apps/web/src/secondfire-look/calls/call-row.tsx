@@ -1,6 +1,7 @@
 import { Trans } from "@lingui/react/macro";
 import { useNow } from "@secondfire/chat-ui/hooks";
 import type { HomeCall } from "@secondfire/contracts";
+import { showReversingMarks } from "@secondfire/core";
 import { endedText } from "@secondfire/i18n/secondfire-home";
 import type { ReactNode } from "react";
 import { useSyncExternalStore } from "react";
@@ -12,13 +13,14 @@ import { VoiceWave } from "../voice-wave";
 import "./calls.css";
 
 function reason(call: HomeCall) {
+  const goal = showReversingMarks(call.goal);
   switch (call.status) {
     case "busy":
       return (
         <>
           <Trans context="phone line">Busy</Trans>
           <Dot />
-          {call.goal}
+          {goal}
         </>
       );
     case "no_answer":
@@ -26,7 +28,7 @@ function reason(call: HomeCall) {
         <>
           <Trans context="phone line">No answer</Trans>
           <Dot />
-          {call.goal}
+          {goal}
         </>
       );
     case "change":
@@ -34,11 +36,11 @@ function reason(call: HomeCall) {
         <>
           <Trans context="call to return">Change requested</Trans>
           <Dot />
-          {call.goal}
+          {goal}
         </>
       );
     default:
-      return call.goal;
+      return goal;
   }
 }
 
@@ -61,7 +63,7 @@ export function FollowUpRow({
           <Icon name="phone" size={15} />
         </span>
       }
-      title={<bdi>{call.label}</bdi>}
+      title={<bdi>{showReversingMarks(call.label)}</bdi>}
       detail={reason(call)}
       end={
         call.endedAt ? <time dateTime={call.endedAt}>{endedText(call.endedAt, now)}</time> : null
@@ -84,12 +86,12 @@ function ConnectionTime({ since }: { since: string }) {
 
 export function ActiveCall({ call, home }: { call: HomeCall; home: HomeModel }) {
   const bot = home.botById.get(call.botId);
-  const name = call.label;
+  const name = showReversingMarks(call.label);
   return (
     <Row
       to={card(call)}
       face={<BotFace bot={bot} size={26} activity="working" />}
-      title={bot?.name ?? name}
+      title={bot ? showReversingMarks(bot.name) : name}
       detail={
         <span className="look-shine">
           {call.status === "connected" ? (

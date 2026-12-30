@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import type { HomeCall } from "@secondfire/contracts";
+import { deferred } from "@secondfire/core/test-async";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import {
   at,
@@ -168,4 +169,67 @@ it("lets the owner hide and restore a callback without losing the phone list", a
   document.querySelector<HTMLButtonElement>('[role=switch][aria-label="To call back"]')!.click();
   await shows("Nova");
   expect(document.querySelector(".look-calls")?.textContent).toContain("Nova");
+}, 15_000);
+
+it("keeps the voice settings destination and description when this Space has no outbound phone service", async () => {
+  const server = standInServer({ bots: company, account: { phoneCallsEnabled: true } });
+  server.answers["phoneCalls/home"] = () => null;
+  const address = await openApp("/app");
+  const bar = await part("look-bar");
+  await vi.waitFor(() => expect(server.requests).toContain("phoneCalls/home"));
+  await shows("Phone");
+  const phone = bar.querySelector('[aria-label="Calls"]');
+  expect(phone?.getAttribute("title")).toBe("Set up the voice for calls");
+  press("Calls");
+  await vi.waitFor(() => expect(address()).toBe("/app?settings=voice"));
+  expect(document.querySelector('[data-testid="home-list-calls"]')).toBeNull();
+});
+
+it("shows reversing marks in the caller, reason, live connection and accessible action name", async () => {
+  const server = standInServer({ bots: company });
+  const calls = (
+    ["follow_up", "busy", "no_answer", "change", "connected", "dialing", "on_hold"] as const
+  ).map((status, i) =>
+    phone(`Name${i}\u202eelaD`, status, {
+      goal: `Order${i}\u206723`,
+      botId: i === 4 ? "missing" : quotes.id,
+      callId: `call-${i}`,
+      messageId: `msg-${i}`,
+    }),
+  );
+  server.answers["phoneCalls/home"] = () => ({ calls });
+  await openApp("/app?calls");
+  const list = await part("home-list-calls");
+  await shows("Name6");
+  expect(list.textContent).not.toMatch(/[\u202e\u2067]/u);
+  for (const i of calls.keys()) expect(list.textContent).toContain(`Name${i}\\u{202e}elaD`);
+  for (const i of [0, 1, 2, 3]) expect(list.textContent).toContain(`Order${i}\\u{2067}23`);
+  const mark = list.querySelector("button[aria-label^='Mark the call']");
+  expect(mark?.getAttribute("aria-label")).toBe("Mark the call with Name0\\u{202e}elaD as done");
+});
+
+it("finishes an open read through call signals and then catches up once", async () => {
+  const server = standInServer({ bots: company });
+  const last = deferred();
+  const pages: number[] = [];
+  server.answers["phoneCalls/home"] = async ({ before }) => {
+    pages.push(before ? 2 : 1);
+    if (pages.length === 1)
+      return {
+        calls: [phone("Page one", "follow_up")],
+        before: { callId: "old", createdAt: at(12) },
+      };
+    if (before) await last.promise;
+    return { calls: [phone(before ? "Page two" : "Latest", "follow_up")] };
+  };
+  await openApp("/app?calls");
+  await vi.waitFor(() => expect(pages).toContain(2));
+  const reads = () => server.requests.filter((p) => p === "dashboard/list").length;
+  const count = reads();
+  for (let i = 0; i < 5; i++) server.signal({ type: "homeCalls" });
+  server.signal({ type: "runs" });
+  await vi.waitFor(() => expect(reads()).toBeGreaterThan(count));
+  last.resolve();
+  await shows("Latest");
+  expect(pages).toEqual([1, 2, 1]);
 }, 15_000);

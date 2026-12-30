@@ -1,4 +1,5 @@
 import { Trans, useLingui } from "@lingui/react/macro";
+import { showReversingMarks } from "@secondfire/core";
 import { SectionHeading } from "@secondfire/ui-web";
 import { useRef, useState } from "react";
 import { Link } from "react-router-dom";
@@ -70,7 +71,7 @@ export function CallList({ home, now }: { home: HomeModel; now: Date }) {
           </SectionHeading>
           <ul>
             {calls.followUps.map((call) => {
-              const name = call.label;
+              const name = showReversingMarks(call.label);
               return (
                 <FollowUpRow
                   key={call.callId}
