@@ -23,6 +23,7 @@ import {
   refreshAppWindowBackground,
   resolveSessionForTarget,
 } from "./app-window.js";
+import { expectIsolatedReader } from "./secondfire-reader.test-support.js"; // SECONDFIRE: look
 import { commitServerWindow } from "./server-windows.js";
 import { systemWindowBackground } from "./window-options.js";
 
@@ -99,6 +100,7 @@ vi.mock("electron", () => ({
   }),
   Menu: { buildFromTemplate: vi.fn() },
   net: { fetch: vi.fn() },
+  nativeTheme: { shouldUseDarkColors: false }, // SECONDFIRE: look
   screen: { getPrimaryDisplay: () => ({ workAreaSize: { width: 800, height: 600 } }) },
   session: {
     defaultSession: state.defaultSession,
@@ -109,6 +111,9 @@ vi.mock("electron", () => ({
   dialog: {},
 }));
 vi.mock("../system/monitoring.js", () => ({ reportDesktopError: vi.fn() }));
+
+// SECONDFIRE: look
+it("keeps plugins disabled in the application window that opens attachments", expectIsolatedReader);
 
 function track(pending: Promise<unknown>) {
   let settled = false;

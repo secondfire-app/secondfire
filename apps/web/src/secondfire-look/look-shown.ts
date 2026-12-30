@@ -21,6 +21,7 @@ export function frameWidth(): number {
   if (typeof document === "undefined") return FRAME_WIDTH;
   const bar = document.querySelector<HTMLElement>(".look-bar");
   if (bar && window.innerWidth < 768) return 0;
-  if (bar?.hasAttribute("data-symbols")) return 58 + 8;
-  return bar?.offsetWidth ? bar.offsetWidth + 8 : FRAME_WIDTH;
+  const list = document.querySelector<HTMLElement>(".look-chats[data-docked]")?.offsetWidth ?? 0;
+  if (bar?.hasAttribute("data-symbols")) return 58 + 8 + list;
+  return (bar?.offsetWidth ? bar.offsetWidth + 8 : FRAME_WIDTH) + list;
 }
