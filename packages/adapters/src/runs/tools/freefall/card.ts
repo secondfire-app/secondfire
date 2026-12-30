@@ -1,4 +1,4 @@
-import type { MessageBlock } from "@secondfire/contracts";
+import type { MessageBlock, SecondfireGate } from "@secondfire/contracts";
 import {
   approvalCardExpires,
   displayName,
@@ -59,7 +59,7 @@ export async function approvalBlock(
         card,
         complete?.block ??
           buildApprovalAskBlock(applied!.effect.id, name, shown, ctx.secrets, options),
-        { expiresAt, seen: complete?.seen },
+        { expiresAt, fingerprints: complete?.fingerprints, holds: complete?.holds },
       ),
     ),
   );
@@ -79,7 +79,7 @@ async function mandatoryBlock(ctx: RunContext, call: ToolCall, options: Approval
 function stamped(
   card: ApprovalCardOptions,
   block: MessageBlock,
-  { expiresAt, seen }: { expiresAt?: number; seen?: string },
+  known: Omit<SecondfireGate, "mandatory">,
 ): MessageBlock {
   if (!isSecondfirePilot() || block.kind !== "ask") return block;
   const mandatory = Boolean(card.mandatoryActions?.length);
@@ -91,8 +91,7 @@ function stamped(
       : {}),
     secondfireGate: {
       ...(mandatory ? { mandatory: true as const } : {}),
-      ...(expiresAt === undefined ? {} : { expiresAt }),
-      ...(seen === undefined ? {} : { seen }),
+      ...Object.fromEntries(Object.entries(known).filter(([, value]) => value !== undefined)),
     },
   };
 }

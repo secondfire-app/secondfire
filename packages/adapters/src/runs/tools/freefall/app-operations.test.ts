@@ -82,6 +82,10 @@ it.each([
   ["ZOHO_MAIL_MESSAGES_UPDATE_MESSAGES", { mode: 4, message_ids: ["1"] }],
   ["OUTLOOK_MOVE_MESSAGE", { message_id: "m-1", destination_id: "AAMkAGI2" }],
   ["OUTLOOK_MOVE_MESSAGE", { message_id: "m-1", destination_id: { id: "archive" } }],
+  // It can send a receipt to who wrote the email.
+  ["OUTLOOK_UPDATE_EMAIL", { message_id: "m-1", is_read: true }],
+  // A field whose effect no page explains.
+  ["ZOHO_MAIL_MESSAGES_UPDATE_EMAILS", { operation: "mark_read", is_archive: true }],
   ["mcp__fastmail__update_email", { update: { "m-1": { mailboxIds: { "mb-9": true } } } }],
   ["mcp__fastmail__update_email", { update: { "m-1": { "mailboxIds/mb-9": true } } }],
   // Who may write in the person's name, and who receives from now on.
@@ -112,7 +116,7 @@ it.each([
   ["ZOHO_MAIL_MESSAGES_CREATE_DRAFT", { accountId: "1", toAddress: "ann@example.test" }],
   ["GMAIL_ADD_LABEL_TO_EMAIL", { message_id: "m-1", add_label_ids: ["STARRED", "Label_7"] }],
   ["GMAIL_BATCH_MODIFY_MESSAGES", { messageIds: ["1", "2"], removeLabelIds: ["UNREAD"] }],
-  ["OUTLOOK_UPDATE_EMAIL", { message_id: "m-1", is_read: true }],
+  ["OUTLOOK_UPDATE_EMAIL", { message_id: "m-1", is_read: false, categories: ["Clients"] }],
   ["OUTLOOK_MOVE_MESSAGE", { message_id: "m-1", destination_id: "archive" }],
   ["ZOHO_MAIL_MESSAGES_UPDATE_EMAILS", { account_id: "1", operation: "mark_read" }],
 ])("does not ask for the everyday %s", (name, args) => {

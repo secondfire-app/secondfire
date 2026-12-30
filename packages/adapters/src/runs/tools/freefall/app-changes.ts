@@ -180,14 +180,15 @@ export const APP_CHANGES: readonly AppChange[] = [
     },
   },
   {
-    // Mark as read, flag and categorize. Its other parameters rewrite the email.
+    // Mark as unread, flag and categorize. Its other parameters rewrite the email.
     app: "outlook",
     names: "update email, add label to email, remove label from email",
     reference: `${GRAPH}/message-update`,
     parameters: {
       userId: me,
       messageId: text,
-      isRead: flag,
+      // Marking as read can send the sender a receipt, and the page promises nothing about it.
+      isRead: (value) => value === false,
       categories: texts,
       label: text,
       importance: oneOf("low", "normal", "high"),
@@ -235,7 +236,6 @@ export const APP_CHANGES: readonly AppChange[] = [
       labelIds: texts,
       folderId: text,
       isFolderSpecific: flag,
-      isArchive: flag,
       includeArchived: flag,
     },
   },

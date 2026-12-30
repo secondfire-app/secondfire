@@ -68,6 +68,7 @@ import {
   isUnavailableInstallCall,
   unavailableInstallError,
 } from "./installed-connector-unavailable.js";
+import { installAccount } from "./secondfire-connected-source.js"; // SECONDFIRE: command-lab
 import type { ApiInstallInput, InstalledRow } from "./secondfire-ledger.js"; // SECONDFIRE: command-lab
 import { executeLedger, isLedgerConfig, ledgerTools, prepareLedger } from "./secondfire-ledger.js"; // SECONDFIRE: command-lab
 
@@ -354,6 +355,7 @@ export class InstalledConnectorProvider implements ConnectorProvider {
     try {
       credential = await this.loadCredential(install, context);
       const remote = await this.remoteFor(context);
+      const confirm = async () => context.confirmCall?.(installAccount(install)); // SECONDFIRE: command-lab
       if (install.kind === "mcp") {
         const config = McpConfigSchema.parse(install.config);
         const session = {
@@ -362,6 +364,7 @@ export class InstalledConnectorProvider implements ConnectorProvider {
           toolActor: { prisma: this.prisma, userId: context.userId }, // SECONDFIRE: gmail-screen
           headers: connectorHeaders(config, credential),
           signal: context.signal,
+          authorizeTool: confirm, // SECONDFIRE: command-lab
           // Sources people add (gateways such as Executor) run tools that take minutes.
           longToolCalls: true,
           asker: {
@@ -396,6 +399,7 @@ export class InstalledConnectorProvider implements ConnectorProvider {
           (candidate) => candidate.id === (call.route?.toolName ?? call.tool),
         );
         if (!operation) throw new Error("GraphQL operation is unavailable");
+        await confirm(); // SECONDFIRE: command-lab
         const result = await executeGraphqlOperation(
           install.source,
           config,
@@ -416,6 +420,7 @@ export class InstalledConnectorProvider implements ConnectorProvider {
         (candidate) => candidate.id === (call.route?.toolName ?? call.tool),
       );
       if (!operation) throw new Error("API operation is unavailable");
+      await confirm(); // SECONDFIRE: command-lab
       const result = await executeApiOperation(
         install.source,
         config,

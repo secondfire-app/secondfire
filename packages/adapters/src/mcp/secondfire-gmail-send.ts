@@ -1,7 +1,13 @@
 import type { ConnectorTool } from "@secondfire/adapter-kit";
 import type { Actor, MessageBlock } from "@secondfire/contracts";
 import { CATALOG_APPROVAL_TOOL } from "@secondfire/contracts";
-import { ClientError, isRecord, redactSecrets } from "@secondfire/core";
+import {
+  ClientError,
+  formatFileSize,
+  isRecord,
+  isSecondfirePilot,
+  redactSecrets,
+} from "@secondfire/core";
 import { stableJsonValue } from "@secondfire/core/node/approval-effect-key";
 import type { PrismaClient } from "@secondfire/db";
 import { availableInSpace } from "@secondfire/db";
@@ -102,6 +108,13 @@ const headers = (value: unknown) => {
   return values.join(", ");
 };
 
+/** A file's name, with its size when the arguments carry the file itself. */
+function withSize(item: Record<string, unknown>) {
+  const name = String(item.filename ?? item.fileName);
+  if (!isSecondfirePilot() || typeof item.data !== "string") return name;
+  return `${name} (${formatFileSize(Buffer.byteLength(item.data, "base64url"))})`;
+}
+
 function mailFields(args: Args, m: Awaited<ReturnType<typeof messagesFor>>) {
   const { replyThreadId, replyToMessageId } = args;
   const to = headers(args.to ?? []),
@@ -138,7 +151,7 @@ function mailFields(args: Args, m: Awaited<ReturnType<typeof messagesFor>>) {
     cc && `${m.vjFihW.translation}: ${cc}`,
     bcc && `${m["2wJb1y"].translation}: ${bcc}`,
     `${m.loo4Ol.translation}: ${subject}`,
-    files.length && `${m.JXGkBy.translation}: ${files.join(", ")}`,
+    files.length && `${m.JXGkBy.translation}: ${attachments.map(withSize).join(", ")}`,
     `\n${m.O8yRkP.translation}\n${body}`,
     htmlBody && `\n${m.XsZbZl.translation}\n${htmlBody}`,
   ];

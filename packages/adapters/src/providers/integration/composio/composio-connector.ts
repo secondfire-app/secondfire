@@ -56,6 +56,7 @@ import {
 } from "./composio-file-inputs.js";
 import { COMPOSIO_CONNECTOR_CAPABILITIES, ComposioReads } from "./composio-reads.js";
 import { asConnectorTools } from "./composio-tool-mapping.js";
+import { usedAccount } from "./secondfire-used-account.js"; // SECONDFIRE: command-lab
 
 export type { PluginConnectionRow } from "./composio-connection-state.js";
 export {
@@ -698,6 +699,7 @@ export class ComposioConnector implements ComposioProvider {
         item.args = await this.prepareFileInputs(item.tool, item.args, context);
       }
       for (const item of planned) {
+        await context.confirmCall?.(usedAccount(connectedAccounts, item)); // SECONDFIRE: command-lab
         context.signal.throwIfAborted();
         const result = await session.execute(
           item.tool,
@@ -750,6 +752,14 @@ export class ComposioConnector implements ComposioProvider {
       // uncertain, so a resumed run verifies it instead of sending it again.
       context.signal.throwIfAborted();
     }
+  }
+
+  // SECONDFIRE: command-lab
+  async localFiles(call: ConnectorCall, context: AdapterContext): Promise<string[]> {
+    const files: string[] = [];
+    for (const { tool, args } of expandComposioMultiExecute(call.tool, call.args ?? {}))
+      await this.prepareFileInputs(tool, args, context, files);
+    return files;
   }
 
   async begin(

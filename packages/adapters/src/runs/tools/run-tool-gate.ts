@@ -79,7 +79,8 @@ import { scheduleHeldPendingSteering } from "../lifecycle/secondfire-pending-ste
 import { locationInputRefusal, refusal } from "../turn/tool-refusal.js";
 import { connectorReads, personalActionsInScope } from "./connector-reads.js";
 import { approvalBlock, cardDeadline, notifyApproval } from "./freefall/card.js"; // SECONDFIRE: command-lab
-import { refuseChanged, refuseUnshowable } from "./freefall/complete-card.js"; // SECONDFIRE: command-lab
+import { refuseUnshowable } from "./freefall/complete-card.js"; // SECONDFIRE: command-lab
+import { rememberGate } from "./freefall/confirmed-call.js"; // SECONDFIRE: command-lab
 import * as mandatory from "./freefall/mandatory-actions.js"; // SECONDFIRE: command-lab
 import { refuseUnreadCall } from "./interrupted-actions/secondfire-interrupted-actions.js"; // SECONDFIRE: interrupted-actions
 import { writeReachesCommandControlFile } from "./run-file-links.js";
@@ -702,6 +703,7 @@ export async function gateToolCall(
     ...freefallGate.freefallCardOptions(freefallState, ctx), // SECONDFIRE: command-lab
     mandatoryActions,
   };
+  rememberGate(call, card, connectorTool); // SECONDFIRE: command-lab
 
   if (applied?.duplicate) {
     const gate = resolveDuplicateEffectGate(applied.effect, name);
@@ -774,8 +776,6 @@ export async function gateToolCall(
         if (refused) return { result: await call.finish(refused) };
       }
       if (freefall) await freefallGate.setFreefallRedirect(ctx, false); // SECONDFIRE: command-lab
-      const changed = await refuseChanged(ctx, call, card); // SECONDFIRE: command-lab
-      if (changed) return { result: changed }; // SECONDFIRE: command-lab
     }
   } else if (needsApproval && applied) {
     const unshowable = await refuseUnshowable(ctx, call, card); // SECONDFIRE: command-lab

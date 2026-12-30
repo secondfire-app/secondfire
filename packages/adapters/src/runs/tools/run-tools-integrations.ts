@@ -25,6 +25,7 @@ import {
   showNarrationStatus,
 } from "../lifecycle/run-progress.js";
 import { modelCreditBillingEnabled } from "../turn/run-model.js";
+import { confirmedCall } from "./freefall/confirmed-call.js"; // SECONDFIRE: command-lab
 import type { ToolCall, ToolHandlers } from "./run-tool-gate.js";
 import { toolAskFor } from "./run-tool-questions.js";
 import { connectorExecutionName } from "./run-tool-selection.js";
@@ -53,7 +54,10 @@ export async function connectorTool(ctx: RunContext, call: ToolCall) {
     const withApp = Boolean(deps.artifacts) && !isBackgroundRunTrigger(run.trigger);
     // An app the Space's owner stopped allowing since the run started is gone for this call.
     const allowedContext = await withAllowedConnections(deps.prisma, context);
-    for await (const event of deps.connector.execute(
+    // SECONDFIRE: command-lab
+    for await (const event of confirmedCall(
+      ctx,
+      call,
       {
         ...connectorCall,
         tool: connectorExecutionName(name, connectorCall.route),

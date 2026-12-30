@@ -7,6 +7,13 @@ import { asRecord } from "./groups.js";
 /** Something a known app does that is neither a listed read nor a listed small change. */
 export type UnlistedAction = "unlisted";
 
+/** Whether a known app's lists call it a read. Undefined for an app the lists do not know. */
+export function isListedRead(name: string, app: string | undefined): boolean | undefined {
+  const known = appOperations(name, app);
+  if (known.length === 0) return undefined;
+  return known.every(({ app: id, names }) => names.some((said) => isAppRead(id, said)));
+}
+
 const DELETES = new Set("trash spam deleteditems junkemail recoverableitemsdeletions".split(" "));
 /** Only to say it on the card: the call asks in any case. */
 const saysDelete = (args: unknown) =>

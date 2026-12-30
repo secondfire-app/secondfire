@@ -215,12 +215,11 @@ export function composioAccountTools(
         yield { type: "error", message: "The selected account needs to be reconnected." };
         return;
       }
-      const result = await session.execute(
-        route.toolName,
-        await prepareArgs(route.toolName, call.args, context),
-        undefined,
-        { signal: context.signal },
-      );
+      const args = await prepareArgs(route.toolName, call.args, context);
+      await context.confirmCall?.(ref); // SECONDFIRE: command-lab
+      const result = await session.execute(route.toolName, args, undefined, {
+        signal: context.signal,
+      });
       if (result.error || result.resultType !== "completed") {
         yield {
           type: "error",

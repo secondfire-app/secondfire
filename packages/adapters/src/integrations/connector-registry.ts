@@ -148,6 +148,13 @@ export class ConnectorRegistry implements ConnectorProvider {
     if (!provider?.declaredReads || !vetsToolEffects(provider)) return new Set();
     return provider.declaredReads(call, actions, context);
   }
+
+  // SECONDFIRE: command-lab
+  async localFiles(call: ConnectorCall, context: AdapterContext): Promise<string[]> {
+    const provider = this.providers.get(call.route?.connectorId ?? this.defaultConnectorId);
+    const tool = call.route?.toolName ?? call.tool;
+    return (await provider?.localFiles?.({ ...call, tool }, context)) ?? [];
+  }
 }
 
 function vetsToolEffects(provider: ConnectorProvider): boolean {

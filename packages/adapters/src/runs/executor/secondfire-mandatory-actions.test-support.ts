@@ -1,4 +1,4 @@
-import type { ConnectorTool } from "@secondfire/adapter-kit";
+import type { AdapterContext, ConnectorTool } from "@secondfire/adapter-kit";
 import type { ActionApprovalRule } from "@secondfire/core";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { mcpToolFields } from "../../integrations/mcp-tool-metadata.js";
@@ -8,7 +8,7 @@ type Card = {
   actions: { id: string }[];
   detail?: string;
   outgoingDraft?: unknown;
-  secondfireGate?: { mandatory?: true; expiresAt?: number; seen?: string };
+  secondfireGate?: { mandatory?: true; expiresAt?: number; fingerprints?: string[] };
 };
 type MandatoryFixture = (options: {
   name: string;
@@ -73,14 +73,14 @@ const OFFICE = {
 const DELICATE = [
   {
     label: "a mail connector that sends under another name",
-    name: "microsoft_outlook-reply-to-message",
+    name: "microsoft_outlook-send-email",
     route: {
       connectorId: "pipedream",
       connectionId: "office",
       resourceId: "microsoft_outlook",
-      toolName: "microsoft_outlook-reply-to-message",
+      toolName: "microsoft_outlook-send-email",
     },
-    args: { id: "message-1", to: "ann@example.test", content: "Thanks" },
+    args: { to: "ann@example.test", subject: "Hi", content: "Thanks" },
   },
   {
     label: "a payment server the catalog knows by its address",
@@ -258,7 +258,8 @@ export function mandatoryActionTests(fixture: MandatoryFixture) {
       expect(card!.detail).toContain("[Only the first 1000 of 10000 characters are shown.]");
       expect(card!.detail!.length).toBeLessThanOrEqual(4_000);
       expect(card!.detail).not.toContain("…");
-      expect(card!.secondfireGate).toEqual({ mandatory: true });
+      expect(card!.secondfireGate).toMatchObject({ mandatory: true });
+      expect(card!.secondfireGate!.fingerprints).toHaveLength(3);
     });
 
     it("counts the actions when their names make too long a title", async () => {
@@ -308,7 +309,7 @@ export function mandatoryActionTests(fixture: MandatoryFixture) {
       f.effects[0]!.status = "approved";
       await f.run();
       expect(f.execute).toHaveBeenCalledOnce();
-      f.setCalls([{ args: { ...args, id: "message-2" }, executionId: "call-2" }]);
+      f.setCalls([{ args: { ...args, subject: "Again" }, executionId: "call-2" }]);
       await f.run();
       expect(f.execute).toHaveBeenCalledOnce();
       expect(cards(f)).toHaveLength(2);
@@ -396,16 +397,6 @@ export function mandatoryActionTests(fixture: MandatoryFixture) {
         expect(imitated.results).toEqual([{ error: expect.stringMatching(/cannot be shown/) }]);
         for (const f of [beside, imitated]) expect(f.pauseRunForInput).not.toHaveBeenCalled();
       });
-
-      it("stops when another account answers after the yes", async () => {
-        const f = await show([account("one", "Work")], [refund, mail()]);
-        keepCards(f);
-        f.effects[0]!.status = "approved";
-        f.prisma.connection.findMany.mockResolvedValue([account("two", "Work")] as never);
-        await f.run();
-        expect(f.execute).not.toHaveBeenCalled();
-        expect(f.results.at(-1)).toEqual({ error: expect.stringMatching(/account changed/) });
-      });
     });
 
     describe("an email named by its code", () => {
@@ -428,7 +419,7 @@ export function mandatoryActionTests(fixture: MandatoryFixture) {
                       ],
                       parts: [
                         { mimeType: "text/plain", body: { data: text(body) } },
-                        { mimeType: "application/pdf", filename: "offer.pdf", body: {} },
+                        { mimeType: "application/pdf", filename: "offer.pdf", body: { size: 9 } },
                       ],
                     },
                   },
@@ -438,22 +429,22 @@ export function mandatoryActionTests(fixture: MandatoryFixture) {
           ],
         },
       });
-      const outlookDraft = (content: string, changeKey = "k-1") => ({
-        data: {
-          subject: "Offer",
-          body: { contentType: "text", content },
-          toRecipients: [{ emailAddress: { address: "ann@example.test" } }],
-          hasAttachments: false,
-          changeKey,
-        },
-      });
       /** The app's answers in turn; a send answers with nothing to read. */
       const sending = (slug: string, args: object, answers: unknown[]) => {
         const f = fixture({ name: BATCH, batch: shape, skipApprovals: true });
         keepCards(f);
         const sent: string[] = [];
-        f.execute.mockImplementation(async function* (call: { args: ReturnType<typeof group> }) {
+        f.execute.mockImplementation(async function* (
+          call: { args: ReturnType<typeof group> },
+          { confirmCall }: AdapterContext,
+        ) {
           const { tool_slug } = call.args.tools[0]!;
+          // As every connector does: the last thing before the call leaves.
+          const refused = await confirmCall?.(undefined).catch((error: Error) => error);
+          if (refused) {
+            yield { type: "error", message: refused.message };
+            return;
+          }
           sent.push(tool_slug);
           const answer = tool_slug === slug ? { data: "sent" } : answers.shift();
           yield answer ? { type: "result", data: answer } : { type: "error", message: "gone" };
@@ -463,83 +454,49 @@ export function mandatoryActionTests(fixture: MandatoryFixture) {
         return { f, sent };
       };
 
-      it.each([
-        ["GMAIL_SEND_DRAFT", "GMAIL_GET_DRAFT", { draft_id: "r-1" }, gmailDraft],
-        ["OUTLOOK_SEND_DRAFT", "OUTLOOK_GET_MESSAGE", { message_id: "m-1" }, outlookDraft],
-      ])("shows what %s would send, then sends it", async (slug, read, args, draft) => {
-        const { f, sent } = sending(slug, args, [draft("Hello Ann"), draft("Hello Ann")]);
+      const args = { draft_id: "r-1" };
+
+      it("shows what it would send, then sends it", async () => {
+        const answers = [gmailDraft("Hello Ann"), gmailDraft("Hello Ann")];
+        const { f, sent } = sending("GMAIL_SEND_DRAFT", args, answers);
         await f.run();
-        const [card] = cards(f);
-        for (const line of ["Email to: ann@example.test", "Email subject: Offer", "Hello Ann"])
-          expect(card!.detail).toContain(line);
-        if (slug.startsWith("GMAIL")) {
-          expect(card!.detail).toContain("Email bcc: boss@example.test");
-          expect(card!.detail).toContain("Email attachments: offer.pdf");
-        }
-        expect(sent).toEqual([read]);
+        for (const line of [
+          "Email to: ann@example.test",
+          "Email bcc: boss@example.test",
+          "Email subject: Offer",
+          "Email attachments: offer.pdf (9 B)",
+          "Hello Ann",
+        ])
+          expect(cards(f)[0]!.detail).toContain(line);
+        expect(sent).toEqual(["GMAIL_GET_DRAFT"]);
         f.effects[0]!.status = "approved";
         await f.run();
-        expect(sent).toEqual([read, read, slug]);
+        expect(sent).toEqual(["GMAIL_GET_DRAFT", "GMAIL_GET_DRAFT", "GMAIL_SEND_DRAFT"]);
       });
 
       it.each([
-        ["its text", gmailDraft("Something else")],
-        ["who receives it", gmailDraft("Hello Ann", "m-1", "eve@example.test")],
-        ["anything else in it", gmailDraft("Hello Ann", "m-2")],
-        ["nothing, but it is gone", undefined],
-      ])("does not send a draft when the yes is followed by a change of %s", async (_, later) => {
-        const args = { draft_id: "r-1" };
+        ["the draft changed", () => {}, gmailDraft("Something else")],
+        [
+          "its card came from an older version",
+          (card: Card) => delete card.secondfireGate,
+          gmailDraft("Hello Ann"),
+        ],
+      ])("does not send it after the yes when %s, and settles the call", async (_, act, later) => {
         const { f, sent } = sending("GMAIL_SEND_DRAFT", args, [gmailDraft("Hello Ann"), later]);
         await f.run();
+        act(cards(f)[0]!);
         f.effects[0]!.status = "approved";
         await f.run();
         expect(sent).not.toContain("GMAIL_SEND_DRAFT");
-        expect(f.results.at(-1)).toEqual({ error: expect.stringMatching(/Nothing ran.*changed/) });
+        expect(f.results.at(-1)).toEqual({ error: expect.stringMatching(/did not run.*changed/) });
         expect(f.effects[0]!.status).toBe("completed");
       });
 
-      it("does not send a draft whose card, from an older version, never showed it", async () => {
-        const { f, sent } = sending("GMAIL_SEND_DRAFT", { draft_id: "r-1" }, [
-          gmailDraft("Hello Ann"),
-          gmailDraft("Hello Ann"),
-        ]);
-        await f.run();
-        delete cards(f)[0]!.secondfireGate;
-        f.effects[0]!.status = "approved";
-        await f.run();
-        expect(sent).not.toContain("GMAIL_SEND_DRAFT");
-      });
-
-      it("shows the email a forward passes on", async () => {
-        const args = { message_id: "m-1", recipients: ["eve@example.test"] };
-        const { f } = sending("GMAIL_FORWARD_MESSAGE", args, [gmailDraft("Our secret price")]);
-        await f.run();
-        expect(cards(f)[0]!.detail).toContain("Recipients: eve@example.test");
-        expect(cards(f)[0]!.detail).toContain("Original text: Our secret price");
-      });
-
-      it.each([
-        ["a draft the app does not return", "GMAIL_SEND_DRAFT", { draft_id: "r-1" }],
-        [
-          "a draft for nobody",
-          "GMAIL_SEND_DRAFT",
-          { draft_id: "r-1" },
-          gmailDraft("Hi", "m-1", ""),
-        ],
-        ["an answer in an unknown form", "OUTLOOK_SEND_DRAFT", { message_id: "m-1" }, { data: {} }],
-        ["a reply that names nobody", "OUTLOOK_REPLY_EMAIL", { message_id: "m-1", comment: "Hi" }],
-        ["a campaign", "MAILCHIMP_SEND_CAMPAIGN", { campaign_id: "c-1" }],
-        ["an invoice", "STRIPE_SEND_INVOICE", { invoice: "in_1" }],
-        ["a template", "GMAIL_SEND_EMAIL", { to: "ann@example.test", template_id: "t-1" }],
-      ])("refuses %s and asks for the whole email", async (_, slug, args, answer?: unknown) => {
-        const onlyBcc =
-          answer && JSON.parse(JSON.stringify(answer).replace("boss@example.test", ""));
-        const { f } = sending(slug, args, [onlyBcc]);
+      it("asks nobody when it cannot be shown", async () => {
+        const { f } = sending("MAILCHIMP_SEND_CAMPAIGN", { campaign_id: "c-1" }, []);
         await f.run();
         expect(f.pauseRunForInput).not.toHaveBeenCalled();
-        expect(f.results).toEqual([
-          { error: expect.stringMatching(/with its recipients, subject and text/) },
-        ]);
+        expect(f.results).toEqual([{ error: expect.stringMatching(/finish the send in the app/) }]);
       });
     });
 

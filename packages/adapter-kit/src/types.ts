@@ -36,6 +36,11 @@ export interface AdapterContext {
   askPerson?: ToolAsk;
   /** Reads a file from the bot's computer for a tool's file input. Absent outside a run. */
   readComputerFile?: (path: string) => Promise<ComputerFile>;
+  /**
+   * Every connector awaits it right before each remote call leaves, once nothing is left to
+   * prepare, with the account reference that call uses. It throws when the call must not leave.
+   */
+  confirmCall?: (account: string | undefined) => Promise<void>; // SECONDFIRE: command-lab
   /** Organization identity for a managed connector authorization. */
   organizationId?: string;
   /** Connected external accounts available to this run, including their owning connector. */

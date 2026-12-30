@@ -349,6 +349,7 @@ export class PipedreamConnector implements ManagedConnectorProvider {
             token,
           ),
           signal: context.signal,
+          authorizeTool: () => Promise.resolve(context.confirmCall?.(account.id)), // SECONDFIRE: command-lab
           fetch: this.dependencies.fetch,
           resolveHostname: this.dependencies.resolveHostname,
         },
