@@ -2,7 +2,7 @@ import type { IncomingMessage } from "node:http";
 import type { Duplex } from "node:stream";
 import type { JobPublisher, NotificationProvider, RealtimeFanout } from "@secondfire/adapter-kit";
 import type { ConnectorRegistry, UserDeviceGateway } from "@secondfire/adapters"; // SECONDFIRE: phone-callbacks
-import { configuredPhoneCalls, PhoneCallBridge } from "@secondfire/adapters";
+import { configuredPhoneCalls, offerPhoneAgentVoices, PhoneCallBridge } from "@secondfire/adapters"; // SECONDFIRE: phone-agent-voices
 import type { Actor } from "@secondfire/contracts";
 import type { ThreadEvents } from "@secondfire/db";
 import type { Hono } from "hono";
@@ -51,6 +51,7 @@ export async function apiPhoneCalls(
       onAuthenticated: allowPhoneHandover,
       openRealtime: (owner, request) => openPhoneCallRealtime(deps, owner, request),
     });
+  const stopOffering = service && offerPhoneAgentVoices(deps.prisma); // SECONDFIRE: phone-agent-voices
   let closeLiveVoice: (() => Promise<void>) | undefined;
   return {
     service,
@@ -94,6 +95,7 @@ export async function apiPhoneCalls(
     },
     /** Hands every live call to another process before this one stops. */
     drain: async () => {
+      await stopOffering?.(); // SECONDFIRE: phone-agent-voices
       await Promise.all([bridge?.drain(), closeLiveVoice?.()]);
     },
   };

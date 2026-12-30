@@ -3,6 +3,8 @@ import { ph, t } from "@lingui/core/macro";
 // Live closures carry the server message without the RPC error code.
 export function voiceServiceErrorText(message: unknown): string | undefined {
   switch (message) {
+    case "A phone call is using this voice. End it, then try again.":
+      return t`A phone call is using this voice. End it, then try again.`;
     case "Could not confirm Stop. Check the chat and press Stop again.":
       return t`Could not confirm Stop. Check the chat and press Stop again.`;
     case "This model connection keeps zero data retention, which voice can't enforce. Add a separate key.":

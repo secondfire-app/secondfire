@@ -526,6 +526,7 @@ export function createBackgroundJobHandlers(deps: {
     },
     "phone_call.recover": async ({ callId, hold }) =>
       hold ? phoneCalls().checkHold(callId) : phoneCalls().recover(callId, "recover"),
+    "phone_call.agent": (payload) => phoneCalls().agents.sweep(payload), // SECONDFIRE: phone-agent-voices
     "phone_call.hangup": async ({ callId }) => phoneCalls().recover(callId, "hangup"),
     "call.expire": asOwner(
       thread,

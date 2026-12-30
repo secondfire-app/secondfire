@@ -1,6 +1,7 @@
 import type {
   AdapterContext,
   AdapterDescriptor,
+  RealtimeVoiceSessionRequest, // SECONDFIRE: phone-agent-voices
   SpeechClip,
   VoiceCapabilities,
   VoiceInfo,
@@ -23,6 +24,8 @@ import {
 import type { VoiceProviderDefinition } from "../../../voice/voice-provider-descriptor.js";
 
 import { openElevenLive } from "./secondfire-live.js"; // SECONDFIRE: continuous-voice
+import { openElevenPhone } from "./secondfire-phone.js"; // SECONDFIRE: phone-agent-voices
+import { elevenPhoneAgents } from "./secondfire-phone-agent.js"; // SECONDFIRE: phone-agent-voices
 
 const API = "https://api.elevenlabs.io/v1";
 const MODEL = "eleven_flash_v2_5";
@@ -30,7 +33,12 @@ const FORMAT = "mp3_44100_64";
 const TRANSCRIBE_MODEL = "scribe_v2";
 
 export class ElevenLabsVoiceProvider implements VoiceProvider {
-  openRealtimeSession = openElevenLive; // SECONDFIRE: continuous-voice
+  // SECONDFIRE: phone-agent-voices
+  openRealtimeSession(request: RealtimeVoiceSessionRequest, context: AdapterContext) {
+    return request.phoneAgent
+      ? openElevenPhone(request, context)
+      : openElevenLive(request, context);
+  }
 
   describe(): AdapterDescriptor<VoiceCapabilities> {
     return {
@@ -151,6 +159,7 @@ function asLabel(labels: unknown, key: string): string {
 
 export const elevenlabsVoice: VoiceProviderDefinition = {
   personalLiveOnly: true, // SECONDFIRE: continuous-voice
+  phoneAgents: elevenPhoneAgents, // SECONDFIRE: phone-agent-voices
   catalog: {
     name: "ElevenLabs",
     description: "Highest quality and cloning. Flash v2.5 for conversational calls.",

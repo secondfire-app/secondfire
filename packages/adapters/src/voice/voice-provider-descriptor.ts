@@ -1,5 +1,6 @@
 import type { VoiceProvider, VoiceUsage } from "@secondfire/adapter-kit";
 import type { VoiceCatalogEntry } from "@secondfire/contracts";
+import type { PhoneAgents } from "./secondfire-phone-agent.js"; // SECONDFIRE: phone-agent-voices
 
 export interface VoiceProviderOptions {
   /** The caller's decision that this connection may reach a private address. */
@@ -23,6 +24,8 @@ export interface VoiceConnectionFields {
 export interface VoiceProviderDefinition {
   appOnlyModel?(model: string): boolean; // SECONDFIRE: phone-model
   personalLiveOnly?: boolean; // SECONDFIRE: continuous-voice
+  /** Set when phone calls need an agent of their own, which the deployment must allow. */
+  phoneAgents?: PhoneAgents; // SECONDFIRE: phone-agent-voices
   /** What Settings shows and what the connection form needs; the id is the registry key. */
   catalog: Omit<VoiceCatalogEntry, "id">;
   /** Whether this server can run it at all; without it the id is unknown here. */

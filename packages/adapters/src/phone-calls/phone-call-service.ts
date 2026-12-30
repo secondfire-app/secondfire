@@ -76,6 +76,7 @@ import type { PlaceCallInput } from "./phone-call-request.js";
 import { createCallWake } from "./phone-call-wakes.js";
 import { userPhoneLine } from "./phone-lines.js";
 import { phoneDestination } from "./secondfire-destinations.js"; // SECONDFIRE: phone-destinations
+import { PhoneCallAgents } from "./secondfire-phone-agents.js"; // SECONDFIRE: phone-agent-voices
 import { checkPhoneModel } from "./secondfire-phone-model.js"; // SECONDFIRE: phone-model
 
 const NO_PENDING_HANGUP = { endReason: null, userHangupPending: false } as const;
@@ -110,6 +111,7 @@ export interface TelephonyLimits {
 
 export interface PhoneCallServiceDeps {
   review?: import("./callback/review.js").Reviewer; // SECONDFIRE: phone-callbacks
+  secrets?: import("@secondfire/adapter-kit").SecretStore; // SECONDFIRE: phone-agent-voices
   prisma: PrismaClient;
   events: Pick<ThreadEvents, "notify">;
   jobs: JobPublisher;
@@ -143,6 +145,11 @@ export type PlaceCallRun = {
  */
 export class PhoneCallService {
   constructor(private readonly deps: PhoneCallServiceDeps) {}
+
+  // SECONDFIRE: phone-agent-voices
+  get agents() {
+    return new PhoneCallAgents(this.deps);
+  }
 
   enabled(spaceId: string): boolean {
     return !this.deps.spaceIds || this.deps.spaceIds.has(spaceId);
@@ -233,6 +240,10 @@ export class PhoneCallService {
       this.hourMicros(),
     );
     if (funded !== null && funded < START_MIN_SECONDS) return { error: CREDITS_REFUSAL };
+    // SECONDFIRE: phone-agent-voices
+    // Before the line, which may be bought for this call.
+    await using agent = await this.agents.prepare({ ...run, id: callId }, input, this.deps.limits);
+    if (agent.error) return { error: agent.error };
     const line = await userPhoneLine(this.deps, run, this.inboundUrl());
     if ("error" in line) return line;
     const token = randomBytes(32).toString("base64url");
@@ -364,6 +375,7 @@ export class PhoneCallService {
       );
       throw error;
     });
+    await agent.keep(); // SECONDFIRE: phone-agent-voices
     return { ok: true, callId, status: "dialing" };
   }
 
@@ -665,6 +677,7 @@ export class PhoneCallService {
       await abortableDelay(PHONE_MEDIA_TAIL_MS);
       await this.wakeAfterMedia(callId, call.threadId);
     }
+    if ("wakeId" in result) this.agents.release(call); // SECONDFIRE: phone-agent-voices
     if (result.wakeId) await this.wakeCallRun(call, result.wakeId);
   }
 
@@ -707,10 +720,11 @@ export class PhoneCallService {
         if (!claimed.count) return;
         await this.deps.jobs.cancelIn(tx, phoneCallWakeJobKey(callId));
         const wakeId = await createCallWake(tx, call, call.endReason);
-        return wakeId ? { wakeId, spaceId: call.spaceId, userId: call.userId } : undefined;
+        return { ...call, wakeId }; // SECONDFIRE: phone-agent-voices
       }, THREAD_LOCK_TRANSACTION_OPTIONS),
     );
-    if (wake) await this.wakeCallRun(wake, wake.wakeId);
+    if (wake) this.agents.release(wake); // SECONDFIRE: phone-agent-voices
+    if (wake?.wakeId) await this.wakeCallRun(wake, wake.wakeId);
   }
 
   private wakeCallRun(tenant: { spaceId: string; userId: string }, runId: string) {

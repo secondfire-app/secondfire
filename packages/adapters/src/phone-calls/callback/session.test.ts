@@ -1550,3 +1550,14 @@ it.each(["split", "other", "old"])(
     expect(await closed).toBe(1);
   },
 );
+
+it("reads a number sent as text only for an engine that sends every answer so", async () => {
+  const { tool, session, changes } = fixture();
+  const asText = { field: "Guests", value: "12" };
+  expect(await tool("save_answer", asText)).toBe("invalid");
+  expect(await tool("save_answer", session.typed({ field: "Guests", value: "twelve" }))).toBe(
+    "invalid",
+  );
+  expect(await tool("save_answer", session.typed(asText))).toBe("recorded");
+  expect(changes).toEqual([{ kind: "answer", index: 0, value: 12 }]);
+});

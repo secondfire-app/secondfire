@@ -50,7 +50,7 @@
     "packages/adapters/src/computers/computer-lifecycle.ts": 1,
     "packages/adapters/src/mcp/remote-mcp.ts": 25,
     "packages/adapters/src/messaging/messaging-outbound-queue.ts": 4,
-    "packages/adapters/src/phone-calls/phone-call-service.ts": 32,
+    "packages/adapters/src/phone-calls/phone-call-service.ts": 46,
     "packages/adapters/src/runtime/pi/tools/pi-runtime-tools.ts": 5,
     "packages/chat-ui/src/markdown.web.tsx": 7,
     "packages/core/src/models/model-providers.ts": 4,

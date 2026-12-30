@@ -26,6 +26,7 @@ export function handlers(): BackgroundJobHandlers {
     "phone_call.recover": vi.fn(async () => undefined),
     "phone_call.hangup": vi.fn(async () => undefined),
     "phone_call.wake": vi.fn(async () => undefined),
+    "phone_call.agent": vi.fn(async () => undefined), // SECONDFIRE: phone-agent-voices
     "history.compact": vi.fn(async () => undefined),
     "memory.submit-turn": vi.fn(async () => undefined),
     "memory.retain-turn": vi.fn(async () => undefined),

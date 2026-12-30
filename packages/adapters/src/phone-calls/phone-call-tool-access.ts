@@ -8,6 +8,7 @@ import {
   voiceCatalogEntry,
 } from "../voice/voice-factory.js";
 import { knownVoiceProvider } from "../voice/voice-providers.js"; // SECONDFIRE: continuous-voice
+import { carriesPhoneCalls } from "./secondfire-phone-model.js"; // SECONDFIRE: phone-agent-voices
 
 /**
  * Which phone call tools a run is offered. Calls belong to the owner's own app chat, never a
@@ -71,7 +72,8 @@ async function realtimeVoiceReady(
   });
   if (!credential || !isVoiceProviderId(credential.provider)) return false;
   // SECONDFIRE: continuous-voice
-  if (knownVoiceProvider(credential.provider)?.personalLiveOnly) return false;
+  const definition = knownVoiceProvider(credential.provider);
+  if (definition?.personalLiveOnly && !carriesPhoneCalls(definition)) return false; // SECONDFIRE: phone-agent-voices
   if (voiceCatalogEntry(credential.provider)?.realtimeOnly) return false;
   return createVoiceProvider(credential.provider).describe().capabilities.realtime === true;
 }

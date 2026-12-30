@@ -2,6 +2,7 @@ import { ClientError } from "@secondfire/core";
 import type { PrismaClient } from "@secondfire/db";
 import { findDefaultVoiceCredential } from "@secondfire/db";
 import { isVoiceProviderId } from "../voice/voice-factory.js";
+import type { VoiceProviderDefinition } from "../voice/voice-provider-descriptor.js";
 import { knownVoiceProvider } from "../voice/voice-providers.js";
 
 export class PhoneModelError extends ClientError {
@@ -10,13 +11,21 @@ export class PhoneModelError extends ClientError {
   }
 }
 
+/** Lets providers that speak through an agent of their own carry phone calls. Off by default. */
+export const phoneAgentVoices = () => process.env.SECONDFIRE_PHONE_AGENT_VOICES === "1";
+
+export function carriesPhoneCalls(definition: VoiceProviderDefinition) {
+  if (definition.catalog.realtimeOnly) return false;
+  return !definition.personalLiveOnly || (!!definition.phoneAgents && phoneAgentVoices());
+}
+
 export async function phoneModelError(
   prisma: PrismaClient,
   userId: string,
   choice: { provider: string; realtimeModel: string } | null,
 ) {
   const definition = choice && knownVoiceProvider(choice.provider);
-  const appOnly = definition?.personalLiveOnly || definition?.catalog.realtimeOnly;
+  const appOnly = definition && !carriesPhoneCalls(definition);
   const model = choice?.realtimeModel;
   const entry = definition?.catalog.realtimeModels?.find(({ id }) => id === model);
   if (

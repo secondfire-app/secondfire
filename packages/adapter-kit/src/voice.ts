@@ -121,6 +121,16 @@ export type RealtimeVoiceEvent =
    * `toolResult`. It follows the `transcript` of those words, when there were any.
    */
   | { type: "delegation"; callId: string }
+  // SECONDFIRE: phone-agent-voices
+  /** The model chose to say nothing this turn. */
+  | { type: "turn_skipped" }
+  /**
+   * The introduction begins for someone who has not heard it. Sent again with `sound` once the
+   * provider has declared its sound complete and all of it was handed over.
+   */
+  | { type: "introduction"; sound?: { itemId: string; bytes: number } } // SECONDFIRE: phone-agent-voices
+  /** Whoever listened is leaving. Nothing is said until somebody else speaks. */
+  | { type: "listener_left" } // SECONDFIRE: phone-agent-voices
   /**
    * The session ended; `error` says why when it was not closed on purpose, and `renewable` that a
    * new session, told what was said so far in `delegation.context`, can go on with the call.
@@ -132,6 +142,32 @@ export type RealtimeVoiceEvent =
    */
   | { type: "time_limit"; endsAt?: string };
 
+// SECONDFIRE: phone-agent-voices
+export interface PhoneAgentSession {
+  id: string;
+  provider: string;
+  apiKey: string;
+  language: string;
+  /** Where its conversation opens, when that was asked for before dialing. */
+  address?: { url: string; expiresAt: number };
+  /**
+   * Said word for word to everyone who comes on the line, by a session that has `introduce`.
+   * Nothing else is heard or done until `introduced`. Then the agent asks `question`.
+   */
+  opening?: {
+    text: string;
+    /** The parts it cannot do without. */
+    required: string[];
+    question: string;
+    /** Whether whoever listens now has heard it. On hold, or once they `left`, nobody listens. */
+    listener: "new" | "told" | "held" | "left";
+    /** What the other person said to an introduction that was never finished. */
+    heard?: string[];
+  };
+  /** The call's instructions as they are now, for a conversation that opens again. */
+  instructions?: () => Promise<string>;
+}
+
 export interface RealtimeVoiceSessionRequest {
   // SECONDFIRE: live-speed
   cacheWait?: (
@@ -141,6 +177,9 @@ export interface RealtimeVoiceSessionRequest {
     render: () => Promise<string | undefined>,
   ) => Promise<string | undefined>;
   botName?: string; // SECONDFIRE: continuous-voice
+  // SECONDFIRE: phone-agent-voices
+  /** The agent stored for this phone call, and the connection it was made with. */
+  phoneAgent?: PhoneAgentSession;
   apiKey: string;
   /** Without one, the adapter uses its default realtime model. */
   model?: string;
@@ -173,6 +212,13 @@ export interface RealtimeVoiceSessionRequest {
 export interface RealtimeVoiceSession {
   readonly waitClip?: Promise<string | undefined>; // SECONDFIRE: live-speed
   readonly stopWorkOnEnd?: boolean; // SECONDFIRE: continuous-voice
+  // SECONDFIRE: phone-agent-voices
+  /** It says nothing until a pending tool call is answered. */
+  readonly quietDuringTools?: boolean;
+  /** Says the introduction from its start, to whoever is on the line now. */
+  introduce?(): void;
+  /** They heard all of it. Returns its words, when the provider has given them. */
+  introduced?(): string | undefined;
   // SECONDFIRE: call-answer
   /** Nothing but the one answer to a tool call makes it speak. */
   readonly speaksOncePerCall?: boolean;

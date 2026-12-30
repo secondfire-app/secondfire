@@ -44,6 +44,7 @@ export interface BackgroundJobPayloads {
    */
   /** `hold`: only renew the call's credit hold, or end the call when it cannot. */
   "phone_call.recover": { callId: string; hold?: boolean };
+  "phone_call.agent": { callId: string; attemptId: string }; // SECONDFIRE: phone-agent-voices
   /** Retry termination independently of the media lease, which postpones recovery. */
   "phone_call.hangup": { callId: string };
   /** Wake the thread once the media holder finishes writing the final transcript. */
@@ -360,6 +361,7 @@ const payloadSchemas = {
     releaseAnswerKey: z.uuid().optional(),
   }),
   "phone_call.recover": z.object({ callId: z.uuid(), hold: z.boolean().optional() }),
+  "phone_call.agent": z.object({ callId: z.uuid(), attemptId: z.uuid() }), // SECONDFIRE: phone-agent-voices
   "phone_call.hangup": z.object({ callId: z.uuid() }),
   "phone_call.wake": z.object({ callId: z.uuid(), threadId: z.string().min(1) }),
   // The member whose turn asked for it, who pays; older jobs name only the thread.

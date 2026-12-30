@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import type { BackgroundJob, RealtimeFanout } from "@secondfire/adapter-kit";
+import type { BackgroundJob, RealtimeFanout, SecretStore } from "@secondfire/adapter-kit"; // SECONDFIRE: phone-agent-voices
 import {
   createDb,
   createThreadEvents,
@@ -110,10 +110,15 @@ export function phoneCallFixture() {
   }
 
   function service(
-    options: { limits?: Partial<TelephonyLimits>; realtime?: Pick<RealtimeFanout, "publish"> } = {},
+    options: {
+      secrets?: SecretStore; // SECONDFIRE: phone-agent-voices
+      limits?: Partial<TelephonyLimits>;
+      realtime?: Pick<RealtimeFanout, "publish">;
+    } = {},
   ) {
     const jobs = fakeJobs();
     const calls = new PhoneCallService({
+      secrets: options.secrets, // SECONDFIRE: phone-agent-voices
       prisma: prismaOf(),
       events: createThreadEvents(prismaOf()),
       jobs,

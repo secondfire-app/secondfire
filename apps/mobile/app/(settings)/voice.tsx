@@ -20,6 +20,7 @@ import {
 } from "@secondfire/contracts";
 import { fetchFresh, writeSaved } from "@secondfire/core/query";
 import { speechRetirementNotice } from "@secondfire/i18n/secondfire-openai-retirement"; // SECONDFIRE: local-voice
+import { leftPhoneAgentsText } from "@secondfire/i18n/secondfire-phone-texts"; // SECONDFIRE: phone-agent-voices
 import { includedVoiceOption } from "@secondfire/i18n/voice";
 import { bestEffort } from "@secondfire/logging/best-effort";
 import { isCancelledError } from "@tanstack/react-query";
@@ -484,6 +485,8 @@ export default function VoiceSettings() {
       await load(selected.id, { keepForm: true }).catch((err: unknown) =>
         setError(errorText(err, t`Could not load voice settings`)),
       );
+      const left = leftPhoneAgentsText(connected); // SECONDFIRE: phone-agent-voices
+      if (left) setError(left); // SECONDFIRE: phone-agent-voices
       return true;
     } catch (err) {
       setError(errorText(err, t`Could not connect`));
@@ -499,8 +502,9 @@ export default function VoiceSettings() {
     setError(null);
     if (status) setLoadError(null);
     try {
+      let left: string | null = null; // SECONDFIRE: phone-agent-voices
       try {
-        await rpc("voice/disconnect", { provider: providerId });
+        left = leftPhoneAgentsText(await rpc("voice/disconnect", { provider: providerId })); // SECONDFIRE: phone-agent-voices
       } catch (err) {
         setError(errorText(err, t`Could not disconnect`));
         return;
@@ -519,6 +523,7 @@ export default function VoiceSettings() {
       await load(providerId).catch((err: unknown) => {
         if (!isCancelledError(err)) setError(errorText(err, t`Could not load voice settings`));
       });
+      if (left) setError(left); // SECONDFIRE: phone-agent-voices
     } finally {
       setPending(null);
     }

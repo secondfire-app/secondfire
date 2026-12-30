@@ -1,4 +1,6 @@
 import { withAbort } from "@secondfire/core";
+import { mulawLoudness } from "../../voice/secondfire-mulaw.js";
+
 export type Review = {
   kind: "consent" | "withdrawal" | "suppression" | "outcome";
   question?: string;
@@ -28,12 +30,6 @@ export async function review(judge: Judge | undefined, input: Review, stop?: Abo
   }
 }
 
-// G.711 mu-law magnitude table. Keep energy only, never raw caller samples.
-const power = Array.from({ length: 128 }, (_, code) => {
-  const u = 127 - code;
-  const amplitude = (((u & 15) * 8 + 132) << (u >> 4)) - 132;
-  return amplitude * amplitude;
-});
 export class SpeechWindow {
   private peak = 0;
   private quiet: { at: number; level: number }[] = [];
@@ -49,9 +45,7 @@ export class SpeechWindow {
     const now = Date.now();
     while (this.frames.length && this.frames[0]!.at <= now - 800)
       this.samples -= this.frames.shift()!.samples;
-    let energy = 0;
-    for (const byte of frame) energy += power[byte & 127]!;
-    const rms = Math.sqrt(energy / Math.max(1, frame.length));
+    const rms = mulawLoudness(frame);
     // Track the caller's recent peak with a slow decay and a floor for line noise.
     this.peak = Math.max(rms, this.peak * 0.99);
     // Estimate the floor from quiet intervals, not a single silent sample.

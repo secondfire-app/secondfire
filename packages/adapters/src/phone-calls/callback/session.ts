@@ -20,6 +20,34 @@ import { review, SpeechWindow, suppressionReview } from "./review.js";
 import type { Change } from "./store.js";
 import { callbackStore, withoutClaims } from "./store.js";
 
+function callbackState(facts: unknown) {
+  return (
+    (callbacksEnabled() ? PlanState.safeParse(facts).data : undefined) ??
+    PlanState.parse({
+      facts: [],
+      plan: { fields: [] },
+      answers: [],
+      human: false,
+      optedOut: false,
+    })
+  );
+}
+
+/** The tools a call's plan adds, known before anyone is dialed. */
+export function callbackToolsFor(facts: unknown) {
+  return callbackTools(callbackState(facts).plan);
+}
+
+/** A voice engine without mixed types sends every answer as text. */
+function plainAnswer(value: unknown, type: string | undefined) {
+  if (typeof value !== "string") return value;
+  const text = value.trim();
+  if (text === "null") return null;
+  if (type === "number" && /^-?\d+(\.\d+)?$/.test(text)) return Number(text);
+  if (type === "boolean" && (text === "true" || text === "false")) return text === "true";
+  return value;
+}
+
 export function openCallback(
   deps: CalendarDeps & { review?: Reviewer },
   call: {
@@ -34,15 +62,7 @@ export function openCallback(
   signal: AbortSignal,
   notify: (result: string) => void,
 ) {
-  const state =
-    (callbacksEnabled() ? PlanState.safeParse(call.facts).data : undefined) ??
-    PlanState.parse({
-      facts: [],
-      plan: { fields: [] },
-      answers: [],
-      human: false,
-      optedOut: false,
-    });
+  const state = callbackState(call.facts);
   const reviewer = deps.review;
   return new CallbackSession(
     state,
@@ -559,6 +579,11 @@ export class CallbackSession {
       this.reset();
       this.busy = false;
     }
+  }
+  /** The arguments of a voice engine that sends every answer as text. */
+  typed(args: Record<string, unknown>) {
+    const field = this.state.plan.fields.find(({ name }) => name === args.field);
+    return "value" in args ? { ...args, value: plainAnswer(args.value, field?.type) } : args;
   }
   async handle(name: string, args: Record<string, unknown>, clearPlayback?: () => void) {
     const result = await this.perform(name, args, clearPlayback);

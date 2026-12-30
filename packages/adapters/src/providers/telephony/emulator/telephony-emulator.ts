@@ -13,6 +13,7 @@ interface EmulatedCall extends PlacePhoneCallRequest {
   externalId: string;
   status: PhoneCallObservation["status"];
   redirects: PhoneStreamTarget[];
+  said?: string; // SECONDFIRE: phone-agent-voices
 }
 
 /**
@@ -56,6 +57,13 @@ export class TelephonyEmulator implements TelephonyProvider {
     if (call?.status !== "answered") throw new Error("The call is not in progress");
     call.redirects.push(stream);
     call.stream = stream;
+  }
+
+  // SECONDFIRE: phone-agent-voices
+  async say(externalId: string, { text }: { text: string }) {
+    const call = this.calls.get(externalId);
+    if (call?.status !== "answered") throw new Error("The call is not in progress");
+    call.said = text;
   }
 
   async hangUp(externalId: string) {

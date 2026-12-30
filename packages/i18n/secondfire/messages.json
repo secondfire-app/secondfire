@@ -6388,6 +6388,14 @@
       "message": "Personal client",
       "translation": "Client personale"
     },
+    "Vasg8z": {
+      "message": "The previous account may still hold these temporary agents of phone calls. If you find them, delete them: {names}",
+      "translation": "Nell’account di prima possono essere rimasti questi agenti temporanei delle telefonate. Se li trovi, eliminali: {names}"
+    },
+    "ntkQdV": {
+      "message": "A phone call is using this voice. End it, then try again.",
+      "translation": "Una telefonata sta usando questa voce. Chiudila e riprova."
+    },
     "hBlLlF": {
       "message": "Phone calls",
       "translation": "Telefonate"
