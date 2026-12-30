@@ -102,6 +102,29 @@ it("reacts to this caller's signal and a new Space block, then clears the list o
   expect(list.querySelector("a")?.getAttribute("href")).toBe("/app?settings=voice");
 });
 
+it("ages out unanswered attempts on an open page without losing explicit follow-ups or rereading calls", async () => {
+  const server = standInServer({ bots: company });
+  const endedAt = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000 + 30_000).toISOString();
+  server.answers["phoneCalls/home"] = () => ({
+    calls: [
+      phone("Keep", "follow_up", { endedAt }),
+      phone("Attempt", "no_answer", { endedAt }),
+      phone("Busy number", "busy", { endedAt }),
+    ],
+  });
+  await openApp("/app?calls");
+  const list = await part("home-list-calls");
+  await shows("Busy number");
+  expect(list.textContent).toContain("Attempt");
+  const reads = () => server.calls.filter(({ path }) => path === "phoneCalls/home").length;
+  const before = reads();
+  vi.advanceTimersByTime(120_000);
+  await vi.waitFor(() => expect(list.textContent).not.toContain("Busy number"));
+  expect(list.textContent).not.toContain("Attempt");
+  expect(list.textContent).toContain("Keep");
+  expect(reads()).toBe(before);
+});
+
 it("shows one row and a wave only after a connection, with the time from the connection", async () => {
   const job = run(quotes, "running", "Draft the quote");
   const server = standInServer({ bots: company, active: [job] });

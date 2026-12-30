@@ -1,6 +1,21 @@
 import type { HomeCall, HomeCallCursor, HomeCallPage } from "@secondfire/contracts";
 import type { HomeJob } from "./home-jobs.js";
 
+export const unansweredSince = (now: number) => now - 7 * 24 * 60 * 60 * 1000;
+
+/** Drop old attempts as the page clock advances, without touching explicit follow-ups. */
+export function currentPhoneCalls(
+  calls: Awaited<ReturnType<typeof readPhoneFollowUps>> | undefined,
+  now: Date,
+) {
+  if (!calls?.unanswered.length) return calls;
+  const since = unansweredSince(now.getTime());
+  return {
+    ...calls,
+    unanswered: calls.unanswered.filter(({ endedAt }) => endedAt && Date.parse(endedAt) >= since),
+  };
+}
+
 /** Only show a count once every page was readable. A refusal invalidates earlier pages too. */
 export async function readPhoneFollowUps(
   read: (before?: HomeCallCursor) => Promise<HomeCallPage | null>,

@@ -4,6 +4,7 @@ import { errorCode } from "@secondfire/core";
 import type { HomeJob } from "@secondfire/core/secondfire-home";
 import {
   appointmentRange,
+  currentPhoneCalls,
   homeAppointments,
   homeJobs,
   homeMidnight,
@@ -95,7 +96,7 @@ function useBotDay(now: Date) {
   });
   const online = useOnline();
   const calls = usePhoneFollowUps(bots.length > 0);
-  const knownCalls = bots.length && !roster.isError ? calls.data : null;
+  const knownCalls = bots.length && !roster.isError ? currentPhoneCalls(calls.data, now) : null;
   const botById = new Map(bots.map((bot) => [bot.id, bot]));
   const lastRuns = recent.data?.runs ?? NO_RUNS;
   const routines = (automations.data ?? []).filter((entry) => botById.has(entry.botId));
