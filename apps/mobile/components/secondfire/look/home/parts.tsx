@@ -70,6 +70,7 @@ export function Button({
 export function Row({
   label: title,
   detail: subtitle,
+  state,
   time,
   icon,
   face,
@@ -78,6 +79,7 @@ export function Row({
 }: {
   label: string;
   detail?: string;
+  state?: string;
   time?: string;
   icon?: IconName;
   face?: ReactNode;
@@ -91,7 +93,7 @@ export function Row({
     <Pressable
       accessibilityRole="button"
       accessibilityState={selected === undefined ? undefined : { selected }}
-      accessibilityLabel={[label, detail, time].filter(Boolean).join(". ")}
+      accessibilityLabel={[label, detail, state, time].filter(Boolean).join(". ")}
       onPress={action}
       style={({ pressed }) => ({
         flexDirection: "row",
@@ -109,10 +111,15 @@ export function Row({
         <Text style={type("row", ink.text)} numberOfLines={2}>
           {label}
         </Text>
-        {detail ? (
-          <Text style={type("second", ink.textSoft)} numberOfLines={2}>
-            {detail}
-          </Text>
+        {detail || state ? (
+          <View style={{ flexDirection: "row", flexWrap: "wrap", columnGap: 8 }}>
+            {detail ? (
+              <Text style={type("second", ink.textSoft)} numberOfLines={2}>
+                {detail}
+              </Text>
+            ) : null}
+            {state ? <Text style={type("second", ink.textSoft)}>{state}</Text> : null}
+          </View>
         ) : null}
       </View>
       {time ? (

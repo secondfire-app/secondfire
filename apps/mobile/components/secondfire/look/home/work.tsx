@@ -239,9 +239,8 @@ export function JobRows({
         face={bot ? <Face bot={bot} size={30} status={run.status} /> : null}
         action={() => open(run.botId, run.groupId)}
         label={finished ? jobResult(job) : jobTitle(job)}
-        detail={[bot?.name, finished ? endedText(run.updatedAt, now) : null]
-          .filter(Boolean)
-          .join(" · ")}
+        detail={bot?.name}
+        time={finished ? endedText(run.updatedAt, now) : undefined}
       />
     );
   });

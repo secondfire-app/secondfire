@@ -80,13 +80,9 @@ export function DayList({ day, bots, open, review }: ActivityProps) {
         key={mark.id}
         face={<Face bot={bot} size={32} />}
         label={mark.label}
-        detail={[
-          showReversingMarks(bot.name),
-          labels[mark.kind],
-          mark.from !== null ? clockText(at) : "",
-        ]
-          .filter(Boolean)
-          .join(" · ")}
+        detail={bot.name}
+        state={labels[mark.kind]}
+        time={mark.from !== null ? clockText(at) : undefined}
         action={() => (request ? review(request) : open(bot.id, job?.run.groupId))}
       />
     );

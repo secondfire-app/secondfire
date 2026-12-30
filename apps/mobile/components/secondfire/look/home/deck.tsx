@@ -200,8 +200,13 @@ export function RequestDeck({
       </View>
       <View style={{ flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 5 }}>
         <Icon name="layers" size={16} color={ink.textSoft} />
-        <Text style={[type("second", ink.textSoft), { flex: 1 }]}>
-          {showReversingMarks(space ? `${space} · ${card.botName}` : card.botName)}
+        {space ? (
+          <Text style={[type("second", ink.textSoft), { flexShrink: 1, fontWeight: "600" }]}>
+            {showReversingMarks(space)}
+          </Text>
+        ) : null}
+        <Text style={[type("second", ink.textSoft), { flexShrink: 1 }]}>
+          {showReversingMarks(card.botName)}
         </Text>
       </View>
       <Button secondary action={() => review(card)} label={t`Read and decide`} />

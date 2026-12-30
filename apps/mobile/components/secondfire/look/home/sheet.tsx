@@ -2,6 +2,7 @@ import { useLingui } from "@lingui/react/macro";
 import type { ReactNode } from "react";
 import { KeyboardAvoidingView, Modal, Pressable, ScrollView, Text, View } from "react-native";
 import { useSecondfireMotion } from "../../../../lib/bots/secondfire-motion";
+import { useSheetPadding } from "../../../../lib/layout/side-insets";
 import { Icon } from "./drawing";
 import { type, useInk } from "./theme";
 
@@ -21,6 +22,7 @@ export function Sheet({
   const { t } = useLingui();
   const ink = useInk();
   const move = useSecondfireMotion();
+  const padding = useSheetPadding();
   return (
     <Modal
       visible={visible}
@@ -30,7 +32,10 @@ export function Sheet({
       onDismiss={onDismiss}
       onRequestClose={close}
     >
-      <KeyboardAvoidingView behavior="padding" style={{ flex: 1, backgroundColor: ink.page }}>
+      <KeyboardAvoidingView
+        behavior="padding"
+        style={{ flex: 1, backgroundColor: ink.page, ...padding }}
+      >
         <View style={{ padding: 14, flexDirection: "row", alignItems: "center", gap: 10 }}>
           <Text accessibilityRole="header" style={[type("request", ink.text), { flex: 1 }]}>
             {title}
@@ -52,7 +57,7 @@ export function Sheet({
           </Pressable>
         </View>
         <ScrollView
-          contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 46 }}
+          contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 16 }}
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode="interactive"
         >
