@@ -1925,7 +1925,7 @@ Both the active call and a late handover review use `callback/store.ts` to publi
 
 The working row uses a compact bar. A bot with a tile of its own uses the available width. See the [synthetic example](look/home-progress.webp). The count expires together in the tile, day, and full list.
 
-**Deployment and tests.** Apply `20270330000000_secondfire_record_progress` before starting the API and worker. The additive table is safe to leave on rollback. Do not copy ephemeral counts during Space transfers. With the local test database run `pnpm exec vitest run apps/api/src/threads/secondfire-record-progress.postgres.test.ts packages/adapters/src/runs/tools/secondfire-record-progress.postgres.test.ts apps/web/src/secondfire-look/home/row-progress.test.tsx`. Recheck that the saved prefix increments only after a successful save or archive when the tool loop changes.
+**Deployment and tests.** Apply `20270330000000_secondfire_record_progress` before starting the API and worker. The additive table is safe to leave on rollback. `scripts/checks/secondfire-install.test.mjs` checks that only this single block qualifies for an atomic retry, including when a lock interrupts deployment. Do not copy ephemeral counts during Space transfers. With the local test database run `pnpm exec vitest run apps/api/src/threads/secondfire-record-progress.postgres.test.ts packages/adapters/src/runs/tools/secondfire-record-progress.postgres.test.ts apps/web/src/secondfire-look/home/row-progress.test.tsx`. Recheck that the saved prefix increments only after a successful save or archive when the tool loop changes.
 
 ### Secondfire files
 

@@ -34,6 +34,7 @@ test("only the reviewed single transactional blocks qualify for a retry", () => 
   for (const [dir, name] of [
     ["db/prisma", "20270318000000_space_tables_row_security"],
     ["secondfire", "20270329000000_secondfire_home_send"],
+    ["secondfire", "20270330000000_secondfire_record_progress"],
   ]) {
     const sql = readFileSync(
       new URL(`../../packages/${dir}/migrations/${name}/migration.sql`, import.meta.url),
