@@ -2365,6 +2365,11 @@
       "message": "Draft updated. Review the new request.",
       "context": "replaces a superseded email confirmation",
       "translation": "Draft updated. Review the new request."
+    },
+    "lK18sI": {
+      "message": "Preview",
+      "context": "open an attachment",
+      "translation": "Preview"
     }
   },
   "es": {
@@ -7788,6 +7793,11 @@
       "message": "Draft updated. Review the new request.",
       "context": "replaces a superseded email confirmation",
       "translation": "Bozza modificata. Controlla la nuova richiesta."
+    },
+    "lK18sI": {
+      "message": "Preview",
+      "context": "open an attachment",
+      "translation": "Anteprima"
     }
   },
   "ja": {

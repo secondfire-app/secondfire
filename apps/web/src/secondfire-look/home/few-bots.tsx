@@ -4,6 +4,7 @@ import { OtherJobs } from "./other-jobs";
 import "./few-bots.css";
 import { Trans } from "@lingui/react/macro";
 import type { Bot } from "@secondfire/contracts";
+import { showReversingMarks } from "@secondfire/core";
 import { clockText, dateText } from "@secondfire/i18n/secondfire-home";
 import type { ReactNode } from "react";
 import { useRef } from "react";
@@ -108,11 +109,11 @@ function News({
   const name = bots[0]?.name;
   if (first) return <Trans context="introduces a new bot">Here is {name}.</Trans>;
   const card = needs?.cards[0];
-  const asks = card?.botName;
+  const asks = card && showReversingMarks(card.botName);
   if (card?.block.kind === "ask" && card.block.approvalEffectId)
     return <Trans>{asks} waits for your yes.</Trans>;
   const screen = needs?.screens[0];
-  const waiting = asks ?? (screen && botById.get(screen.botId)?.name);
+  const waiting = asks ?? (screen && showReversingMarks(botById.get(screen.botId)?.name ?? ""));
   if (waiting) return <Trans>{waiting} waits for you.</Trans>;
   if (readings.bot.missing) return dateText(now);
   const working = jobs.working[0] && botById.get(jobs.working[0].run.botId)?.name;
