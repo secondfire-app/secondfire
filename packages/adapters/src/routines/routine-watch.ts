@@ -46,6 +46,7 @@ import { sandboxKindCapabilities } from "../computers/sandbox/sandbox-kind-capab
 import { teamBotWorkspaceDirectory } from "../computers/screens/computer-support.js";
 import { connectedContextFor } from "../integrations/connection-context.js";
 import { loadPurchaseRedactions } from "../payments/purchase-service.js";
+import { runsOnlyWithConsent } from "../runs/tools/freefall/mandatory-actions.js"; // SECONDFIRE: command-lab
 import {
   loadLoginPasswordRedactions,
   shellCommandEnvironment,
@@ -820,6 +821,6 @@ export async function validateRoutineWatch(
 
 /** A batch or explicit-approval tool is never a declared read. */
 export function declaredRead(tool: ConnectorTool): boolean | undefined {
-  if (tool.explicitApproval) return false;
+  if (tool.explicitApproval || runsOnlyWithConsent(tool)) return false; // SECONDFIRE: command-lab
   return tool.batch ? undefined : tool.readOnly;
 }

@@ -23,6 +23,7 @@ import {
   sanitizeConnectorError,
 } from "../integrations/connector-safety.js";
 import { mcpToolFields } from "../integrations/mcp-tool-metadata.js";
+import { mcpAccount } from "../integrations/secondfire-connected-source.js"; // SECONDFIRE: command-lab
 import { appendToolCompletionAudit } from "../runs/turn/tool-completion-audit.js";
 import type { CatalogEntry } from "../tools/lazy-tool-catalog.js";
 import {
@@ -670,7 +671,10 @@ export class McpConnector implements ConnectorProvider {
       (session) =>
         session.callTool(toolName, call.args, {
           signal: context.signal,
-          authorize: stillAssigned, // SECONDFIRE: data-levels
+          authorize: async () => {
+            await stillAssigned(); // SECONDFIRE: data-levels
+            await context.confirmCall?.(mcpAccount(server.id, server.revision)); // SECONDFIRE: command-lab
+          },
           asker: {
             owner: context.runId ?? context.operationId,
             source: server.name,

@@ -659,7 +659,10 @@ function PromptAskCard({
           detailFormat={block.detailFormat}
           markdown={askDetailIsMarkdown(block)}
           compact={compactDetail}
-          neverCollapse={Boolean(block.computerProposal) || marked} // SECONDFIRE: reversing-marks
+          // SECONDFIRE: reversing-marks
+          neverCollapse={
+            Boolean(block.computerProposal || block.secondfireGate?.mandatory) || marked
+          }
         />
       ) : null}
       {/* SECONDFIRE: look */}

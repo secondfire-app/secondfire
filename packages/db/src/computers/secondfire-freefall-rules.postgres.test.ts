@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { ALLOW_ANY_SITE_ANSWER, ANY_SITE_RULE_VALUE } from "@secondfire/contracts";
-import { freefallRuleSite, pollUntil } from "@secondfire/core";
+import { freefallRuleSite, pollUntil, SECONDFIRE_FREEFALL_EXPIRY_MS } from "@secondfire/core";
 import { deferred } from "@secondfire/core/test-async";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import {
@@ -378,7 +378,16 @@ describe.skipIf(!enabled)("Secondfire Freefall allow rules (Postgres RLS)", () =
     });
   });
 
-  async function ordinaryCard(kind: string) {
+  async function ordinaryCard(
+    kind: string,
+    old: {
+      block?: object;
+      request?: Prisma.InputJsonValue;
+      actions?: Prisma.InputJsonValue;
+      trigger?: string;
+      askedAt?: Date;
+    } = {},
+  ) {
     const { card, scope, answer } = await proposal("allow", "legacy");
     vi.stubEnv("SECONDFIRE_FREEFALL_TARGETS", "");
     await runAsSystem("prepare an ordinary tool approval", async () => {
@@ -386,19 +395,28 @@ describe.skipIf(!enabled)("Secondfire Freefall allow rules (Postgres RLS)", () =
         where: { id: card.approvalEffectId },
         data: {
           kind,
+          ...(old.actions !== undefined && { batchActions: old.actions }),
           request:
-            kind === "shell"
+            old.request ??
+            (kind === "shell"
               ? { command: "git push origin main" }
-              : { url: "https://example.test/" },
+              : { url: "https://example.test/" }),
         },
       });
+      if (old.trigger)
+        await db.prisma.run.update({
+          where: { id: card.runId },
+          data: { trigger: old.trigger },
+        });
       await db.prisma.message.update({
         where: { id: card.messageId },
         data: {
+          ...(old.askedAt && { createdAt: old.askedAt }),
           blocks: [
             {
               kind: "ask",
               approvalEffectId: card.approvalEffectId,
+              ...old.block,
               text: kind,
               status: "pending",
               actions: [
@@ -411,7 +429,17 @@ describe.skipIf(!enabled)("Secondfire Freefall allow rules (Postgres RLS)", () =
         },
       });
     });
-    return { scope, answer, card };
+    /** The answer the server gives when it closes a card itself. */
+    const close = () =>
+      runAsTenant(scope, () =>
+        answerRunInput(db.prisma, {
+          ...card,
+          answeredByUserId: scope.userId,
+          answer: "deny",
+          expired: true,
+        }),
+      );
+    return { scope, answer, card, close };
   }
 
   it("accepts a local blanket shell grant despite a narrower grant from another bot", async () => {
@@ -490,6 +518,119 @@ describe.skipIf(!enabled)("Secondfire Freefall allow rules (Postgres RLS)", () =
         ),
       ).rejects.toMatchObject({ code: "BAD_REQUEST" });
     });
+  });
+
+  it("takes a permanent yes to an app's send on an old card for that one call only", async () => {
+    const { scope, answer } = await ordinaryCard("gmail-send-email");
+    expect(await answer("always")).toBe(true);
+    await runAsTenant(scope, async () => {
+      expect(await listApprovalRules(db.prisma, scope)).toEqual([]);
+      await expect(
+        db.prisma.$transaction((tx) =>
+          saveApprovalRule(tx, scope, {
+            effect: "always_allow",
+            matchKind: "tool",
+            matchValue: "GMAIL_SEND_EMAIL",
+          }),
+        ),
+      ).rejects.toMatchObject({ code: "BAD_REQUEST" });
+    });
+  });
+
+  it.each([
+    [
+      "a mixed group",
+      "COMPOSIO_MULTI_EXECUTE_TOOL",
+      ["GMAIL_FETCH_EMAILS", "GMAIL_CREATE_LABEL", "GMAIL_SEND_EMAIL"],
+    ],
+    ["an action only its server's address explains", "mcp__shop__cancel_order", null],
+    ["an operation of an app nobody classified", "mcp__desk__archive_ticket", null],
+  ])("saves no rule from an old card for %s, and counts its yes once", async (_, kind, actions) => {
+    const { scope, answer } = await ordinaryCard(kind, { ...(actions && { actions }) });
+    expect(await answer("always")).toBe(true);
+    await runAsTenant(scope, async () =>
+      expect(await listApprovalRules(db.prisma, scope)).toEqual([]),
+    );
+  });
+
+  it.each([
+    ["a new card", { block: { secondfireGate: {} } }, undefined],
+    ["the original product", {}, "0"],
+  ])("still saves the harmless permission %s offers", async (_, old, pilot) => {
+    const { scope, answer } = await ordinaryCard("mcp__desk__archive_ticket", old);
+    if (pilot) vi.stubEnv("SECONDFIRE_PILOT", pilot);
+    expect(await answer("always")).toBe(true);
+    await runAsTenant(scope, async () => {
+      const rules = await listApprovalRules(db.prisma, scope);
+      expect(rules).toMatchObject([{ matchKind: "tool", matchValue: "mcp__desk__archive_ticket" }]);
+      await removeApprovalRule(db.prisma, scope, rules[0]!.id);
+    });
+  });
+
+  it("takes Send on an editable email for that one email, never for its recipients", async () => {
+    const values = { kind: "email", to: "ada@example.test", subject: "Preventivo", body: "Ciao" };
+    const { scope, answer } = await ordinaryCard("send_email", {
+      request: { to: values.to, subject: values.subject, body: values.body },
+      block: {
+        outgoingDraft: {
+          source: "Mail",
+          values,
+          keys: { to: "to", subject: "subject", body: "body" },
+        },
+        emailRecipients: [values.to],
+      },
+    });
+    const sent = { ...values, body: "Ciao, ecco il preventivo" };
+    expect(await answer(JSON.stringify({ outgoingDraft: sent, always: true }))).toBe(false);
+    expect(await answer(JSON.stringify({ outgoingDraft: sent }))).toBe(true);
+    await runAsTenant(scope, async () =>
+      expect(await listApprovalRules(db.prisma, scope)).toEqual([]),
+    );
+  });
+
+  const twoDays = 48 * 60 * 60 * 1000;
+  it.each([
+    ["a card", () => ({ block: { secondfireGate: { mandatory: true, expiresAt: Date.now() } } })],
+    [
+      "an old routine card",
+      () => ({ trigger: "routine", askedAt: new Date(Date.now() - twoDays) }),
+    ],
+  ])("refuses a yes to %s after its deadline, and still takes a no", async (_, old) => {
+    const { answer } = await ordinaryCard("gmail-send-email", old());
+    expect(await answer("allow")).toBe(false);
+    expect(await answer("deny")).toBe(true);
+  });
+
+  it("closes a card whose time is over", async () => {
+    const { close } = await ordinaryCard("gmail-send-email", {
+      block: { secondfireGate: { mandatory: true, expiresAt: Date.now() } },
+    });
+    expect(await close()).toBe(true);
+  });
+
+  it.each([
+    ["accepts a yes", 0, true],
+    ["refuses a yes", SECONDFIRE_FREEFALL_EXPIRY_MS, false],
+  ])("%s to an old computer proposal posted %i ms ago", async (_, age, accepted) => {
+    const { card, answer } = await proposal("allow", "legacy");
+    await runAsSystem("age an old proposal", () =>
+      db.prisma.message.update({
+        where: { id: card.messageId },
+        data: { createdAt: new Date(Date.now() - age) },
+      }),
+    );
+    expect(await answer("allow")).toBe(accepted);
+  });
+
+  it.each([
+    [
+      "before the deadline",
+      () => ({ block: { secondfireGate: { mandatory: true, expiresAt: Date.now() + twoDays } } }),
+    ],
+    ["to an old card in a chat", () => ({ askedAt: new Date(Date.now() - twoDays) })],
+  ])("accepts an answer %s", async (_, old) => {
+    const { answer } = await ordinaryCard("gmail-send-email", old());
+    expect(await answer("allow")).toBe(true);
   });
 
   it("rejects a pending send after switching Pilot off and back on", async () => {

@@ -65,6 +65,7 @@ import { executorDeps, fakeCheckpointWrite, fakeRuntime } from "./executor.test-
 import { gmailSendTests } from "./secondfire-gmail-send.test-support.js"; // SECONDFIRE: gmail-send
 import { macMessageTests } from "./secondfire-mac-message.test-support.js"; // SECONDFIRE: data-levels
 import { macReadTests } from "./secondfire-mac-reads.test-support.js"; // SECONDFIRE: mac-reads
+import { mandatoryActionTests } from "./secondfire-mandatory-actions.test-support.js"; // SECONDFIRE: command-lab
 import { shellPolicyTests } from "./secondfire-shell-policy.test-support.js"; // SECONDFIRE: command-lab
 
 vi.mock("../../computers/computer-lifecycle.js", async (importOriginal) =>
@@ -1292,6 +1293,7 @@ gmailSendTests(fixture);
 macMessageTests(fixture); // SECONDFIRE: data-levels
 shellPolicyTests(fixture); // SECONDFIRE: command-lab
 macReadTests(fixture); // SECONDFIRE: mac-reads
+mandatoryActionTests(fixture); // SECONDFIRE: command-lab
 
 describe("disabled builtins", () => {
   it("refuses a direct call before any effect or memory write", async () => {

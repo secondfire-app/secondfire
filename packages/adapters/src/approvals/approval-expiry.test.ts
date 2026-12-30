@@ -95,6 +95,21 @@ describe("scheduleApprovalExpiry", () => {
     vi.unstubAllEnvs();
   });
 
+  // SECONDFIRE: command-lab
+  it("closes a card at the time the card shows, whenever the job is written", async () => {
+    const enqueueIn = vi.fn(async () => undefined);
+    await scheduleApprovalExpiry(
+      { enqueueIn } as never,
+      "tx" as never,
+      { trigger: "routine", runId: "run-1", effectId: "effect-1", expiresAt: 60_000 },
+      5_000,
+    );
+    expect(enqueueIn).toHaveBeenCalledExactlyOnceWith(
+      "tx",
+      expect.objectContaining({ availableAt: new Date(60_000) }),
+    );
+  });
+
   it("leaves a card in a chat someone is in open", async () => {
     const enqueueIn = vi.fn(async () => undefined);
     await scheduleApprovalExpiry({ enqueueIn } as never, "tx" as never, {

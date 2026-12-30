@@ -68,6 +68,7 @@ import {
   isUnavailableInstallCall,
   unavailableInstallError,
 } from "./installed-connector-unavailable.js";
+import { confirmedRemote } from "./secondfire-connected-source.js"; // SECONDFIRE: command-lab
 import type { ApiInstallInput, InstalledRow } from "./secondfire-ledger.js"; // SECONDFIRE: command-lab
 import { executeLedger, isLedgerConfig, ledgerTools, prepareLedger } from "./secondfire-ledger.js"; // SECONDFIRE: command-lab
 
@@ -340,8 +341,7 @@ export class InstalledConnectorProvider implements ConnectorProvider {
       return;
     }
     if (install.kind === "api" && isLedgerConfig(install.config)) {
-      // SECONDFIRE: command-lab
-      const load = () => this.loadCredential(install, context);
+      const load = () => this.loadCredential(install, context); // SECONDFIRE: command-lab
       const remote = await this.remoteFor(context);
       yield await executeLedger(this.prisma, install, context, call, remote, load);
       return;
@@ -353,7 +353,7 @@ export class InstalledConnectorProvider implements ConnectorProvider {
     let credential: string | undefined;
     try {
       credential = await this.loadCredential(install, context);
-      const remote = await this.remoteFor(context);
+      const remote = await confirmedRemote(install, context, await this.remoteFor(context)); // SECONDFIRE: command-lab
       if (install.kind === "mcp") {
         const config = McpConfigSchema.parse(install.config);
         const session = {

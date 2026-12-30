@@ -16,13 +16,17 @@ const catalog: Record<string, Partial<ConnectorTool>> = {
 
 it("asks the catalog's provider which of its tools only read, and lists the rest", async () => {
   const kinds = ["shop_get_order", "shop_get_refund", "shop_get_gone", "shop_pay"];
+  const results = [
+    { action: "PAY", status: "done", data: { note: "private" } },
+    { action: "REFUND", status: "not_started" },
+  ];
   const rows = kinds.map((kind) => ({
     id: kind,
     idempotencyKey: kind,
     kind,
-    status: "completed",
+    status: kind === "shop_pay" ? "executing" : "completed",
     request: catalogApprovalRequest(EXECUTE, { tool: kind, arguments: {} }, CATALOG_APPROVAL_TOOL),
-    result: {},
+    result: kind === "shop_pay" ? { results } : {},
   }));
   const ctx = {
     runId: "run",
@@ -47,4 +51,9 @@ it("asks the catalog's provider which of its tools only read, and lists the rest
   const note = await loadEarlierActions(ctx, false);
   const listed = [...(note ?? "").matchAll(/"tool":"([^"]+)"/g)].map(([, tool]) => tool);
   expect(listed).toEqual(["shop_get_refund", "shop_get_gone", "shop_pay"]);
+  // Of a group cut short it also says how far each action got.
+  expect(note).toContain(
+    '"actions":[{"action":"PAY","status":"done"},{"action":"REFUND","status":"not_started"}]',
+  );
+  expect(note).not.toContain("private");
 });

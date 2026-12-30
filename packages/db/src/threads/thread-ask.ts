@@ -25,8 +25,7 @@ import {
   messageReaction,
   resolveAskChoice,
   standingApprovalCommands,
-  standingApprovalSite,
-  toolAllowsStandingApproval,
+  standingApprovalSite, // SECONDFIRE: command-lab
 } from "@secondfire/core";
 import { approvalEffectKey } from "@secondfire/core/node/approval-effect-key";
 import { recordSecurityEvent } from "../account/security-events.js";
@@ -372,7 +371,7 @@ async function commitAnswerRunInput(
           ];
           tools = await currentBatchStandingApproval(
             tx,
-            actions.filter((tool) => typeof tool !== "string" || toolAllowsStandingApproval(tool)),
+            actions.filter(grant.mayStand), // SECONDFIRE: command-lab
           );
         } catch (error) {
           if (!(error instanceof JsonColumnMismatchError)) throw error;

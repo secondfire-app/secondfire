@@ -116,7 +116,13 @@ export function composioFileInputs(sdk: () => Promise<ComposioFileClient>) {
     return found;
   }
 
-  async function prepareTool(slug: string, args: Schema, context: AdapterContext) {
+  // SECONDFIRE: command-lab
+  async function prepareTool(
+    slug: string,
+    args: Schema,
+    context: AdapterContext,
+    found?: string[],
+  ) {
     const read = context.readComputerFile;
     if (!read || isComposioSessionTool(slug)) return args;
     const tool = await fileInputTool(slug, context.signal);
@@ -124,6 +130,7 @@ export function composioFileInputs(sdk: () => Promise<ComposioFileClient>) {
     const { files } = await sdk();
     if (!files) return args;
     const prepared = await withUploadedFiles(tool.inputParameters, args, async (path) => {
+      if (found) return found.push(path); // SECONDFIRE: command-lab
       const file = await read(path);
       return files.upload({
         file: new File([new Uint8Array(file.content)], file.name, { type: file.mimeType }),
@@ -138,15 +145,21 @@ export function composioFileInputs(sdk: () => Promise<ComposioFileClient>) {
     tool: string,
     args: Schema,
     context: AdapterContext,
+    /** Collects the files the call reads, and uploads none. */
+    found?: string[], // SECONDFIRE: command-lab
   ): Promise<Schema> {
     if (tool !== COMPOSIO_MULTI_EXECUTE_TOOL || !Array.isArray(args.tools)) {
-      return prepareTool(tool, args, context);
+      return prepareTool(tool, args, context, found); // SECONDFIRE: command-lab
     }
     const items = [];
     for (const item of args.tools) {
+      // SECONDFIRE: command-lab
       items.push(
         isObject(item) && typeof item.tool_slug === "string" && isObject(item.arguments)
-          ? { ...item, arguments: await prepareTool(item.tool_slug, item.arguments, context) }
+          ? {
+              ...item,
+              arguments: await prepareTool(item.tool_slug, item.arguments, context, found),
+            }
           : item,
       );
     }

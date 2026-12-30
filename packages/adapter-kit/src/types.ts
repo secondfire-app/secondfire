@@ -36,6 +36,14 @@ export interface AdapterContext {
   askPerson?: ToolAsk;
   /** Reads a file from the bot's computer for a tool's file input. Absent outside a run. */
   readComputerFile?: (path: string) => Promise<ComputerFile>;
+  /**
+   * Every connector awaits it right before each remote call leaves, once nothing is left to
+   * prepare, with the account reference that call uses. It throws when the call must not leave.
+   * One that uploads files first reads them all and awaits it with "upload" before the first byte.
+   */
+  confirmCall?: (account: string | undefined, before?: "upload") => Promise<void>; // SECONDFIRE: command-lab
+  /** Takes the whole answer of a remote call, when the events of `execute` leave part of it out. */
+  answered?: (tool: string, answer: unknown) => void; // SECONDFIRE: command-lab
   /** Organization identity for a managed connector authorization. */
   organizationId?: string;
   /** Connected external accounts available to this run, including their owning connector. */

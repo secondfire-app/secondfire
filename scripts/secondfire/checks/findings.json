@@ -97,6 +97,8 @@
     "apps/mobile/scripts/publish-update.mjs a397e23ca4bcc52e",
     "apps/secondfire/mobile-brand-transformer.cjs ba93f59494a70f49",
     "apps/secondfire/mobile-brand-transformer.cjs dcc71a56259b4cd0",
+    "packages/core/src/computers/secondfire-app-operations.ts 4dec5bf920f80f99",
+    "packages/core/src/computers/secondfire-app-operations.ts ee70874782859a95",
     "packages/secondfire-brand/src/guide.ts 335a84d4cf5ccd32",
     "packages/secondfire-brand/src/guide.ts 3611ea8819dddb1e",
     "packages/secondfire-brand/src/guide.ts 3611ea8819dddb1e"

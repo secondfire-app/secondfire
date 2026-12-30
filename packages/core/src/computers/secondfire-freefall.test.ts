@@ -1,6 +1,7 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   describeFreefallAction,
+  freefallOnceOnly,
   isFreefallEnabled,
   isFreefallProposedAction,
   SECONDFIRE_FREEFALL_MAX_DETAIL_CHARS,
@@ -15,6 +16,16 @@ describe("secondfire freefall", () => {
     expect(isFreefallEnabled({ SECONDFIRE_COMPUTER_LAB: "1" })).toBe(false);
     expect(isFreefallEnabled({ SECONDFIRE_PILOT: "1", SECONDFIRE_COMPUTER_LAB: "0" })).toBe(false);
     expect(isFreefallEnabled({ SECONDFIRE_PILOT: "1", SECONDFIRE_COMPUTER_LAB: "1" })).toBe(true);
+  });
+
+  it("asks the ten actions on every Secondfire installation, whatever the lab switch says", () => {
+    vi.stubEnv("SECONDFIRE_PILOT", "1");
+    vi.stubEnv("SECONDFIRE_COMPUTER_LAB", "");
+    expect(freefallOnceOnly("send_email")).toBe(true);
+    expect(freefallOnceOnly("shell")).toBe(false);
+    vi.stubEnv("SECONDFIRE_PILOT", "0");
+    expect(freefallOnceOnly("send_email")).toBe(false);
+    vi.unstubAllEnvs();
   });
 
   it("classifies mutating tools, render_plot writes, and command watches as proposed while reads and user-computer tools stay free", () => {
