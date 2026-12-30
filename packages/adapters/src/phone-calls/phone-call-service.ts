@@ -75,9 +75,8 @@ import {
 } from "./phone-call-recovery.js";
 import type { PlaceCallInput } from "./phone-call-request.js";
 import { createCallWake } from "./phone-call-wakes.js";
-import { userPhoneLine } from "./phone-lines.js";
+import { purchaseSettler, userPhoneLine } from "./phone-lines.js"; // SECONDFIRE: phone-line-once
 import { phoneDestination } from "./secondfire-destinations.js"; // SECONDFIRE: phone-destinations
-import { purchaseSettler } from "./secondfire-phone-line-once.js"; // SECONDFIRE: phone-line-once
 import { checkPhoneModel } from "./secondfire-phone-model.js"; // SECONDFIRE: phone-model
 
 const NO_PENDING_HANGUP = { endReason: null, userHangupPending: false } as const;
