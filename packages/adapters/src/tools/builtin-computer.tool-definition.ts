@@ -1,6 +1,7 @@
 import type { ConnectorTool } from "@secondfire/adapter-kit";
 import { PURCHASE_CARD_FIELDS } from "@secondfire/contracts";
 import { BROWSER_ACT_KINDS } from "../browser/browser-tools.js";
+import { browserWorkDescription } from "../runs/browser-work/secondfire-browser-work.tool-definition.js"; // SECONDFIRE: browser-work
 
 export const connectRemoteApp: ConnectorTool = {
   name: "connect_app",
@@ -266,7 +267,8 @@ export const computerTools: ConnectorTool[] = [
       properties: {
         code: {
           type: "string",
-          description: "Python Playwright sync script using `page` and `json`.",
+          description:
+            "Python Playwright sync script using `page` and `json`." + browserWorkDescription, // SECONDFIRE: browser-work
         },
         timeoutMs: {
           type: "integer",

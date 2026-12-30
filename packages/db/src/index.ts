@@ -49,6 +49,7 @@ export * from "./bots/teaching-recordings.js";
 export { botEventsVisibleWhere } from "./bots/viewer-threads.js";
 export * from "./computers/computer-runs.js";
 export * from "./computers/computers.js";
+export * from "./computers/secondfire-browser-work.js"; // SECONDFIRE: browser-work
 export * from "./computers/secondfire-computer-defaults.js"; // SECONDFIRE: bot-computer-defaults
 export * as freefallAccess from "./computers/secondfire-freefall-access.js"; // SECONDFIRE: freefall-engine
 export * from "./computers/secondfire-freefall-rules.js"; // SECONDFIRE: command-lab

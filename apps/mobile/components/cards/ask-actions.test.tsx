@@ -1,5 +1,6 @@
 // @vitest-environment ctrl-dom
 
+import { temporaryActions } from "@secondfire/i18n/secondfire-freefall-actions"; // SECONDFIRE: browser-work
 import type { ReactNode } from "react";
 import { act, createElement } from "react";
 import type { Root } from "react-dom/client";
@@ -91,6 +92,9 @@ it("offers Always allow only when the approval card does", async () => {
   expect(labels()).toEqual(["Allow once", "Always allow this tool", "Deny"]);
   await show(actions.filter((action) => action.id !== "always"));
   expect(labels()).toEqual(["Allow once", "Deny"]);
+  // SECONDFIRE: browser-work
+  await show(temporaryActions([actions[0]!, actions[2]!], undefined, true)!);
+  expect(labels()).toEqual(["Allow once", "Consenti per questo lavoro", "Deny"]);
 });
 
 it("lists a question's options as rows and marks the chosen one", async () => {

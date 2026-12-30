@@ -54,6 +54,7 @@ import {
   lazyCatalogTools,
   resolveCatalogCall,
 } from "../../tools/lazy-tool-catalog.js";
+import { browserWorkTests } from "../browser-work/secondfire-browser-work.test-support.js"; // SECONDFIRE: browser-work
 import {
   approvalRuleCallArgs,
   prepareApprovalRuleSuggestion,
@@ -1295,6 +1296,7 @@ macMessageTests(fixture); // SECONDFIRE: data-levels
 shellPolicyTests(fixture); // SECONDFIRE: command-lab
 macReadTests(fixture); // SECONDFIRE: mac-reads
 browserConsentCases(fixture); // SECONDFIRE: browser-consent
+browserWorkTests(fixture); // SECONDFIRE: browser-work
 mandatoryActionTests(fixture); // SECONDFIRE: command-lab
 
 describe("disabled builtins", () => {

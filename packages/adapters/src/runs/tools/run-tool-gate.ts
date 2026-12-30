@@ -68,6 +68,7 @@ import {
   pauseForSecret,
   persistTurnCheckpoint,
 } from "../assembly/run-context.js";
+import { planBrowserWork } from "../browser-work/secondfire-browser-work.js"; // SECONDFIRE: browser-work
 import {
   CATALOG_APPROVAL_TOOL,
   claimEffect,
@@ -112,6 +113,7 @@ const RoutineEditRequestSchema = z.object({
 
 /** A tool call that passed its approval gate, as tool handlers receive it. */
 export interface ToolCall {
+  readonly browserWorkGrant?: string; // SECONDFIRE: browser-work
   readonly name: string;
   readonly args: Record<string, unknown>;
   readonly executionId: string;
@@ -331,6 +333,7 @@ export async function gateToolCall(
         ),
       ));
   // SECONDFIRE: command-lab
+  if (browserRunConsequential) ctx.trust.forgetApprovalRules(); // SECONDFIRE: browser-work
   const resolvedRules = resolveActionApprovalForTools({
     tools: approvalToolNames.map((toolName) => ({
       name: toolName,
@@ -689,8 +692,15 @@ export async function gateToolCall(
   }
   if (context.signal.aborted) return { result: pauseForApproval(ctx) };
 
-  const needsApproval = gateDecision === "ask";
+  // SECONDFIRE: browser-work
+  const required =
+    mandatoryInAnyRun || freefallOnce || request.heldForApproval || paidRequestToSite;
+  const work = browserRunConsequential
+    ? await planBrowserWork(ctx, args, applied, mode, plan, approvalResolved, required)
+    : undefined;
+  const needsApproval = gateDecision === "ask" && !work?.grant;
   const call = createToolCall(ctx, {
+    browserWorkGrant: work?.grant, // SECONDFIRE: browser-work
     name,
     args: routineBaseline && !needsApproval ? { ...args, expected: routineBaseline } : args,
     executionId,
@@ -699,10 +709,11 @@ export async function gateToolCall(
     effectKey,
     applied,
     nextApprovedTool,
-    bypassApproval: gateDecision === "allow" && gated,
+    bypassApproval: !needsApproval && gated, // SECONDFIRE: browser-work
     spend: spends,
   });
   const card = {
+    browserWork: work, // SECONDFIRE: browser-work
     ...(emailPreview ? { emailPreview } : {}),
     reviewReason,
     browserRunConsequential, // SECONDFIRE: browser-consent

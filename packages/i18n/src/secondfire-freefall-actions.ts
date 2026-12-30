@@ -30,8 +30,10 @@ export function freefallActionLabel(actionKind: SecondfireFreefallActionKind): s
 export function freefallRuleLabel(rule: {
   actionKind: SecondfireFreefallActionKind;
   grantId?: string;
+  browserWork?: string; // SECONDFIRE: browser-work
   login?: boolean;
 }): string {
+  if (rule.browserWork) return "Letture per questo lavoro · " + rule.browserWork; // SECONDFIRE: browser-work
   if (rule.login)
     return t({ message: "Sign in with the saved login", context: "computer command preview" });
   return rule.grantId && rule.actionKind === "launch_app"
@@ -57,7 +59,17 @@ export function temporaryActions(
     | { id: string; label: string; outcome?: "created" | "cancelled"; lasts?: true }[]
     | undefined,
   target?: string,
+  browserWork?: boolean,
 ) {
+  // SECONDFIRE: browser-work
+  if (
+    browserWork &&
+    !target &&
+    actions?.length === 2 &&
+    actions[0]?.id === "allow" &&
+    actions[1]?.id === "deny"
+  )
+    return [actions[0], { id: "browser_work", label: "Consenti per questo lavoro" }, actions[1]];
   if (!target || !actions) return actions;
   return actions.flatMap((a) =>
     a.id === "always" ? [{ id: "ten_minutes", label: temporaryLabel(target) }, a] : [a],

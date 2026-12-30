@@ -691,7 +691,13 @@ const MessageBubbleContent = memo(function MessageBubbleContent({
                   </Text>
                 ) : question && canAnswer ? null : canAnswer && onAnswer ? (
                   <AskActions
-                    actions={temporaryActions(askBlock.actions, askBlock.temporaryTarget) ?? []} // SECONDFIRE: command-lab
+                    actions={
+                      temporaryActions(
+                        askBlock.actions,
+                        askBlock.temporaryTarget,
+                        askBlock.browserWork,
+                      ) ?? []
+                    } // SECONDFIRE: browser-work
                     loginConfirm={summary?.confirm} // SECONDFIRE: freefall-engine
                     site={askBlock.site}
                     approval={isApprovalAskBlock(askBlock)}

@@ -20,6 +20,7 @@ import {
   toolRequiresApproval,
   unattendedApprovalExpireAfterMs,
 } from "@secondfire/core";
+import { browserWorkAnswer, saveBrowserWork } from "../../computers/secondfire-browser-work.js"; // SECONDFIRE: browser-work
 import {
   enrollment,
   isPrivateComputer,
@@ -91,18 +92,20 @@ export function forAnswer(
 ) {
   const { answer, answeredByUserId: userId, spaceId } = input;
   const computer = card.computerProposal && isApprovalAskBlock(card);
+  const work = answer === "browser_work" && card.browserWork && isApprovalAskBlock(card); // SECONDFIRE: browser-work
   const temporary = computer && answer === "ten_minutes";
   const always = computer && answer === "always";
   const owner = { spaceId, userId, botId: run.botId };
   let actionKind: SecondfireFreefallActionKind | null = null;
   let login: ReturnType<typeof pilotCardLogin>;
   const grant = {
+    work, // SECONDFIRE: browser-work
     always,
     get standingAnswer() {
       return actionKind ? "always" : "allow";
     },
     get saved() {
-      return Boolean(temporary || actionKind || login);
+      return Boolean(work || temporary || actionKind || login);
     },
     /**
      * An older card could offer a permanent yes to an app's action without knowing what it does, so
@@ -118,6 +121,7 @@ export function forAnswer(
     async valid(effect: Effect) {
       // A late no only stops what is already over.
       if (answer === "deny") return true;
+      if (work && (userId !== run.userId || !browserWorkAnswer(card, effect))) return false; // SECONDFIRE: browser-work
       if (isSecondfirePilot()) {
         const ends = await deadline(tx, card, run.trigger, input.messageId);
         if (ends !== undefined && Date.now() >= ends) return false;
@@ -195,6 +199,7 @@ export function forAnswer(
           by: userId,
           expired: input.expired,
         });
+      if (work) await saveBrowserWork(tx, run, effect, card); // SECONDFIRE: browser-work
       if (login) await savePilotLogin(tx, run, login, effect.id);
       if (temporary && !(await saveTemporaryGrant(tx, input, run, effect, card)))
         throw new ClientError("CONFLICT", "This temporary permission is no longer available.");
@@ -207,7 +212,7 @@ export function forAnswer(
         });
     },
   };
-  return { grant, approvalAnswer: temporary ? "allow" : answer };
+  return { grant, approvalAnswer: work || temporary ? "allow" : answer };
 }
 
 export function notify(realtime: RealtimeFanout | undefined, input: AnswerRunInput) {

@@ -21,9 +21,10 @@ export function SecondfireFreefallRules() {
   const queries = useSpaceQueries();
   const queryClient = useQueryClient();
   const listEndpoint = queries.freefallRules?.list;
+  const options = { input: { includeTemporary: true, includeBrowserWork: true } }; // SECONDFIRE: browser-work
   const rulesQuery = useQuery(
     listEndpoint
-      ? listEndpoint.queryOptions({ input: { includeTemporary: true } })
+      ? listEndpoint.queryOptions(options)
       : { queryKey: ["freefallRules", "list"] as const, queryFn: async () => [], enabled: false },
   );
   const { rules, now } = useCurrentFreefallRules(rulesQuery.data ?? []);
@@ -41,10 +42,8 @@ export function SecondfireFreefallRules() {
         grantId: rule.grantId,
       });
       if (!listEndpoint) return;
-      await writeSaved(
-        queryClient,
-        listEndpoint.queryKey({ input: { includeTemporary: true } }),
-        (current) => withoutFreefallRule(current, rule),
+      await writeSaved(queryClient, listEndpoint.queryKey(options), (current) =>
+        withoutFreefallRule(current, rule),
       );
     },
   });

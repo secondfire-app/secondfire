@@ -48,6 +48,7 @@ const SecondfireFreefallAllowRuleSchema = z.object({
   site: z.string().optional(),
   actionKind: SecondfireFreefallActionKindSchema,
   grantId: Id.optional(),
+  browserWork: z.string().optional(), // SECONDFIRE: browser-work
   /** Signing in with a saved login, instead of the action `actionKind` names. */
   login: z.literal(true).optional(),
   expiresAt: z.string().optional(),
@@ -57,7 +58,15 @@ export type SecondfireFreefallAllowRule = z.infer<typeof SecondfireFreefallAllow
 
 export const secondfireFreefallRulesRpc = {
   list: oc
-    .input(z.object({ botId: Id.optional(), includeTemporary: z.boolean().optional() }).optional())
+    .input(
+      z
+        .object({
+          botId: Id.optional(),
+          includeTemporary: z.boolean().optional(),
+          includeBrowserWork: z.boolean().optional(),
+        })
+        .optional(),
+    )
     .output(z.array(SecondfireFreefallAllowRuleSchema)),
   remove: oc
     .input(

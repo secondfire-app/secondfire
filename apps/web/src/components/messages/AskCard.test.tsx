@@ -645,6 +645,12 @@ it("offers Always allow only when the approval card does", async () => {
   expect(labels()).toEqual(["Allow once", "Always allow this tool", "Deny"]);
   await render({ ...card, actions: card.actions!.filter((action) => action.id !== "always") });
   expect(labels()).toEqual(["Allow once", "Deny"]);
+  // SECONDFIRE: browser-work
+  const answer = vi.fn(async () => undefined);
+  const once = card.actions!.filter((action) => action.id !== "always");
+  await render({ ...card, browserWork: true, actions: once }, undefined, answer);
+  await act(async () => button("Consenti per questo lavoro")!.click());
+  expect(answer.mock.calls[0]?.at(0)).toBe("browser_work");
 });
 
 it.each(["Allow in this space", "Allow for this chat"])(

@@ -143,6 +143,7 @@ function formatAnsweredState(
   computerProposal?: boolean, // SECONDFIRE: command-lab
 ): string {
   if (!answer) return t`Answered`;
+  if (approval && answer === "browser_work") return "Consentito per questo lavoro"; // SECONDFIRE: browser-work
   if (!approval) return answer === "approved" ? t`Sent` : selectedAskActionLabel(answer, actions);
   if (outcome === "created") return t`Created`;
   if (outcome === "cancelled") return t`Cancelled`;
@@ -284,7 +285,12 @@ function PromptAskCard({
   // The import option opens the importer instead of answering, so it has no place once answered
   // or inside a multi-select checkbox card.
   // SECONDFIRE: command-lab
-  const askActions = temporaryActions(block.actions, block.temporaryTarget)?.filter(
+  // SECONDFIRE: browser-work
+  const askActions = temporaryActions(
+    block.actions,
+    block.temporaryTarget,
+    block.browserWork,
+  )?.filter(
     (action) =>
       action.id !== AGENT_IMPORT_ASK_ACTION_ID ||
       (!block.multiple && onOpenAgentImport && block.status !== "answered"),

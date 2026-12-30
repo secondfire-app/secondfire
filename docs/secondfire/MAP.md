@@ -4095,3 +4095,27 @@ Run `pnpm exec vitest run packages/adapters/src/runs/executor/executor-readonly-
 
 - `packages/adapters/src/runs/tools/run-tool-gate.ts` passes the existing script decision to `packages/adapters/src/approvals/approval-ask.ts`.
 - `packages/adapters/src/runs/executor/executor-readonly-approval.test.ts` supplies the executor fixture.
+
+## `browser-work` — Permission for browser reads during one job
+
+A person in their own private chat can allow repeated reads from one HTTPS origin in Ask mode. The server offers one scope for the page title and headings, another for visible body text. The tool description names the three exact commands. The server converts them to fixed expressions that check the origin in the same evaluation as the read. An arbitrary script, a click, a payment or an explicit rule to ask cannot use this permission. Pilot restrictions still apply.
+
+The answer transaction stores the effect id in the existing temporary grants table under a separate versioned target. It checks the stored request against the card. Before each read the worker checks the owner, space, bot, job, lease, organization policy, scope and grant id again. The permission lasts through pauses of the same job, ends with it, and has a 30 minute cap. Revocation is available in approval settings. No new migration or switch. Older clients see only the ordinary one-time and deny answers. New clients add the job answer only on a marked card and opt in to listing these grants. An older worker cannot interpret the new read commands.
+
+Run `pnpm exec vitest run packages/adapters/src/runs/executor/executor-readonly-approval.test.ts apps/web/src/components/messages/AskCard.test.tsx apps/web/src/components/settings/SecondfireFreefallRules.test.tsx apps/mobile/components/cards/ask-actions.test.tsx` and `VERIFY_DATABASE=1 pnpm exec vitest run packages/db/src/computers/secondfire-freefall-rules.postgres.test.ts` on a disposable migrated database.
+
+### Secondfire files
+
+- `packages/core/src/computers/secondfire-browser-work.ts`
+- `packages/adapters/src/runs/browser-work/secondfire-browser-work.ts`
+- `packages/adapters/src/runs/browser-work/secondfire-browser-work.tool-definition.ts`
+- `packages/adapters/src/runs/browser-work/secondfire-browser-work.test-support.ts`
+- `packages/db/src/computers/secondfire-browser-work.ts`
+- `packages/db/src/computers/secondfire-browser-work.test-support.ts`
+
+### Upstream hooks
+
+- `packages/core/src/index.ts` and `packages/db/src/index.ts` expose the helpers. `packages/contracts/src/threads/message-blocks.ts` accepts the optional offer.
+- `packages/adapters/src/tools/builtin-computer.tool-definition.ts`, `packages/adapters/src/runs/tools/run-tool-gate.ts`, `packages/adapters/src/approvals/approval-ask.ts` and `packages/adapters/src/runs/tools/run-tools-computer.ts` describe, check, display and execute the reads. `packages/adapters/src/runs/executor/executor-readonly-approval.test.ts` supplies the executor fixture.
+- `packages/db/src/threads/thread-ask.ts` records the answer. The existing Secondfire standing approval, settings, grant list and revocation modules share the new scope.
+- `apps/web/src/components/messages/AskCard.tsx` (also Electron), `apps/mobile/components/thread/message-bubble.tsx` and `apps/mobile/components/cards/SettledApprovalRow.tsx` show the choice and its outcome. `apps/web/src/components/messages/AskCard.test.tsx` and `apps/mobile/components/cards/ask-actions.test.tsx` exercise the controls.

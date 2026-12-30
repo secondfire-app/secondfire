@@ -89,6 +89,7 @@ import {
 import type { RunContext } from "../assembly/run-context.js";
 import { addRunSecrets, recordVaultUse } from "../assembly/run-context.js";
 import { builtinOffered } from "../assembly/run-instructions.prompt.js";
+import { browserDispatch, scopedBrowserResult } from "../browser-work/secondfire-browser-work.js"; // SECONDFIRE: browser-work
 import { computerScreenToolResult } from "../lifecycle/run-lifecycle.js";
 import { awaitScreenTurn } from "../turn/screen-turn.js";
 import { DESKTOP_HELD_FOR_TAKEOVER_MESSAGE } from "../turn/takeover-resume.prompt.js";
@@ -322,7 +323,10 @@ export async function pageBrowserTool(ctx: RunContext, call: ToolCall) {
           raw.act(computer, named, context),
         ),
       ),
-    ...(raw.run && { run: async (...args) => seen(await raw.run!(...args)) }),
+    // SECONDFIRE: browser-work
+    ...(raw.run && {
+      run: async (...args) => seen(scopedBrowserResult(call, await raw.run!(...args))),
+    }),
     ...(raw.purchaseCheck && { purchaseCheck: (...args) => raw.purchaseCheck!(...args) }),
   };
   return computerScreenToolResult(async () => {
@@ -337,9 +341,13 @@ export async function pageBrowserTool(ctx: RunContext, call: ToolCall) {
     const paying = purchaseApprovalOf(args.purchaseApproval);
     // The sites of the saved logins this call fills, and the one each was sent for.
     const loginFills: { origin: string; sites: string[]; index: number }[] = [];
+    // SECONDFIRE: browser-work
+    const dispatch = name === "browser_run" ? await browserDispatch(ctx, call) : { args };
+    if ("error" in dispatch) return dispatch;
     const result = tool
       ? redactBrowserResult(
-          await tool(pageUrlTrackingBrowser, computerRef, context, args, {
+          await tool(pageUrlTrackingBrowser, computerRef, context, dispatch.args, {
+            // SECONDFIRE: browser-work
             desktopTools,
             downloads,
           }),
