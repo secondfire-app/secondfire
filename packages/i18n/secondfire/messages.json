@@ -2453,6 +2453,11 @@
     "K50J7_": {
       "message": "{label}, {badge} waiting",
       "translation": "{label}, {badge} waiting"
+    },
+    "1ssjZF": {
+      "message": "Scheduled",
+      "context": "job on Home",
+      "translation": "Scheduled"
     }
   },
   "es": {
@@ -7960,6 +7965,11 @@
     "K50J7_": {
       "message": "{label}, {badge} waiting",
       "translation": "{label}, in attesa {badge}"
+    },
+    "1ssjZF": {
+      "message": "Scheduled",
+      "context": "job on Home",
+      "translation": "In programma"
     }
   },
   "ja": {

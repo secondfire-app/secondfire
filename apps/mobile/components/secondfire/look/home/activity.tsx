@@ -64,7 +64,7 @@ export function DayList({ day, bots, open, review }: ActivityProps) {
     waiting: t`Waiting for you`,
     running: t`At work`,
     failed: t`Failed`,
-    planned: t`Scheduled`,
+    planned: t({ message: "Scheduled", context: "job on Home" }),
   };
   return orderedDay(day.day, day.now.getHours() * 60 + day.now.getMinutes()).map((mark) => {
     const bot = bots.find((b) => b.id === mark.botId);

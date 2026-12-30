@@ -89,7 +89,7 @@ export function FewDay({
     failed: t`Failed`,
     running: t`At work`,
     waiting: t`Waiting for you`,
-    planned: t`Scheduled`,
+    planned: t({ message: "Scheduled", context: "job on Home" }),
   };
   function entry(mark: (typeof rows)[number]) {
     const bot = bots.find((b) => b.id === mark.botId);
