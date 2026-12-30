@@ -174,6 +174,19 @@ The site closes without stopping bot computers. Chromium can remove temporary fi
      { echo "STOPPED: $NEW_ENV was not changed" >&2; false; }
    ```
 
+   **To keep waiting what already waits.** The list above lets this update run the migrations that the one before held back. To install a small version and keep them waiting, also run the next block. It takes out of the list only the names that `_deferred_migrations` holds and that never ran:
+
+   ```bash hold
+   waiting=$(docker exec secondfire-postgres-1 sh -c 'psql -XAtq -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "SELECT name FROM _deferred_migrations WHERE name NOT IN (SELECT migration_name FROM _prisma_migrations WHERE rolled_back_at IS NULL)"') &&
+     [ -n "$waiting" ] && kept=",$migrations," &&
+     { for name in $waiting; do kept=${kept/",$name,"/,}; done; kept=${kept#,}; kept=${kept%,}; } &&
+     { sed '/^RAKAZO_DEPLOYED_MIGRATIONS=/d' "$NEW_ENV" && printf '\nRAKAZO_DEPLOYED_MIGRATIONS=%s\n' "$kept"; } > "$NEW_ENV.next" &&
+     mv "$NEW_ENV.next" "$NEW_ENV" ||
+     { echo "STOPPED: $NEW_ENV was not changed" >&2; false; }
+   ```
+
+   The check then says `This update runs no migration`, with the names that go on waiting. It refuses a list that leaves out anything else, and a version that brings a migration to run. The list stays in the new environment file, so later starts hold them too. A later update runs them when its list is whole again.
+
 6. Check everything. It changes nothing that people use. It runs the new migrations on a trial copy of the database and compares what the version in use needs with what is left. It needs twice the size of the database free on the Docker disk, and does more work on the disk for some minutes.
 
    ```bash check
@@ -265,6 +278,8 @@ pnpm --dir packages/db exec prisma migrate resolve --rolled-back 20270328000000_
 - **`is not the list of the version in use`**: run step 5 of [Prepare](#prepare-with-the-site-open) again, with the right `OLD`.
 - **`are not those of the version in use`**: `OLD` or `OLD_ENV` is not what runs today. The way back would start something else.
 - **`were not checked on this database`**: run `update-check.mjs` again.
+- **`may run none`**: the list keeps some migrations waiting, and the new version brings others. Write the whole list, or install a version without new migrations.
+- **`is not the one of the test`**: the list changed after `update-apply.mjs`. Write it as it was.
 - **`cannot be undone once the site is open`**: tell the owner what `update-check.mjs` listed. Do not add `--accept-no-return` by yourself.
 - **`must keep their value`**: the new environment file has another key, secret or database address. Copy it from the one in use.
 - **`mounts these volumes in another way`**, **`changes the networks`** or **`brings PostgreSQL`**: stop. For a database image change, pin the image in use as in step 3 and repeat the check. Other changes need a procedure of their own.

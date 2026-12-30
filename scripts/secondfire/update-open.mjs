@@ -1,10 +1,11 @@
 #!/usr/bin/env node
 // Opens the site on the new version, once it was tested.
-import { loadStack, requireTested, servicesToStart, startOpen } from "./cutover-lib.mjs";
+import { listed, loadStack, requireTested, servicesToStart, startOpen } from "./cutover-lib.mjs";
 import { requireDatabase } from "./cutover-lib-database.mjs";
 import { loadFrontDoor } from "./cutover-lib-door.mjs";
 import {
   closedFor,
+  LIST,
   RETURN,
   readUpdate,
   requireList,
@@ -33,7 +34,12 @@ Without --apply it only checks.`,
     requireTested(update, stack, door, `${RETURN}, then the update again`);
     requireDatabase(stack, update.database);
     // Opening runs migrate once more, with the environment file as it is now.
-    requireList(opts.next, stack, update.from);
+    const tested = update.held ?? [];
+    const { held } = requireList(opts.next, stack, update.from, () => tested);
+    if (held.join() !== tested.join())
+      throw new Error(
+        `${LIST} in ${opts.next.envFile} is not the one of the test. Opening would now run ${listed(tested)}. Write it as it was.`,
+      );
     const services = servicesToStart(opts.next, stack);
     if (!opts.apply) {
       console.log("Would open the site on the new version. Repeat with --apply.");

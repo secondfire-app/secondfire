@@ -5,6 +5,7 @@ import { attachedFiles } from "./cutover-lib-files.mjs";
 import { migrationsOfImage } from "./cutover-lib-version.mjs";
 import {
   inspect,
+  LIST,
   readUpdate,
   requireNoUpdate,
   requireSpace,
@@ -33,7 +34,7 @@ settings or the migrations change.`,
     console.log(`Compose ${runDocker(["compose", "version", "--short"])}`);
     requireNoUpdate(readUpdate(opts));
     const found = timed("Look at both versions", () => inspect(opts));
-    const { database, services, stacks, from, to, images, known } = found;
+    const { database, services, stacks, from, to, images, known, held } = found;
     console.log(`From ${images.from} to ${images.to}.`);
     console.log(`Database of api and worker, today and with the new files: ${database.name}`);
     console.log(attachedFiles(opts.next, opts.project, database).text);
@@ -51,6 +52,15 @@ settings or the migrations change.`,
     console.log(
       `Migrations that wait for a later update, because the version in use reads what they remove: ${listed(plan.waits)}`,
     );
+    if (held.length) {
+      if (plan.runs.length)
+        throw new Error(
+          `${LIST} leaves out migrations that wait, and then an update may run none. This one would run ${listed(plan.runs)}. Write the whole list of the version in use, or install a version without new migrations.`,
+        );
+      console.log(
+        `This update runs no migration. These were waiting and go on waiting, because ${LIST} leaves them out: ${listed(held)}`,
+      );
+    }
     if (plan.waits.includes("20270316010000_drop_legacy_boards"))
       console.log(
         "The worker copies legacy boards after opening. Check its startup and the copied lists before the next update. Returning does not sync later edits between boards and lists.",
@@ -64,7 +74,7 @@ settings or the migrations change.`,
         `Note: the update changes what is already written in ${listed(result.changes)}. Going back keeps the new values.`,
       );
     const { needs, reasons } = result;
-    writeCheck(opts, { from, to, database: database.name, applied: done, needs, reasons });
+    writeCheck(opts, { from, to, database: database.name, applied: done, held, needs, reasons });
     if (!reasons.length) {
       console.log(
         "Way back: open. After the site opens, going back keeps what people wrote, until the next update.",

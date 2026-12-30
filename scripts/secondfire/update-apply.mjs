@@ -63,7 +63,7 @@ Without --apply it only checks.`,
   --apply                     Do it`,
   main(opts) {
     requireNoUpdate(readUpdate(opts));
-    const { stacks, services, doors, database, from, to, known } = inspect(opts);
+    const { stacks, services, doors, database, from, to, known, held } = inspect(opts);
     requireSpace(opts, database, 2);
     const check = readCheck(opts);
     const done = applied(database);
@@ -71,7 +71,8 @@ Without --apply it only checks.`,
       check?.from === from &&
       check.to === to &&
       check.database === database.name &&
-      check.applied.join() === done.join();
+      check.applied.join() === done.join() &&
+      (check.held ?? []).join() === held.join();
     if (!same)
       throw new Error(
         "These two versions were not checked on this database. Run update-check.mjs.",
@@ -91,8 +92,8 @@ Without --apply it only checks.`,
     mkdirSync(folder, { mode: 0o700 });
     saveSettings(opts, stacks, doors, path.join(folder, "settings"));
     let state = {
-      ...{ phase: "closing", opened: false, from, to, applied: done, needs: check.needs },
-      ...{ database: { name: database.name, owner: database.owner }, folder },
+      ...{ phase: "closing", opened: false, from, to, applied: done, held },
+      ...{ database: { name: database.name, owner: database.owner }, folder, needs: check.needs },
       ...{ accepted: check.reasons, closedAt: new Date().toISOString() },
     };
     const next = (more) => {
@@ -120,6 +121,8 @@ Without --apply it only checks.`,
         startClosed(stacks.next, services);
         if (doors.next) startClosed(doors.next);
       });
+      if (held.length && applied(databaseNow(opts, database)).join() !== done.join())
+        throw new Error("A migration ran, and this update must run none.");
       const unexpected = judge(databaseNow(opts, database), check.needs).filter(
         (reason) => !check.reasons.includes(reason),
       );

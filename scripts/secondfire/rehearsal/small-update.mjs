@@ -54,6 +54,8 @@ export const VERSIONS = {
   third: {
     migrations: { ...SECOND, "20260401000000_size": "ALTER TABLE notes ADD size int;" },
   },
+  // Has the migrations of the second one, and another program.
+  patch: { migrations: SECOND, api: "echo patch" },
   // Each of these leaves something that the first version cannot work with.
   gone: { migrations: after("gone", "ALTER TABLE notes DROP old_choice;") },
   type: { migrations: after("type", "ALTER TABLE notes ALTER id TYPE bigint;") },
@@ -260,12 +262,15 @@ export const between = (from, to, env = {}) => [
 export const update = (script, args, refusal) => run(`update-${script}`, args, refusal);
 export const startUpdate = (script, args, options) => start(`update-${script}`, args, options);
 
+const SERVICES = ["api", "worker", "relay", "caddy", "tunnel"];
 const stack = (version, env, ...args) =>
   docker(["compose", "-p", project, "--env-file", env, "-f", files[version], ...args]);
+/** Every service starts again with the environment file as it is now, migrate too. */
+export const startAgain = (version, env) =>
+  stack(version, env, "up", "-d", "--wait", "--force-recreate", ...SERVICES);
 export const startFirst = () => {
   const env = envFile("env-first");
-  const services = ["api", "worker", "relay", "caddy", "tunnel"];
-  stack("first", env, "up", "-d", "--wait", ...services);
+  stack("first", env, "up", "-d", "--wait", ...SERVICES);
   docker(["compose", "--env-file", env, "-f", door, "up", "-d", "--wait"]);
   sql(`INSERT INTO notes (name) VALUES ('ada'), ('nora');
     INSERT INTO artifacts VALUES ('s1', 'f1')`);

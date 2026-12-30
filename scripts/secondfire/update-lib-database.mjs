@@ -28,6 +28,17 @@ export const unfinished = (database) =>
     "SELECT migration_name FROM public._prisma_migrations WHERE finished_at IS NULL AND rolled_back_at IS NULL",
   );
 
+/** Migrations that an earlier update held back on this database, and that never ran since. */
+export function waitingOn(database) {
+  const [found] = query(database, "SELECT to_regclass('public._deferred_migrations') IS NOT NULL");
+  if (found !== "t") return [];
+  return query(
+    database,
+    `SELECT name FROM public._deferred_migrations d WHERE NOT EXISTS (
+       SELECT FROM public._prisma_migrations m WHERE m.migration_name = d.name AND m.rolled_back_at IS NULL)`,
+  ).sort();
+}
+
 /** The migrations of an image, and those that it holds back because they remove something. */
 export function deferredOfImage(image) {
   const { status, stdout } = docker([
