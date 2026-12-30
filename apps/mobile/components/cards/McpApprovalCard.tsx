@@ -2,7 +2,15 @@ import { ph } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react/macro";
 import { mcpApprovalSetup } from "@secondfire/chat-ui/hooks";
 import type { McpServer, MessageBlock } from "@secondfire/contracts";
-import { mcpAppLogo, mcpPresetLogo, mcpPresetSite } from "@secondfire/core";
+import {
+  // SECONDFIRE: reversing-marks
+  hasReversingMarks,
+  mcpAppLogo,
+  mcpPresetLogo,
+  mcpPresetSite,
+  // SECONDFIRE: reversing-marks
+  showReversingMarks,
+} from "@secondfire/core";
 import { typeScale } from "@secondfire/ui-tokens";
 import { useEffect, useRef, useState } from "react";
 import type { ViewProps } from "react-native";
@@ -15,6 +23,7 @@ import { useThreadReadOnly } from "../../lib/thread/thread-read-only";
 import { McpOAuthClientSetup } from "../integrations/mcp-oauth-client-setup";
 import { PluginIcon } from "../integrations/plugin-icon";
 import { NativeActionButton } from "../native/native-action-button";
+import { ReversingMarksNotice } from "./secondfire-marks-notice"; // SECONDFIRE: reversing-marks
 import { ThreadCard, ThreadCardActions } from "./ThreadCard";
 
 const styles = StyleSheet.create({
@@ -97,7 +106,7 @@ export function McpApprovalCard({
     return () => signIn.current?.abort();
   }, [block.status]);
   const status = block.status && block.status !== "pending" ? block.status : localStatus;
-  const summary = block.endpoint ?? `stdio (${block.transport})`;
+  const summary = showReversingMarks(block.endpoint ?? `stdio (${block.transport})`); // SECONDFIRE: reversing-marks
 
   function submit(action: "approve" | "dismiss") {
     if (!readOnly && status === "pending") answer.run(action);
@@ -105,6 +114,8 @@ export function McpApprovalCard({
 
   return (
     <ThreadCard gap={8} accessibilityLabel={t`${ph({ name: block.name })} connection`}>
+      {/* SECONDFIRE: reversing-marks */}
+      <ReversingMarksNotice show={hasReversingMarks([block.name, block.endpoint])} />
       <View style={styles.header}>
         <PluginIcon
           name={block.name}
@@ -118,7 +129,8 @@ export function McpApprovalCard({
             onAccessibilityAction={onAccessibilityAction}
             style={[styles.title, { color: tokens.foreground }]}
           >
-            {block.name}
+            {/* SECONDFIRE: reversing-marks */}
+            {showReversingMarks(block.name)}
           </Text>
           <Text style={[styles.summary, { color: tokens.mutedForeground }]}>{summary}</Text>
         </View>

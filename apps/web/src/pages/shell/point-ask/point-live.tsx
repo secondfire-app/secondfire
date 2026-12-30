@@ -1,10 +1,12 @@
 import { useLingui } from "@lingui/react/macro";
 import type { LiveConsent } from "@secondfire/contracts";
 import type { ScreenApproval } from "@secondfire/contracts/voice-live";
-import { newClientId } from "@secondfire/core";
+// SECONDFIRE: reversing-marks
+import { hasReversingMarks, newClientId } from "@secondfire/core";
 import { Button, Input } from "@secondfire/ui-web";
 import { AudioLines, Keyboard, Mic, MicOff } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { ReversingMarksNotice } from "../../../components/messages/secondfire-marks-notice"; // SECONDFIRE: reversing-marks
 import type { LiveVoiceClient } from "../../../lib/calls/live-voice-client";
 import { approveLiveControl } from "../../../lib/calls/voice-consent";
 import { desktopBridge } from "../../../lib/platform/desktop";
@@ -244,6 +246,8 @@ export function PointLive({
           )}
           {approval && (
             <div className="flex flex-col gap-2 px-2 text-body-sm">
+              {/* SECONDFIRE: reversing-marks */}
+              <ReversingMarksNotice show={hasReversingMarks([approval.control, approval.value])} />
               <p className="max-h-24 overflow-auto whitespace-pre-wrap break-words">
                 {approval.switchApp
                   ? t`Switch to ${approvalText(approval.control)}?`

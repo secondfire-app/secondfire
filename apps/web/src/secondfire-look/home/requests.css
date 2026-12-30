@@ -137,6 +137,11 @@
     grid-column: 1 / -1;
   }
 
+  /* The warning takes a whole line, above the face column too. */
+  .look-ask > [data-testid="reversing-marks-notice"] {
+    grid-column: 1 / -1;
+  }
+
   .look-needs .look-ask:has(.look-recipient) {
     row-gap: 8px;
   }

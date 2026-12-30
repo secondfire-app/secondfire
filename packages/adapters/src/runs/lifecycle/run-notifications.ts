@@ -5,6 +5,8 @@ import {
   BACKGROUND_HELPER_TRIGGER,
   displayName,
   isBackgroundRunTrigger,
+  // SECONDFIRE: reversing-marks
+  keepMarksSign,
   plainTextFromMarkdown,
   redactSecrets,
   truncatedPlainText,
@@ -580,6 +582,14 @@ export function notificationChat(
   };
 }
 
+// SECONDFIRE: reversing-marks
+const keptPreview = (text: string) =>
+  keepMarksSign(
+    text,
+    truncatePlainText(text, COMPLETION_NOTIFICATION_MAX_CHARS),
+    COMPLETION_NOTIFICATION_MAX_CHARS,
+  );
+
 /** Start the live broadcast alongside phone delivery. A failed broadcast needs desktop push. */
 export async function publishChatAlert(
   events: Pick<ThreadEvents, "publishChatAlert"> | undefined,
@@ -596,8 +606,10 @@ export async function publishChatAlert(
       // SECONDFIRE: web-push
       ...(webAlert(message) ? { webPush: true as const } : {}),
       kind: message.kind,
-      title: truncatePlainText(message.title, COMPLETION_NOTIFICATION_MAX_CHARS),
-      body: truncatePlainText(message.body, COMPLETION_NOTIFICATION_MAX_CHARS),
+      // The cut must not lose the warning.
+      // SECONDFIRE: reversing-marks
+      title: keptPreview(message.title),
+      body: keptPreview(message.body), // SECONDFIRE: reversing-marks
       spaceId: run.spaceId,
       botId: message.botId,
       threadId: message.threadId,
