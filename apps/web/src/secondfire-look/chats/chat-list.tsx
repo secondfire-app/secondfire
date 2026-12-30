@@ -1,7 +1,7 @@
 import "./chat-list.css";
 import { Trans, useLingui } from "@lingui/react/macro";
 import type { Space } from "@secondfire/contracts";
-import { chatSnoozed, inboxView } from "@secondfire/core";
+import { chatSnoozed, inboxView, showReversingMarks } from "@secondfire/core";
 import { needsYou } from "@secondfire/core/secondfire-home";
 import {
   DropdownMenu,
@@ -466,7 +466,11 @@ function ChatListPanel({ docked, wide }: { docked: boolean; wide: boolean }) {
               {sections.map((section) => (
                 <section key={section.key}>
                   {section.title || (headed && section.kind !== "section") ? (
-                    <h3>{section.title ?? headings[section.kind as "pinned" | "latest"]}</h3>
+                    <h3>
+                      {section.title
+                        ? showReversingMarks(section.title)
+                        : headings[section.kind as "pinned" | "latest"]}
+                    </h3>
                   ) : null}
                   {section.rows.map((row) => (
                     <ChatListRow

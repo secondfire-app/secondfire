@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import type { Space } from "@secondfire/contracts";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import {
   bot,
@@ -227,6 +228,62 @@ it("is scrolled where it was after a look at the activity", async () => {
   expect(scroller().scrollTop).toBe(500);
   spy.mockRestore();
   write.mockRestore();
+}, 20_000);
+
+const RLO = "\u202E";
+it.each([
+  ["a name", ".look-chat-words > b", `Pay${RLO}roll`],
+  ["a preview", '[data-chat-row="bot:marked"] .look-chat-words > span', `Send${RLO}file`],
+  ["a Space", ".look-chat-space", `North${RLO}ern`],
+  ["a section", ".look-chats-list h3", `Sup${RLO}pliers`],
+])(
+  "shows the characters that reverse text in %s as codes",
+  async (what, place, stored) => {
+    const marked = bot("marked", what === "a name" ? stored : "Payroll", {
+      preview: what === "a preview" ? stored : "",
+      sectionId: what === "a section" ? "section" : null,
+    });
+    const server = standInServer({
+      bots: what === "a Space" ? [site] : [marked],
+      otherSpace: "Other",
+    });
+    const read = server.answers["spaces/list"]!({}) as { current: Space; spaces: Space[] };
+    const [office, other] = read.spaces as [Space, Space];
+    const current = {
+      ...office,
+      botSections: what === "a section" ? [{ id: "section", name: stored }] : [],
+    } as Space;
+    const spaces = [
+      current,
+      what === "a Space"
+        ? { ...other, name: stored, bots: [{ ...marked, spaceId: other.id }] }
+        : other,
+    ];
+    server.answers["spaces/list"] = () => ({ ...read, current, spaces });
+    await openApp("/app");
+    await part("look-bar");
+    toggle();
+    const list = await part("look-chats");
+    const texts = () => [...list.querySelectorAll(place)].map((element) => element.textContent);
+    await vi.waitFor(() => expect(texts()).toContain(stored.replace(RLO, "\\u{202e}")));
+    expect(list.textContent).not.toContain(RLO);
+  },
+  20_000,
+);
+
+it("searches a name as it is stored, not by the code it shows", async () => {
+  standInServer({ bots: [bot("marked", `Pay${RLO}roll`), site] });
+  await openApp("/app");
+  await part("look-bar");
+  toggle();
+  await part("look-chats");
+  await shows("Site");
+  press("Search chats");
+  await vi.waitFor(() => expect(document.querySelector(".look-chats-search")).not.toBeNull());
+  type(`y${RLO}r`);
+  await vi.waitFor(() => expect(rows()).toEqual(["Pay\\u{202e}roll"]));
+  type("202e");
+  await vi.waitFor(() => expect(rows()).toEqual([]));
 }, 20_000);
 
 it("leaves the chats' own sidebar in the look of today", async () => {

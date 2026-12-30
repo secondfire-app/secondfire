@@ -1,4 +1,5 @@
 import { useLingui } from "@lingui/react/macro";
+import { showReversingMarks } from "@secondfire/core";
 import { BotAvatar, ContextMenuTrigger, GroupAvatar } from "@secondfire/ui-web";
 import type { ChatMenuState } from "../../pages/shell/chat/chat-context-menu";
 import { ChatMenu } from "../../pages/shell/chat/chat-context-menu";
@@ -45,10 +46,12 @@ export function ChatListRow({
           )}
         </span>
         <span className="look-chat-words">
-          <b>{chat.name}</b>
+          <b>{showReversingMarks(chat.name)}</b>
           <span>
-            {row.space ? <em className="look-chat-space">{row.space}</em> : null}
-            {chat.preview}
+            {row.space ? (
+              <em className="look-chat-space">{showReversingMarks(row.space)}</em>
+            ) : null}
+            {showReversingMarks(chat.preview)}
           </span>
         </span>
         <span className="look-chat-marks">
