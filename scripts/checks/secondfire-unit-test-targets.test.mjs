@@ -28,6 +28,21 @@ test("the unit test job uses this selection and fails when Vitest leaves a file 
     workflow,
     /git diff --name-only HEAD\^1 HEAD \| node scripts\/secondfire\/checks\/unit-test-targets\.mjs/,
   );
-  assert.match(workflow, /vitest list --filesOnly --project shared-jsdom "\$\{required\[@\]\}"/);
   assert.match(workflow, /for file in \$REQUIRED; do/);
+});
+
+// A renamed or added project would otherwise leave the job without a word, with all its files.
+test("the unit test job runs every Vitest project except the files that start processes", () => {
+  const config = readFileSync("vitest.config.ts", "utf8");
+  const projects = [...config.slice(config.indexOf("projects: [")).matchAll(/\bname: "([^"]+)"/g)];
+  const workflow = readFileSync(".github/workflows/secondfire-checks.yml", "utf8");
+  const job = /\n {2}unit-tests:\n[\s\S]*?(?=\n {2}[\w-]+:\n)/.exec(workflow)?.[0] ?? "";
+  const chosen = [...job.matchAll(/--project ([\w-]+)/g)].map(([, name]) => name);
+  assert.deepEqual(
+    [...new Set(chosen)].sort(),
+    projects
+      .map(([, name]) => name)
+      .filter((name) => name !== "processes")
+      .sort(),
+  );
 });
