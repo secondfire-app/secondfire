@@ -49,6 +49,8 @@
     "apps/mobile/lib/calls/incoming-calls-secondfire.test.ts ca6ccd87cffcf6f0",
     "apps/mobile/lib/calls/local-call-secondfire.test.ts adb56be4017bd443",
     "apps/mobile/lib/cards/secondfire-lasting-answer.test.tsx f05acc2cd2693e56",
+    "apps/mobile/lib/cards/secondfire-marks.test.tsx 499e3b14a676b2c7",
+    "apps/mobile/lib/cards/secondfire-recipients.test.tsx 499e3b14a676b2c7",
     "apps/mobile/lib/composer/composer-dictation-secondfire.test.tsx d1da503374256355",
     "apps/mobile/lib/composer/composer-dictation-secondfire.test.tsx e0a36a40aac641a6",
     "apps/mobile/lib/computers/secondfire-pilot-sites.test.tsx e0a36a40aac641a6",

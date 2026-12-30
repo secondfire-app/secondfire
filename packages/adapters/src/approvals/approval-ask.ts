@@ -14,6 +14,8 @@ import {
   CARD_TITLE_ESCAPED_CHARACTERS,
   connectionToolActionLabel,
   instructionUpdateDiff,
+  // SECONDFIRE: reversing-marks
+  keepMarksSign,
   markHiddenCharacters,
   messagingProviderName,
   redactSecrets,
@@ -91,6 +93,7 @@ export type ApprovalCardOptions = {
 };
 
 // A typed `\u{` shows its backslash as a marker too, so input cannot pass for a marked character.
+// SECONDFIRE: reversing-marks
 const markCardText = (text: string) => markHiddenCharacters(text.replace(/\\(?=u\{)/g, "\\u{5c}"));
 
 /** The card a person reads. Only its title and detail are marked, never the arguments that run. */
@@ -668,7 +671,9 @@ function pickScopeLabel(args: Record<string, unknown>): string | undefined {
 }
 
 export function truncate(value: string, maxLength: number): string {
-  return value.length > maxLength ? `${sliceWellFormed(value, maxLength)}…` : value;
+  if (value.length <= maxLength) return value;
+  // SECONDFIRE: reversing-marks
+  return `${keepMarksSign(value, sliceWellFormed(value, maxLength), maxLength)}…`;
 }
 
 const SEND_EMAIL_OUTGOING_DRAFT: OutgoingDraftDescriptor = {

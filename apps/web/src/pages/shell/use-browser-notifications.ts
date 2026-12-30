@@ -3,6 +3,8 @@ import { botAvatarPhoto, chatAlertNeedsAttention } from "@secondfire/contracts";
 import {
   chatSnoozed,
   followStream,
+  // SECONDFIRE: reversing-marks
+  readablePreview,
   retry,
   signalSpaceAvailabilityChange,
   sliceWellFormed,
@@ -267,10 +269,11 @@ export function useBrowserNotifications(
           : `${alert.threadId}:${isOpen && playSound && alert.kind === "help" ? "ask" : alert.kind}`;
       const bot = botsRef.current.find((candidate) => candidate.id === alert.botId);
       const icon = bot && !alert.messageId ? iconFor(bot, icons.current) : undefined; // SECONDFIRE: command-lab
+      const preview = readablePreview(alert); // SECONDFIRE: reversing-marks
       void showNotification(
-        alert.title,
+        preview.title, // SECONDFIRE: reversing-marks
         {
-          body: alert.body,
+          body: preview.body, // SECONDFIRE: reversing-marks
           ...(icon ? { icon } : {}),
           // Per chat and kind: a repeat replaces its copy, but a question after a reply still pops up.
           tag,

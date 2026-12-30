@@ -1,4 +1,6 @@
 import { useLingui } from "@lingui/react/macro";
+// SECONDFIRE: reversing-marks
+import { markdownAskHasMarks, readableMarkdownAsk } from "@secondfire/chat-ui/marks-markdown";
 import {
   ChatMarkdown,
   MarkdownLongPressContext,
@@ -67,6 +69,7 @@ import {
   SettledApprovalRow,
 } from "../cards/SettledApprovalRow";
 import { SecondfireAskProposalBadge } from "../cards/secondfire-ask-proposal-badge"; // SECONDFIRE: command-lab
+import { ReversingMarksNotice } from "../cards/secondfire-marks-notice"; // SECONDFIRE: reversing-marks
 import { PilotTurnCard } from "../cards/secondfire-pilot-turn-card"; // SECONDFIRE: freefall-engine
 import { ToolQuestionCard } from "../cards/ToolQuestionCard";
 import { TrialUpgradeCard } from "../cards/TrialUpgradeCard";
@@ -536,8 +539,9 @@ const MessageBubbleContent = memo(function MessageBubbleContent({
     const answeredQuestion = question && answered;
     const hideAnswerStatus =
       separateAnswers?.has(askBlock) || (answeredQuestion && Boolean(askBlock.answer?.trim()));
-    const summary = cardSummary(askBlock); // SECONDFIRE: freefall-engine
-    askBlock = freefallPreview(askBlock); // SECONDFIRE: freefall-engine
+    const summary = cardSummary(readableMarkdownAsk(askBlock)); // SECONDFIRE: reversing-marks
+    const marked = markdownAskHasMarks(freefallPreview(askBlock)); // SECONDFIRE: reversing-marks
+    askBlock = readableMarkdownAsk(freefallPreview(askBlock)); // SECONDFIRE: reversing-marks
     return (
       <View style={{ gap: 8, width: "100%" }}>
         {isSettledApproval(askBlock) ? (
@@ -563,6 +567,9 @@ const MessageBubbleContent = memo(function MessageBubbleContent({
               paddingVertical: askBlock.outgoingDraft ? 0 : 14,
             }}
           >
+            {/* Drafts and login cards warn themselves. */}
+            {/* SECONDFIRE: reversing-marks */}
+            <ReversingMarksNotice show={!askBlock.outgoingDraft && marked} />
             {askBlock.outgoingDraft ? (
               <OutgoingDraftCard
                 block={askBlock}
@@ -584,6 +591,7 @@ const MessageBubbleContent = memo(function MessageBubbleContent({
                 {!summary && askBlock.text ? (
                   <AskTitle
                     block={askBlock}
+                    marked={marked} // SECONDFIRE: reversing-marks
                     muted={answeredQuestion}
                     textProps={actionProps}
                     onAnswer={
