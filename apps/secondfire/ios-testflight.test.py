@@ -150,6 +150,8 @@ class Signing(unittest.TestCase):
 class Upload(unittest.TestCase):
     def test_the_answer_of_apples_tool(self):
         self.assertEqual(tool.altool_problems("UPLOAD", 0, "UPLOAD SUCCEEDED with no errors"), [])
+        self.assertEqual(tool.altool_problems("VERIFY", 0, "another wording"), [])
+        self.assertTrue(tool.altool_problems("VERIFY", 0, "VERIFY FAILED"))
         for code, output in ((1, "UPLOAD SUCCEEDED"), (0, "ERROR: refused\nUPLOAD SUCCEEDED"), (0, "UPLOAD FAILED"), (0, "")):
             self.assertTrue(tool.altool_problems("UPLOAD", code, output), (code, output))
 

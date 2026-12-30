@@ -103,9 +103,7 @@ jobs:
       - name: Send to TestFlight
         env:
           SECONDFIRE_APP_STORE_CONNECT: ${{ secrets.SECONDFIRE_APP_STORE_CONNECT }}
-        run: >-
-          python3 -I apps/secondfire/ios-testflight.py upload --ipa "$RUNNER_TEMP/Secondfire.ipa"
-          --version "$VERSION" --build "$BUILD"
+        run: python3 -I apps/secondfire/ios-testflight.py upload --ipa "$RUNNER_TEMP/Secondfire.ipa"
       - name: Remove the keychain and key files
         if: always()
         run: |

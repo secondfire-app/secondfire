@@ -191,7 +191,7 @@ Sources: [Apple's overview of export compliance](https://developer.apple.com/hel
 
 - `node --test scripts/checks/secondfire-ios-signing.test.mjs` makes invented keys with the page, passes them to the Python script and checks refusals, workflow triggers, secrets and pinned actions.
 - `node scripts/secondfire/ios-signing/check-page.mjs chromium` walks the page in a browser. GitHub repeats it in Firefox and WebKit.
-- `.github/workflows/secondfire-ios-signing-check.yml` runs on pull requests that change this path. It has no secrets. It checks that the real gate refuses a pull request, builds the unsigned app with the new identifier, signs it with an invented certificate and checks refusals and cleanup.
+- `.github/workflows/secondfire-ios-signing-check.yml` runs on pull requests that change this path. It has no secrets. It checks that the real gate refuses a pull request, builds the unsigned app with the new identifier, signs it with an invented certificate and checks refusals and cleanup. It also checks that `altool` still takes the options the upload uses. codesign needs the certificate's issuer: GitHub's Macs already hold Apple's G3 intermediate, and the rehearsal lists what it finds.
 
 **Only the real keys can show** that a Developer key may upload, that Apple accepts this certificate, profile and signature, how `altool` words its answers, what Apple says about the privacy manifest, and that the app installs beside the old one, signs in and receives a push token. If Apple refuses the Developer key, try **App Manager** before Admin.
 

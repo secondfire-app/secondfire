@@ -352,10 +352,14 @@ def write_pem(folder, der):
 
 def altool_problems(what, code, output):
     """altool in Xcode 26 can report a failure and still exit with 0, so its words count too."""
-    failed = [line for line in output.splitlines() if re.search(r"\bERROR\b|FAILED", line)]
-    if code == 0 and not failed and re.search(rf"{what} SUCCEEDED", output):
-        return []
+    failed = [line for line in output.splitlines() if re.search(r"\berror:|\bERROR\b|FAILED", line)]
     if code == 0 and not failed:
+        if re.search(rf"{what} SUCCEEDED|No errors", output):
+            return []
+        if what == "VERIFY":
+            # The upload that follows checks the app again.
+            print("::warning::Apple's check ended without a clear answer.")
+            return []
         return ["Apple's tool ended without a clear answer. Look in App Store Connect before you try again."]
     return ["Apple refused the app.", *(redact(line)[:400] for line in failed[-12:])]
 
@@ -369,12 +373,10 @@ def upload(args):
         env = {**os.environ, "API_PRIVATE_KEYS_DIR": name}
         env.pop(UPLOAD_SECRET)
         account = ["--api-key", key_id, "--api-issuer", issuer]
-        app = ["--platform", "ios", "--bundle-id", BUNDLE_ID, "--bundle-version", args.build,
-               "--bundle-short-version-string", args.version]
         for what, command in (("VERIFY", "--validate-app"), ("UPLOAD", "--upload-package")):
-            result = subprocess.run(["xcrun", "altool", command, args.ipa, *app, *account], capture_output=True, env=env)
+            result = subprocess.run(["xcrun", "altool", command, args.ipa, *account], capture_output=True, env=env)
             refuse(altool_problems(what, result.returncode, (result.stdout + b"\n" + result.stderr).decode(errors="replace")))
-            print("Apple accepted the check." if what == "VERIFY" else "Sent. Apple now processes the build.")
+            print("Apple's check found no error." if what == "VERIFY" else "Sent. Apple now processes the build.")
 
 
 def clean(_args):
@@ -389,7 +391,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(required=True)
     for action, options in ((gate, ()), (unsigned, ("app", "entitlements", "version", "build")),
-                            (sign, ("app", "ipa", "version", "build")), (upload, ("ipa", "version", "build")), (clean, ())):
+                            (sign, ("app", "ipa", "version", "build")), (upload, ("ipa",)), (clean, ())):
         command = commands.add_parser(action.__name__)
         command.set_defaults(action=action)
         for option in options:

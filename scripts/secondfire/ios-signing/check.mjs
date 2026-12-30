@@ -148,15 +148,11 @@ console.log(`Apple intermediate certificates on this Mac: ${units.join(", ") || 
 const help = spawnSync("xcrun", ["altool", "--help"], { encoding: "utf8" });
 const text = help.stdout + help.stderr;
 for (const option of [
-  "--validate-app",
-  "--upload-package",
-  "--api-key",
-  "--api-issuer",
-  "--bundle-version",
-  "--bundle-short-version-string",
-  "--bundle-id",
-  "--platform",
+  "--validate-app <file>",
+  "--upload-package <file>",
+  "--api-key <",
+  "--api-issuer <",
   "API_PRIVATE_KEYS_DIR",
-  "--apple-id",
 ])
-  console.log(`altool ${text.includes(option) ? "knows" : "DOES NOT KNOW"} ${option}`);
+  assert.ok(text.includes(option), `altool no longer documents ${option}.`);
+console.log("altool still takes the options the upload uses.");
