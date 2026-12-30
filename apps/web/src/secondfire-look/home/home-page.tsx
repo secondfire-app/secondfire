@@ -1,12 +1,12 @@
 import "./home.css";
 import "../look-button.css";
 import { Trans } from "@lingui/react/macro";
+import { useMinute } from "@secondfire/chat-ui/hooks";
 import type { DayLane, HomeTile } from "@secondfire/core/secondfire-home";
 import { homeDay, orderedTiles, showAllTiles } from "@secondfire/core/secondfire-home";
 import { cardInDay, jobTitle } from "@secondfire/i18n/secondfire-home";
 import { Fragment, useRef, useState } from "react";
 import { Navigate, useSearchParams } from "react-router-dom";
-import { useMinute } from "../clock";
 import { ANY_CHAT_PATH } from "../look-address";
 import { useWindowSpaceId } from "../look-reads";
 import { TileChooser } from "../tiles/tile-chooser";

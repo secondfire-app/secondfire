@@ -1,4 +1,4 @@
-import { useNow } from "@secondfire/chat-ui/hooks";
+import { useMinute } from "@secondfire/chat-ui/hooks";
 import { ROUTINE_MENTION_BATCH_MAX } from "@secondfire/contracts";
 import {
   homeDay,
@@ -35,7 +35,7 @@ export function usePhoneDay(inbox: PhoneInbox) {
   const awake = useAppForeground();
   const ready = !!me && (!selected || selected === me.spaceId);
   const enabled = ready && focused && awake;
-  const now = new Date(useNow(enabled ? 60_000 : null));
+  const now = useMinute(enabled);
   const cardPage = ready && !!me.labsAvailable?.includes("dashboard");
   const cards = useScreenQuery(phoneRequests(), { enabled: enabled && cardPage });
   const active = useScreenQuery(

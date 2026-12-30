@@ -5,6 +5,7 @@ export {
 } from "./app-connect-account.js";
 export { usePageRoutineConfirmation } from "./page-routine-action.js";
 export { usePilotHistoryRows } from "./pilot/secondfire-pilot-history.js"; // SECONDFIRE: original-name
+export { useMinute } from "./secondfire/use-minute.js"; // SECONDFIRE: look
 
 import type { AnalyticsSurface, StarterCreditRecoveryInput } from "@secondfire/contracts";
 import type { LatestGate, ListSearchOptions, VoiceChatGroup } from "@secondfire/core";
