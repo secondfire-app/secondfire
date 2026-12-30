@@ -13,6 +13,23 @@ import type { SpaceQueries } from "../../lib/query/query";
 
 const empty: OtherRequest[] = [];
 
+/** The small layout belongs to a small company, not a narrow selection of its bots.
+ * Guest memberships without a known company cannot be combined here. */
+export function companyBotCount({ current, spaces }: SpaceNavigation) {
+  const local = current.bots.length;
+  const here = spaces.find((space) => space.id === current.id);
+  if (!here?.inboxOrganizationId || here.paused) return local;
+  return spaces.reduce(
+    (total, space) =>
+      space.id !== current.id &&
+      !space.paused &&
+      space.inboxOrganizationId === here.inboxOrganizationId
+        ? total + space.bots.length
+        : total,
+    local,
+  );
+}
+
 /** Only the server decides which guest Spaces belong together. The roster independently
  * drops a removed Space at once. A changed membership gives the read a different cache key. */
 export function useCompanyRequests(
@@ -65,5 +82,12 @@ export function useCompanyRequests(
   const pending = active && query.isPending && query.fetchStatus !== "paused";
   const failed =
     active && !pending && (query.isError || !query.data || links.length !== query.data.length);
-  return { links, allowed, pending, failed, retry: () => void query.refetch() };
+  return {
+    size: roster && companyBotCount(roster),
+    links,
+    allowed,
+    pending,
+    failed,
+    retry: () => void query.refetch(),
+  };
 }

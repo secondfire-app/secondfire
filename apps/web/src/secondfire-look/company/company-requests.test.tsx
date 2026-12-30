@@ -123,3 +123,49 @@ it.each([false, true])(
   },
   15_000,
 );
+
+it.each(["office", "elsewhere", "paused"] as const)(
+  "keeps Home and the bar in step with the visible bots of the company (%s)",
+  async (scope) => {
+    const server = standInServer({ bots: [kit], otherSpace: "Shop" });
+    const read = server.answers["spaces/list"]!;
+    server.answers["spaces/list"] = () => {
+      const { current, spaces } = read({}) as { current: object; spaces: object[] };
+      return {
+        current,
+        spaces: [
+          { ...spaces[0], inboxOrganizationId: "office" },
+          {
+            ...spaces[1],
+            inboxOrganizationId: scope === "elsewhere" ? "another" : "office",
+            paused: scope === "paused",
+            bots: company.slice(1),
+          },
+        ],
+      };
+    };
+    server.answers[path] = () =>
+      page({
+        ...other("q:7", "Check cost"),
+        marked: true,
+      });
+    await openApp("/app");
+    const pageBody = await part("look-home");
+    const bar = await part("look-bar");
+    if (scope === "office") {
+      await shows("Check cost", "Invisible characters");
+      const item = pageBody.querySelector(".look-needs .look-ask-row")!;
+      expect(item.textContent).toMatch(/Invisible characters.*Check cost/s);
+      expect(item.querySelectorAll('[role="note"]')).toHaveLength(1);
+      expect(pageBody.querySelector(".look-few")).toBeNull();
+      expect(bar.querySelector('a[href="/app?computers"]')).not.toBeNull();
+    } else {
+      await shows("Orders");
+      expect(pageBody.querySelector(".look-few")).not.toBeNull();
+      expect(bar.querySelector('a[href="/app?computers"]')).toBeNull();
+      expect(pageBody.querySelector(".look-needs")).toBeNull();
+      expect(server.requests).not.toContain(path);
+    }
+  },
+  15_000,
+);

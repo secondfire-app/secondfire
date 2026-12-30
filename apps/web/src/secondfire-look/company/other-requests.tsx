@@ -1,4 +1,5 @@
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
+import { hasReversingMarks, readablePreview, showReversingMarks } from "@secondfire/core";
 import type { OtherRequest } from "@secondfire/core/secondfire-home";
 import { waitText } from "@secondfire/i18n/secondfire-home";
 import { BotFace, chatPath } from "../home/parts";
@@ -66,16 +67,22 @@ export function OtherRequestRow({
           ? t({ message: `Connect ${name}`, context: "a request on Home" })
           : name
         : t`Review the request`;
+  const source = showReversingMarks(link.spaceName);
+  const preview = readablePreview(
+    { title: text, body: "" },
+    (link.kind === "card" && link.marked) || hasReversingMarks([link.spaceName, text, bot?.name]),
+  );
   return (
     <button type="button" className="look-ask-row" onClick={() => openSpace(link.spaceId, path)}>
       <BotFace bot={bot} activity="waiting" size={28} />
       <span className="look-row-text">
         <b>
-          <bdi>{text}</bdi>
+          {preview.body ? <span role="note">{preview.body} </span> : null}
+          <bdi>{preview.title}</bdi>
         </b>
         {bot && (
           <span>
-            <bdi>{bot.name}</bdi>
+            <bdi>{showReversingMarks(bot.name)}</bdi>
           </span>
         )}
       </span>
@@ -83,7 +90,7 @@ export function OtherRequestRow({
         {link.kind === "card" && (
           <time dateTime={link.createdAt}>{waitText(link.createdAt, now)}</time>
         )}
-        <bdi title={link.spaceName}>{link.spaceName}</bdi>
+        <bdi title={source}>{source}</bdi>
       </span>
     </button>
   );

@@ -13,6 +13,7 @@ import { lastChatPath } from "../../lib/spaces/last-chat";
 import { useCollectionsEnabled, useLab } from "../../lib/use-lab";
 import type { SettingsSection } from "../../pages/shell/shell-overlay-url";
 import { useMenuStatus } from "../../pages/shell/sidebar/secondfire-menu";
+import { companyBotCount } from "../company/use-company-requests";
 import { ANY_CHAT_PATH } from "../look-address";
 import { rosterQuery, useLookQueries, useWindowSpaceId } from "../look-reads";
 import { barPreference, useBarGrowth } from "./bar-preferences";
@@ -43,7 +44,7 @@ export function useSections(open: boolean, current = "") {
   const me = useQuery({ ...queries.me.queryOptions(), enabled: false }).data;
   const roster = useQuery({ ...rosterQuery(queries), enabled: false }).data;
   const spaceId = useWindowSpaceId() ?? me?.spaceId;
-  const count = roster?.current.bots.length;
+  const count = roster && companyBotCount(roster);
   const links = me?.navLinks ?? [];
   const status = useMenuStatus(open && hasPixelMenu(links), spaceId);
   useBarGrowth(me?.userId, spaceId, count);

@@ -193,10 +193,10 @@ export function RequestRows({
 }) {
   const expanded = (card: DashboardCardItem) => {
     if (!layout) return;
-    const many = home.bots.length > 2;
+    const many = (home.company.size ?? home.bots.length) > 2;
     const first = home.needs?.cards.find((other) => many || other.botId === card.botId);
     if (card !== first) return;
-    return requestView(home.bots.length === 1, layout);
+    return requestView(!many && home.bots.length === 1, layout);
   };
   return rows.map((item) =>
     "spaceId" in item ? (
