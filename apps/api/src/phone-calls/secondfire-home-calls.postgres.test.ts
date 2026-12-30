@@ -209,10 +209,22 @@ describe.skipIf(!url || process.env.VERIFY_DATABASE !== "1")(
       await add({ ...plan, optedOut: true });
       await add({ ...plan, unchecked: true });
       await add({ ...plan, human: false });
-      await add({ ...plan, booking: { start: "2027-01-12T12:00:00Z", status: "booked" } });
+      const booked = await add({
+        ...plan,
+        booking: { start: "2027-01-12T12:00:00Z", status: "booked" },
+      });
+      const uncertain = await add({
+        ...plan,
+        booking: { start: "2027-01-12T12:00:00Z", status: "uncertain" },
+      });
+      await add({
+        ...plan,
+        human: false,
+        booking: { start: "2027-01-12T12:00:00Z", status: "booked" },
+      });
       await add({ human: true });
       const page = await api().read();
-      expect(page?.calls).toHaveLength(4);
+      expect(page?.calls).toHaveLength(6);
       const byId = new Map(page?.calls.map((item) => [item.callId, item]));
       expect(byId.get(live.id)).toMatchObject({
         status: "connected",
@@ -222,8 +234,26 @@ describe.skipIf(!url || process.env.VERIFY_DATABASE !== "1")(
       expect(byId.get(noAnswer.id)?.status).toBe("no_answer");
       expect(byId.get(busy.id)?.status).toBe("busy");
       expect(byId.get(change.id)?.status).toBe("change");
+      for (const { id } of [booked, uncertain]) {
+        expect(byId.get(id)?.status).toBe("follow_up");
+        expect(await api().finish(id)).toBe(true);
+      }
       for (const row of [live, busy, noAnswer]) expect(await api().finish(row.id)).toBe(false);
       expect(await api().finish(change.id)).toBe(true);
+    });
+
+    it("retires old unanswered attempts but never ages out an explicit follow-up", async () => {
+      const missed = await add([], "ended", "no_answer");
+      const busy = await add([], "ended", "busy");
+      const keep = await add();
+      const lastWeek = new Date(Date.now() - 8 * 86_400_000);
+      await system.phoneCall.updateMany({
+        where: { id: { in: [missed.id, busy.id, keep.id] } },
+        data: { createdAt: lastWeek, endedAt: lastWeek },
+      });
+      const fresh = await add([], "ended", "no_answer");
+      expect((await api().read())?.calls.map((row) => row.callId)).toEqual([fresh.id, keep.id]);
+      expect(await api().finish(keep.id)).toBe(true);
     });
 
     it("honors a later Space block, the media handover and loss of membership", async () => {

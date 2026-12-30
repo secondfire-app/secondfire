@@ -10,11 +10,67 @@ import { afterAll, describe, expect, it, vi } from "vitest";
 import { PHONE_CALL_INPUT, phoneCallFixture, postgresOnly } from "../phone-call.test-support.js";
 import { PHONE_CALL_LEASE_MS, phoneCallLeaseKey } from "../phone-call-recovery.js";
 import { slotInfo } from "./plan.js";
-import { blockedCall, callbackStore, unblockNumber, withoutClaims } from "./store.js";
+import { openCallback } from "./session.js";
+import {
+  blockedCall,
+  callbackStore,
+  reviewLostHandover,
+  unblockNumber,
+  withoutClaims,
+} from "./store.js";
 
 describe.runIf(postgresOnly)("callback persistence with the phone emulator", () => {
   const db = phoneCallFixture();
   afterAll(() => db.close());
+  it.each(["live", "handover"])(
+    "signals the whole Space only after a %s refusal is visible to another connection",
+    async (stage) => {
+      const owner = await db.seed();
+      const { calls } = db.service();
+      const id = await db.placed(calls, owner);
+      const visible: boolean[] = [];
+      const publishSpaceChange = vi.fn(async (spaceId: string, _kind: string) => {
+        visible.push(
+          Boolean(await db.fixture(() => blockedCall(db.prisma, spaceId, PHONE_CALL_INPUT.to))),
+        );
+      });
+      const events = { publishSpaceChange, notify: vi.fn(async () => {}) };
+      if (stage === "live") {
+        await db.fixture(() =>
+          withLease(
+            db.prisma,
+            phoneCallLeaseKey(id),
+            { ttlMs: PHONE_CALL_LEASE_MS },
+            async (lease) => {
+              const session = openCallback(
+                { prisma: db.prisma, events },
+                { ...owner, id, facts: [] },
+                lease,
+                new AbortController().signal,
+                vi.fn(),
+              );
+              expect(await session.handle("stop_callbacks", {})).toBe("blocked");
+            },
+          ),
+        );
+      } else {
+        await calls.finish(id, { reason: "failed" });
+        await db.fixture(() =>
+          db.prisma.phoneCall.update({
+            where: { id },
+            data: { transcript: [{ speaker: "party", atMs: 200, text: "No further calls." }] },
+          }),
+        );
+        await reviewLostHandover({ prisma: db.prisma, events, review: async () => "block" }, id);
+      }
+      expect(
+        await db.fixture(() => blockedCall(db.prisma, owner.spaceId, PHONE_CALL_INPUT.to)),
+      ).toHaveProperty("error");
+      expect(publishSpaceChange.mock.calls).toEqual([[owner.spaceId, "phoneBlocks"]]);
+      expect(visible).toEqual([true]);
+    },
+  );
+
   it("blocks ordinary calls throughout one Space even after hangup", async () => {
     const owner = await db.seed(),
       other = await db.seed();
@@ -22,7 +78,7 @@ describe.runIf(postgresOnly)("callback persistence with the phone emulator", () 
     const id = await db.placed(calls, owner);
     await db.fixture(() =>
       withLease(db.prisma, phoneCallLeaseKey(id), { ttlMs: PHONE_CALL_LEASE_MS }, async (lease) => {
-        expect(await callbackStore(db.prisma, id, lease)({ kind: "stop" })).toBe(true);
+        expect(await callbackStore(db.prisma, id, lease, {})({ kind: "stop" })).toBe(true);
       }),
     );
     expect(
@@ -82,7 +138,7 @@ describe.runIf(postgresOnly)("callback persistence with the phone emulator", () 
         db.prisma,
         phoneCallLeaseKey(id),
         { ttlMs: PHONE_CALL_LEASE_MS },
-        async (lease) => callbackStore(db.prisma, id, lease)({ kind: "stop" }),
+        async (lease) => callbackStore(db.prisma, id, lease, {})({ kind: "stop" }),
       );
       const key = await contentEncryptionOf(db.prisma)!.ring.rotate(owner.spaceId);
       const read = async () =>
@@ -148,7 +204,7 @@ describe.runIf(postgresOnly)("callback persistence with the phone emulator", () 
           phoneCallLeaseKey(id),
           { ttlMs: PHONE_CALL_LEASE_MS },
           async (lease) => {
-            const save = callbackStore(db.prisma, id, lease);
+            const save = callbackStore(db.prisma, id, lease, {});
             await save({ kind: "answer", index: 0, value: 3 });
             return save({ kind: "claim", slot });
           },
@@ -163,7 +219,7 @@ describe.runIf(postgresOnly)("callback persistence with the phone emulator", () 
         phoneCallLeaseKey(winner),
         { ttlMs: PHONE_CALL_LEASE_MS },
         async (lease) => {
-          const save = callbackStore(db.prisma, winner, lease);
+          const save = callbackStore(db.prisma, winner, lease, {});
           expect(await save({ kind: "change_requested" })).toBe(false);
           expect(await save({ kind: "check_booking" })).toBe(true);
           expect(await calls.readForBot(owner, winner)).toMatchObject({
@@ -188,7 +244,7 @@ describe.runIf(postgresOnly)("callback persistence with the phone emulator", () 
         phoneCallLeaseKey(first),
         { ttlMs: PHONE_CALL_LEASE_MS },
         async (lease) => {
-          const save = callbackStore(db.prisma, first, lease);
+          const save = callbackStore(db.prisma, first, lease, {});
           expect(await save({ kind: "claim", slot })).toBe(false);
           expect(await save({ kind: "stop" })).toBe(true);
         },

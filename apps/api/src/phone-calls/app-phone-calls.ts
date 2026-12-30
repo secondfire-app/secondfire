@@ -42,6 +42,7 @@ export async function apiPhoneCalls(
   const bridge =
     service &&
     new PhoneCallBridge({
+      events: deps.events, // SECONDFIRE: look
       prisma: deps.prisma,
       jobs: deps.jobs,
       realtime: deps.realtime,

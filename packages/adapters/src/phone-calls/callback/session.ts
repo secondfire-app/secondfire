@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import type { HeldLease } from "@secondfire/db";
+import type { HeldLease, ThreadEvents } from "@secondfire/db";
 import { getLogger } from "@secondfire/logging";
 import type { Access, CalendarDeps } from "./calendar.js";
 import { calendarAccess, createAppointment, freeSlots } from "./calendar.js";
@@ -21,7 +21,7 @@ import type { Change } from "./store.js";
 import { callbackStore, withoutClaims } from "./store.js";
 
 export function openCallback(
-  deps: CalendarDeps & { review?: Reviewer },
+  deps: CalendarDeps & { events: Pick<ThreadEvents, "publishSpaceChange">; review?: Reviewer },
   call: {
     id: string;
     userId: string;
@@ -47,7 +47,7 @@ export function openCallback(
   return new CallbackSession(
     state,
     calendarAccess(deps, call, state.plan, signal),
-    callbackStore(deps.prisma, call.id, lease),
+    callbackStore(deps.prisma, call.id, lease, deps.events),
     signal,
     notify,
     reviewer ? (input, signal) => reviewer(call, input, signal) : undefined,
