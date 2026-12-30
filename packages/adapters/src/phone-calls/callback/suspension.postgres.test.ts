@@ -1,13 +1,15 @@
 import { randomUUID } from "node:crypto";
+import type { RealtimeFanout } from "@secondfire/adapter-kit";
 import type { PhoneCallLine } from "@secondfire/contracts";
-import { withLease } from "@secondfire/db";
-import { afterAll, afterEach, describe, expect, it, vi } from "vitest";
+import type { ThreadEvents } from "@secondfire/db";
+import { spaceChangesTopic, withLease } from "@secondfire/db";
+import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { PHONE_CALL_INPUT, phoneCallFixture, postgresOnly } from "../phone-call.test-support.js";
 import { PHONE_CALL_LEASE_MS, phoneCallLeaseKey } from "../phone-call-recovery.js";
 import type { PhoneCallService, PlaceCallRun } from "../phone-call-service.js";
 import type { Reviewer } from "./review.js";
 import { openCallback } from "./session.js";
-import { callbackStore } from "./store.js";
+import { blockedCall, callbackStore } from "./store.js";
 
 const WAITS = { error: expect.stringContaining("has not been checked yet") };
 const BLOCKED = { error: "This number is blocked in this Space." };
@@ -20,6 +22,19 @@ describe.runIf(postgresOnly)("a number whose owner may have said not to call aga
   });
   afterAll(() => db.close());
 
+  /** What everybody could read about the number each time open pages were told to look again. */
+  let told: unknown[] = [];
+  beforeEach(() => {
+    told = [];
+  });
+  const look = async (topic: string, kind: string) => {
+    if (kind !== "phoneBlocks") return;
+    const spaceId = topic.replace(spaceChangesTopic(""), "");
+    const found = await db.fixture(() => blockedCall(db.prisma, spaceId, PHONE_CALL_INPUT.to));
+    told.push(found ?? "free");
+  };
+  const realtime = { publish: look } as RealtimeFanout;
+
   /** A service whose check of a finished call gives these answers, in order. */
   function service(...answers: (string | Error)[]) {
     const { calls } = db.service();
@@ -28,8 +43,11 @@ describe.runIf(postgresOnly)("a number whose owner may have said not to call aga
       if (answer instanceof Error) throw answer;
       return answer;
     });
-    const { deps } = calls as unknown as { deps: { review?: Reviewer } };
+    const { deps } = calls as unknown as {
+      deps: { review?: Reviewer; events: Partial<ThreadEvents> };
+    };
     deps.review = review;
+    deps.events.publishSpaceChange = look;
     return { calls, review };
   }
 
@@ -60,7 +78,7 @@ describe.runIf(postgresOnly)("a number whose owner may have said not to call aga
           await calls.addLines(call, lines, lease, randomUUID());
           if (!review) return;
           const session = openCallback(
-            { prisma: db.prisma, connectors: [] as never, review },
+            { prisma: db.prisma, connectors: [] as never, review, realtime },
             call,
             lease,
             lease.signal,
@@ -135,6 +153,30 @@ describe.runIf(postgresOnly)("a number whose owner may have said not to call aga
     await over(calls, call);
     await expect(db.place(calls, run)).resolves.toEqual(WAITS);
     await expect(db.place(calls, run)).resolves.toEqual(CALLED);
+  });
+
+  it("tells open pages once each change is saved, during the call and after it", async () => {
+    const run = await db.seed();
+    const { calls } = service("clear", "block");
+    const settled = () => vi.waitFor(() => expect(told).toHaveLength(2));
+    const during = await answered(calls, run);
+    await carried(calls, during, said("Hello", "agent"));
+    expect(told).toEqual([]);
+    await carried(calls, during, said("Pronto?"));
+    await carried(calls, during, said("Chi parla?"), async () => "clear");
+    await settled();
+    expect(told).toEqual([WAITS, "free"]);
+    await over(calls, during);
+
+    for (const outcome of ["free", BLOCKED]) {
+      told = [];
+      const later = await answered(calls, run);
+      await carried(calls, later, said("Pronto?"));
+      await over(calls, later);
+      await calls.checkBlocked(run.spaceId, PHONE_CALL_INPUT.to);
+      await settled();
+      expect(told).toEqual([WAITS, outcome]);
+    }
   });
 
   it("is looked at once more right before it is dialed", async () => {

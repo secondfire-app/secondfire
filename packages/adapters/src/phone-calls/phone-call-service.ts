@@ -51,7 +51,7 @@ import {
   initialFacts,
 } from "./callback/plan.js"; // SECONDFIRE: phone-callbacks
 import { blockedCall, refreshOutcome } from "./callback/store.js"; // SECONDFIRE: phone-callbacks
-import { awaitCheck, completeCheck, refusedCall, refusedNow } from "./callback/suspension.js"; // SECONDFIRE: phone-callbacks
+import { completeCheck, refusedCall, refusedNow, saveWords } from "./callback/suspension.js"; // SECONDFIRE: phone-callbacks
 import type { PhoneCallBlock } from "./phone-call-cards.js";
 import {
   appendPhoneCallLines,
@@ -491,11 +491,10 @@ export class PhoneCallService {
     batchId?: string,
   ): Promise<number> {
     const { length, added } = await runAsSystem("record call transcript lines", () =>
-      this.deps.prisma.$transaction(async (tx) => {
-        const kept = await appendPhoneCallLines(tx, call.id, lines, source, batchId);
-        await awaitCheck(tx, this.deps.prisma, call.id, lines); // SECONDFIRE: phone-callbacks
-        return kept;
-      }),
+      // SECONDFIRE: phone-callbacks
+      saveWords(this.deps, call.id, lines, (tx) =>
+        appendPhoneCallLines(tx, call.id, lines, source, batchId),
+      ),
     );
     // Lines the call recorded as it ended still count, so the card can show them.
     await updatePhoneCallCard(

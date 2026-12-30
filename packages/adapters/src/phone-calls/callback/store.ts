@@ -99,9 +99,16 @@ export type Change =
   | { kind: "answer"; index: number; value: State["answers"][number] }
   | { kind: "claim" | "booked" | "withdrawn"; slot: Slot };
 
-export function callbackStore(prisma: PrismaClient, id: string, lease: HeldLease | "ended") {
-  return (change: Change) =>
-    runAsSystem("save a callback decision", () =>
+/** `numbersChanged` runs once a number was blocked, or is free to be called again. */
+export function callbackStore(
+  prisma: PrismaClient,
+  id: string,
+  lease: HeldLease | "ended",
+  numbersChanged?: () => Promise<unknown>,
+) {
+  return async (change: Change) => {
+    let numbers = false;
+    const saved = await runAsSystem("save a callback decision", () =>
       prisma.$transaction(async (tx) => {
         await tx.$queryRaw`SELECT id FROM phone_calls WHERE id=${id} FOR UPDATE`;
         if (lease !== "ended") await assertLeaseHeld(tx, lease);
@@ -129,7 +136,9 @@ export function callbackStore(prisma: PrismaClient, id: string, lease: HeldLease
           // Without the line, its last words may still be on their way.
           const over = lease !== "ended" || !(call.wakePending || (await mediaPending(tx, id)));
           if (change.kind === "checked" && !over) return false;
-          await tx.$executeRaw`DELETE FROM phone_callback_checks WHERE call_id=${id}`;
+          const lifted = await tx.$executeRaw`
+            DELETE FROM phone_callback_checks WHERE call_id=${id}`;
+          numbers = change.kind === "stop" || lifted > 0;
         }
         const state = PlanState.parse(
           Array.isArray(call.facts)
@@ -235,6 +244,9 @@ export function callbackStore(prisma: PrismaClient, id: string, lease: HeldLease
         return true;
       }),
     );
+    if (saved && numbers) await numbersChanged?.();
+    return saved;
+  };
 }
 
 export async function refreshOutcome(

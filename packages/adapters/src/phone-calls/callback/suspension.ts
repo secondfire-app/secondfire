@@ -1,4 +1,4 @@
-import type { Prisma, PrismaClient } from "@secondfire/db";
+import type { Prisma, PrismaClient, ThreadEvents } from "@secondfire/db";
 import { runAsSystem } from "@secondfire/db";
 import { bestEffort } from "@secondfire/logging";
 import { readPhoneCallLines } from "../phone-call-readers.js";
@@ -10,32 +10,52 @@ import { blockedCall, callbackStore, destination, refreshOutcome } from "./store
 /** Nobody waits on a line here, so the check may take longer than at the end of a call. */
 const CHECK_MS = 15_000;
 
+/** Open pages read their lists of numbers again. Only once the change is saved. */
+type Signals = { events?: Partial<Pick<ThreadEvents, "notify" | "publishSpaceChange">> };
+const numbersChanged = ({ events }: Signals, spaceId: string) =>
+  bestEffort(
+    "tell a Space that its phone numbers changed",
+    Promise.resolve(events?.publishSpaceChange?.(spaceId, "phoneBlocks")),
+  );
+
 /**
  * Whatever the other side says may be a request not to be called again, and only the check at the
  * end can tell. From the moment their words are on record until then, their number is not called.
  */
-export async function awaitCheck(
-  tx: Prisma.TransactionClient,
-  prisma: PrismaClient,
+export async function saveWords<T>(
+  deps: { prisma: PrismaClient } & Signals,
   callId: string,
   lines: readonly { speaker: string }[],
-) {
-  if (!lines.some(({ speaker }) => speaker === "party")) return;
+  save: (tx: Prisma.TransactionClient) => Promise<T>,
+): Promise<T> {
+  const { saved, spaceId } = await deps.prisma.$transaction(async (tx) => {
+    const saved = await save(tx);
+    const heard = lines.some(({ speaker }) => speaker === "party");
+    return { saved, spaceId: heard ? await awaitCheck(tx, deps.prisma, callId) : undefined };
+  });
+  if (spaceId) await numbersChanged(deps, spaceId);
+  return saved;
+}
+
+/** The Space whose number is held back from now on, if it was not already for this call. */
+async function awaitCheck(tx: Prisma.TransactionClient, prisma: PrismaClient, callId: string) {
   const open = await tx.$queryRaw<
     unknown[]
   >`SELECT 1 FROM phone_callback_checks WHERE call_id=${callId}`;
   if (open.length) return;
-  const { spaceId, toNumber } = await tx.phoneCall.findUniqueOrThrow({
+  const call = await tx.phoneCall.findUnique({
     where: { id: callId },
     select: { spaceId: true, toNumber: true },
   });
-  const token = await destination(prisma, spaceId, toNumber);
-  await tx.$executeRaw`
+  if (!call) return;
+  const token = await destination(prisma, call.spaceId, call.toNumber);
+  const added = await tx.$executeRaw`
     INSERT INTO phone_callback_checks(call_id,"spaceId",destination)
-    VALUES (${callId},${spaceId},${token}) ON CONFLICT DO NOTHING`;
+    VALUES (${callId},${call.spaceId},${token}) ON CONFLICT DO NOTHING`;
+  return added ? call.spaceId : undefined;
 }
 
-type Deps = Parameters<typeof refreshOutcome>[0] & { review?: Reviewer };
+type Deps = Parameters<typeof refreshOutcome>[0] & Signals & { review?: Reviewer };
 
 /** Refuses a blocked number, and one with an open check that cannot be completed now. */
 export async function refusedCall(deps: Deps, spaceId: string, to: string) {
@@ -89,7 +109,9 @@ export async function completeCheck(deps: Deps, id: string, withinMs?: number) {
         answer,
         withinMs,
       );
-  await callbackStore(prisma, id, "ended")({ kind: AFTER_CHECK[result] });
+  await callbackStore(prisma, id, "ended", () => numbersChanged(deps, call.spaceId))({
+    kind: AFTER_CHECK[result],
+  });
   await refreshOutcome(deps, call);
 }
 

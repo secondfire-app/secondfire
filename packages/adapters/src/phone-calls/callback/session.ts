@@ -1,5 +1,7 @@
 import { randomUUID } from "node:crypto";
+import type { RealtimeFanout } from "@secondfire/adapter-kit";
 import type { HeldLease } from "@secondfire/db";
+import { publishSpaceChange } from "@secondfire/db";
 import { getLogger } from "@secondfire/logging";
 import type { Access, CalendarDeps } from "./calendar.js";
 import { calendarAccess, createAppointment, freeSlots } from "./calendar.js";
@@ -22,7 +24,7 @@ import { callbackStore, withoutClaims } from "./store.js";
 import { AFTER_CHECK } from "./suspension.js";
 
 export function openCallback(
-  deps: CalendarDeps & { review?: Reviewer },
+  deps: CalendarDeps & { review?: Reviewer; realtime?: RealtimeFanout },
   call: {
     id: string;
     userId: string;
@@ -48,7 +50,9 @@ export function openCallback(
   return new CallbackSession(
     state,
     calendarAccess(deps, call, state.plan, signal),
-    callbackStore(deps.prisma, call.id, lease),
+    callbackStore(deps.prisma, call.id, lease, () =>
+      publishSpaceChange(deps.realtime, call.spaceId, "phoneBlocks"),
+    ),
     signal,
     notify,
     reviewer ? (input, signal) => reviewer(call, input, signal) : undefined,

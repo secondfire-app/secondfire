@@ -63,7 +63,7 @@ export interface PhoneCallBridgeDeps {
   connectors?: CalendarDeps["connectors"]; // SECONDFIRE: phone-callbacks
   prisma: PrismaClient;
   jobs: JobPublisher;
-  realtime?: Pick<RealtimeFanout, "subscribe">;
+  realtime?: RealtimeFanout; // SECONDFIRE: phone-callbacks
   service: PhoneCallService;
   onAuthenticated?: (socket: Duplex) => void;
   /** Opens a realtime session on the owner's voice connection. */
