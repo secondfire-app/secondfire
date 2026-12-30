@@ -1,0 +1,113 @@
+name: Secondfire iPhone TestFlight
+
+# Builds, signs and sends the iPhone app. Read docs/secondfire/IPHONE-RELEASE.md first.
+# By hand only, and only from the protected branch. The environment holds the keys and enforces the
+# branch and the approval on GitHub's side, whatever a copy of this file on another branch says.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: secondfire-ios-testflight
+  cancel-in-progress: false
+
+jobs:
+  gate:
+    name: Check branch and protections
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - run: python3 apps/secondfire/ios-testflight.py gate
+        env:
+          GH_TOKEN: ${{ github.token }}
+
+  # Runs third-party build code, so it never sees a key.
+  build:
+    name: Build without keys
+    needs: gate
+    runs-on: xcode-27
+    timeout-minutes: 90
+    outputs:
+      version: ${{ steps.build.outputs.version }}
+      build: ${{ github.run_number }}.${{ github.run_attempt }}
+      sha256: ${{ steps.build.outputs.sha256 }}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - id: build
+        uses: ./.github/actions/secondfire-ios-build
+        with:
+          build: ${{ github.run_number }}.${{ github.run_attempt }}
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: iphone-unsigned
+          path: ${{ steps.build.outputs.archive }}
+          if-no-files-found: error
+          overwrite: true
+          retention-days: 1
+      - name: Show what waits for approval
+        env:
+          VERSION: ${{ steps.build.outputs.version }}
+          BUILD: ${{ github.run_number }}.${{ github.run_attempt }}
+        run: echo "Secondfire $VERSION ($BUILD), commit \`$GITHUB_SHA\`, waits for approval before it is signed and sent." >> "$GITHUB_STEP_SUMMARY"
+
+  # A clean Mac that installs nothing and never opens the app it signs.
+  sign:
+    name: Sign and send to TestFlight
+    needs: build
+    runs-on: xcode-27
+    timeout-minutes: 45
+    environment: secondfire-ios-testflight
+    env:
+      VERSION: ${{ needs.build.outputs.version }}
+      BUILD: ${{ needs.build.outputs.build }}
+    steps:
+      - name: Stop when a key is missing
+        env:
+          READY: ${{ secrets.SECONDFIRE_IOS_SIGNING != '' && secrets.SECONDFIRE_APP_STORE_CONNECT != '' }}
+        run: |
+          if [ "$READY" != true ]; then
+            echo "::error::SECONDFIRE_IOS_SIGNING or SECONDFIRE_APP_STORE_CONNECT is missing from the secondfire-ios-testflight environment. Nothing was signed or sent."
+            exit 1
+          fi
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+          sparse-checkout: apps/secondfire
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: iphone-unsigned
+          path: ${{ runner.temp }}/unsigned
+      - name: Check and open the build of this run
+        env:
+          SHA256: ${{ needs.build.outputs.sha256 }}
+        run: |
+          sudo xcode-select -s "$(ls -d /Applications/Xcode_*.app | sort -V | tail -1)/Contents/Developer"
+          echo "$SHA256  $RUNNER_TEMP/unsigned/secondfire-iphone-unsigned.zip" | shasum -a 256 -c -
+          ditto -x -k "$RUNNER_TEMP/unsigned/secondfire-iphone-unsigned.zip" "$RUNNER_TEMP/unsigned/app"
+      - name: Sign and check
+        env:
+          SECONDFIRE_IOS_SIGNING: ${{ secrets.SECONDFIRE_IOS_SIGNING }}
+        run: >-
+          python3 -I apps/secondfire/ios-testflight.py sign --app "$RUNNER_TEMP/unsigned/app/Secondfire.app"
+          --ipa "$RUNNER_TEMP/Secondfire.ipa" --version "$VERSION" --build "$BUILD"
+      - name: Send to TestFlight
+        env:
+          SECONDFIRE_APP_STORE_CONNECT: ${{ secrets.SECONDFIRE_APP_STORE_CONNECT }}
+        run: >-
+          python3 -I apps/secondfire/ios-testflight.py upload --ipa "$RUNNER_TEMP/Secondfire.ipa"
+          --version "$VERSION" --build "$BUILD"
+      - name: Remove the keychain and key files
+        if: always()
+        run: |
+          if [ -f apps/secondfire/ios-testflight.py ]; then python3 -I apps/secondfire/ios-testflight.py clean; fi
+          rm -f "$RUNNER_TEMP/Secondfire.ipa"

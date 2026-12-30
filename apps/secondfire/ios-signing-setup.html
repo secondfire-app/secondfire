@@ -1,0 +1,269 @@
+<!doctype html>
+<html lang="it">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- Works offline: the policy blocks every request, so no key can leave this page. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; form-action 'none'; base-uri 'none'">
+<title>Firma di Secondfire per iPhone</title>
+<style>
+  :root { color-scheme: light dark; --ink: light-dark(#18191c, #f2f2f3); --soft: light-dark(#62646b, #a4a6ad); --line: light-dark(#dcdde1, #3a3c42); --bad: light-dark(#b3261e, #ff8a80); }
+  body { margin: 0 auto; max-width: 38rem; padding: 2.5rem 1.25rem 5rem; font: 17px/1.5 system-ui, sans-serif; color: var(--ink); background: light-dark(#fff, #18191c); }
+  h1 { font-size: 1.6rem; margin: 0; }
+  h2 { font-size: 1.15rem; margin: 0 0 1rem; }
+  p { margin: .5rem 0; }
+  .soft { color: var(--soft); }
+  section { border-top: 1px solid var(--line); margin-top: 2rem; padding-top: 1.5rem; }
+  label { display: block; margin: 1rem 0; }
+  label span { display: block; margin-bottom: .3rem; }
+  input { font: inherit; color: inherit; width: 100%; box-sizing: border-box; }
+  input[type=text] { padding: .5rem .7rem; border: 1px solid var(--line); border-radius: .6rem; background: transparent; }
+  button { font: inherit; padding: .55rem 1rem; margin: .3rem .4rem .3rem 0; border: 1px solid var(--line); border-radius: .7rem; background: transparent; color: inherit; cursor: pointer; }
+  button:disabled { opacity: .4; cursor: default; }
+  [role=status] { min-height: 1.5rem; white-space: pre-line; }
+  [role=status].bad { color: var(--bad); }
+</style>
+
+<h1>Firma di Secondfire per iPhone</h1>
+<p class="soft">Questa pagina lavora solo sul tuo computer e non usa la rete.</p>
+
+<section>
+  <h2>1. Richiesta per Apple</h2>
+  <button type="button" id="save-key">Salva la chiave</button>
+  <button type="button" id="save-request" disabled>Salva la richiesta</button>
+  <p id="request-status" role="status"></p>
+</section>
+
+<section>
+  <h2>2. Certificato e profilo</h2>
+  <label><span>Chiave salvata al punto 1 (.pem)</span><input id="key" type="file" accept=".pem"></label>
+  <label><span>Certificato di Apple (.cer)</span><input id="certificate" type="file" accept=".cer"></label>
+  <label><span>Profilo di Apple (.mobileprovision)</span><input id="profile" type="file" accept=".mobileprovision"></label>
+  <p id="signing-status" role="status"></p>
+  <div id="signing-copy" hidden>
+    <button type="button" data-copy="name">Copia il nome</button><button type="button" data-copy="value">Copia il testo</button>
+  </div>
+</section>
+
+<section>
+  <h2>3. Chiave per l’invio</h2>
+  <label><span>Chiave API di Apple (AuthKey_….p8)</span><input id="api-key" type="file" accept=".p8"></label>
+  <label><span>Issuer ID</span><input id="issuer" type="text" autocomplete="off" spellcheck="false"></label>
+  <p id="upload-status" role="status"></p>
+  <div id="upload-copy" hidden>
+    <button type="button" data-copy="name">Copia il nome</button><button type="button" data-copy="value">Copia il testo</button>
+  </div>
+</section>
+
+<script id="core">
+"use strict";
+const BUNDLE_ID = "app.secondfire.ios";
+const RSA = { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" };
+
+const toBase64 = (bytes) => {
+  let text = "";
+  for (const byte of new Uint8Array(bytes)) text += String.fromCharCode(byte);
+  return btoa(text);
+};
+const fromBase64 = (text) => Uint8Array.from(atob(text.replace(/\s/g, "")), (c) => c.charCodeAt(0));
+const pem = (label, bytes) =>
+  `-----BEGIN ${label}-----\n${toBase64(bytes).match(/.{1,64}/g).join("\n")}\n-----END ${label}-----\n`;
+const fromPem = (text) => {
+  const body = /-----BEGIN PRIVATE KEY-----([\s\S]+?)-----END PRIVATE KEY-----/.exec(text);
+  if (!body) throw new Error("Questo file non è una chiave.");
+  return fromBase64(body[1]);
+};
+const same = (a, b) => toBase64(a) === toBase64(b);
+
+function der(tag, ...parts) {
+  const body = parts.flatMap((part) => [...part]);
+  const size = [];
+  for (let n = body.length; n > 0; n = Math.floor(n / 256)) size.unshift(n % 256);
+  const length = body.length < 128 ? [body.length] : [128 + size.length, ...size];
+  return Uint8Array.from([tag, ...length, ...body]);
+}
+
+/** The items inside a DER sequence, each with its own header. */
+function items(bytes) {
+  const header = (at) => {
+    let size = bytes[at + 1];
+    let start = at + 2;
+    if (size > 127) {
+      const count = size - 128;
+      size = 0;
+      for (let i = 0; i < count; i++) size = size * 256 + bytes[start + i];
+      start += count;
+    }
+    if (!(start + size <= bytes.length)) throw new Error("Il file è incompleto.");
+    return { start, end: start + size };
+  };
+  const list = [];
+  const outer = header(0);
+  for (let at = outer.start; at < outer.end; ) {
+    const { start, end } = header(at);
+    list.push({ tag: bytes[at], whole: bytes.slice(at, end), body: bytes.slice(start, end) });
+    at = end;
+  }
+  return list;
+}
+
+/** A new RSA key and the PKCS #10 request Apple turns into a certificate. */
+async function createRequest() {
+  const pair = await crypto.subtle.generateKey(
+    { ...RSA, modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]) },
+    true,
+    ["sign", "verify"],
+  );
+  const commonName = der(0x0c, new TextEncoder().encode("Secondfire iPhone"));
+  const subject = der(0x30, der(0x31, der(0x30, [0x06, 3, 0x55, 4, 3], commonName)));
+  const publicKey = new Uint8Array(await crypto.subtle.exportKey("spki", pair.publicKey));
+  const info = der(0x30, [2, 1, 0], subject, publicKey, [0xa0, 0]);
+  const signature = new Uint8Array(await crypto.subtle.sign(RSA.name, pair.privateKey, info));
+  const algorithm = [0x30, 13, 6, 9, 0x2a, 0x86, 0x48, 0x86, 0xf7, 0x0d, 1, 1, 0x0b, 5, 0];
+  return {
+    key: pem("PRIVATE KEY", await crypto.subtle.exportKey("pkcs8", pair.privateKey)),
+    request: pem("CERTIFICATE REQUEST", der(0x30, info, algorithm, der(3, [0], signature))),
+  };
+}
+
+function readCertificate(bytes) {
+  if (bytes[0] !== 0x30) throw new Error("Il file .cer non è il certificato di Apple.");
+  const fields = items(items(bytes)[0].whole);
+  const [, , , , validity, subject, publicKey] = fields[0].tag === 0xa0 ? fields : [null, ...fields];
+  const time = items(validity.whole)[1];
+  const digits = new TextDecoder().decode(time.body);
+  const [, year, ...rest] = /^(\d{2}|\d{4})(\d{2})(\d{2})(\d{2})(\d{2})(\d{2})Z$/.exec(digits);
+  const [month, ...others] = rest.map(Number);
+  const names = items(subject.whole).map((part) => items(items(part.whole)[0].whole));
+  const name = names.find(([id]) => same(id.body, [0x55, 4, 3]));
+  return {
+    name: name ? new TextDecoder().decode(name[1].body) : "",
+    publicKey: publicKey.whole,
+    ends: new Date(Date.UTC(year.length === 2 ? 2000 + Number(year) : Number(year), month - 1, ...others)),
+  };
+}
+
+const makeSecret = (kind, fields) => btoa(JSON.stringify({ v: 1, kind, ...fields }));
+
+/** The first secret. The build repeats these checks; here they save a failed run. */
+async function signingSecret(keyText, certificateBytes, profileBytes, now = new Date()) {
+  const key = await crypto.subtle.importKey("pkcs8", fromPem(keyText), RSA, true, ["sign"]);
+  const { kty, n, e } = await crypto.subtle.exportKey("jwk", key);
+  const open = await crypto.subtle.importKey("jwk", { kty, n, e }, RSA, true, ["verify"]);
+  const certificate = readCertificate(certificateBytes);
+  if (!same(await crypto.subtle.exportKey("spki", open), certificate.publicKey))
+    throw new Error("Il certificato non corrisponde a questa chiave.");
+  if (!certificate.name.startsWith("Apple Distribution: "))
+    throw new Error("Il certificato non è di tipo Apple Distribution.");
+
+  let text = "";
+  for (const byte of profileBytes) text += String.fromCharCode(byte);
+  const plist = /<\?xml[\s\S]*?<\/plist>/.exec(text)?.[0].replace(/\s+/g, " ") ?? "";
+  const value = (name) => new RegExp(`<key>${name}</key> ?<(?:string|date)>([^<]*)<`).exec(plist)?.[1] ?? "";
+  if (!plist) throw new Error("Il file .mobileprovision non è il profilo di Apple.");
+  if (!value("application-identifier").endsWith(`.${BUNDLE_ID}`))
+    throw new Error(`Il profilo non è per ${BUNDLE_ID}.`);
+  if (plist.includes("<key>ProvisionedDevices</key>") || plist.includes("<key>ProvisionsAllDevices</key>"))
+    throw new Error("Il profilo non è di tipo App Store Connect.");
+  if (!plist.replace(/\s/g, "").includes(toBase64(certificateBytes)))
+    throw new Error("Il profilo è stato creato con un altro certificato.");
+  if (value("aps-environment") !== "production")
+    throw new Error("Nell’identificativo manca Push Notifications.");
+  const ends = new Date(Math.min(certificate.ends, new Date(value("ExpirationDate"))));
+  if (!(ends > now)) throw new Error("Il certificato o il profilo è scaduto.");
+  const secret = makeSecret("ios-signing", {
+    key: keyText.trim(),
+    certificate: toBase64(certificateBytes),
+    profile: toBase64(profileBytes),
+  });
+  if (secret.length > 48000) throw new Error("Il profilo è troppo grande per GitHub.");
+  return { secret, ends };
+}
+
+/** The second secret. */
+async function uploadSecret(fileName, keyText, issuerText) {
+  const keyId = /AuthKey_([A-Z0-9]{8,14})/.exec(fileName)?.[1];
+  if (!keyId) throw new Error("Il nome del file deve essere quello dato da Apple, AuthKey_….p8.");
+  await crypto.subtle.importKey("pkcs8", fromPem(keyText), { name: "ECDSA", namedCurve: "P-256" }, false, ["sign"]);
+  const issuer = issuerText.trim();
+  if (!/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(issuer))
+    throw new Error("L’Issuer ID non è completo. Copialo dalla pagina di Apple.");
+  return makeSecret("app-store-connect", { issuer, keyId, key: keyText.trim() });
+}
+</script>
+
+<script>
+"use strict";
+const $ = (id) => document.getElementById(id);
+const show = (id, text, bad = false) => {
+  $(id).textContent = text;
+  $(id).classList.toggle("bad", bad);
+};
+function save(name, text) {
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(new Blob([text], { type: "application/octet-stream" }));
+  link.download = name;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 60000);
+}
+
+let made;
+if (!globalThis.crypto?.subtle) {
+  show("request-status", "Questo browser non può creare la chiave. Apri la pagina con Safari o Chrome aggiornati.", true);
+  $("save-key").disabled = true;
+}
+$("save-key").onclick = async () => {
+  made ??= await createRequest();
+  save("secondfire-chiave.pem", made.key);
+  $("save-request").disabled = false;
+  show("request-status", "Tieni il file della chiave fino alla fine. Non inviarlo a nessuno.");
+};
+$("save-request").onclick = () => {
+  save("secondfire-richiesta.certSigningRequest", made.request);
+  show("request-status", "Carica su Apple solo il file della richiesta.");
+};
+
+/** Reads the fields again on every change, and shows the copy buttons only for a good result. */
+function prepare(fields, status, buttons, secretName, make) {
+  let secret = "";
+  let turn = 0;
+  const read = async () => {
+    const mine = ++turn;
+    secret = "";
+    $(buttons).hidden = true;
+    show(status, "");
+    if (fields.some((id) => !($(id).files?.length || (!$(id).files && $(id).value.trim())))) return;
+    try {
+      const result = await make();
+      if (mine !== turn) return;
+      secret = result.secret;
+      $(buttons).hidden = false;
+      show(status, result.text);
+    } catch (error) {
+      // Browser errors for a damaged key are in English and say nothing useful.
+      if (mine === turn) show(status, error instanceof DOMException || error instanceof TypeError ? "Uno dei file non è leggibile. Scaricalo di nuovo." : error.message, true);
+    }
+  };
+  for (const id of fields) $(id).oninput = read;
+  for (const button of $(buttons).children)
+    button.onclick = async () => {
+      const name = button.dataset.copy === "name";
+      try {
+        await navigator.clipboard.writeText(name ? secretName : secret);
+        show(status, name ? `Nome copiato: ${secretName}` : "Testo copiato. Incollalo solo nell’ambiente protetto di GitHub.");
+      } catch {
+        show(status, "Il browser non ha copiato. Premi di nuovo.", true);
+      }
+    };
+}
+const file = (id) => $(id).files[0];
+const bytes = async (id) => new Uint8Array(await file(id).arrayBuffer());
+prepare(["key", "certificate", "profile"], "signing-status", "signing-copy", "SECONDFIRE_IOS_SIGNING", async () => {
+  const { secret, ends } = await signingSecret(await file("key").text(), await bytes("certificate"), await bytes("profile"));
+  return { secret, text: `Tutto corrisponde. Da rifare entro il ${ends.toLocaleDateString("it")}.` };
+});
+prepare(["api-key", "issuer"], "upload-status", "upload-copy", "SECONDFIRE_APP_STORE_CONNECT", async () => ({
+  secret: await uploadSecret(file("api-key").name, await file("api-key").text(), $("issuer").value),
+  text: "La chiave è leggibile.",
+}));
+</script>
+</html>

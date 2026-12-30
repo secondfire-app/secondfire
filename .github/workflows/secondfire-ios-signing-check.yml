@@ -1,0 +1,68 @@
+name: Secondfire iPhone signing check
+
+# Rehearses the TestFlight workflow with invented material. It has no secrets and sends nothing.
+on:
+  pull_request:
+    paths:
+      - ".github/actions/secondfire-ios-build/**"
+      - ".github/workflows/secondfire-ios-signing-check.yml"
+      - ".github/workflows/secondfire-ios-testflight.yml"
+      - "apps/mobile/app.config.ts"
+      - "apps/mobile/app.json"
+      - "apps/mobile/secondfire-app-config.cjs"
+      - "apps/secondfire/ios-*"
+      - "scripts/secondfire/ios-signing/**"
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: secondfire-ios-signing-check-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  page:
+    name: Setup page in every browser
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-workspace
+      - run: pnpm --filter @secondfire/web exec playwright install --with-deps chromium firefox webkit
+      - run: for browser in chromium firefox webkit; do node scripts/secondfire/ios-signing/check-page.mjs "$browser"; done
+  rehearsal:
+    name: Build unsigned and sign with invented keys
+    runs-on: xcode-27
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - name: The real gate refuses a pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if python3 apps/secondfire/ios-testflight.py gate 2> "$RUNNER_TEMP/gate.log"; then
+            echo "::error::The gate accepted a pull request."
+            exit 1
+          fi
+          sed 's/^::error:://' "$RUNNER_TEMP/gate.log"
+          grep -q "Start this by hand" "$RUNNER_TEMP/gate.log"
+      - id: build
+        uses: ./.github/actions/secondfire-ios-build
+        with:
+          build: "1.1"
+      - name: Sign with invented keys
+        env:
+          ARCHIVE: ${{ steps.build.outputs.archive }}
+          VERSION: ${{ steps.build.outputs.version }}
+        run: node scripts/secondfire/ios-signing/check.mjs "$ARCHIVE" "$VERSION" 1.1
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: iphone-unsigned-test-only-${{ github.sha }}
+          path: ${{ steps.build.outputs.archive }}
+          if-no-files-found: error
+          retention-days: 1

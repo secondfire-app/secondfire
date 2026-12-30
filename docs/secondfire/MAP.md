@@ -2555,6 +2555,8 @@ The update feed contains the ZIP, its blockmap and the manifest. The DMG is for 
 
 For a manual rehearsal, reuse one preview branch with `git push origin HEAD:refs/heads/secondfire/apple-preview/builds` so both jobs can reuse their caches. Keep future pull requests on separate branches. A newer run on the same ref cancels the previous one. Once the workflow is on the default branch, Actions → Secondfire Apple previews → Run workflow also works.
 
+**iPhone on TestFlight.** `SECONDFIRE_IOS_TESTFLIGHT=1` with `SECONDFIRE_IOS_BUILD_NUMBER` configures one signed target, `app.secondfire.ios`, without extensions or over-the-air updates. The keys, the protections to apply first and what is still unproven are in [IPHONE-RELEASE.md](IPHONE-RELEASE.md). Run `node --test scripts/checks/secondfire-ios-signing.test.mjs`.
+
 **Do not open the preview on a Mac where you use Secondfire.** Even in Downloads, it shares your profile and may request access to the same Keychain item. Inspect the two one-day test ZIPs without launching them. The Mac job checks the ad hoc signature and four arm64 helpers after extraction. The unsigned iPhone device build uses a sample identifier and reduced capabilities. Both jobs check that updates are off. Neither uses Apple credentials or publishes a release.
 
 Use the macOS 26 SDK and Swift 6 to build all four native helpers for distribution. Signed Secondfire builds check dictation, pointing, Mac apps and menu bar chat before signing. Before publishing, run `node apps/desktop/scripts/secondfire-verify-mac-release.mjs <file.dmg>` to check the packaged executables again. Only ad hoc test builds can omit helpers the local SDK cannot build. Exercise missing resources with `node --test apps/desktop/scripts/secondfire-build.test.mjs`.
@@ -2577,6 +2579,13 @@ For iOS over-the-air updates, set `RAKAZO_UPDATES_URL=https://secondfire.app/api
 
 - `.github/workflows/secondfire-mac-signing.yml`
 - `.github/workflows/secondfire-apple-preview.yml`
+- `.github/workflows/secondfire-ios-testflight.yml` builds, signs and sends the iPhone app, by hand and after approval.
+- `.github/workflows/secondfire-ios-signing-check.yml` rehearses it on pull requests with invented keys.
+- `.github/actions/secondfire-ios-build/action.yml` builds the unsigned iPhone app for both.
+- `scripts/secondfire/ios-signing/check.mjs` signs with invented keys, only on GitHub's Macs.
+- `scripts/secondfire/ios-signing/check-page.mjs` walks the setup page in a browser.
+- `scripts/secondfire/ios-signing/material.mjs` invents the authority, certificate and profile for these checks.
+- `scripts/checks/secondfire-ios-signing.test.mjs`
 - `.github/workflows/secondfire-mobile-ota.yml`
 - `scripts/secondfire/check-mac-signing.sh` packages with a throwaway certificate, only on GitHub.
 - `apps/desktop/native/speech/secondfire-Info.plist`
@@ -2607,6 +2616,9 @@ For iOS over-the-air updates, set `RAKAZO_UPDATES_URL=https://secondfire.app/api
 - `apps/secondfire/docker-compose.desktop-downloads.yml`
 - `apps/secondfire/docker-compose.mobile-updates.yml`
 - `apps/secondfire/electron-builder.mjs`
+- `apps/secondfire/ios-signing-setup.html` is the offline page that makes the certificate request and the two secrets.
+- `apps/secondfire/ios-testflight.py` checks the protections, signs, verifies and uploads the iPhone app.
+- `apps/secondfire/ios-testflight.test.py`
 - `apps/secondfire/mac-display-names.mjs` localizes the Mac bundle and renames the Electron helpers before signing.
 - `apps/secondfire/mac-keychain-list.mjs` keeps the signing keychain on the search list only while packaging.
 - `apps/secondfire/mac-keychain-list.test.mjs`
@@ -2628,6 +2640,7 @@ For iOS over-the-air updates, set `RAKAZO_UPDATES_URL=https://secondfire.app/api
 - `apps/mobile/lib/platform/secondfire-publish-update.test.ts`
 - `apps/mobile/scripts/publish-update.mjs`
 - `docs/secondfire/PHONES.md`
+- `docs/secondfire/IPHONE-RELEASE.md`
 - `packages/auth/src/secondfire-desktop-sso.ts`
 - `packages/core/src/deployment/secondfire-desktop-scheme.ts`
 - `apps/web/src/pages/integrations/secondfire-mcp-return.tsx` — Desktop MCP returns use the packaged protocol for both automatic and manual opening.

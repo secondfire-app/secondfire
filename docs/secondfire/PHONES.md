@@ -1,6 +1,6 @@
 # Secondfire on phones
 
-Build the app from the Secondfire checkout with the preset `apps/secondfire/deployment.sh` loaded: it sets the pilot flags and keeps web images off until the reader turns them on. Use a trial account already created on the server. Default the server origin to `https://secondfire.app` (or substitute another operator-configured origin when targeting a separate environment). The repository requires Node `^24.24.0 || >=26.15.1` and pnpm `12.18.0`. Before every build, check `df -h .` and leave at least 15 GB free. Run one build at a time.
+Build the app from the Secondfire checkout with the preset `apps/secondfire/deployment.sh` loaded: it sets the pilot flags and keeps web images off until the reader turns them on. Use a trial account already created on the server. Default the server origin to `https://secondfire.app` (or substitute another operator-configured origin when targeting a separate environment). The repository requires Node `^24.24.0 || >=26.15.1` and pnpm `12.18.0`. Before every build, check `df -h .` and leave at least 15 GB free. Run one build at a time. The signed build for TestFlight is made on GitHub: see [IPHONE-RELEASE.md](IPHONE-RELEASE.md).
 
 ## Tools on the Mac
 
