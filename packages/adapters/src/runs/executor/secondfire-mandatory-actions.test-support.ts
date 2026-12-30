@@ -500,6 +500,22 @@ export function mandatoryActionTests(fixture: MandatoryFixture) {
       });
     });
 
+    it("tells the resumed run how far a group cut short got", async () => {
+      const { label: _, args, ...tool } = DELICATE[2]!;
+      const f = start(PLACES[0]!, tool);
+      f.setCalls([{ args, executionId: "call-1" }]);
+      await f.run();
+      const results = [
+        { action: "GMAIL_FETCH_EMAILS", status: "done" },
+        { action: "GMAIL_SEND_EMAIL", status: "uncertain" },
+      ];
+      Object.assign(f.effects[0]!, { status: "executing", result: { error: "Cut", results } });
+      await f.run();
+      expect(f.results.at(-1)).toEqual({ error: "Cut", results });
+      expect(f.effects[0]!.status).toBe("uncertain");
+      expect(f.execute).not.toHaveBeenCalled();
+    });
+
     it("says on a routine's card what it waits for and that the wait ends in a refusal", async () => {
       const { label: _, args, ...tool } = DELICATE[2]!;
       for (const [locale, note] of [

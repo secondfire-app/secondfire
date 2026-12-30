@@ -161,6 +161,8 @@ export class FakeMailboxes {
     { id: "ca_gmail", toolkit: "gmail" },
     { id: "ca_outlook", toolkit: "outlook" },
   ];
+  /** Changes what the provider answers after the named operation, or loses the answer. */
+  replies = new Map<string, (answer: Record<string, unknown>) => unknown>();
   /** Runs once, right before the named operation or upload is served. */
   before = new Map<string, () => void>();
 
@@ -276,7 +278,13 @@ export class FakeMailboxes {
           tool_slug,
           response: this.serve(tool_slug, own, config.connectedAccounts ?? {}),
         }));
-        return { data: { results }, error: null, logId: "log-1", resultType: "completed" };
+        const answer = {
+          data: { results },
+          error: null,
+          logId: "log-1",
+          resultType: "completed",
+        };
+        return this.replies.get(group[0]!.tool_slug)?.(answer) ?? answer;
       },
     });
     return {

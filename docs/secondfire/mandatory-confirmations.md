@@ -92,12 +92,40 @@ For an action of a connected app the card keeps one fingerprint for each action.
 
 The connector itself asks for the check, after everything it prepares and right before each remote call (`confirmCall`). The server computes the fingerprint again from what is about to leave: the account the connector chose, the bytes it read, and the draft read again at that moment. If it differs or cannot be computed, that action does not run and the bot is told to ask again.
 
-- **A group leaves one action at a time**, each with its own check. The first that does not run stops the rest, and the answer says of each action whether it ran. What already left stays sent.
-- **A draft on a card stays as it is.** While its card waits or its send runs, a bot's connected tools cannot change, send or delete that draft, nor delete its conversation. They can read it. This compares the codes in the arguments, for the cards of the same person in the same Space. The person, or another program, can still change it in the app: then nothing is sent.
+A connector that uploads files asks for the same check once more, before the first byte goes to the provider's storage: it reads every file, the server compares them, and only then those very bytes are uploaded (`uploadChecked`). A file that changed never leaves the server. Only Composio uploads files. Pipedream, DigitalOcean, MCP servers and installed sources send the arguments in the call itself; what they do before it (a sign-in token, opening the session, finding the endpoint, reading the description of an operation) carries none of the action's content.
+
+- **A group leaves one action at a time**, each with its own check. The next one leaves only when the one before succeeded for sure, as below. What already left stays sent.
+- **A draft on a card stays as it is.** While its card waits or its send runs, a bot's connected tools cannot change, send or delete that draft, nor delete its conversation. They can read it. This compares the codes in the arguments and the account, for the cards of the same person in the same Space. The same code in another account of the same connector is another draft. An account that is unknown, or behind another connector, counts as the same mailbox. The person, or another program, can still change it in the app: then nothing is sent.
 - **An editable card** compares the fields the person can edit with the answer they gave, and everything else with the fingerprint.
+
+### How far a group got
+
+One function decides whether an action succeeded (`outcomeOf`). The answer to the bot gives each action a `status`:
+
+| Status        | What it means                                                                                                        |
+| ------------- | -------------------------------------------------------------------------------------------------------------------- |
+| `done`        | The service said that it succeeded                                                                                   |
+| `not_started` | It never left: the check stopped it, the connector could not prepare it, or an earlier one stopped the group         |
+| `refused`     | The service said that it failed                                                                                      |
+| `uncertain`   | It left, but the answer was lost, says no outcome, has an unknown form, contradicts itself or is a 408 or a 5xx code |
+
+Only these tools run groups, and each states an outcome:
+
+| Tool                                                   | How it says that an action succeeded                                                                                   |
+| ------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------- |
+| Composio session, `COMPOSIO_MULTI_EXECUTE_TOOL`        | `successful: true` on the one result, or `success_count: 1` and `error_count: 0`; and a call that is `completed`       |
+| The same, for an action the connector runs by its name | The call is `completed`, without an error. The answer holds only data, so its missing outcome stops nothing            |
+| The same tool on a Composio MCP server                 | The same fields, inside the MCP answer                                                                                 |
+| Executor, `call`                                       | `ok: true` on the one result of a `completed` execution. An answer that waits for Executor's own approval is uncertain |
+
+Pipedream, DigitalOcean, API and GraphQL sources and the other MCP tools run one action for each call, so there is nothing after it to stop.
+
+Before each action leaves, the server saves how far the group got on the effect of the call. A run that finds the group cut short reads from there which actions were done, which one is uncertain and which never started.
 
 Accepted limits:
 
+- **The form of a value.** The order of the fields does not change a fingerprint. The order of a list, a default value written out, and the same date or address in another spelling do. When a service returns the same attachments in another order, the action stops and the bot asks again.
+- **A failure without a code.** When a service says that an action failed and gives no reason, such as a timeout of its own, it counts as refused.
 - **The instant between the last check and the call.** Neither the connector's send-draft operations nor the Gmail and Outlook services take a condition on the draft's version. A change made in the app in that instant leaves with the draft. Sending a rebuilt message instead would lose the conversation and the attachments.
 - **What the provider adds by itself**, such as the signature of the account.
 - **A server that stops a tool to ask the person something** runs the check again when it resumes, on what is there then. What such a server does on its own side is not seen.
@@ -160,7 +188,7 @@ Choosing few exceptions has a cost. With a known app these ask each time, and an
 3. Add a small change to `app-changes.ts` only when people use it often and the provider's page shows that it sends, deletes, pays and shares nothing. Link the page and list the parameters it may carry. For an app that moves money, add none. When in doubt leave it out: it asks.
 4. Add the everyday uses, written by hand, to `app-operations.test.ts`. Its invented names must keep asking.
 
-A new connector awaits `context.confirmCall` right before each remote call, with the reference of the account it uses, and lists in `localFiles` the computer files it would send. Add it to `secondfire-confirm-call.test.ts`.
+A new connector awaits `context.confirmCall` right before each remote call, with the reference of the account it uses, and lists in `localFiles` the computer files it would send. If it uploads them before the call, it does so through `uploadChecked`. If one of its tools runs a group, add the form of its answer to `group-outcome.ts`: an unknown one stops every group after its first action. Add it to `secondfire-confirm-call.test.ts`.
 
 ## Tests
 

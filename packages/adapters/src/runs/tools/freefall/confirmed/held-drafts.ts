@@ -2,7 +2,9 @@ import type { ConnectorTool } from "@secondfire/adapter-kit";
 import { ACTIVE_RUN_STATUSES } from "@secondfire/core";
 import { storedMessageBlocks } from "@secondfire/db";
 import type { RunContext } from "../../../assembly/run-context.js";
+import { accountOf, connectorOf } from "../account.js";
 import { appAction, isListedRead } from "../app-operations.js";
+import type { Draft } from "../outgoing-mail.js";
 import type { Action } from "./action-fingerprint.js";
 
 /** Whether an argument is the code, or an address that contains it. */
@@ -42,14 +44,16 @@ async function heldDrafts(ctx: RunContext, ownEffectId: string | undefined) {
 }
 
 /**
- * Whether one of the actions would touch a draft that another card shows. Reads may: they change
- * nothing. Deleting its whole conversation would take the draft with it.
+ * Whether one of the actions would touch a draft that another card shows, in the same mailbox. One
+ * whose mailbox is unknown counts as the same. Reads may: they change nothing. Deleting its whole conversation would take the draft with it.
  */
 export async function touchesHeldDraft(
   ctx: RunContext,
   actions: readonly Action[],
   tool: Pick<ConnectorTool, "readOnly" | "route"> | undefined,
   ownEffectId: string | undefined,
+  /** The account the connector uses, when it already chose one for the whole call. */
+  used?: string,
 ): Promise<boolean> {
   const app = tool?.route?.resourceId;
   const changing = actions.filter(
@@ -57,11 +61,22 @@ export async function touchesHeldDraft(
   );
   if (!changing.length) return false;
   const held = await heldDrafts(ctx, ownEffectId);
-  return held.some(({ ids, thread }) =>
-    changing.some(
-      ({ action, args }) =>
-        ids.some((id) => names(args, id)) ||
-        (thread && names(args, thread) && appAction(action, app, args) === "delete_email"),
+  if (!held.length) return false;
+  const placed = await Promise.all(
+    changing.map(async (own) => {
+      const account = used ? { ref: used } : await accountOf(ctx, tool?.route, own);
+      return { ...own, ref: account === "hidden" ? undefined : account.ref };
+    }),
+  );
+  // Two connectors have their own reference for one mailbox, so only the same one can tell.
+  const elsewhere = (account: Draft["account"], ref: string | undefined) =>
+    account && ref && account.connector === connectorOf(tool?.route) && account.ref !== ref;
+  return held.some(({ ids, thread, account }) =>
+    placed.some(
+      ({ action, args, ref }) =>
+        !elsewhere(account, ref) &&
+        (ids.some((id) => names(args, id)) ||
+          (thread && names(args, thread) && appAction(action, app, args) === "delete_email")),
     ),
   );
 }

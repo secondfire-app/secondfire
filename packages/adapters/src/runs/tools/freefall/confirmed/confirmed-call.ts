@@ -5,7 +5,7 @@ import type {
   ConnectorTool,
 } from "@secondfire/adapter-kit";
 import type { MessageBlock, OutgoingDraft } from "@secondfire/contracts";
-import { isRecord, isSecondfirePilot } from "@secondfire/core";
+import { isSecondfirePilot } from "@secondfire/core";
 import { stableJsonValue } from "@secondfire/core/node/approval-effect-key";
 import { storedMessageBlocks } from "@secondfire/db";
 import type { ApprovalCardOptions } from "../../../../approvals/approval-ask.js";
@@ -13,10 +13,20 @@ import { outgoingDraftForApproval } from "../../../../approvals/approval-ask.js"
 import type { RunContext } from "../../../assembly/run-context.js";
 import { refusal } from "../../../turn/tool-refusal.js";
 import type { ToolCall } from "../../run-tool-gate.js";
-import { CHANGED, NOT_REACHED, UNSHOWABLE } from "../mandatory-actions.prompt.js";
+import {
+  CHANGED,
+  NOT_REACHED,
+  REFUSED,
+  UNCERTAIN,
+  UNSHOWABLE,
+} from "../mandatory-actions.prompt.js";
 import type { Action, Leaving } from "./action-fingerprint.js";
 import { actionsOf, lookAt } from "./action-fingerprint.js";
 import { rememberingReader } from "./attachments.js";
+import type { Reply } from "./group-outcome.js";
+import { outcomeOf } from "./group-outcome.js";
+import type { ActionProgress } from "./group-progress.js";
+import { saveProgress } from "./group-progress.js";
 import { touchesHeldDraft } from "./held-drafts.js";
 
 type Ask = Extract<MessageBlock, { kind: "ask" }>;
@@ -62,7 +72,7 @@ const sameDraft = (
  * Runs a gated connector call. Each remote call is checked by the connector itself right before it
  * leaves, after everything it prepares: a mandatory action must still be, in its operation,
  * arguments, account, email and files, the one the person saw. The actions of a group leave one at
- * a time, and the first that does not run stops the rest.
+ * a time, and the first that does not succeed for sure stops the rest.
  */
 export async function* confirmedCall(
   ctx: RunContext,
@@ -84,7 +94,7 @@ export async function* confirmedCall(
 
   const problemWith = async (index: number, leaving: Leaving): Promise<Refused | undefined> => {
     const own = mandatory ? [actions[index]!] : actions;
-    if (await touchesHeldDraft(ctx, own, tool, effectId))
+    if (await touchesHeldDraft(ctx, own, tool, effectId, leaving.account))
       return refusal("approval_held", UNSHOWABLE.held);
     if (!mandatory) return;
     const editable = shown?.outgoingDraft;
@@ -98,67 +108,96 @@ export async function* confirmedCall(
       : refusal("approval_changed", CHANGED);
   };
 
-  async function* run(index: number, one: ConnectorCall): AsyncGenerator<ConnectorEvent> {
+  async function* run(
+    index: number,
+    one: ConnectorCall,
+    trip: Trip = {},
+  ): AsyncGenerator<ConnectorEvent> {
     const read = context.readComputerFile;
     const reader = read && rememberingReader(read);
-    let refused: Refused | undefined;
     const events = connector.execute(one, {
       ...context,
       ...(reader ? { readComputerFile: reader.read } : {}),
-      confirmCall: async (account) => {
-        refused = await problemWith(index, { account, files: reader?.files ?? [] });
-        if (refused) throw new Error(refused.error);
+      confirmCall: async (account, before) => {
+        trip.refused = await problemWith(index, { account, files: reader?.files ?? [] });
+        if (trip.refused) throw new Error(trip.refused.error);
+        trip.left = !before;
+      },
+      answered: (tool, answer) => {
+        trip.answered = { tool, answer };
       },
     });
-    for await (const event of events) if (!refused) yield event;
-    if (refused) yield { type: "result", data: refused };
+    for await (const event of events) if (!trip.refused) yield event;
+    if (trip.refused) yield { type: "result", data: trip.refused };
   }
 
   if (!mandatory || actions.length === 1) {
     yield* run(0, connectorCall);
     return;
   }
-  yield* eachInTurn(actions, (index) =>
-    run(index, {
-      ...connectorCall,
-      args: actions[index]!.alone,
-      executionId: `${connectorCall.executionId}:${index}`,
-    }),
+  yield* eachInTurn(
+    actions,
+    (index, trip) =>
+      run(
+        index,
+        {
+          ...connectorCall,
+          args: actions[index]!.alone,
+          executionId: `${connectorCall.executionId}:${index}`,
+        },
+        trip,
+      ),
+    async (results) => {
+      if (effectId) await saveProgress(ctx.deps.prisma, { id: effectId, kind: call.name }, results);
+    },
   );
 }
 
-/** One answer for the whole group, that says of every action whether it ran. */
-async function* eachInTurn(
-  actions: readonly Action[],
-  run: (index: number) => AsyncGenerator<ConnectorEvent>,
-): AsyncGenerator<ConnectorEvent> {
-  const results: ({ action: string } & ({ data: unknown } | Refused))[] = [];
-  let stopped: Refused | undefined;
-  for (const [index, { action }] of actions.entries()) {
-    if (stopped) {
-      results.push({ action, error: NOT_REACHED });
-      continue;
-    }
-    let data: unknown;
-    for await (const event of run(index)) {
-      if (event.type === "result") data = event.data;
-      else yield event;
-      if (event.type === "error") stopped = { error: event.message };
-      else if (event.type === "result") stopped = failure(event.data);
-    }
-    results.push(stopped ? { action, ...stopped } : { action, data });
-  }
-  yield { type: "result", data: stopped ? Object.assign(stopped, { results }) : { results } };
+/** What is known of one action on its way: the server stopped it, it left, the service answered. */
+interface Trip extends Pick<Reply, "answered"> {
+  refused?: Refused;
+  left?: boolean;
 }
 
-/** A refusal of this file, or an answer in which the app says that the action failed. */
-function failure(data: unknown): Refused | undefined {
-  if (!isRecord(data)) return;
-  if (typeof data.error === "string" && data.error) return data as Refused;
-  // A group reaches Composio as one call, whose answer says of each action how it went.
-  const [own] = isRecord(data.data) && Array.isArray(data.data.results) ? data.data.results : [];
-  const answer = isRecord(own) && isRecord(own.response) ? own.response : own;
-  if (isRecord(answer) && typeof answer.error === "string" && answer.error)
-    return { error: answer.error };
-  return data.isError === true ? { error: JSON.stringify(data.content ?? "") } : undefined;
+/**
+ * One answer for the whole group, that says of every action how far it got. The next one leaves
+ * only when the one before succeeded for sure.
+ */
+async function* eachInTurn(
+  actions: readonly Action[],
+  run: (index: number, trip: Trip) => AsyncGenerator<ConnectorEvent>,
+  save: (results: readonly ActionProgress[]) => Promise<void>,
+): AsyncGenerator<ConnectorEvent> {
+  const results: (ActionProgress & { data?: unknown; error?: string })[] = [];
+  const names = actions.map(({ action }) => action);
+  const waiting = (from: number) =>
+    names.slice(from).map((action) => ({ action, status: "not_started" as const }));
+  let stopped: (Refused & { uncertain?: true }) | undefined;
+  for (const [index, action] of names.entries()) {
+    await save([
+      ...results.map((one) => ({ action: one.action, status: one.status })),
+      { action, status: "uncertain" },
+      ...waiting(index + 1),
+    ]);
+    const trip: Trip = {};
+    let last: ConnectorEvent | undefined;
+    for await (const event of run(index, trip)) {
+      if (event.type === "result" || event.type === "error") last = event;
+      else yield event;
+    }
+    const status = trip.left && !trip.refused ? outcomeOf({ last, ...trip }) : "not_started";
+    const data = last?.type === "result" && !trip.refused ? { data: last.data } : {};
+    if (status === "done") {
+      results.push({ action, status, ...data });
+      continue;
+    }
+    const said = last?.type === "error" ? last.message : undefined;
+    const why = { refused: REFUSED, uncertain: UNCERTAIN, not_started: undefined }[status];
+    stopped = trip.refused ?? { error: [why, said].filter(Boolean).join(" ") || NOT_REACHED };
+    results.push({ action, status, error: stopped.error, ...data });
+    if (status === "uncertain") stopped.uncertain = true;
+    results.push(...waiting(index + 1).map((one) => ({ ...one, error: NOT_REACHED })));
+    break;
+  }
+  yield { type: "result", data: stopped ? Object.assign(stopped, { results }) : { results } };
 }

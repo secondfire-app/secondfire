@@ -81,6 +81,7 @@ import { connectorReads, personalActionsInScope } from "./connector-reads.js";
 import { approvalBlock, cardDeadline, notifyApproval } from "./freefall/card.js"; // SECONDFIRE: command-lab
 import { refuseUnshowable } from "./freefall/complete-card.js"; // SECONDFIRE: command-lab
 import { rememberGate } from "./freefall/confirmed/confirmed-call.js"; // SECONDFIRE: command-lab
+import { settleGroup } from "./freefall/confirmed/group-progress.js"; // SECONDFIRE: command-lab
 import * as mandatory from "./freefall/mandatory-actions.js"; // SECONDFIRE: command-lab
 import { refuseUnreadCall } from "./interrupted-actions/secondfire-interrupted-actions.js"; // SECONDFIRE: interrupted-actions
 import { writeReachesCommandControlFile } from "./run-file-links.js";
@@ -850,6 +851,8 @@ async function settleToolUncertainty(
   effectId: string,
   toolName: string,
 ) {
+  const group = await settleGroup(ctx.deps.prisma, effectId); // SECONDFIRE: command-lab
+  if (group) return group; // SECONDFIRE: command-lab
   const native = await recoverNativeWrite(ctx, call);
   if (native && (await completeEffect(ctx.deps.prisma, effectId, "executing", native)))
     return native;

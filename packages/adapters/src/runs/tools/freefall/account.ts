@@ -15,6 +15,9 @@ export interface Account {
 const line = (text: string) => text.replace(/\s+/g, " ").trim();
 const key = (text: string) => text.toLowerCase().replace(/[^a-z0-9]/g, "");
 
+/** The apps of a Composio session share a tool that carries no connector of its own. */
+export const connectorOf = (route: ConnectorRoute | undefined) => route?.connectorId ?? "composio";
+
 /** A connected server or an installed source, whose settings decide where the call goes. */
 async function sourceRef(ctx: Pick<RunContext, "deps">, route: ConnectorRoute) {
   const { connectorId, resourceId = "", resourceRevision } = route;
@@ -60,7 +63,7 @@ export async function accountOf(
   if (route?.connectorId === "mcp") return "hidden";
   // The apps of one session share its tool, and each action's name says which app it uses.
   const app = connections
-    .filter(({ connectorId }) => connectorId === (route?.connectorId ?? "composio"))
+    .filter(({ connectorId }) => connectorId === connectorOf(route))
     .filter(
       ({ externalId }) =>
         externalId === route?.resourceId || key(action).startsWith(key(externalId)),

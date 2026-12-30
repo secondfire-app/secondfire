@@ -1,10 +1,12 @@
 import { createHash } from "node:crypto";
 import type { ConnectorCall, ToolBatch } from "@secondfire/adapter-kit";
+import type { SecondfireGate } from "@secondfire/contracts";
 import { isRecord } from "@secondfire/core";
 import { stableJsonValue } from "@secondfire/core/node/approval-effect-key";
 import { bestEffort } from "@secondfire/logging";
 import { withAllowedConnections } from "../../../integrations/connection-context.js";
 import type { RunContext } from "../../assembly/run-context.js";
+import { connectorOf } from "./account.js";
 import type { OutgoingFile } from "./confirmed/attachments.js";
 import { listed } from "./confirmed/attachments.js";
 import { asRecord } from "./groups.js";
@@ -290,8 +292,8 @@ export interface Mail {
   ref?: string;
 }
 
-/** A draft by every code that names it, and its conversation. */
-export type Draft = { ids: string[]; thread?: string };
+/** A draft by every code that names it, its conversation and the mailbox it is in. */
+export type Draft = NonNullable<SecondfireGate["holds"]>[number];
 
 /** Which way is right for an email the card cannot show. */
 function wayFor({ action, args }: Mail): Unshowable {
@@ -333,6 +335,10 @@ export async function shownEmail(
   return {
     lines,
     seen: fingerprint({ lines, files, version }),
-    holds: { ids: [...new Set(ids)], ...(isText(thread) ? { thread } : {}) },
+    holds: {
+      ids: [...new Set(ids)],
+      ...(isText(thread) ? { thread } : {}),
+      ...(mail.ref ? { account: { connector: connectorOf(mail.call.route), ref: mail.ref } } : {}),
+    },
   };
 }

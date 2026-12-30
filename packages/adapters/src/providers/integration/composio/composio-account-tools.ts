@@ -36,6 +36,7 @@ import {
   sanitizePayload,
   withRecoveryHint,
 } from "./composio-errors.js";
+import { uploadChecked } from "./secondfire-checked-files.js"; // SECONDFIRE: command-lab
 
 export function composioOwner(context: Pick<AdapterContext, "userId" | "organizationId">) {
   return context.organizationId ? `organization:${context.organizationId}` : context.userId;
@@ -140,6 +141,7 @@ export function composioAccountTools(
     tool: string,
     args: Record<string, unknown>,
     context: AdapterContext,
+    found?: string[], // SECONDFIRE: command-lab
   ) => Promise<Record<string, unknown>>,
 ) {
   // Keep app definitions stable from discovery through execution. Account routes
@@ -215,9 +217,11 @@ export function composioAccountTools(
         yield { type: "error", message: "The selected account needs to be reconnected." };
         return;
       }
-      const args = await prepareArgs(route.toolName, call.args, context);
+      // SECONDFIRE: command-lab
+      const own = { tool: route.toolName, args: call.args };
+      await uploadChecked(prepareArgs, [own], context, () => ref); // SECONDFIRE: command-lab
       await context.confirmCall?.(ref); // SECONDFIRE: command-lab
-      const result = await session.execute(route.toolName, args, undefined, {
+      const result = await session.execute(route.toolName, own.args, undefined, {
         signal: context.signal,
       });
       if (result.error || result.resultType !== "completed") {

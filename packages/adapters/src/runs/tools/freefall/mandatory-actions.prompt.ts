@@ -40,3 +40,14 @@ export const CHANGED =
 /** Why an action of a group did not run when an earlier one stopped. */
 export const NOT_REACHED =
   "This action did not run: an earlier one in the group did not finish. If it is still wanted, ask for it again.";
+
+/** Why a group stopped when the service itself said that an action failed. */
+export const REFUSED = "The service answered that this action failed.";
+
+/** Why a group stopped when nobody can say whether an action was done. */
+export const UNCERTAIN =
+  "This action left, but nothing says for sure whether it was done. Check it in the app before asking for it again.";
+
+/** What the bot reads of a group that was cut short, with how far each action got. */
+export const INTERRUPTED =
+  "This group was interrupted. The results say how far each action got, in the order of the group. Do not repeat the ones done. Check an uncertain one in the app first. The ones not started did not run.";

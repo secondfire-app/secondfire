@@ -10,6 +10,7 @@ import { completeCard } from "../complete-card.js";
 import { mandatoryActions } from "../mandatory-actions.js";
 import { UNSHOWABLE } from "../mandatory-actions.prompt.js";
 import { confirmedCall, rememberGate } from "./confirmed-call.js";
+import { settleGroup } from "./group-progress.js";
 import { COMPOSIO_MAIL, FakeMailboxes } from "./mail-apps.test-support.js";
 
 const BATCH = "COMPOSIO_MULTI_EXECUTE_TOOL";
@@ -41,7 +42,7 @@ function start({ editable = false } = {}) {
     displayName,
   });
   const connections = [row("one", "gmail", "Work mail"), row("two", "outlook", "Office")];
-  const cards: { effect: string; block: Ask; status: string }[] = [];
+  const cards: { effect: string; block: Ask; status: string; result?: unknown }[] = [];
   const prisma = {
     user: { findUnique: async () => ({ locale: "en" }) },
     spacePolicy: { findUnique: async () => null },
@@ -53,6 +54,21 @@ function start({ editable = false } = {}) {
         cards
           .filter(({ status }) => where.status.in.includes(status))
           .map(({ effect }) => ({ id: effect, runId: "run-1" })),
+      findUnique: async ({ where }: { where: { id: string } }) =>
+        cards.find(({ effect }) => effect === where.id),
+      updateMany: async ({
+        where,
+        data,
+      }: {
+        where: { id: string; status: string };
+        data: object;
+      }) => {
+        const found = cards.find(
+          (card) => card.effect === where.id && card.status === where.status,
+        );
+        if (found) Object.assign(found, data);
+        return { count: found ? 1 : 0 };
+      },
     },
   };
   const context = {
@@ -111,6 +127,7 @@ function start({ editable = false } = {}) {
     connections,
     cards,
     context,
+    prisma: prisma as never,
     /** Shows the card, or says why it cannot be shown. */
     async ask(entries: Entry[], effect = "effect-1"): Promise<Ask> {
       const { call, card } = prepare(entries, effect);
@@ -122,7 +139,11 @@ function start({ editable = false } = {}) {
       return shown;
     },
     /** Runs the call as the resumed turn does after a yes. */
-    async run(entries: Entry[], effect = "effect-1"): Promise<unknown> {
+    async run(
+      entries: Entry[],
+      effect = "effect-1",
+      signal: AbortSignal = context.signal,
+    ): Promise<unknown> {
       const { call, card } = prepare(entries, effect);
       rememberGate(call, card, tool);
       const own = cards.find((item) => item.effect === effect);
@@ -134,7 +155,11 @@ function start({ editable = false } = {}) {
         return { name: path, mimeType: "application/pdf", content: Buffer.from(text) };
       };
       const connectorCall = { ...call.connectorCall, args: call.args };
-      const events = confirmedCall(ctx, call, connectorCall, { ...context, readComputerFile });
+      const events = confirmedCall(ctx, call, connectorCall, {
+        ...context,
+        signal,
+        readComputerFile,
+      });
       for await (const event of events) last = event;
       if (own) own.status = "completed";
       return last?.type === "error" ? { error: last.message } : (last as { data: unknown }).data;
@@ -253,9 +278,13 @@ describe("what the person saw is what leaves", () => {
       expect(result).toEqual({
         error: expect.stringMatching(/did not run/),
         results: [
-          { action: PLAIN[0], data: expect.anything() },
-          { action: entry[0], error: expect.stringMatching(/changed/) },
-          { action: PLAIN[0], error: expect.stringMatching(/an earlier one/) },
+          { action: PLAIN[0], status: "done", data: expect.anything() },
+          { action: entry[0], status: "not_started", error: expect.stringMatching(/changed/) },
+          {
+            action: PLAIN[0],
+            status: "not_started",
+            error: expect.stringMatching(/an earlier one/),
+          },
         ],
       });
     });
@@ -267,12 +296,52 @@ describe("what the person saw is what leaves", () => {
     world.disk.set("report.pdf", "other bytes");
     expect(await world.run([WITH_FILE])).toEqual({ error: expect.stringMatching(/a file/) });
     expect(world.mail.sent).toEqual([]);
+    expect(world.mail.uploads).toEqual([]);
 
     await world.ask([WITH_FILE], "effect-2");
     world.mail.before.set("upload", () => world.disk.set("report.pdf", "late bytes"));
     expect(await world.run([WITH_FILE], "effect-2")).not.toHaveProperty("error");
     expect(world.mail.uploads.at(-1)).toBe("other bytes");
     expect(world.mail.sent).toHaveLength(1);
+  });
+
+  it("uploads nothing of a changed file through the route of one account either", async () => {
+    const world = start();
+    world.disk.set("report.pdf", "other bytes");
+    world.connections.push({ ...world.connections[0]!, id: "three", providerRef: "ca_second" });
+    const seen: unknown[] = [];
+    const events: ConnectorEvent[] = [];
+    for await (const event of world.connector.execute(
+      {
+        tool: WITH_FILE[0],
+        args: WITH_FILE[1],
+        executionId: "direct",
+        route: {
+          connectorId: "composio",
+          connectionId: "one",
+          resourceId: "gmail",
+          resourceRevision: "ca_gmail",
+          toolName: WITH_FILE[0],
+        },
+      },
+      {
+        ...world.context,
+        readComputerFile: async (name) => ({
+          name,
+          mimeType: "application/pdf",
+          content: Buffer.from(world.disk.get(name)!),
+        }),
+        confirmCall: async (...asked) => {
+          seen.push(asked);
+          throw new Error("It changed");
+        },
+      },
+    ))
+      events.push(event);
+    expect(events).toEqual([{ type: "error", message: "It changed" }]);
+    expect(seen).toEqual([["ca_gmail", "upload"]]);
+    expect(world.mail.uploads).toEqual([]);
+    expect(world.mail.calls).toEqual([]);
   });
 
   it("keeps the same local account but not another remote one behind it", async () => {
@@ -332,6 +401,108 @@ describe("what the person saw is what leaves", () => {
   });
 });
 
+describe("a group whose first action does not succeed for sure", () => {
+  const group = [PLAIN, GMAIL, PLAIN];
+  const own = (response: object, rest: object = {}) => ({
+    data: { results: [{ tool_slug: PLAIN[0], response, ...rest }] },
+    error: null,
+    resultType: "completed",
+  });
+  it.each<[string, "refused" | "uncertain", (answer: Record<string, unknown>) => unknown]>([
+    [
+      "a failure without a word",
+      "refused",
+      () => own({ successful: false, data: { status_code: 404 } }),
+    ],
+    ["a failure with one", "refused", () => own({ successful: false, error: "No such address" })],
+    [
+      "a failure of the whole call",
+      "refused",
+      () => ({ ...own({ successful: false }), error: "1 out of 1 tools failed" }),
+    ],
+    [
+      "a failure on the service's side",
+      "uncertain",
+      () => own({ successful: false, data: { status_code: 502 } }),
+    ],
+    ["an answer without an outcome", "uncertain", () => own({ data: {} })],
+    [
+      "an unknown form",
+      "uncertain",
+      () => ({ data: { ok: 1 }, error: null, resultType: "completed" }),
+    ],
+    [
+      "two outcomes that disagree",
+      "uncertain",
+      () => ({ ...own({ successful: true }), error: "Failed" }),
+    ],
+    [
+      "a lost answer",
+      "uncertain",
+      () => {
+        throw new Error("socket closed");
+      },
+    ],
+  ])("stops after %s", async (_, status, reply) => {
+    const world = start();
+    await world.ask(group);
+    world.mail.replies.set(PLAIN[0], reply);
+    const result = await world.run(group);
+    expect(world.mail.sent.map(({ tool }) => tool)).toEqual([PLAIN[0]]);
+    expect(result).toMatchObject({
+      error: expect.any(String),
+      results: [{ status }, { status: "not_started" }, { status: "not_started" }],
+    });
+    expect((result as { uncertain?: true }).uncertain).toBe(
+      status === "uncertain" ? true : undefined,
+    );
+  });
+
+  it("says that an action never left when its file could not be uploaded", async () => {
+    const world = start();
+    await world.ask([WITH_FILE, PLAIN]);
+    world.mail.before.set("upload", () => {
+      throw new Error("Storage is full");
+    });
+    expect(await world.run([WITH_FILE, PLAIN])).toMatchObject({
+      error: expect.stringContaining("Storage is full"),
+      results: [{ status: "not_started" }, { status: "not_started" }],
+    });
+    expect(world.mail.sent).toEqual([]);
+  });
+
+  it("remembers what was done when the run is cut short", async () => {
+    const world = start();
+    await world.ask(group);
+    const cut = new AbortController();
+    world.mail.before.set("GMAIL_SEND_DRAFT", () => {
+      cut.abort(new Error("stopped"));
+      throw cut.signal.reason;
+    });
+    await expect(world.run(group, "effect-1", cut.signal)).rejects.toThrow("stopped");
+    const settled = await settleGroup(world.prisma, "effect-1");
+    expect(settled).toMatchObject({
+      uncertain: true,
+      results: [
+        { action: PLAIN[0], status: "done" },
+        { action: GMAIL[0], status: "uncertain" },
+        { action: PLAIN[0], status: "not_started" },
+      ],
+    });
+    expect(world.cards[0]!.status).toBe("uncertain");
+  });
+
+  it("sends nothing more once the effect is no longer its own", async () => {
+    const world = start();
+    await world.ask(group);
+    world.mail.before.set(PLAIN[0], () => {
+      world.cards[0]!.status = "uncertain";
+    });
+    await expect(world.run(group)).rejects.toThrow("uncertain outcome");
+    expect(world.mail.sent).toHaveLength(1);
+  });
+});
+
 describe("a draft on a card that waits", () => {
   const edit: Entry = ["GMAIL_UPDATE_DRAFT", { draft_id: "draft-1", body: "Bye" }];
   const byMessage: Entry = [
@@ -347,6 +518,16 @@ describe("a draft on a card that waits", () => {
       error: expect.stringMatching(/waits for the person's answer/),
     });
     expect(world.mail.calls.map(({ tool }) => tool)).toEqual(["GMAIL_GET_DRAFT"]);
+  });
+
+  it("does not hold a draft of another mailbox that has the same code", async () => {
+    const world = start();
+    await world.ask([GMAIL]);
+    const other: Entry = ["OUTLOOK_UPDATE_EMAIL", { message_id: "draft-1", is_read: false }];
+    await expect(world.ask([other], "effect-2")).resolves.toBeDefined();
+    // A card that never said its mailbox still holds the code everywhere.
+    delete world.cards[0]!.block.secondfireGate!.holds![0]!.account;
+    await expect(world.ask([other], "effect-3")).rejects.toThrow("waits for the person's answer");
   });
 
   it("can be read, and is free once the card ended", async () => {

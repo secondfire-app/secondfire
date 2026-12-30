@@ -13,7 +13,14 @@ export const SecondfireGateSchema = z.object({
   fingerprints: z.array(z.string().max(100)).max(1_000).optional(),
   /** The drafts this card would send, by every code that names them: nothing else may change them. */
   holds: z
-    .array(z.object({ ids: z.array(z.string().max(2_000)).max(4), thread: z.string().optional() }))
+    .array(
+      z.object({
+        ids: z.array(z.string().max(2_000)).max(4),
+        thread: z.string().optional(),
+        /** The mailbox it is in: the connector and its own reference of the account. */
+        account: z.object({ connector: z.string(), ref: z.string() }).optional(),
+      }),
+    )
     .max(1_000)
     .optional(),
 });
