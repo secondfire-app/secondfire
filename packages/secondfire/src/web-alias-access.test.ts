@@ -251,6 +251,18 @@ describe("default-deny HTTP and explicit RPC allowlist on the alias", () => {
     expect(isWebAliasHttpPathAllowed("GET", CHAT_QUEUE_PATH)).toBe(false);
     expect(isWebAliasHttpPathAllowed("POST", `${CHAT_QUEUE_PATH}/submit`)).toBe(false);
 
+    expect(isWebAliasHttpPathAllowed("GET", "/api/monitoring/config")).toBe(true);
+    for (const [method, path] of [
+      ["POST", "/api/monitoring/config"],
+      ["GET", "/api/monitoring/config/"],
+      ["GET", "/api/monitoring/config/other"],
+      ["POST", "/api/monitoring/tunnel"],
+      ["POST", "/api/monitoring/desktop-sso"],
+      ["POST", "/api/monitoring/native/desktop/api/0/envelope/"],
+    ] as const) {
+      expect(isWebAliasHttpPathAllowed(method, path), `${method} ${path}`).toBe(false);
+    }
+
     // Default-deny for excluded surfaces
     expect(isWebAliasHttpPathAllowed("POST", "/api/auth/sign-up/email")).toBe(false);
     expect(isWebAliasHttpPathAllowed("POST", "/api/auth/sign-in/social")).toBe(false);

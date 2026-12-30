@@ -468,6 +468,7 @@
     max-width: 100%;
     height: auto;
     white-space: normal;
+    overflow-wrap: anywhere;
   }
 
   .look-bot-first > .look-write > .look-write-title {

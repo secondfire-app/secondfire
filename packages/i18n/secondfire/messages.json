@@ -2034,6 +2034,175 @@
     "2-eHYK": {
       "message": "Import a bot",
       "translation": "Import a bot"
+    },
+    "FkAoBB": {
+      "message": "Today's automations",
+      "translation": "Today's automations"
+    },
+    "5LF5RP": {
+      "message": "The day",
+      "context": "tile on Home",
+      "translation": "The day"
+    },
+    "ldaC03": {
+      "message": "{tile}, position {position}",
+      "translation": "{tile}, position {position}"
+    },
+    "SDcfrT": {
+      "message": "Customize",
+      "context": "choose the tiles on Home",
+      "translation": "Customize"
+    },
+    "spwVJV": {
+      "message": "Tiles",
+      "context": "on Home",
+      "translation": "Tiles"
+    },
+    "H6qEGj": {
+      "message": "Original layout restored",
+      "translation": "Original layout restored"
+    },
+    "vB-TQm": {
+      "message": "Reset",
+      "context": "restore Home defaults",
+      "translation": "Reset"
+    },
+    "vJmt0y": {
+      "message": "always first",
+      "translation": "always first"
+    },
+    "a1hj4Z": {
+      "message": "Move {tile}",
+      "translation": "Move {tile}"
+    },
+    "ZEEDsP": {
+      "message": "Drag or choose a position",
+      "translation": "Drag or choose a position"
+    },
+    "trcAQA": {
+      "message": "All tiles are hidden.",
+      "translation": "All tiles are hidden."
+    },
+    "7WCLkx": {
+      "message": "Show tiles",
+      "translation": "Show tiles"
+    },
+    "YOwGzQ": {
+      "message": "when needed",
+      "context": "an empty Home tile",
+      "translation": "when needed"
+    },
+    "-dyGoi": {
+      "message": "Help me prepare a quote. Ask what you need and show me a draft.",
+      "translation": "Help me prepare a quote. Ask what you need and show me a draft."
+    },
+    "y0_pVz": {
+      "message": "Which emails from today do I need to answer myself?",
+      "translation": "Which emails from today do I need to answer myself?"
+    },
+    "R_tdxS": {
+      "message": "Find a free hour for an appointment this week.",
+      "translation": "Find a free hour for an appointment this week."
+    },
+    "HQYnkQ": {
+      "message": "Which invoices are due this week?",
+      "translation": "Which invoices are due this week?"
+    },
+    "nM9jXD": {
+      "message": "Help me draft a reply to someone asking about our opening hours.",
+      "translation": "Help me draft a reply to someone asking about our opening hours."
+    },
+    "pd4wbQ": {
+      "message": "Help me compare prices. Ask me what I want to buy.",
+      "translation": "Help me compare prices. Ask me what I want to buy."
+    },
+    "o8fnpu": {
+      "message": "Help me plan my day. Ask what I need to do and put it in order.",
+      "translation": "Help me plan my day. Ask what I need to do and put it in order."
+    },
+    "s3g4lk": {
+      "message": "Your first task is ready. Change it as you like",
+      "translation": "Your first task is ready. Change it as you like"
+    },
+    "j17sk9": {
+      "message": "Send to {name}",
+      "context": "carry a draft to the bot chat",
+      "translation": "Send to {name}"
+    },
+    "WpsAza": {
+      "message": "Mail connected",
+      "context": "first steps on Home",
+      "translation": "Mail connected"
+    },
+    "_KmkcW": {
+      "message": "Calendar connected",
+      "context": "first steps on Home",
+      "translation": "Calendar connected"
+    },
+    "IV6feR": {
+      "message": "Connect your calendar",
+      "context": "first steps on Home",
+      "translation": "Connect your calendar"
+    },
+    "RfXy-_": {
+      "message": "Choose which meetings your bot joins",
+      "translation": "Choose which meetings your bot joins"
+    },
+    "QnxvGR": {
+      "message": "Which quotes are waiting for a reply?",
+      "translation": "Which quotes are waiting for a reply?"
+    },
+    "REsY2g": {
+      "message": "What do you need for a quote?",
+      "translation": "What do you need for a quote?"
+    },
+    "ahHojK": {
+      "message": "What can you help me with?",
+      "translation": "What can you help me with?"
+    },
+    "Ghbr2h": {
+      "message": "Help me make a checklist",
+      "translation": "Help me make a checklist"
+    },
+    "S8Om0R": {
+      "message": "Send to {name}",
+      "context": "carry a draft to a bot whose name starts with A",
+      "translation": "Send to {name}"
+    },
+    "OOT5bd": {
+      "message": "Help me ask a customer for measurements",
+      "translation": "Help me ask a customer for measurements"
+    },
+    "dyfPx6": {
+      "message": "Help me write an email. Ask who it is for and what I want to say.",
+      "translation": "Help me write an email. Ask who it is for and what I want to say."
+    },
+    "3RLl1w": {
+      "message": "Help me plan my week. Ask about my appointments first.",
+      "translation": "Help me plan my week. Ask about my appointments first."
+    },
+    "GiifV3": {
+      "message": "Look in my emails for invoices due this week.",
+      "translation": "Look in my emails for invoices due this week."
+    },
+    "6JZBjK": {
+      "message": "Help me sort my invoices by due date. Ask for the details first.",
+      "translation": "Help me sort my invoices by due date. Ask for the details first."
+    },
+    "cKP8oc": {
+      "message": "Open meetings",
+      "context": "connected calendar on Home",
+      "translation": "Open meetings"
+    },
+    "Y4v14v": {
+      "message": "Meetings",
+      "context": "first steps on Home",
+      "translation": "Meetings"
+    },
+    "YeD61Y": {
+      "message": "Meeting invitations",
+      "context": "first steps on Home",
+      "translation": "Meeting invitations"
     }
   },
   "es": {
@@ -7126,6 +7295,175 @@
     "2-eHYK": {
       "message": "Import a bot",
       "translation": "Importa un bot"
+    },
+    "FkAoBB": {
+      "message": "Today's automations",
+      "translation": "Automazioni di oggi"
+    },
+    "5LF5RP": {
+      "message": "The day",
+      "context": "tile on Home",
+      "translation": "La giornata"
+    },
+    "ldaC03": {
+      "message": "{tile}, position {position}",
+      "translation": "{tile}, posizione {position}"
+    },
+    "SDcfrT": {
+      "message": "Customize",
+      "context": "choose the tiles on Home",
+      "translation": "Personalizza"
+    },
+    "spwVJV": {
+      "message": "Tiles",
+      "context": "on Home",
+      "translation": "Riquadri"
+    },
+    "H6qEGj": {
+      "message": "Original layout restored",
+      "translation": "Riquadri ripristinati"
+    },
+    "vB-TQm": {
+      "message": "Reset",
+      "context": "restore Home defaults",
+      "translation": "Come prima"
+    },
+    "vJmt0y": {
+      "message": "always first",
+      "translation": "sempre in alto"
+    },
+    "a1hj4Z": {
+      "message": "Move {tile}",
+      "translation": "Sposta {tile}"
+    },
+    "ZEEDsP": {
+      "message": "Drag or choose a position",
+      "translation": "Trascina o scegli una posizione"
+    },
+    "trcAQA": {
+      "message": "All tiles are hidden.",
+      "translation": "Hai nascosto tutti i riquadri."
+    },
+    "7WCLkx": {
+      "message": "Show tiles",
+      "translation": "Mostra i riquadri"
+    },
+    "YOwGzQ": {
+      "message": "when needed",
+      "context": "an empty Home tile",
+      "translation": "quando serve"
+    },
+    "-dyGoi": {
+      "message": "Help me prepare a quote. Ask what you need and show me a draft.",
+      "translation": "Aiutami a preparare un preventivo. Chiedimi che cosa ti serve e mostrami una bozza."
+    },
+    "y0_pVz": {
+      "message": "Which emails from today do I need to answer myself?",
+      "translation": "Dimmi a quali email di oggi devo rispondere io."
+    },
+    "R_tdxS": {
+      "message": "Find a free hour for an appointment this week.",
+      "translation": "Trova un’ora libera per un appuntamento questa settimana."
+    },
+    "HQYnkQ": {
+      "message": "Which invoices are due this week?",
+      "translation": "Quali fatture scadono questa settimana?"
+    },
+    "nM9jXD": {
+      "message": "Help me draft a reply to someone asking about our opening hours.",
+      "translation": "Prepara una risposta per chi chiede i nostri orari di apertura."
+    },
+    "pd4wbQ": {
+      "message": "Help me compare prices. Ask me what I want to buy.",
+      "translation": "Aiutami a confrontare i prezzi. Chiedimi che cosa voglio comprare."
+    },
+    "o8fnpu": {
+      "message": "Help me plan my day. Ask what I need to do and put it in order.",
+      "translation": "Aiutami a organizzare la giornata. Chiedimi che cosa devo fare e mettilo in ordine."
+    },
+    "s3g4lk": {
+      "message": "Your first task is ready. Change it as you like",
+      "translation": "Il primo lavoro è già scritto. Cambialo come vuoi"
+    },
+    "j17sk9": {
+      "message": "Send to {name}",
+      "context": "carry a draft to the bot chat",
+      "translation": "Manda a {name}"
+    },
+    "WpsAza": {
+      "message": "Mail connected",
+      "context": "first steps on Home",
+      "translation": "Posta collegata"
+    },
+    "_KmkcW": {
+      "message": "Calendar connected",
+      "context": "first steps on Home",
+      "translation": "Calendario collegato"
+    },
+    "IV6feR": {
+      "message": "Connect your calendar",
+      "context": "first steps on Home",
+      "translation": "Collega il calendario"
+    },
+    "RfXy-_": {
+      "message": "Choose which meetings your bot joins",
+      "translation": "Scegli a quali riunioni partecipa il bot"
+    },
+    "QnxvGR": {
+      "message": "Which quotes are waiting for a reply?",
+      "translation": "Quali preventivi aspettano risposta?"
+    },
+    "REsY2g": {
+      "message": "What do you need for a quote?",
+      "translation": "Che cosa serve per un preventivo?"
+    },
+    "ahHojK": {
+      "message": "What can you help me with?",
+      "translation": "In cosa mi puoi aiutare?"
+    },
+    "Ghbr2h": {
+      "message": "Help me make a checklist",
+      "translation": "Aiutami a fare una lista"
+    },
+    "S8Om0R": {
+      "message": "Send to {name}",
+      "context": "carry a draft to a bot whose name starts with A",
+      "translation": "Manda ad {name}"
+    },
+    "OOT5bd": {
+      "message": "Help me ask a customer for measurements",
+      "translation": "Aiutami a chiedere le misure a un cliente"
+    },
+    "dyfPx6": {
+      "message": "Help me write an email. Ask who it is for and what I want to say.",
+      "translation": "Aiutami a scrivere un’email. Chiedimi a chi scrivo e cosa voglio dire."
+    },
+    "3RLl1w": {
+      "message": "Help me plan my week. Ask about my appointments first.",
+      "translation": "Aiutami a organizzare la settimana. Chiedimi prima quali impegni ho."
+    },
+    "GiifV3": {
+      "message": "Look in my emails for invoices due this week.",
+      "translation": "Cerca nelle mie email le fatture in scadenza questa settimana."
+    },
+    "6JZBjK": {
+      "message": "Help me sort my invoices by due date. Ask for the details first.",
+      "translation": "Aiutami a ordinare le fatture per scadenza. Chiedimi prima i dati."
+    },
+    "cKP8oc": {
+      "message": "Open meetings",
+      "context": "connected calendar on Home",
+      "translation": "Apri Riunioni"
+    },
+    "Y4v14v": {
+      "message": "Meetings",
+      "context": "first steps on Home",
+      "translation": "Riunioni"
+    },
+    "YeD61Y": {
+      "message": "Meeting invitations",
+      "context": "first steps on Home",
+      "translation": "Inviti alle riunioni"
     }
   },
   "ja": {

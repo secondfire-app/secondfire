@@ -1,3 +1,4 @@
+import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 import { RENDERER_MARK } from "@secondfire/secondfire-brand/bot-colors";
 import {
@@ -8,6 +9,19 @@ import {
   rpc,
   signup,
 } from "../helpers/helpers";
+
+async function markBuild(page: Page) {
+  // Only a Secondfire build has the two looks. It marks its page before the app starts.
+  await page.addInitScript((mark) => {
+    document.addEventListener(
+      "readystatechange",
+      () => {
+        document.documentElement.dataset[mark] = "true";
+      },
+      { once: true },
+    );
+  }, RENDERER_MARK);
+}
 
 test("Home leads to the card that waits, and an unsent text outlives both changes of look", async ({
   page,
@@ -31,16 +45,7 @@ test("Home leads to the card that waits, and an unsent text outlives both change
     )
     .toBe("waiting_input");
 
-  // Only a Secondfire build has the two looks. It marks its page before the app starts.
-  await page.addInitScript((mark) => {
-    document.addEventListener(
-      "readystatechange",
-      () => {
-        document.documentElement.dataset[mark] = "true";
-      },
-      { once: true },
-    );
-  }, RENDERER_MARK);
+  await markBuild(page);
   await page.reload({ waitUntil: "domcontentloaded" });
   const unsent = "And tell me what is still missing";
   await composer.fill(unsent);
@@ -282,4 +287,49 @@ test("a long title stays in the pinned column, and pinning keeps the sentence be
       return place.top >= 0 && place.top < place.height;
     })
     .toBe(true);
+});
+
+test("Customize saves rapid clicks and keyboard changes while the tiles fade", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await signup(page, `tiles-${Date.now()}@secondfire.test`, "password12", "Taylor Example");
+  await completeOnboarding(page);
+  for (const name of ["Research", "Notes"]) {
+    await rpc(page, "bots/create", {
+      name,
+      description: "",
+      instructions: "",
+      notifyOnFinish: true,
+      computerMode: "team",
+    });
+  }
+  await markBuild(page);
+  await page.reload({ waitUntil: "domcontentloaded" });
+  const settings = await openUserSettings(page);
+  await settings.getByTestId("new-look-switch").click();
+  await settings.getByRole("button", { name: "Close user settings" }).click();
+  await page.getByTestId("look-bar").getByRole("link", { name: "Home", exact: true }).click();
+  const customize = page.getByRole("button", { name: "Customize", exact: true });
+  await customize.click();
+  const working = page.getByRole("switch", { name: "At work now" });
+  const finished = page.getByRole("switch", { name: "Last finished chats" });
+  await expect(working).toBeChecked();
+  await expect(finished).toBeChecked();
+  // Locator clicks would wait for a transition to uncover the second control.
+  await working.click({ trial: true });
+  const box = await finished.boundingBox();
+  if (!box) throw new Error("Missing second switch");
+  await working.click();
+  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+  await expect(finished).toHaveAttribute("aria-checked", "false");
+  await expect(working).toHaveAttribute("aria-checked", "false");
+  await working.press("Space");
+  await working.press("Enter");
+  await expect(working).toBeFocused();
+  await expect(working).toHaveAttribute("aria-checked", "false");
+  await page.keyboard.press("Escape");
+  await page.reload({ waitUntil: "domcontentloaded" });
+  await customize.click();
+  await expect(working).toHaveAttribute("aria-checked", "false");
+  await expect(finished).toHaveAttribute("aria-checked", "false");
 });

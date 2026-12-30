@@ -120,3 +120,22 @@
     border-top: 1px solid var(--look-line-soft);
   }
 }
+
+@media screen {
+  .look-steps > ul {
+    min-height: 0;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    overflow-wrap: anywhere;
+  }
+  .look-step-placeholder {
+    display: block;
+    height: 0.875rem;
+    width: 65%;
+    border-radius: 4px;
+    background: var(--look-raised);
+  }
+  .look-steps-brief > ul {
+    max-height: 42dvh;
+  }
+}

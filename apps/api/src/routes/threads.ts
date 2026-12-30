@@ -49,7 +49,8 @@ import {
 import { exportChat } from "../threads/chat-export.js";
 import { assertShownThread } from "../threads/chat-moved.js";
 import { listDashboardCards } from "../threads/dashboard.js";
-import { homeMail } from "../threads/secondfire-home-mail.js"; // SECONDFIRE: look
+import { homeMail, homeSend } from "../threads/secondfire-home-mail.js"; // SECONDFIRE: look
+import { homeSources } from "../threads/secondfire-home-sources.js"; // SECONDFIRE: look
 import { homeStop } from "../threads/secondfire-home-stop.js"; // SECONDFIRE: look
 import { secondfireThreadNoticeEvent } from "../threads/secondfire-thread-notice-event.js"; // SECONDFIRE: data-levels
 import {
@@ -882,6 +883,8 @@ export function threadsRoutes(ctx: RouterContext) {
     },
     dashboard: {
       homeMail: homeMail(ctx), // SECONDFIRE: look
+      homeSend: homeSend(ctx), // SECONDFIRE: home-send
+      homeSources: homeSources(ctx), // SECONDFIRE: look
       list: authed.dashboard.list.handler(({ context, input }) => {
         if (!pilotWorkspaceAppEnabled("dashboard")) throw new ORPCError("NOT_FOUND"); // SECONDFIRE: install
         return listDashboardCards(deps.prisma, context.actor, input);

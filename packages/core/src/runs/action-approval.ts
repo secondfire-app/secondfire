@@ -841,7 +841,9 @@ export function approvalMenuAnswers(block: {
 }): string[] {
   if (!block.actions?.some((action) => action.id === "always")) return [];
   return [
-    ...(block.routineUpdate || block.emailEnvelope ? ["always"] : []),
+    // With recipients, standing answers follow the list, beside the other buttons.
+    // SECONDFIRE: reversing-marks
+    ...(block.routineUpdate ? ["always"] : []),
     ...(block.anySite ? [ALLOW_ANY_SITE_ANSWER] : []),
   ];
 }

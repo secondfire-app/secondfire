@@ -8,6 +8,7 @@ import { deferred, flush } from "@secondfire/core/test-async";
 import { afterAll, describe, expect, it, vi } from "vitest";
 import type { WebSocket } from "ws";
 import { InMemoryRealtimeFanout } from "../notifications/realtime.js";
+import { TOOL_CALL_REPLIES } from "../voice/secondfire-tool-calls-once.prompt.js"; // SECONDFIRE: tool-calls-once
 import {
   CALLER_NAME,
   fakeJobs,
@@ -248,17 +249,51 @@ postgres("phone call bridge (PostgreSQL)", () => {
   it("sends keypad digits only to the phone network", async () => {
     const { run, bridge, calls, callId, socket, started } = await connect();
     const session = await started();
-    session.emit({
-      type: "tool_call",
-      callId: "keys",
-      name: "press_keys",
-      arguments: JSON.stringify({ digits: "12 34#" }),
-    });
+    // SECONDFIRE: tool-calls-once
+    const press = (id: string) =>
+      session.emit({
+        type: "tool_call",
+        callId: id,
+        name: "press_keys",
+        arguments: JSON.stringify({ digits: "12 34#" }),
+      });
+    press("keys");
+    press("keys"); // SECONDFIRE: tool-calls-once
     await vi.waitFor(() => expect(session.toolResults).toHaveLength(1));
-    expect(socket.sent).toContain(twilioMediaCodec.keys(STREAM, "1234#"));
+    const keys = twilioMediaCodec.keys(STREAM, "1234#");
+    expect(socket.sent.filter((sent) => sent === keys)).toHaveLength(1);
     const { lines } = await calls.transcript(run, callId);
     expect(lines).toHaveLength(1);
     expect(lines[0]?.text).not.toMatch(/[0-9#]/);
+    await bridge.drain();
+  });
+
+  // SECONDFIRE: tool-calls-once
+  it("tells the model of keys that failed, and does not press them again by itself", async () => {
+    const { bridge, socket, started } = await connect();
+    const session = await started();
+    const send = socket.send.bind(socket);
+    const keys = twilioMediaCodec.keys(STREAM, "12#");
+    vi.spyOn(socket, "send").mockImplementation((message) => {
+      send(message);
+      if (message === keys) throw new Error("the line broke off");
+    });
+    const press = () =>
+      session.emit({
+        type: "tool_call",
+        callId: "keys",
+        name: "press_keys",
+        arguments: JSON.stringify({ digits: "12#" }),
+      });
+    press();
+    await vi.waitFor(() =>
+      expect(session.toolResults).toEqual([
+        { callId: "keys", output: TOOL_CALL_REPLIES.failed, respond: true },
+      ]),
+    );
+    press();
+    expect(socket.sent.filter((sent) => sent === keys)).toHaveLength(1);
+    expect(session.toolResults).toHaveLength(1);
     await bridge.drain();
   });
 

@@ -35,9 +35,13 @@ it("finishes only entrances before a press reaches the control", () => {
   vi.stubGlobal("matchMedia", () => Object.assign(new EventTarget(), { matches: false }));
   vi.spyOn(document, "hidden", "get").mockReturnValue(false);
   const log: string[] = [];
-  const animations = ["look-list-in", "look-shine", "look-blink", "look-arrive"].map(
-    (animationName) => ({ animationName, finish: () => log.push(animationName) }),
-  );
+  const animations = [
+    "look-list-in",
+    "look-tiles-in",
+    "look-shine",
+    "look-blink",
+    "look-arrive",
+  ].map((animationName) => ({ animationName, finish: () => log.push(animationName) }));
   Object.defineProperty(document, "getAnimations", { value: () => animations, configurable: true });
   const button = document.createElement("button");
   document.body.append(button);
@@ -45,10 +49,10 @@ it("finishes only entrances before a press reaches the control", () => {
   const leave = watchLookMotion();
   try {
     button.dispatchEvent(new Event("pointerdown", { bubbles: true }));
-    expect(log).toEqual(["look-list-in", "look-arrive", "press"]);
+    expect(log).toEqual(["look-list-in", "look-tiles-in", "look-arrive", "press"]);
     leave();
     button.dispatchEvent(new Event("pointerdown", { bubbles: true }));
-    expect(log).toEqual(["look-list-in", "look-arrive", "press", "press"]);
+    expect(log).toEqual(["look-list-in", "look-tiles-in", "look-arrive", "press", "press"]);
   } finally {
     button.remove();
     Reflect.deleteProperty(document, "getAnimations");

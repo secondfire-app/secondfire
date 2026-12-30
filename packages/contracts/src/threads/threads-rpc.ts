@@ -23,7 +23,8 @@ import {
 } from "./external-conversations.js";
 import { MessageReactionSchema } from "./reactions.js";
 import { SEARCH_QUERY_MAX_LENGTH, SearchQueryOutputSchema } from "./search.js";
-import { homeMail } from "./secondfire-home-mail.js"; // SECONDFIRE: look
+import { homeMail, homeSend } from "./secondfire-home-mail.js"; // SECONDFIRE: look
+import { homeSources } from "./secondfire-home-sources.js"; // SECONDFIRE: look
 import { stopRun } from "./secondfire-home-stop.js"; // SECONDFIRE: look
 import { webPush, webPushOpen } from "./secondfire-web-push.js"; // SECONDFIRE: web-push
 import { ChatAlertSchema, ThreadMessagePageSchema, ThreadSnapshotSchema } from "./thread.js";
@@ -498,6 +499,8 @@ export const threadsRpc = {
   },
   dashboard: {
     homeMail, // SECONDFIRE: look
+    homeSend, // SECONDFIRE: home-send
+    homeSources, // SECONDFIRE: look
     /** Pending and recently resolved interactive approval/question cards across visible bots. */
     list: oc.input(DashboardListInputSchema).output(DashboardListOutputSchema),
   },
