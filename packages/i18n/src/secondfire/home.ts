@@ -1,6 +1,6 @@
 import { i18n } from "@lingui/core";
 import { ph, t } from "@lingui/core/macro";
-import { partOfDay, sameDay, waitingFor } from "@secondfire/core/secondfire-home";
+import { homeMidnight, partOfDay, sameDay, waitingFor } from "@secondfire/core/secondfire-home";
 
 export * from "./home-first.js";
 export * from "./home-words.js";
@@ -8,8 +8,7 @@ export * from "./home-words.js";
 const locale = () => i18n.locale || "en";
 const day = (at: Date, options: Intl.DateTimeFormatOptions) =>
   new Intl.DateTimeFormat(locale(), { day: "numeric", ...options }).format(at);
-const dayAfter = (now: Date, days: number) =>
-  new Date(now.getFullYear(), now.getMonth(), now.getDate() + days);
+export const minuteText = (minute: number) => clockText(new Date(2000, 0, 1, 0, minute));
 
 /** "9:40" where the day has 24 hours, "9:40 AM" where it has 12. */
 export function clockText(at: Date): string {
@@ -41,7 +40,7 @@ export function dateText(at: Date): string {
 export function endedText(iso: string, now: Date): string {
   const at = new Date(iso);
   if (sameDay(at, now)) return clockText(at);
-  if (sameDay(at, dayAfter(now, -1)))
+  if (sameDay(at, homeMidnight(now, -1)))
     return t({ message: "yesterday", context: "when a job ended" });
   return day(at, { weekday: "short", month: "short" });
 }
@@ -50,7 +49,7 @@ export function endedText(iso: string, now: Date): string {
 export function startText(at: Date, now: Date): string {
   const time = clockText(at);
   if (sameDay(at, now)) return time;
-  if (sameDay(at, dayAfter(now, 1))) return t`tomorrow ${ph({ time })}`;
+  if (sameDay(at, homeMidnight(now, 1))) return t`tomorrow ${ph({ time })}`;
   return `${day(at, { weekday: "short", month: "short" })}, ${time}`;
 }
 
