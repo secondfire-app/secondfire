@@ -157,7 +157,9 @@ export function timed(text, work) {
 
 // What was done, in "<project>-cutover": "update-check" is the last proof, "update" the last update.
 // update: { phase, opened, closedAt, savedAt, from, to, applied, held, needs, accepted, database, folder,
-//           backup, tested, touched, fromBackup, restored }
+//           backup, tested, touched, fromBackup, restored, images, earlier }
+// "earlier" is the update before, when it was still open: once the last one is undone, that one can
+// be undone too. Records of older scripts have neither "images" nor "earlier".
 
 const UNFINISHED = ["closing", "migrating", "starting", "opening", "returning"];
 
@@ -168,6 +170,18 @@ export const readUpdate = (opts) => read(opts, "update");
 export const writeCheck = (opts, check) => writeState(opts.next, "update-check", check);
 export const writeUpdate = (opts, state) =>
   writeState(opts.next, "update", state, UNFINISHED.includes(state.phase) ? RETURN : undefined);
+
+/** The update that a return would undo now: the last one, or the one before when it was undone. */
+export const updateToUndo = (last) => (last?.phase === "returned" ? last.earlier : last);
+
+/** What a new update from this image must remember of the one that brought the image. */
+export function earlierUpdate(last, from) {
+  const update = updateToUndo(last);
+  // Only one step: every record holds the shape of a whole database.
+  return update?.phase === "open" && update.to === from
+    ? { ...update, earlier: undefined }
+    : undefined;
+}
 
 /** Refuses to begin over an update that was left halfway, or that waits closed for its test. */
 export function requireNoUpdate(update) {
@@ -187,6 +201,17 @@ const only = (names, stack) => names.filter((name) => stack.services[name]);
 export function loadSides({ project, inUse, next }) {
   const load = ({ composeFiles, envFile }) => loadStack(composeFiles, envFile, project);
   return { inUse: load(inUse), next: load(next) };
+}
+
+/** Refuses to go back with the files of another update. */
+export function requirePair(opts, last) {
+  const update = updateToUndo(last);
+  const { image } = loadSides(opts).inUse.services.migrate;
+  if (idOf(image) === update.from) return;
+  const { from, to } = update.images ?? update;
+  throw new Error(
+    `${update === last ? "" : "The last update was already undone. "}The update to go back from went from "${from}" to "${to}", and the files after --in-use name "${image}". Pass the files of those two versions. Nothing was changed.`,
+  );
 }
 
 /** The services of the version in use that must run again after a return. */
@@ -427,9 +452,6 @@ export function goBack(opts, update, { fromBackup = false } = {}) {
   const services = servicesInUse(opts, stacks.inUse);
   const door = loadFrontDoor(opts.inUse, stacks.inUse);
   requireDatabase(stacks.inUse, update.database);
-  const migrate = stacks.inUse.services.migrate.image;
-  if (idOf(migrate) !== update.from)
-    throw new Error(`The files after --in-use name "${migrate}", not the version from before.`);
   const again = fromBackup || update.fromBackup;
   let state = { ...update, phase: "returning", fromBackup: again };
   writeUpdate(opts, state);

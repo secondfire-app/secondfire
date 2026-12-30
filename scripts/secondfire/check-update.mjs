@@ -147,6 +147,10 @@ const parts = {
     refused(known);
     sql(`INSERT INTO _deferred_migrations VALUES ('${drop}')`);
     update("check", to("third", known), /may run none. This one would run 20260401000000_size/);
+    step("One that was tried and rolled back does not wait: it can have changed the database");
+    sql(`INSERT INTO _prisma_migrations VALUES ('${drop}', NULL, now())`);
+    update("check", to("patch", known), new RegExp(`somebody tried them.*: ${drop}`));
+    sql(`DELETE FROM _prisma_migrations WHERE migration_name = '${drop}'`);
     mustBe("second", true);
 
     step("The next update keeps it waiting, also when the site starts again");
@@ -167,11 +171,27 @@ const parts = {
     assert.equal(hasColumn("old_choice"), true);
     write("on the patch");
 
-    step("It goes back, and what the first version reads is still there");
+    step("It goes back one update at a time, each with its own files");
+    const pair = (from, version) => new RegExp(`went from "\\S+:${from}" to "\\S+:${version}"`);
+    update("return", [...there, apply], pair("second", "patch"));
+    mustBe("patch", true);
     update("return", [...to("patch", known), apply]);
     mustBe("second", true);
+    // Repeated by mistake, it does not take one more step.
+    for (const more of [[], [apply]])
+      update("return", [...to("patch", known), ...more], pair("first", "second"));
+    mustBe("second", true);
+    // An update that was tried again and undone does not hide the one before either.
+    goForward(to("patch", known));
+    update("return", [...to("patch", known), apply]);
+    assert.match(update("return", there), /Would go back from "open"/);
+    update("return", [...there, apply]);
+    mustBe("first", true);
     assert.equal(hasColumn("old_choice"), true);
     assert.equal(names(), "ada,nora,on the second,on the patch");
+    update("return", [...there, apply], /no update to go back from/);
+    goForward(there);
+    update("open", [...there, apply]);
 
     step("With the whole list, an update runs it");
     const whole = to("patch", `${known},${drop}`);

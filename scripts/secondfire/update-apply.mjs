@@ -10,6 +10,7 @@ import {
   closedFor,
   closeSite,
   databaseNow,
+  earlierUpdate,
   filesBefore,
   goBack,
   inspect,
@@ -62,8 +63,9 @@ Without --apply it only checks.`,
   --accept-no-return          The owner accepts an update without a way back
   --apply                     Do it`,
   main(opts) {
-    requireNoUpdate(readUpdate(opts));
-    const { stacks, services, doors, database, from, to, known, held } = inspect(opts);
+    const last = readUpdate(opts);
+    requireNoUpdate(last);
+    const { stacks, services, doors, database, from, to, images, known, held } = inspect(opts);
     requireSpace(opts, database, 2);
     const check = readCheck(opts);
     const done = applied(database);
@@ -95,6 +97,7 @@ Without --apply it only checks.`,
       ...{ phase: "closing", opened: false, from, to, applied: done, held },
       ...{ database: { name: database.name, owner: database.owner }, folder, needs: check.needs },
       ...{ accepted: check.reasons, closedAt: new Date().toISOString() },
+      ...{ images, earlier: earlierUpdate(last, from) },
     };
     const next = (more) => {
       state = { ...state, ...more };

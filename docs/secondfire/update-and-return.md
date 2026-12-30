@@ -174,10 +174,10 @@ The site closes without stopping bot computers. Chromium can remove temporary fi
      { echo "STOPPED: $NEW_ENV was not changed" >&2; false; }
    ```
 
-   **To keep waiting what already waits.** The list above lets this update run the migrations that the one before held back. To install a small version and keep them waiting, also run the next block. It takes out of the list only the names that `_deferred_migrations` holds and that never ran:
+   **To keep waiting what already waits.** The list above lets this update run the migrations that the one before held back. To install a small version and keep them waiting, also run the next block. It takes out of the list only the names that `_deferred_migrations` holds and that nobody ever tried:
 
    ```bash hold
-   waiting=$(docker exec secondfire-postgres-1 sh -c 'psql -XAtq -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "SELECT name FROM _deferred_migrations WHERE name NOT IN (SELECT migration_name FROM _prisma_migrations WHERE rolled_back_at IS NULL)"') &&
+   waiting=$(docker exec secondfire-postgres-1 sh -c 'psql -XAtq -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "SELECT name FROM _deferred_migrations WHERE name NOT IN (SELECT migration_name FROM _prisma_migrations)"') &&
      [ -n "$waiting" ] && kept=",$migrations," &&
      { for name in $waiting; do kept=${kept/",$name,"/,}; done; kept=${kept#,}; kept=${kept%,}; } &&
      { sed '/^RAKAZO_DEPLOYED_MIGRATIONS=/d' "$NEW_ENV" && printf '\nRAKAZO_DEPLOYED_MIGRATIONS=%s\n' "$kept"; } > "$NEW_ENV.next" &&
@@ -237,6 +237,8 @@ node scripts/secondfire/update-return.mjs "${UPDATE[@]}" --apply
 
 It closes the site, starts the version from before on the same database, and opens. When that version cannot use the database, it puts the backup back by itself, but only if the site was never open on the new version. The other database gets another name and is not deleted.
 
+It undoes one update at a time. When the last one is undone and the one before was open, the same command undoes that one too, with its own values: its `OLD`, `NEW` and environment files. It refuses the files of another update, says which two versions it expects, and changes nothing. It remembers one update before the last, not more.
+
 After the site opened on an update without a way back, it refuses and leaves the site open. When the owner accepts to lose what people wrote after the backup, add `--from-backup`.
 
 ## If the connection drops
@@ -260,6 +262,7 @@ The command goes on without you, and no second one can start: `apply`, `open` an
    | `Would go back from "started"`       | The new version waits for its test, with the site closed. Go on from step 2 of [Update](#update) |
    | `Would go back from "open"`          | The site is open on the new version                                                              |
    | `There is no update to go back from` | The site is open on the version from before                                                      |
+   | `The last update was already undone` | The site is open on the version from before. Only the update before that one is left to undo     |
    | Another word after `from`            | It did not finish. [Go back](#go-back)                                                           |
 
 ## If something stops
@@ -279,6 +282,8 @@ pnpm --dir packages/db exec prisma migrate resolve --rolled-back 20270328000000_
 - **`are not those of the version in use`**: `OLD` or `OLD_ENV` is not what runs today. The way back would start something else.
 - **`were not checked on this database`**: run `update-check.mjs` again.
 - **`may run none`**: the list keeps some migrations waiting, and the new version brings others. Write the whole list, or install a version without new migrations.
+- **`somebody tried them`**: a migration that must wait was started once and did not finish. Also when it is marked as rolled back, it can have changed a part of the database. Do not go on and do not repair it by hand. Ask for help.
+- **`The update to go back from went from`**: the files are those of another update. Prepare the shell with the two versions that it names.
 - **`is not the one of the test`**: the list changed after `update-apply.mjs`. Write it as it was.
 - **`cannot be undone once the site is open`**: tell the owner what `update-check.mjs` listed. Do not add `--accept-no-return` by yourself.
 - **`must keep their value`**: the new environment file has another key, secret or database address. Copy it from the one in use.
