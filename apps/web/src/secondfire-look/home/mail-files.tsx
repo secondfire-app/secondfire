@@ -10,6 +10,7 @@ import {
   showReversingMarks,
   withAbort,
 } from "@secondfire/core";
+import { homeSendTarget } from "@secondfire/core/secondfire-home";
 import { skipToken, useQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { ReversingMarksNotice } from "../../components/messages/secondfire-marks-notice"; // SECONDFIRE: reversing-marks
@@ -30,36 +31,24 @@ export function useReviewedMail(
   preview?: number,
   mode: "read" | "observe" = "read",
 ) {
-  const { botId, threadId, messageId, blockIndex, runId, block } = card;
+  const target = homeSendTarget(card);
   const queries = useLookQueries();
-  const input =
-    card.canAnswer &&
-    !card.groupId &&
-    card.status === "pending" &&
-    runId &&
-    block.kind === "ask" &&
-    block.approvalEffectId &&
-    !block.outgoingDraft &&
-    block.detailFormat === "text" &&
-    block.detail
-      ? {
-          botId,
-          threadId,
-          messageId,
-          blockIndex,
-          runId,
-          approvalEffectId: block.approvalEffectId,
-          preview,
-        }
-      : skipToken;
+  const input = target ? { ...target, preview } : skipToken;
   const read = useQuery({
     ...queries.dashboard.homeMail.queryOptions({ input }),
     queryFn:
       input === skipToken
         ? skipToken
-        : ({ signal }) => {
+        : async ({ signal }) => {
+            const readAt = performance.now();
             const until = deadlineSignal(30_000, signal);
-            return withAbort(queries.dashboard.homeMail.call(input, { signal: until }), until);
+            const mail = await withAbort(
+              queries.dashboard.homeMail.call(input, { signal: until }),
+              until,
+            );
+            if (!mail?.review?.held) return mail;
+            // Keep the start of the read in the local cache. Busy networks must not add undo time.
+            return { ...mail, review: { ...mail.review, held: { ...mail.review.held, readAt } } };
           },
     enabled: mode === "read" && input !== skipToken,
     refetchOnWindowFocus: true,
@@ -74,22 +63,26 @@ export function useReviewedMail(
 }
 
 /** A local URL tied to the exact bytes of this proposal. Nothing is fetched by name. */
-function Document({
+export function MailDocument({
   source,
   name,
   small = false,
+  onReady,
 }: {
   source: Preview;
   name: string;
   small?: boolean;
+  onReady?: () => void;
 }) {
   const bytes = useMemo(() => decodeArtifactBase64(source.base64), [source.base64]);
   const url = useObjectUrl(bytes, source.type);
   if (!url) return null;
-  if (source.type !== "application/pdf") return <img alt={name} src={url} />;
+  const title = showReversingMarks(name);
+  if (source.type !== "application/pdf") return <img alt={title} src={url} onLoad={onReady} />;
   return (
     <iframe
-      title={name}
+      title={title}
+      onLoad={onReady}
       tabIndex={small ? -1 : undefined}
       src={small ? `${url}#page=1&toolbar=0&navpanes=0&scrollbar=0&view=FitH` : url}
     />
@@ -116,8 +109,7 @@ function ReadFile({
       {/* SECONDFIRE: reversing-marks */}
       <ReversingMarksNotice show={hasReversingMarks(name)} />
       {file?.preview && file.name === name ? (
-        // SECONDFIRE: reversing-marks
-        <Document name={shown} source={file.preview} />
+        <MailDocument name={name} source={file.preview} />
       ) : (
         <p role="status">
           {loading ? (
@@ -162,14 +154,23 @@ function FileLabel({ file: { name, mimeType, pages } }: { file: File }) {
 }
 
 // A browser without an inline PDF reader may download an embedded document on its own.
-const canDisplay = (file: File) =>
+export const canDisplay = (file: File) =>
   file.previewable && (file.mimeType !== "application/pdf" || navigator.pdfViewerEnabled !== false);
 
-export function MailFiles({ mail, card }: { mail: HomeMail; card: DashboardCardItem }) {
+export function MailFiles({
+  mail,
+  card,
+  onReady,
+}: {
+  mail: HomeMail;
+  card: DashboardCardItem;
+  onReady?: () => void;
+}) {
   const { t } = useLingui();
   const [selected, select] = useState<number | null>(null);
   const current = selected === null ? null : mail.attachments[selected];
   const first = mail.attachments[0];
+  if (!first) return null;
   // SECONDFIRE: reversing-marks
   const label = (stored: string) => {
     const name = showReversingMarks(stored);
@@ -200,8 +201,7 @@ export function MailFiles({ mail, card }: { mail: HomeMail; card: DashboardCardI
       {first?.preview && canDisplay(first) ? (
         <div className="look-preview">
           <div inert>
-            {/* SECONDFIRE: reversing-marks */}
-            <Document source={first.preview} name={showReversingMarks(first.name)} small />
+            <MailDocument source={first.preview} name={first.name} small onReady={onReady} />
           </div>
           <button
             type="button"

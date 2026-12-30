@@ -2370,6 +2370,192 @@
       "message": "Draft updated. Review the new request.",
       "context": "replaces a superseded email confirmation",
       "translation": "Draft updated. Review the new request."
+    },
+    "zyINrJ": {
+      "message": "Preparing to send…",
+      "translation": "Preparing to send…"
+    },
+    "y7b7en": {
+      "message": "Send to {person}",
+      "context": "recipient beginning with A",
+      "translation": "Send to {person}"
+    },
+    "CJ9KHl": {
+      "message": "Send to {person}",
+      "translation": "Send to {person}"
+    },
+    "r3eB3Z": {
+      "message": "Edit",
+      "context": "edit an email on Home",
+      "translation": "Edit"
+    },
+    "uW_w_B": {
+      "message": "Edit the email",
+      "translation": "Edit the email"
+    },
+    "BIHli3": {
+      "message": "Message",
+      "context": "email draft",
+      "translation": "Message"
+    },
+    "baVlzc": {
+      "message": "To change the recipient of an attachment, ask for a new draft.",
+      "translation": "To change the recipient of an attachment, ask for a new draft."
+    },
+    "mPpqiQ": {
+      "message": "This request may have changed. Open it again.",
+      "translation": "This request may have changed. Open it again."
+    },
+    "pprlvi": {
+      "message": "Could not confirm the changes. Check the draft again.",
+      "translation": "Could not confirm the changes. Check the draft again."
+    },
+    "vgpfCi": {
+      "message": "Save draft",
+      "translation": "Save draft"
+    },
+    "U53mki": {
+      "message": "Due {time}",
+      "translation": "Due {time}"
+    },
+    "BJGITM": {
+      "message": "Not now",
+      "context": "defer a request on Home",
+      "translation": "Not now"
+    },
+    "v8oKVq": {
+      "message": "Ask again",
+      "translation": "Ask again"
+    },
+    "jS5U2e": {
+      "message": "In an hour",
+      "translation": "In an hour"
+    },
+    "xzbsCt": {
+      "message": "Today at {time}",
+      "translation": "Today at {time}"
+    },
+    "MGT76h": {
+      "message": "At {time}",
+      "translation": "At {time}"
+    },
+    "iKfvC5": {
+      "message": "Tomorrow at {time}",
+      "translation": "Tomorrow at {time}"
+    },
+    "YNlx7N": {
+      "message": "Half an hour before the deadline",
+      "translation": "Half an hour before the deadline"
+    },
+    "rm-z4o": {
+      "message": "Asks again at {time}",
+      "translation": "Asks again at {time}"
+    },
+    "KL0CdD": {
+      "message": "Read",
+      "context": "reopen a deferred request",
+      "translation": "Read"
+    },
+    "jEc6Du": {
+      "message": "Sending cancelled",
+      "translation": "Sending cancelled"
+    },
+    "ON7IqT": {
+      "message": "Request changed. Review it again.",
+      "translation": "Request changed. Review it again."
+    },
+    "gFWsyV": {
+      "message": "Sending authorized",
+      "translation": "Sending authorized"
+    },
+    "cdeUgt": {
+      "message": "Could not confirm the result",
+      "translation": "Could not confirm the result"
+    },
+    "3Y7dkO": {
+      "message": "Cancelling…",
+      "translation": "Cancelling…"
+    },
+    "jOp2lM": {
+      "message": "The email will go out shortly",
+      "translation": "The email will go out shortly"
+    },
+    "56ZYPo": {
+      "message": "Checking the result…",
+      "translation": "Checking the result…"
+    },
+    "eGQKUY": {
+      "message": "Seconds left: {remaining}",
+      "translation": "Seconds left: {remaining}"
+    },
+    "UF-qRf": {
+      "message": "Undo sending to {recipient}",
+      "translation": "Undo sending to {recipient}"
+    },
+    "T1bKfz": {
+      "message": "Changes",
+      "context": "email draft",
+      "translation": "Changes"
+    },
+    "6KMK6K": {
+      "message": "Compare with the first draft",
+      "translation": "Compare with the first draft"
+    },
+    "8l9Njz": {
+      "message": "Due on {when}",
+      "translation": "Due on {when}"
+    },
+    "oVbf-y": {
+      "message": "Asks again {when}",
+      "translation": "Asks again {when}"
+    },
+    "KrZWlb": {
+      "message": "Expired",
+      "context": "an approval request",
+      "translation": "Expired"
+    },
+    "s4i2Vx": {
+      "message": "The email goes out in 1 second",
+      "translation": "The email goes out in 1 second"
+    },
+    "Ha_4up": {
+      "message": "The email goes out in {remaining} seconds",
+      "translation": "The email goes out in {remaining} seconds"
+    },
+    "QdFTos": {
+      "message": "Postponed",
+      "context": "a request on Home",
+      "translation": "Postponed"
+    },
+    "0DyMRR": {
+      "message": "Going out shortly",
+      "translation": "Going out shortly"
+    },
+    "v2gU1p": {
+      "message": "A decision for later.",
+      "translation": "A decision for later."
+    },
+    "ERqM0c": {
+      "message": "Nothing waits for you.",
+      "context": "during the undo period",
+      "translation": "Nothing waits for you."
+    },
+    "-B8agD": {
+      "message": "Back {time}. Undo with {shortcut}",
+      "translation": "Back {time}. Undo with {shortcut}"
+    },
+    "XNxoBE": {
+      "message": "in an hour",
+      "translation": "in an hour"
+    },
+    "eM2SwG": {
+      "message": "at {hour}",
+      "translation": "at {hour}"
+    },
+    "7wJ_nU": {
+      "message": "Connection name",
+      "context": "label chosen for the mail connection",
+      "translation": "Connection name"
     }
   },
   "es": {
@@ -7822,6 +8008,192 @@
       "message": "Draft updated. Review the new request.",
       "context": "replaces a superseded email confirmation",
       "translation": "Bozza modificata. Controlla la nuova richiesta."
+    },
+    "zyINrJ": {
+      "message": "Preparing to send…",
+      "translation": "Preparo l’invio…"
+    },
+    "y7b7en": {
+      "message": "Send to {person}",
+      "context": "recipient beginning with A",
+      "translation": "Invia ad {person}"
+    },
+    "CJ9KHl": {
+      "message": "Send to {person}",
+      "translation": "Invia a {person}"
+    },
+    "r3eB3Z": {
+      "message": "Edit",
+      "context": "edit an email on Home",
+      "translation": "Modifica"
+    },
+    "uW_w_B": {
+      "message": "Edit the email",
+      "translation": "Modifica l’e-mail"
+    },
+    "BIHli3": {
+      "message": "Message",
+      "context": "email draft",
+      "translation": "Messaggio"
+    },
+    "baVlzc": {
+      "message": "To change the recipient of an attachment, ask for a new draft.",
+      "translation": "Per mandare il file a un’altra persona, chiedi una nuova bozza."
+    },
+    "mPpqiQ": {
+      "message": "This request may have changed. Open it again.",
+      "translation": "La richiesta potrebbe essere cambiata. Riaprila."
+    },
+    "pprlvi": {
+      "message": "Could not confirm the changes. Check the draft again.",
+      "translation": "Non so se le modifiche sono salvate. Ricontrolla la bozza."
+    },
+    "vgpfCi": {
+      "message": "Save draft",
+      "translation": "Salva bozza"
+    },
+    "U53mki": {
+      "message": "Due {time}",
+      "translation": "entro le {time}"
+    },
+    "BJGITM": {
+      "message": "Not now",
+      "context": "defer a request on Home",
+      "translation": "Non adesso"
+    },
+    "v8oKVq": {
+      "message": "Ask again",
+      "translation": "Chiedi di nuovo"
+    },
+    "jS5U2e": {
+      "message": "In an hour",
+      "translation": "Tra un’ora"
+    },
+    "xzbsCt": {
+      "message": "Today at {time}",
+      "translation": "Oggi alle {time}"
+    },
+    "MGT76h": {
+      "message": "At {time}",
+      "translation": "Alle {time}"
+    },
+    "iKfvC5": {
+      "message": "Tomorrow at {time}",
+      "translation": "Domani alle {time}"
+    },
+    "YNlx7N": {
+      "message": "Half an hour before the deadline",
+      "translation": "Mezz’ora prima della scadenza"
+    },
+    "rm-z4o": {
+      "message": "Asks again at {time}",
+      "translation": "Te lo richiede alle {time}"
+    },
+    "KL0CdD": {
+      "message": "Read",
+      "context": "reopen a deferred request",
+      "translation": "Leggi"
+    },
+    "jEc6Du": {
+      "message": "Sending cancelled",
+      "translation": "Invio annullato"
+    },
+    "ON7IqT": {
+      "message": "Request changed. Review it again.",
+      "translation": "La richiesta è cambiata. Rileggila."
+    },
+    "gFWsyV": {
+      "message": "Sending authorized",
+      "translation": "Invio autorizzato"
+    },
+    "cdeUgt": {
+      "message": "Could not confirm the result",
+      "translation": "Esito da verificare"
+    },
+    "3Y7dkO": {
+      "message": "Cancelling…",
+      "translation": "Annullo…"
+    },
+    "jOp2lM": {
+      "message": "The email will go out shortly",
+      "translation": "L’e-mail parte tra poco"
+    },
+    "56ZYPo": {
+      "message": "Checking the result…",
+      "translation": "Verifico l’esito…"
+    },
+    "eGQKUY": {
+      "message": "Seconds left: {remaining}",
+      "translation": "Secondi rimasti: {remaining}"
+    },
+    "UF-qRf": {
+      "message": "Undo sending to {recipient}",
+      "translation": "Annulla l’invio a {recipient}"
+    },
+    "T1bKfz": {
+      "message": "Changes",
+      "context": "email draft",
+      "translation": "Modifiche"
+    },
+    "6KMK6K": {
+      "message": "Compare with the first draft",
+      "translation": "Confronta con la prima bozza"
+    },
+    "8l9Njz": {
+      "message": "Due on {when}",
+      "translation": "Scade {when}"
+    },
+    "oVbf-y": {
+      "message": "Asks again {when}",
+      "translation": "Te lo richiede {when}"
+    },
+    "KrZWlb": {
+      "message": "Expired",
+      "context": "an approval request",
+      "translation": "Scaduta"
+    },
+    "s4i2Vx": {
+      "message": "The email goes out in 1 second",
+      "translation": "L’e-mail parte tra 1 secondo"
+    },
+    "Ha_4up": {
+      "message": "The email goes out in {remaining} seconds",
+      "translation": "L’e-mail parte tra {remaining} secondi"
+    },
+    "QdFTos": {
+      "message": "Postponed",
+      "context": "a request on Home",
+      "translation": "Rimandato"
+    },
+    "0DyMRR": {
+      "message": "Going out shortly",
+      "translation": "Parte tra poco"
+    },
+    "v2gU1p": {
+      "message": "A decision for later.",
+      "translation": "Una decisione rimandata."
+    },
+    "ERqM0c": {
+      "message": "Nothing waits for you.",
+      "context": "during the undo period",
+      "translation": "Niente ti aspetta."
+    },
+    "-B8agD": {
+      "message": "Back {time}. Undo with {shortcut}",
+      "translation": "Torna {time}. Con {shortcut} la riprendi"
+    },
+    "XNxoBE": {
+      "message": "in an hour",
+      "translation": "tra un’ora"
+    },
+    "eM2SwG": {
+      "message": "at {hour}",
+      "translation": "alle {hour}"
+    },
+    "7wJ_nU": {
+      "message": "Connection name",
+      "context": "label chosen for the mail connection",
+      "translation": "Nome collegamento"
     }
   },
   "ja": {

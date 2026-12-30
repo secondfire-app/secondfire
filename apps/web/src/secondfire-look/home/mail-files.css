@@ -1,4 +1,11 @@
 @media screen {
+  .look-ask-row .look-name-warning {
+    display: inline-block;
+    margin-inline-end: 0.6em;
+    color: var(--look-needs-you);
+    font-size: inherit;
+  }
+
   .look-ask .look-mail-to > span {
     display: block;
     overflow-wrap: anywhere;

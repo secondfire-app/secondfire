@@ -1,4 +1,4 @@
-import type { Me, SpaceNavigation } from "@secondfire/contracts";
+import type { HomeMail, Me, SpaceNavigation } from "@secondfire/contracts";
 import {
   deadlineSignal,
   isRetryableError,
@@ -99,6 +99,14 @@ export function lookSignalled(queries: SpaceQueries, signal: string): Promise<vo
     void refreshQueriesAfterSignal<QueryFilters>(queryClient, {
       queryKey: queries.calendar.range.key(),
       predicate: (query) => query.meta?.homeAppointments === true,
+    });
+  }
+  if (signal === "runs") {
+    // A hold on another device changes the offer before the run itself resumes.
+    void refreshQueriesAfterInFlight<QueryFilters>(queryClient, {
+      queryKey: queries.dashboard.homeMail.key(),
+      predicate: (query) =>
+        !query.state.dataUpdatedAt || !!(query.state.data as HomeMail | null | undefined)?.account,
     });
   }
   if (!roster && signal !== "runs") return;

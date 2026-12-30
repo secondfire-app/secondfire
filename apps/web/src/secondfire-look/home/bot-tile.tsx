@@ -1,3 +1,4 @@
+import { useDecisionStage } from "../decisions/later";
 import { Icon } from "../icons";
 import "./bot-tile.css";
 import { Trans, useLingui } from "@lingui/react/macro";
@@ -53,7 +54,9 @@ export function BotTile({
   const failed = home.jobs.failed.filter(own);
   const stopped = waitsFor(bot, home.space);
   // Without the card page nothing says what a bot asks, but in the person's own chat it asks them.
-  const waits = cards.length > 0 || !!screen || (!home.cardPage && stopped === "you");
+  const phase = useDecisionStage(now);
+  const waits =
+    cards.some((card) => !phase(card)) || !!screen || (!home.cardPage && stopped === "you");
   const known = !reading.missing && !reading.old;
   // With nothing to read about it, the bot stands in the middle with the place to write below it.
   const centred = first || (alone && known && !waits && !job);
@@ -83,6 +86,7 @@ export function BotTile({
         first && "look-bot-first",
       )}
       style={botColor(bot)}
+      data-decided={centred && card ? phase(card) : undefined}
       aria-label={bot.name}
       data-testid="look-bot"
     >
@@ -100,7 +104,7 @@ export function BotTile({
               <Link to={`/app/${bot.id}`}>{bot.name}</Link>
             </h2>
             {bot.description ? <p>{bot.description}</p> : null}
-            {known || waits ? (
+            {(known || waits) && !(centred && card) ? (
               <Status waits={waits} job={job} now={now} stopped={stopped !== null} />
             ) : null}
           </div>

@@ -348,7 +348,7 @@
 
   /* A page this wide has room for the last jobs side by side. */
   :is([data-layout="wide"], [data-layout="full"])
-    .look-bot-alone:not(.look-bot-centred)
+    .look-bot-alone:is(:not(.look-bot-centred), [data-decided])
     .look-done
     ul {
     display: flex;
@@ -356,7 +356,7 @@
   }
 
   :is([data-layout="wide"], [data-layout="full"])
-    .look-bot-alone:not(.look-bot-centred)
+    .look-bot-alone:is(:not(.look-bot-centred), [data-decided])
     .look-done
     li {
     flex: 1 1 0;

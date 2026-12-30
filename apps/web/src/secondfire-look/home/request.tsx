@@ -1,19 +1,24 @@
 import { Trans } from "@lingui/react/macro";
 import type { Bot, DashboardCardItem, HomeMail } from "@secondfire/contracts";
-import { askHasReversingMarks, showReversingMarksIn } from "@secondfire/core";
+import { readablePreview, showReversingMarks, showReversingMarksIn } from "@secondfire/core";
+import { mailboxLabel as recipient } from "@secondfire/core/secondfire-home";
 import type { CardSubject } from "@secondfire/i18n/secondfire-home";
 import { cardAction, cardSubject, cardTitle, waitText } from "@secondfire/i18n/secondfire-home";
 import { spaceLabel } from "@secondfire/secondfire-brand/look";
-import { cn } from "@secondfire/ui-web";
+import { cn, Disclosure } from "@secondfire/ui-web";
+import { useState } from "react";
 import { Link } from "react-router-dom";
 import { ReversingMarksNotice } from "../../components/messages/secondfire-marks-notice";
+import { Actions } from "../decisions/actions";
+import { Postponed, useLater, WhenDue } from "../decisions/later";
+import { UndoSpot, useActiveSend } from "../decisions/undo";
 import { Icon } from "../icons";
 import { cardPath } from "../look-address";
-import { useOnline } from "../online";
 import { MailFiles, useReviewedMail } from "./mail-files";
 import type { Layout } from "./parts";
 import { BotFace, Dot, PaperIcon } from "./parts";
 import { RequestFace } from "./request-face";
+import { markedRequest } from "./request-words";
 import "./requests.css";
 
 /** Who asks, then what tells this request from the others. */
@@ -26,11 +31,11 @@ function RequestLine({
   fact?: string;
   named?: boolean;
 }) {
-  const about = fact || card.groupName;
+  const about = fact || (card.groupName && showReversingMarks(card.groupName));
   if (!named && !about) return null;
   return (
     <span>
-      {named ? card.botName : null}
+      {named ? showReversingMarks(card.botName) : null}
       {named && about ? <Dot /> : null}
       {about}
     </span>
@@ -63,14 +68,23 @@ function ReviewedRow({ preview, ...props }: RowProps & { preview?: number }) {
 }
 
 function Brief({ card, bot, now, mail }: RowProps & { mail: HomeMail | null }) {
-  const subject = about(card, mail);
+  const subject = about(card, showReversingMarksIn(mail));
+  const title = subject?.kind === "email" ? subject.title || cardAction(card) : cardTitle(card);
+  const preview = readablePreview({ title, body: "" }, markedRequest(card, mail));
   return (
     <Link className="look-ask-row" to={cardPath(card.id)}>
       <RequestFace card={card} subject={subject}>
         <BotFace bot={bot} size={28} activity="waiting" />
       </RequestFace>
       <span className="look-row-text">
-        <b>{subject?.kind === "email" ? subject.title || cardAction(card) : cardTitle(card)}</b>
+        <b>
+          {preview.body ? (
+            <span role="note" className="look-name-warning">
+              {preview.body}
+            </span>
+          ) : null}
+          {preview.title}
+        </b>
         <RequestLine
           card={card}
           fact={subject?.kind === "email" ? subject.detail : subject?.title}
@@ -105,24 +119,6 @@ function Subject({ subject }: { subject: CardSubject }) {
   );
 }
 
-/** The way to the card. Without a network it can be read there, and nothing more. */
-function OpenCard({ card }: { card: DashboardCardItem }) {
-  const online = useOnline();
-  return (
-    <div className="look-actions">
-      {online ? null : (
-        <span className="look-off">
-          <Icon name="offline" />
-          <Trans>Without a network you can read, not decide</Trans>
-        </span>
-      )}
-      <Link className="look-button" data-tone="open" to={cardPath(card.id)}>
-        {online ? <Trans>Read and decide</Trans> : <Trans>Open</Trans>}
-      </Link>
-    </div>
-  );
-}
-
 type RequestProps = {
   card: DashboardCardItem;
   bot: Bot | undefined;
@@ -135,27 +131,10 @@ type RequestProps = {
   alone?: boolean;
 };
 
-function about(card: DashboardCardItem, stored: HomeMail | null): CardSubject | null {
-  const mail = showReversingMarksIn(stored); // SECONDFIRE: reversing-marks
+function about(card: DashboardCardItem, mail: HomeMail | null): CardSubject | null {
   return mail
     ? { kind: "email", title: mail.subject, detail: mail.to, text: mail.body }
     : cardSubject(card.block);
-}
-
-/** Separate the display name only when there is a single, complete mailbox. */
-function recipient(text: string) {
-  const opening = text.indexOf("<");
-  const name = text.slice(0, opening).trim();
-  const address = text.slice(opening + 1, -1);
-  if (
-    opening > 0 &&
-    !name.includes("@") &&
-    text.endsWith(">") &&
-    /^[^<>@\s]+@[^<>@\s]+$/.test(address)
-  ) {
-    return { name, address };
-  }
-  return { name: "", address: text };
 }
 
 function Addressee({ text }: { text: string }) {
@@ -182,7 +161,7 @@ function MailAction({ mail, card }: { mail: HomeMail; card: DashboardCardItem })
   return mail.reply ? <Trans>Reply to the email</Trans> : cardTitle(card);
 }
 
-/** The request to read first. It is decided on its card, never from here. */
+/** A compact request shows the real document and opens its card to decide. */
 export function RequestCard(props: RequestProps) {
   const { mail } = useReviewedMail(props.card);
   return <Summary {...props} mail={mail} />;
@@ -192,17 +171,33 @@ function Summary({
   card,
   bot,
   now,
-  spaceName,
+  spaceName: source,
   own = false,
   alone = false,
   mail: stored, // SECONDFIRE: reversing-marks
 }: RequestProps & { mail: HomeMail | null }) {
-  const mail = showReversingMarksIn(stored); // SECONDFIRE: reversing-marks
-  const subject = about(card, stored);
+  const spaceName = source && showReversingMarks(source);
+  const marked = markedRequest(card, stored, source);
+  const mail = showReversingMarksIn(stored);
+  const subject = about(card, mail);
+  const reminder = useLater(card, now);
+  const active = useActiveSend()(card);
+  if (active) return <UndoSpot entry={active} bot={bot} />;
+  if (reminder.at && !mail?.review?.held)
+    return (
+      <Postponed
+        marked={marked}
+        card={card}
+        at={reminder.at}
+        now={now}
+        deadline={mail?.deadline}
+        change={reminder.change}
+      />
+    );
   return (
     // SECONDFIRE: reversing-marks
     <article className={cn("look-ask", alone && "look-ask-alone")} data-marks-scope="">
-      <ReversingMarksNotice show={askHasReversingMarks([stored, card.title, card.block])} />
+      <ReversingMarksNotice show={marked} />
       {alone ? null : (
         <RequestFace card={card} subject={subject}>
           <BotFace bot={bot} size={28} activity="waiting" />
@@ -238,7 +233,7 @@ function Summary({
           </span>
         ) : null}
       </div>
-      {waitsSince(card, now)}
+      {mail?.deadline ? <WhenDue deadline={mail.deadline} now={now} /> : waitsSince(card, now)}
       {!mail && subject?.kind === "email" && subject.detail ? (
         <p className="look-recipient">
           <span>
@@ -269,7 +264,14 @@ function Summary({
           </span>
         </p>
       ) : null}
-      <OpenCard card={card} />
+      <Actions
+        marked={marked}
+        bot={bot}
+        card={card}
+        now={now}
+        mail={stored}
+        later={reminder.change}
+      />
     </article>
   );
 }
@@ -285,20 +287,52 @@ function fitLetter(letter: HTMLDivElement | null) {
   return () => observer.disconnect();
 }
 
-/** The request read whole, for a page that has the room: it still opens its card to decide. */
+/** The full request. Only an offer from the server can expose the five-second shortcut. */
 export function WholeRequest(props: RequestProps) {
-  const { card, now, spaceName } = props;
-  const { mail: stored } = useReviewedMail(card, 0); // SECONDFIRE: reversing-marks
-  const mail = showReversingMarksIn(stored); // SECONDFIRE: reversing-marks
-  const subject = about(card, stored);
-  // SECONDFIRE: reversing-marks
-  if (!subject || (!subject.text && !mail)) return <Summary {...props} mail={stored} own alone />;
+  const { card } = props;
+  const { mail } = useReviewedMail(card, 0);
+  const subject = about(card, showReversingMarksIn(mail));
+  if (!subject || (!subject.text && !mail)) return <Summary {...props} mail={mail} own alone />;
+  return <Letter key={mail?.review?.version ?? card.id} {...props} mail={mail} subject={subject} />;
+}
+
+function Letter({
+  card,
+  bot,
+  now,
+  spaceName: source,
+  mail: stored,
+  subject,
+}: RequestProps & { mail: HomeMail | null; subject: CardSubject }) {
+  const spaceName = source && showReversingMarks(source);
+  const marked = markedRequest(card, stored, source);
+  const mail = showReversingMarksIn(stored);
+  const [preview, ready] = useState(false);
+
+  const reminder = useLater(card, now);
+  const active = useActiveSend()(card);
+  if (active) return <UndoSpot entry={active} bot={bot} />;
+  if (reminder.at && !mail?.review?.held)
+    return (
+      <Postponed
+        marked={marked}
+        card={card}
+        at={reminder.at}
+        now={now}
+        deadline={mail?.deadline}
+        change={reminder.change}
+      />
+    );
   return (
-    <article className="look-ask look-ask-whole">
-      <ReversingMarksNotice show={askHasReversingMarks([stored, card.title, card.block])} />
+    <article
+      className="look-ask look-ask-whole"
+      data-marks-scope=""
+      data-complete={mail?.review ? true : undefined}
+    >
       <header>
+        <ReversingMarksNotice show={marked} />
         <b>{mail ? <MailAction mail={mail} card={card} /> : cardAction(card)}</b>
-        {waitsSince(card, now)}
+        {mail?.deadline ? <WhenDue deadline={mail.deadline} now={now} /> : waitsSince(card, now)}
       </header>
       <dl>
         {subject.detail ? (
@@ -341,13 +375,28 @@ export function WholeRequest(props: RequestProps) {
             </dd>
           </div>
         ) : null}
-        {spaceName ? (
+        {spaceName || mail?.account ? (
           <div>
             <dt>
-              <Trans context="the Space an email or a message leaves from">From</Trans>
+              {mail?.account ? (
+                <Trans context="label chosen for the mail connection">Connection name</Trans>
+              ) : (
+                <Trans context="the Space an email or a message leaves from">From</Trans>
+              )}
             </dt>
             <dd>
-              <Trans>{spaceName}, in your name</Trans>
+              {mail?.account ? (
+                <>
+                  <bdi>{mail.account}</bdi>
+                  {spaceName && spaceName !== mail.account ? (
+                    <>
+                      , {spaceLabel} {spaceName}
+                    </>
+                  ) : null}
+                </>
+              ) : (
+                <Trans>{spaceName}, in your name</Trans>
+              )}
             </dd>
           </div>
         ) : null}
@@ -359,20 +408,59 @@ export function WholeRequest(props: RequestProps) {
             <dd>{subject.title}</dd>
           </div>
         ) : null}
+        {mail?.review?.original ? (
+          <div>
+            <dt>
+              <Trans context="email draft">Changes</Trans>
+            </dt>
+            <dd>
+              <Disclosure
+                summary={<Trans>Compare with the first draft</Trans>}
+                contentClassName="look-original"
+              >
+                <bdi>{mail.review.original.to}</bdi>
+                <p>{mail.review.original.subject}</p>
+                <p>{mail.review.original.body}</p>
+              </Disclosure>
+            </dd>
+          </div>
+        ) : null}
       </dl>
       <div key={card.id} ref={fitLetter} className="look-letter">
-        {subject.text.split(/\n{2,}/).map((paragraph, index) => (
-          <p key={index}>{paragraph}</p>
-        ))}
+        {mail?.review ? (
+          <p>
+            {mail.body.split(/(\n\n)/).map((text, index) =>
+              text === "\n\n" ? (
+                <span key={index} className="look-break">
+                  {text}
+                </span>
+              ) : (
+                text
+              ),
+            )}
+          </p>
+        ) : (
+          subject.text.split(/\n{2,}/).map((paragraph, index) => <p key={index}>{paragraph}</p>)
+        )}
         {mail?.html ? (
           <p>
             <Trans>Read the formatted message on the request.</Trans>
           </p>
         ) : null}
       </div>
-      {/* SECONDFIRE: reversing-marks */}
-      {stored ? <MailFiles key={`files-${card.id}`} mail={stored} card={card} /> : null}
-      <OpenCard card={card} />
+      {stored ? (
+        <MailFiles key={`files-${card.id}`} mail={stored} card={card} onReady={() => ready(true)} />
+      ) : null}
+      <Actions
+        marked={marked}
+        bot={bot}
+        card={card}
+        mail={stored}
+        now={now}
+        detail
+        preview={preview}
+        later={reminder.change}
+      />
     </article>
   );
 }

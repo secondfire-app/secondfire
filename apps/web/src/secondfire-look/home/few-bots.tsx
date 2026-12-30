@@ -1,9 +1,11 @@
+import { useDecisionStage } from "../decisions/later";
 import { useBarGrowth } from "../frame/bar-preferences";
 import { Icon } from "../icons";
 import { OtherJobs } from "./other-jobs";
 import "./few-bots.css";
 import { Trans } from "@lingui/react/macro";
 import type { Bot } from "@secondfire/contracts";
+import { showReversingMarks } from "@secondfire/core";
 import { clockText, dateText } from "@secondfire/i18n/secondfire-home";
 import type { ReactNode } from "react";
 import { useRef } from "react";
@@ -105,18 +107,23 @@ function News({
   now: Date;
   first: boolean;
 }) {
+  const phase = useDecisionStage(now);
   const name = bots[0]?.name;
   if (first) return <Trans context="introduces a new bot">Here is {name}.</Trans>;
-  const card = needs?.cards[0];
-  const asks = card?.botName;
+  const card = needs?.cards.find((item) => !phase(item));
+  const asks = card && showReversingMarks(card.botName);
   if (card?.block.kind === "ask" && card.block.approvalEffectId)
     return <Trans>{asks} waits for your yes.</Trans>;
   const screen = needs?.screens[0];
-  const waiting = asks ?? (screen && botById.get(screen.botId)?.name);
+  const waiting = asks ?? (screen && showReversingMarks(botById.get(screen.botId)?.name ?? ""));
   if (waiting) return <Trans>{waiting} waits for you.</Trans>;
+  if (needs?.cards.some((item) => phase(item) === "later"))
+    return <Trans>A decision for later.</Trans>;
   if (readings.bot.missing) return dateText(now);
   const working = jobs.working[0] && botById.get(jobs.working[0].run.botId)?.name;
   if (working) return <Trans>{working} is at work.</Trans>;
+  if (needs?.cards.some((item) => phase(item) === "sending"))
+    return <Trans context="during the undo period">Nothing waits for you.</Trans>;
   return needs ? <Trans>Nothing waits for you.</Trans> : dateText(now);
 }
 
@@ -154,6 +161,7 @@ function SideDay({ home, day, now }: Pick<HomeParts, "home" | "day" | "now">) {
     }),
     ...calendarEntries(home, home.appointments?.tomorrow),
   ].sort((a, b) => a.order - b.order);
+  const phase = useDecisionStage(now);
   const isPast = (mark: (typeof marks)[number]) => (mark.from ?? nowMinute) <= nowMinute;
   const line = ({
     id,
@@ -176,6 +184,9 @@ function SideDay({ home, day, now }: Pick<HomeParts, "home" | "day" | "now">) {
       state={kind}
       note={note}
       past={done}
+      decision={
+        kind === "waiting" ? phase(home.needs?.cards.find((card) => card.id === id)) : undefined
+      }
     />
   );
   const time = clockText(now);
@@ -263,7 +274,9 @@ function DayLine({
   time,
   title,
   state,
+  decision,
 }: {
+  decision?: "sending" | "later";
   to: string;
   locationState?: unknown;
   past?: boolean;
@@ -275,7 +288,14 @@ function DayLine({
 }) {
   const news: Record<typeof state, ReactNode> = {
     appointment: note,
-    waiting: <Trans context="a bot">Waits for you</Trans>,
+    waiting:
+      decision === "later" ? (
+        <Trans context="a request on Home">Postponed</Trans>
+      ) : decision === "sending" ? (
+        <Trans>Going out shortly</Trans>
+      ) : (
+        <Trans context="a bot">Waits for you</Trans>
+      ),
     running: <Trans context="a bot">At work</Trans>,
     failed: <Trans context="a job in the day">Did not succeed</Trans>,
     planned: <Trans context="an automation in the day">Starts by itself</Trans>,
@@ -283,7 +303,7 @@ function DayLine({
     ran: null,
   };
   return (
-    <li data-state={state} data-past={past || undefined}>
+    <li data-state={decision ?? state} data-past={past || undefined}>
       <Link to={to} state={locationState}>
         <time>{time}</time>
         {state === "appointment" ? (
