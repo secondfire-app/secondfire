@@ -1279,3 +1279,26 @@ describe("oversized Expo push answers", () => {
     await expect(failure).rejects.not.toBeInstanceOf(ResponseTooLargeError);
   });
 });
+
+// SECONDFIRE: reversing-marks
+it("warns before the content of any push, and cuts no code in half", async () => {
+  const tokens = new MemoryPushTokenStore();
+  await tokens.save("user-1", "ExponentPushToken[fake]");
+  const sent: Array<{ title: string; body: string }> = [];
+  vi.stubGlobal("fetch", async (_: string, init: { body: string }) => {
+    sent.push(JSON.parse(init.body));
+    return jsonResponse({ data: { status: "ok", id: "1" } });
+  });
+  await new ExpoPushProvider(tokens).deliver(
+    {
+      kind: "help",
+      title: "Bot \u202Ettb",
+      body: `${"a".repeat(135)}\u202E${"b".repeat(80)}`,
+      botId: "b",
+      threadId: "t",
+    },
+    notifyContext,
+  );
+  expect(sent[0]!.title).toBe("Bot \\u{202e}ttb");
+  expect(sent[0]!.body).toBe(`⚠ Segni invisibili · Invisible characters\n${"a".repeat(135)}…`);
+});

@@ -1,4 +1,6 @@
 import { useLingui } from "@lingui/react/macro";
+// SECONDFIRE: reversing-marks
+import { markdownAskHasMarks, readableMarkdownAsk } from "@secondfire/chat-ui/marks-markdown";
 import type {
   CardAnswer,
   DashboardCardItem,
@@ -11,6 +13,8 @@ import {
   formatDashboardCardAge,
   isApprovalAskBlock,
   nextDashboardCardId,
+  // SECONDFIRE: reversing-marks
+  showReversingMarks,
 } from "@secondfire/core";
 import { dashboardKindLabel, dashboardTriggerLabel } from "@secondfire/i18n/workspace-apps";
 import { mobileRadius, typeScale } from "@secondfire/ui-tokens";
@@ -34,9 +38,12 @@ import { AskTitle } from "../../components/cards/AskTitle";
 import { ChoiceCard } from "../../components/cards/ChoiceCard";
 import { McpApprovalCard } from "../../components/cards/McpApprovalCard";
 import { OutgoingDraftCard } from "../../components/cards/OutgoingDraftCard";
+import { ReversingMarksNotice } from "../../components/cards/secondfire-marks-notice"; // SECONDFIRE: reversing-marks
 import { ThreadCard } from "../../components/cards/ThreadCard";
 import { ToolQuestionCard } from "../../components/cards/ToolQuestionCard";
 import { AskBlock } from "../../components/thread/ask-block";
+// SECONDFIRE: approval-recipients
+import { EmailApprovalDetail } from "../../components/thread/email-approval-detail";
 import { EmptyState } from "../../components/ui/empty-state";
 import { LoadFailure } from "../../components/ui/load-failure";
 import { LoadingIndicator } from "../../components/ui/loading-indicator";
@@ -217,7 +224,8 @@ export default function DashboardScreen() {
                 </Text>
               </View>
               <Text numberOfLines={2} style={[styles.rowTitle, { color: tokens.foreground }]}>
-                {item.title}
+                {/* SECONDFIRE: reversing-marks */}
+                {showReversingMarks(item.title)}
               </Text>
               <Text style={[styles.meta, { color: tokens.mutedForeground }]}>
                 {dashboardTriggerLabel(item.trigger)} / {dashboardKindLabel(item.kind)}
@@ -423,7 +431,8 @@ function MobileDashboardCard({
   onDone: () => Promise<void>;
 }) {
   const tokens = useMobileTokens();
-  const { block, botId, threadId, messageId, runId, canAnswer } = item;
+  const { botId, threadId, messageId, runId, canAnswer } = item;
+  const block = readableMarkdownAsk(item.block); // SECONDFIRE: reversing-marks
 
   if (block.kind === "choice") {
     return <ChoiceCard botId={botId} block={block} onDismissed={() => void onDone()} />;
@@ -457,7 +466,7 @@ function MobileDashboardCard({
   if (block.input === "secret" || block.input === "text") {
     return (
       <AskBlock
-        ask={block}
+        ask={item.block as typeof block} // SECONDFIRE: reversing-marks
         canAnswer={canAnswer}
         canDismiss={canAnswer}
         onAnswer={(text, fields, remember) => onAnswerAsk(text, fields, remember)}
@@ -468,13 +477,20 @@ function MobileDashboardCard({
   }
   return (
     <ThreadCard testID="dashboard-ask-card" sizing="thread" gap={10}>
+      {/* SECONDFIRE: reversing-marks */}
+      <ReversingMarksNotice show={markdownAskHasMarks(item.block)} />
       <AskTitle
         block={block}
+        marked={markdownAskHasMarks(item.block)} // SECONDFIRE: reversing-marks
         muted={block.status === "answered"}
         textProps={{ accessibilityRole: "header" }}
         onAnswer={canAnswer ? (answer) => onAnswerAsk(answer) : undefined}
       />
-      {block.detail ? (
+      {/* The chat's email view lists To and Cc. */}
+      {/* SECONDFIRE: approval-recipients */}
+      {block.emailEnvelope ? (
+        <EmailApprovalDetail block={block} />
+      ) : block.detail ? (
         <Text style={[styles.detailText, { color: tokens.mutedForeground }]}>{block.detail}</Text>
       ) : null}
       {block.actions && block.actions.length > 0 ? (

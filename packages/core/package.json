@@ -8,6 +8,7 @@
     "./published-copy": "./src/primitives/secondfire-published-copy.ts",
     "./desktop-scheme": "./src/deployment/secondfire-desktop-scheme.ts",
     "./secondfire-home": "./src/secondfire-home/index.ts",
+    "./mark-references": "./src/secondfire-marks/references.ts",
     ".": {
       "types": "./src/index.ts",
       "development": "./src/index.ts",
