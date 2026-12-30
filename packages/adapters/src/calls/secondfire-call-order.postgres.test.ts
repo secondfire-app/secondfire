@@ -349,6 +349,22 @@ async function then(call: TestCall, happens: () => void) {
       expect(await call.unread()).toBe(true);
     });
 
+    it("is unread when the rest was left out because they had talked meanwhile", async () => {
+      const call = await answered();
+      call.device.takes = 2;
+      read(call);
+      await vi.waitFor(() => expect(call.device.chunks).toBe(2));
+      await call.drop();
+      call.device.takes = Number.POSITIVE_INFINITY;
+      const back = await call.comeBack(true);
+      // The device plays this right after the first half, and cannot tell that something is missing.
+      read(call, "Eccomi.", 200, "next");
+      await vi.waitFor(() => expect(call.device.chunks).toBe(4));
+      await wait(500);
+      await back.hangUp();
+      expect(await call.unread()).toBe(true);
+    });
+
     it("is unread when another device reports the same sound", async () => {
       const call = await answered();
       const { voice, device } = call;

@@ -16,6 +16,11 @@ export function marked(ms: number, id: number): string {
   return sound.toString("base64");
 }
 
+/** Half a second of a voice. */
+const LOUD = Buffer.from(
+  Int16Array.from({ length: 12_000 }, (_, i) => 8_000 * Math.sin((2 * Math.PI * i) / 30)).buffer,
+).toString("base64");
+
 const mark = (payload: string) => {
   const sound = Buffer.from(payload, "base64");
   return sound.length ? sound.readUInt32LE() : 0;
@@ -62,10 +67,11 @@ export class TestDevice {
     this.ws.terminate();
   }
 
-  /** Takes the call back on another connection. */
-  returns(ws: WebSocket, token: string) {
+  /** Takes the call back on another connection, maybe with what the caller said meanwhile. */
+  returns(ws: WebSocket, token: string, spoke = false) {
     this.listen(ws);
     this.say({ type: "return", token, received: this.received });
+    if (spoke) this.say({ type: "audio", payload: LOUD, seq: 1 });
     this.say({ type: "alive", received: this.received });
   }
 

@@ -314,11 +314,11 @@ export function liveCallFixture() {
         device.lose();
         await vi.waitFor(() => expect(client.readyState).toBe(client.CLOSED), SLOW);
       },
-      comeBack: async () => {
+      comeBack: async (spoke = false) => {
         const ready = got.find((message) => message.type === "ready");
         const back = dial("&resume=return");
         await once(back.client, "open");
-        device.returns(back.client, ready?.resume?.token ?? "");
+        device.returns(back.client, ready?.resume?.token ?? "", spoke);
         await vi.waitFor(
           () => expect(back.got).toContainEqual(expect.objectContaining({ type: "returned" })),
           SLOW,
