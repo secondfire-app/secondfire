@@ -1,20 +1,12 @@
 import type { Message } from "@earendil-works/pi-ai";
 import type { AgentRunRequest } from "@secondfire/adapter-kit";
-import { isRecord } from "@secondfire/core";
 import { USE_TOOL } from "../../../../tools/bridge-tool-names.js";
 import { PILOT_NOT_AVAILABLE } from "../pilot-work.prompt.js";
 import { isSystemResult } from "./system-results.js";
+import { savedPilotResult } from "./without-said.js";
 
 const PILOT_WORK = "pilot_work";
 type Segment = NonNullable<AgentRunRequest["history"][number]["segments"]>[number];
-
-/** A result kept by a version that still saved what Freefall's model said. Those words never come out again. */
-export function savedPilotResult<T>(tool: string, result: T): T {
-  if (tool !== PILOT_WORK || !isRecord(result)) return result;
-  const kept = { ...result };
-  delete kept.said;
-  return kept;
-}
 
 /**
  * Every result of now kept as JSON starts with this, so a shortened one still says that no words are in it. It is one

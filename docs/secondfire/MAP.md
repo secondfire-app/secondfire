@@ -383,6 +383,7 @@ The official engine proposes opening a document in an enrolled test application.
 - `packages/adapters/src/runs/tools/freefall/pilot-end.ts` — The end of a job: what the computer closed, and what the history and the card say of it.
 - `packages/adapters/src/runs/tools/freefall/pilot-work.prompt.ts`
 - `packages/adapters/src/runs/tools/freefall/saved-results/pilot-result.ts` — Gives back a saved result of Pilot only when it surely holds no word of Freefall's model: the mark of new results, or a message of the system. Anything else becomes a fixed sentence.
+- `packages/adapters/src/runs/tools/freefall/saved-results/without-said.ts` — Takes the words out of a result kept as an object, for the replay of an approved call.
 - `packages/adapters/src/runs/tools/freefall/saved-results/system-results.ts` — The system's own messages that can stand for a result of Pilot, compared whole.
 - `packages/adapters/src/runtime/pi/secondfire-pilot-words.test.ts`
 - `packages/adapters/src/runs/tools/freefall/pilot-work.tool-definition.ts`
