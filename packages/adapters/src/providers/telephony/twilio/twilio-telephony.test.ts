@@ -43,7 +43,10 @@ describe("TwilioTelephonyProvider", () => {
       [201, { sid: NUMBER, phone_number: "+15550001111" }],
     ]);
     await expect(
-      twilio.buyNumber({ voiceUrl: "https://rakazo.example/api/phone-calls/inbound" }, signal),
+      twilio.buyNumber(
+        { voiceUrl: "https://rakazo.example/api/phone-calls/inbound", name: "attempt-1" }, // SECONDFIRE: phone-line-once
+        signal,
+      ),
     ).resolves.toEqual({ externalId: NUMBER, number: "+15550001111" });
     expect(requests[0]?.url).toBe(
       `${BASE}AvailablePhoneNumbers/US/Local.json?VoiceEnabled=true&PageSize=1`,
@@ -56,6 +59,7 @@ describe("TwilioTelephonyProvider", () => {
       PhoneNumber: "+15550001111",
       VoiceUrl: "https://rakazo.example/api/phone-calls/inbound",
       VoiceMethod: "POST",
+      FriendlyName: "attempt-1", // SECONDFIRE: phone-line-once
     });
   });
 

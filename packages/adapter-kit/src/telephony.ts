@@ -61,10 +61,17 @@ export interface TelephonyProvider {
     minuteCostUsd?: number;
   }>;
   /** Buys a voice number; calls to it fetch `voiceUrl`, which answers with `inboundResponse`. */
+  // SECONDFIRE: phone-line-once
+  /** Keeps `name` with the number. Throws `NoNumberBoughtError` when nothing was bought. */
   buyNumber(
-    input: { voiceUrl: string },
+    input: { voiceUrl: string; name: string },
     signal: AbortSignal,
   ): Promise<{ externalId: string; number: string }>;
+  /** The numbers the account has under exactly this name. */
+  numbersNamed(
+    name: string,
+    signal: AbortSignal,
+  ): Promise<{ externalId: string; number: string }[]>; // SECONDFIRE: phone-line-once
   releaseNumber(externalId: string, signal: AbortSignal): Promise<void>;
   placeCall(request: PlacePhoneCallRequest, signal: AbortSignal): Promise<{ externalId: string }>;
   /** Points a live call's audio at a new stream without hanging up, e.g. after a process stops. */

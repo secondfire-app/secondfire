@@ -1339,6 +1339,7 @@ describePostgres("row-level security (PostgreSQL)", () => {
     )._runtimeDataModel;
     const mapped = [...ROW_SECURITY_MODELS].map((name) => models[name]?.dbName ?? name);
     mapped.push("phone_callback_blocks", "phone_callback_claims"); // SECONDFIRE: tests
+    mapped.push("phone_callback_checks", "phone_line_purchases"); // SECONDFIRE: tests
     expect(tables).toEqual(mapped.sort());
   });
 });

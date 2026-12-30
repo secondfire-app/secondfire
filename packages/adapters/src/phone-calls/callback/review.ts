@@ -14,11 +14,16 @@ export type Reviewer = (
   signal: AbortSignal,
 ) => Promise<string>;
 
-export async function review(judge: Judge | undefined, input: Review, stop?: AbortSignal) {
+export async function review(
+  judge: Judge | undefined,
+  input: Review,
+  stop?: AbortSignal,
+  withinMs = input.kind === "consent" ? 900 : 2000,
+) {
   if (!judge || stop?.aborted) return "";
   const controller = new AbortController();
   const signal = stop ? AbortSignal.any([controller.signal, stop]) : controller.signal;
-  const timer = setTimeout(() => controller.abort(), input.kind === "consent" ? 900 : 2000);
+  const timer = setTimeout(() => controller.abort(), withinMs);
   try {
     return await withAbort(judge(input, signal), signal);
   } catch {
@@ -71,10 +76,29 @@ export class SpeechWindow {
   }
 }
 
-export async function suppressionReview(judge: Judge | undefined, answer: string) {
-  if (answer.length > 16000) return "";
-  const result = await review(judge, { kind: "suppression", answer });
-  if (result === "unchecked") return result;
-  const normalized = result.trim().toLowerCase().replace(/\.$/, "");
-  return normalized === "clear" || normalized === "block" ? normalized : "";
+/** What one check reads. A longer conversation takes several, and each has to be clear. */
+const CHECKED_CHARS = 16_000;
+
+export async function suppressionReview(
+  judge: Judge | undefined,
+  answer: string,
+  withinMs?: number,
+): Promise<"clear" | "block" | "unchecked" | ""> {
+  const parts = [""];
+  for (const line of answer.split("\n")) {
+    if (parts.at(-1)!.length + line.length >= CHECKED_CHARS) parts.push("");
+    parts[parts.length - 1] += `${line}\n`;
+  }
+  const verdicts = await Promise.all(
+    parts.filter(Boolean).map(async (part) => {
+      if (part.length > CHECKED_CHARS + 1) return "";
+      const input = { kind: "suppression" as const, answer: part.trimEnd() };
+      const result = await review(judge, input, undefined, withinMs);
+      return result === "unchecked" ? result : result.trim().toLowerCase().replace(/\.$/, "");
+    }),
+  );
+  if (verdicts.includes("block")) return "block";
+  for (const verdict of ["clear", "unchecked"] as const)
+    if (verdicts.every((given) => given === verdict)) return verdict;
+  return "";
 }

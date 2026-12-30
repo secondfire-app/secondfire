@@ -93,7 +93,7 @@ export async function checkReviewEnd(
       run.spaceId,
       (await import("./phone-call.test-support.js")).PHONE_CALL_INPUT.to,
     ),
-  ).toBeUndefined();
+  ).toEqual({ error: expect.stringContaining("has not been checked yet") });
 }
 
 export async function checkBookingHandover(

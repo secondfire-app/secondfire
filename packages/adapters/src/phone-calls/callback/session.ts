@@ -1,11 +1,13 @@
 import { randomUUID } from "node:crypto";
+import type { RealtimeFanout } from "@secondfire/adapter-kit";
 import type { HeldLease } from "@secondfire/db";
+import { publishSpaceChange } from "@secondfire/db";
 import { getLogger } from "@secondfire/logging";
 import type { Access, CalendarDeps } from "./calendar.js";
 import { calendarAccess, createAppointment, freeSlots } from "./calendar.js";
 import { callbackInstructions } from "./callback.prompt.js";
 import { callbackTools } from "./callback.tool-definition.js";
-import type { Slot, State } from "./plan.js";
+import type { Plan, Slot, State } from "./plan.js";
 import { callbacksEnabled, PlanState } from "./plan.js";
 import {
   correction,
@@ -19,9 +21,10 @@ import type { Judge, Reviewer } from "./review.js";
 import { review, SpeechWindow, suppressionReview } from "./review.js";
 import type { Change } from "./store.js";
 import { callbackStore, withoutClaims } from "./store.js";
+import { AFTER_CHECK } from "./suspension.js";
 
 export function openCallback(
-  deps: CalendarDeps & { review?: Reviewer },
+  deps: CalendarDeps & { review?: Reviewer; realtime?: RealtimeFanout },
   call: {
     id: string;
     userId: string;
@@ -47,13 +50,18 @@ export function openCallback(
   return new CallbackSession(
     state,
     calendarAccess(deps, call, state.plan, signal),
-    callbackStore(deps.prisma, call.id, lease),
+    callbackStore(deps.prisma, call.id, lease, () =>
+      publishSpaceChange(deps.realtime, call.spaceId, "phoneBlocks"),
+    ),
     signal,
     notify,
     reviewer ? (input, signal) => reviewer(call, input, signal) : undefined,
     (slots) => withoutClaims(deps.prisma, state.plan.binding!, slots),
   );
 }
+
+/** What JavaScript calls the values of an approved field. */
+const valueType = (type: Plan["fields"][number]["type"]) => (type === "text" ? "string" : type);
 
 const replyWindow = 15000;
 function reference(slot: Slot, period: boolean) {
@@ -312,9 +320,10 @@ export class CallbackSession {
     const answer = [...earlier, ...this.partyLines, this.partial].join("\n").trim();
     if (!answer) return false;
     const result = await suppressionReview(this.judge, answer);
-    if (result === "unchecked") return false;
     if (result === "block") await this.handle("stop_callbacks", {});
-    if (result !== "clear" && !this.stopped) await this.save({ kind: "unchecked" });
+    // A request that could not be saved as a block keeps the number waiting for its check.
+    if (!this.stopped)
+      await this.save({ kind: result === "block" ? "unchecked" : AFTER_CHECK[result] });
     return this.stopped;
   }
   input(payload: string) {
@@ -600,7 +609,7 @@ export class CallbackSession {
         if (
           index < 0 ||
           (value !== null &&
-            (typeof value !== this.state.plan.fields[index]!.type ||
+            (typeof value !== valueType(this.state.plan.fields[index]!.type) ||
               (typeof value === "string" && (!value.trim() || value.length > 200)) ||
               (typeof value === "number" && !Number.isFinite(value))))
         )

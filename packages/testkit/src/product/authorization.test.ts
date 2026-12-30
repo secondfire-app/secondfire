@@ -1102,6 +1102,8 @@ describeWithDatabase("API authorization and resource isolation", () => {
       ["spaceSettings/blockAccess"],
       ["spaceSettings/blockedNumbers"],
       ["spaceSettings/changeBlock"], // SECONDFIRE: phone-callbacks
+      ["spaceSettings/numberPurchase"], // SECONDFIRE: phone-line-once
+      ["spaceSettings/declareNumberAbsent"], // SECONDFIRE: phone-line-once
       ["spaceSettings/setBrowser"],
       ["spaceSettings/overrides"],
       ["spaceSettings/setOverride"],

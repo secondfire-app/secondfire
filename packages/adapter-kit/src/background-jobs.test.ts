@@ -49,6 +49,7 @@ function handlers(): BackgroundJobHandlers {
     "call.expire": vi.fn(async () => undefined),
     "phone_call.recover": vi.fn(async () => undefined),
     "phone_call.hangup": vi.fn(async () => undefined),
+    "phone_line.purchase": vi.fn(async () => undefined), // SECONDFIRE: phone-line-once
     "phone_call.wake": vi.fn(async () => undefined),
     "history.compact": vi.fn(async () => undefined),
     "memory.submit-turn": vi.fn(async () => undefined),

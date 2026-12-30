@@ -527,6 +527,7 @@ export function createBackgroundJobHandlers(deps: {
     "phone_call.recover": async ({ callId, hold }) =>
       hold ? phoneCalls().checkHold(callId) : phoneCalls().recover(callId, "recover"),
     "phone_call.hangup": async ({ callId }) => phoneCalls().recover(callId, "hangup"),
+    "phone_line.purchase": async (purchase) => phoneCalls().purchases.settle(purchase), // SECONDFIRE: phone-line-once
     "call.expire": asOwner(
       thread,
       async (payload: BackgroundJobPayloads["call.expire"], _execution, tenant) => {

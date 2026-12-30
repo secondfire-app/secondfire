@@ -442,9 +442,7 @@ it("persists an immediate opt-out across calls in the same Space", async () => {
     }),
     $queryRaw: async (parts: TemplateStringsArray, ...values: unknown[]) =>
       parts.join("").includes("phone_callback_blocks")
-        ? keys.has(JSON.stringify(values))
-          ? [{}]
-          : []
+        ? [{ blocked: keys.has(JSON.stringify(values.slice(0, 2))), unchecked: false }]
         : [{}],
     $executeRaw: async (_: unknown, ...values: unknown[]) =>
       keys.add(JSON.stringify(values.slice(0, 2))),
@@ -754,7 +752,7 @@ it.each(["unchecked", "Clear", "clear.", "", "unclear", "possible", "slow"])(
     expect(await end).toBe(false);
     expect(changes).toEqual(
       result === "unchecked" || result.toLowerCase().startsWith("clear")
-        ? []
+        ? [{ kind: "checked" }]
         : [{ kind: "unchecked" }],
     );
   },

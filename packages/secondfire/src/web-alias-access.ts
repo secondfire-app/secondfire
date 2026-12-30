@@ -12,6 +12,7 @@ import {
   OrganizationInvitationEmailError,
   OrganizationInvitationNotFoundError,
 } from "@secondfire/db";
+import { BLOCKED_NUMBER_PROCEDURES } from "./blocked-number-procedures.js";
 import { pilotCanEnterSpace } from "./data-levels.js";
 import { pilotEnabled } from "./runtime.js";
 
@@ -924,9 +925,7 @@ export const ALLOWED_ALIAS_MEMBER_RPC_PROCEDURES = new Set([
   "aiConsent/decline",
   "spacePolicy/get",
   "spaceSettings/browser",
-  "spaceSettings/blockAccess",
-  "spaceSettings/blockedNumbers",
-  "spaceSettings/changeBlock",
+  ...BLOCKED_NUMBER_PROCEDURES,
   "spaceSettings/setBrowser",
   "spaceSettings/overrides",
   "spaceSettings/setOverride",

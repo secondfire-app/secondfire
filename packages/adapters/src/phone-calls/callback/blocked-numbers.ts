@@ -11,6 +11,7 @@ import {
   SpaceOwnerRequiredError,
 } from "@secondfire/db";
 import { parsePhoneNumberFromString } from "libphonenumber-js/max";
+import { decideCheck, displayNumber, openChecks } from "./open-checks.js";
 import { destination, unblockNumber } from "./store.js";
 
 type Viewer = { spaceId: string; userId: string };
@@ -33,7 +34,7 @@ export async function showPhoneBlocks(db: PrismaClient, actor: Viewer, enabled: 
       (
         await db.$queryRaw<
           unknown[]
-        >`SELECT 1 FROM phone_callback_blocks WHERE "spaceId"=${actor.spaceId} LIMIT 1`
+        >`SELECT 1 FROM phone_callback_blocks WHERE "spaceId"=${actor.spaceId} UNION ALL SELECT 1 FROM phone_callback_checks WHERE "spaceId"=${actor.spaceId} LIMIT 1`
       ).length > 0,
   );
 }
@@ -60,6 +61,7 @@ export async function blockedNumbers(
       spaceName: (
         await db.space.findUniqueOrThrow({ where: { id: spaceId }, select: { name: true } })
       ).name,
+      checks: await openChecks(db, actor, access === "manage"),
       rows: await Promise.all(
         rows.map(async (row) => {
           const key = await ring.byId(ciphertextKeyId(row.details)!);
@@ -79,9 +81,7 @@ export async function blockedNumbers(
           return {
             name,
             number,
-            display:
-              parsePhoneNumberFromString(number)?.formatInternational().replaceAll("-", " ") ??
-              number,
+            display: displayNumber(number),
             version: row.version,
             origin: row.origin,
             date: row.created_at.toISOString(),
@@ -95,6 +95,7 @@ export async function changeBlock(
   db: PrismaClient,
   actor: Viewer,
   input: RpcInput<"spaceSettings/changeBlock">,
+  events?: Parameters<typeof decideCheck>[3],
 ): Promise<RpcOutput<"spaceSettings/changeBlock">> {
   if ((await blockAccess(db, actor)) !== "manage") throw new SpaceOwnerRequiredError();
   const { spaceId, userId } = actor;
@@ -103,6 +104,7 @@ export async function changeBlock(
       return (await unblockNumber(db, spaceId, input.number, userId, input))
         ? "changed"
         : "unchanged";
+    if (input.action !== "add") return decideCheck(db, actor, input, events);
     const compact = input.number
       .trim()
       .replace(/^00/, "+")

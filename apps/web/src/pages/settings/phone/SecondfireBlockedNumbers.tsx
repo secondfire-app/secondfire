@@ -1,6 +1,6 @@
 import { useLingui } from "@lingui/react/macro";
 import type { BlockChange } from "@secondfire/i18n/blocked-numbers";
-import { blockCopy, visibleBlocks } from "@secondfire/i18n/blocked-numbers";
+import { blockCopy, blockRows, changesFor, visibleBlocks } from "@secondfire/i18n/blocked-numbers";
 import { Button, Input, SectionHeading } from "@secondfire/ui-web";
 import { useQuery } from "@tanstack/react-query";
 import { ChevronLeft, Plus } from "lucide-react";
@@ -13,15 +13,21 @@ import {
   SettingsRow,
 } from "../../../components/settings/SettingsRows";
 import { useSave, useSpaceQueries } from "../../../lib/query/query";
+import { NumberPurchase } from "./SecondfireNumberPurchase";
 
 export function BlockLink({ open }: { open: () => void }) {
   const { i18n } = useLingui();
   const access = useQuery(useSpaceQueries().spaceSettings.blockAccess.queryOptions());
-  return access.data ? (
-    <SettingsGroup>
-      <SettingsListRow label={blockCopy(i18n.locale).title} onClick={open} />
-    </SettingsGroup>
-  ) : null;
+  return (
+    <>
+      <NumberPurchase />
+      {access.data ? (
+        <SettingsGroup>
+          <SettingsListRow label={blockCopy(i18n.locale).title} onClick={open} />
+        </SettingsGroup>
+      ) : null}
+    </>
+  );
 }
 export function BlockPage({ back }: { back: () => void }) {
   const { i18n } = useLingui();
@@ -54,8 +60,13 @@ export function BlockPage({ back }: { back: () => void }) {
       }
     },
   });
-  const { items, searchable } = visibleBlocks(data?.rows ?? [], query);
-  const button = confirmation?.action === "remove" ? c.remove : c.block;
+  const rows = data ? blockRows(data) : [];
+  const { items, searchable } = visibleBlocks(rows, query);
+  const button = confirmation && c.actionLabel(confirmation);
+  const shown =
+    confirmation &&
+    "version" in confirmation &&
+    rows.find((row) => row.version === confirmation.version)?.display;
   return (
     <div className="space-y-4">
       <Button size="sm" variant="ghost" onClick={back}>
@@ -144,32 +155,30 @@ export function BlockPage({ back }: { back: () => void }) {
                     }
                     control={
                       data.manage ? (
-                        <Button
-                          size="sm"
-                          variant="ghost"
-                          aria-label={`${c.remove} ${row.display}`}
-                          onClick={() =>
-                            confirm({
-                              action: "remove",
-                              number: row.number,
-                              origin: row.origin,
-                              version: row.version,
-                            })
-                          }
-                        >
-                          {c.remove}
-                        </Button>
+                        <div className="flex gap-1">
+                          {changesFor(row).map((choice) => (
+                            <Button
+                              key={choice.action}
+                              size="sm"
+                              variant="ghost"
+                              aria-label={`${c.actionLabel(choice)} ${row.display}`}
+                              onClick={() => confirm(choice)}
+                            >
+                              {c.actionLabel(choice)}
+                            </Button>
+                          ))}
+                        </div>
                       ) : null
                     }
                   />
                 ))
               ) : (
-                <SettingsRow label={data.rows.length ? c.none : c.empty} />
+                <SettingsRow label={rows.length ? c.none : c.empty} />
               )}
             </SettingsGroup>
-            {data.manage && confirmation && (
+            {data.manage && confirmation && button && (
               <ConfirmDialog
-                title={`${button} ${confirmation.action === "remove" ? (data.rows.find((row) => row.version === confirmation.version)?.display ?? confirmation.number) : confirmation.number}?`}
+                title={`${button} ${shown || confirmation.number}?`}
                 description={c.confirmation(confirmation)}
                 confirmLabel={button}
                 busy={change.pending}
