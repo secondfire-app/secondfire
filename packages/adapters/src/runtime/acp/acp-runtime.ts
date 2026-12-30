@@ -182,8 +182,7 @@ async function runAcpTurn(
 ): Promise<void> {
   const refusal = options.accessCheck
     ? await options.accessCheck()
-    : // SECONDFIRE: brand
-      `${descriptor.label} runs only inside the Secondfire API and worker.`;
+    : `${descriptor.label} runs only inside the Secondfire API and worker.`; // SECONDFIRE: brand
   if (refusal) throw new Error(refusal);
   signal.throwIfAborted();
 

@@ -354,7 +354,7 @@ The official engine proposes opening a document in an enrolled test application.
 - `packages/adapters/src/runs/tools/freefall/secondfire-engine.prompt.ts`
 - `packages/adapters/src/runs/tools/freefall/secondfire-engine.ts`
 - `packages/adapters/src/runs/tools/freefall/status.ts`
-- `packages/chat-ui/src/secondfire-engine-card.ts`
+- `packages/chat-ui/src/pilot/secondfire-engine-card.ts`
 - `packages/contracts/src/computers/secondfire-engine.ts`
 - `packages/db/src/computers/secondfire-freefall-access.ts`
 - `packages/db/src/threads/approval/secondfire-standing.ts`

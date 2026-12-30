@@ -108,6 +108,23 @@ describe("while the bot looks something up", () => {
   });
 });
 
+describe("whether the caller may know the answer already", () => {
+  it("only after the model spoke aloud first, and never once a guess was muted", () => {
+    const silent = call();
+    silent.gate.begin("lead");
+    expect(silent.gate.repliedFirst("lead")).toBe(false);
+
+    const c = call();
+    c.caller("Quanti lead oggi?");
+    c.voice("Due lead.");
+    c.gate.begin("lead");
+    expect(c.gate.repliedFirst("lead")).toBe(true);
+    c.voice("Anzi, tre lead.");
+    expect(c.heard).not.toContain("Anzi, tre lead.");
+    expect(c.gate.repliedFirst("lead")).toBe(false);
+  });
+});
+
 describe("what opens the voice again", () => {
   it("stays shut after a notice and opens with the answer", () => {
     const c = call();

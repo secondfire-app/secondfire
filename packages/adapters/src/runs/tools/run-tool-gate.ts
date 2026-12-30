@@ -917,7 +917,7 @@ function requestApproval(ctx: RunContext, call: ToolCall, card: ApprovalCardOpti
 
 async function showApprovalCard(ctx: RunContext, call: ToolCall, card: ApprovalCardOptions) {
   const { deps, run, runId, bot } = ctx; // SECONDFIRE: command-lab
-  const { name, executionId, applied } = call;
+  const { name, args, executionId, applied } = call;
   if (!(await renewRunLease(deps, runId, ctx.workerId, ctx.fence))) {
     // Another worker owns the run now; exit without leaving a local pause card.
     return pauseForApproval(ctx);

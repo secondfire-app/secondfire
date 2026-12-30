@@ -22,7 +22,7 @@ test("an upstream limit change carries the same local offset", () => {
 });
 
 test("only shared files without a frozen upstream count tolerate three lines of drift", () => {
-  const shared = "packages/core/src/models/model-providers.ts";
+  const shared = "packages/adapters/src/messaging/messaging-outbound-queue.ts";
   const local = "packages/secondfire/src/web-alias-access.ts";
   function check(file, lines) {
     const found = new Map([[file, count("line\n".repeat(lines), file)]]);
