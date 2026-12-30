@@ -1923,6 +1923,8 @@ On the web and in the Mac app a person can turn on **New look** in Settings, Gen
 
 **Test.** `pnpm exec vitest run apps/web/src/secondfire-look packages/core/src/secondfire-home packages/i18n/src/secondfire/home.test.ts packages/i18n/src/secondfire/home-words.test.ts packages/secondfire-brand/src/look apps/api/src/threads/secondfire-home-jobs.test.ts packages/adapters/src/routines/secondfire-home-jobs.test.ts`. The last two build what a job was asked with the server's own functions, so a new wording there fails here first. With the PostgreSQL test database configured and `VERIFY_DATABASE=1`, run `pnpm exec vitest run apps/api/src/threads/secondfire-home-requests.postgres.test.ts` for permissions and paging. The browser test `apps/web/e2e/shell/secondfire-look.spec.ts` runs on every pull request against the real API. It follows a request from Home to its card, changes look twice around an unsent text and presses two Home switches without waiting for a frame.
 
+**iPhone.** In a pilot build the Appearance switch on iPhone stores a separate choice for each signed-in account on this device. The native renderer shares the job drawing, blink phase, eye centers and roster selection with the web. It reads the inbox cache without opening a thread. Personal photos keep their saved source. Only a validated relative file path uses the app's authenticated session. A hidden app, an off-screen row or reduced motion stops blinking. Confirm account changes, both themes, the first two members of a group and the four expressions with `pnpm exec vitest run apps/mobile/components/secondfire/look apps/mobile/components/bots packages/core/src/avatars/secondfire`.
+
 **Shared values.** `packages/secondfire-brand/src/look/look.ts` holds the colors, type, radii, heights and motion for web and phone. After a change run `pnpm tsx packages/secondfire-brand/src/look/generate-look-css.ts`, which writes the stylesheet the web loads. A test compares the two and checks the contrast of every text color. `packages/core/src/secondfire-home` decides what Home shows. `packages/i18n/src/secondfire/home.ts` writes its times and `home-words.ts` its titles. The phone can reuse all of them.
 
 **Decisions.** Approved by the owner on 28 December 2026.
@@ -1962,6 +1964,7 @@ On the web and in the Mac app a person can turn on **New look** in Settings, Gen
 
 ### Secondfire files
 
+- `apps/mobile/components/secondfire/look/`
 - `apps/api/src/threads/secondfire-home-sources.ts`, `packages/adapters/src/integrations/secondfire-home-sources.ts` and `packages/contracts/src/threads/secondfire-home-sources.ts`
 - `.github/workflows/secondfire-reader.yml`
 - `apps/desktop/e2e/secondfire-reader.ts`
@@ -2005,6 +2008,8 @@ On the web and in the Mac app a person can turn on **New look** in Settings, Gen
 
 ### Upstream hooks
 
+- `apps/mobile/app/(settings)/general.tsx` puts the switch below Appearance when an iPhone account is available.
+- `apps/mobile/components/bots/group-avatar.tsx` uses the first pair and the 62 percent size from the web.
 - `packages/contracts/src/threads/threads-rpc.ts`, `packages/contracts/src/index.ts` and `apps/api/src/routes/threads.ts` register a read-only summary of sources for a visible bot.
 - `packages/contracts/src/meetings/calendar.ts` and `apps/api/src/meetings/calendar/calendar-routes.ts` — A request for connection status can include a single boolean for the signed-in person after the existing bot access check. Earlier callers still receive just availability.
 - `apps/web/src/pages/space/Calendar.tsx` — Uses the same selection for its own clicks and a verified appointment link from Home. In the new look the two pages share meeting titles based on the calendar source and known platform names.

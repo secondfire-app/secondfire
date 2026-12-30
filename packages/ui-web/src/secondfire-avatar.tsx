@@ -1,4 +1,5 @@
 import { botAvatarPhoto } from "@secondfire/contracts";
+import type { PortraitRoster } from "@secondfire/core";
 import { portraitGaze } from "@secondfire/core";
 import { Flame, Portrait } from "@secondfire/secondfire-brand/web";
 import { createContext, useContext, useState } from "react";
@@ -6,10 +7,8 @@ import type { BotAvatarProps } from "./bot-avatar.js";
 import { useBotAvatarActivity } from "./bot-avatar-activity.js";
 import { useAvatarMotionVisibility } from "./hooks/use-avatar-motion-visibility.js";
 
+export type { PortraitEntry, PortraitRoster } from "@secondfire/core";
 export { Flame };
-
-export type PortraitEntry = { source: string; value: string; paused?: boolean; status: string };
-export type PortraitRoster = ReadonlyMap<string, PortraitEntry>;
 export const Portraits = createContext<PortraitRoster | null>(null);
 
 type FaceProps = BotAvatarProps & { identity: string; size: number };

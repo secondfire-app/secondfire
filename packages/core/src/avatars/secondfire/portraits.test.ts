@@ -1,5 +1,13 @@
 import { expect, it } from "vitest";
-import { flameArt, flameValue, newPortraitInput, portraitGaze, portraitValue } from "./index.js";
+import {
+  flameArt,
+  flameValue,
+  newPortraitInput,
+  portraitArt,
+  portraitGaze,
+  portraitRoster,
+  portraitValue,
+} from "./index.js";
 
 const bot = { id: "agent-1", name: "Preventivi", description: "Invia le fatture", color: "orange" };
 const choice = (changes = {}) => portraitValue({ ...bot, ...changes });
@@ -57,4 +65,22 @@ it("separates a waiting face from work, a result and a paused Space", () => {
   expect(portraitGaze("computer")).toBe("working");
   expect(portraitGaze("idle", "completed")).toBe("finished");
   expect(portraitGaze("working", "running", true)).toBe("paused");
+});
+
+it("shares the selected Space's current drawings and keeps photos and pauses in other Spaces", () => {
+  const photo = "data:image/png;base64,AAAA";
+  const before = { ...bot, status: "idle", color: photo };
+  const current = { ...bot, status: "completed" };
+  const roster = portraitRoster({
+    spaces: [
+      { id: "here", bots: [before] },
+      { id: "elsewhere", paused: true, bots: [{ ...before, id: "photo" }] },
+    ],
+    current: { id: "here", bots: [current] },
+  });
+  expect(roster.get("photo")).toMatchObject({ value: photo, paused: true });
+  expect(roster.get(bot.id)).toMatchObject({ value: choice(), status: "completed" });
+  const art = portraitArt(roster.get(bot.id)!.value, bot.id);
+  expect(art).toMatchObject({ shape: 20, phase: portraitArt(photo, bot.id).phase });
+  expect(art.phase).not.toBe(portraitArt(choice(), "another").phase);
 });

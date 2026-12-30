@@ -1,5 +1,5 @@
 import type { Gaze } from "@secondfire/core";
-import { expandHex, eyeArcs, flameArt, shippedHash } from "@secondfire/core";
+import { eyeArcs, portraitArt } from "@secondfire/core";
 import type { CSSProperties, Ref } from "react";
 
 /** Every size uses the same 32-unit drawing. Only the eyes move. */
@@ -20,11 +20,11 @@ export function Portrait({
   still?: boolean;
   svgRef?: Ref<SVGSVGElement>;
 }) {
-  const { body, back, front, color, detail, eyes, shape, eyeColor } = flameArt(value, identity, 32);
+  const { body, back, front, color, detail, eyes, shape, eyeColor, phase, pale } = portraitArt(
+    value,
+    identity,
+  );
   const closed = gaze === "paused" || gaze === "finished";
-  const phase = shippedHash(identity) % 5000;
-  const rgb = Number.parseInt(expandHex(color), 16);
-  const pale = (rgb >> 16) * 0.3 + ((rgb >> 8) & 255) * 0.59 + (rgb & 255) * 0.11 > 225;
   return (
     <svg
       aria-hidden="true"

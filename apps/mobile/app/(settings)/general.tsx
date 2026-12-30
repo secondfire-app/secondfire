@@ -13,6 +13,7 @@ import { Alert, AppState, Platform, Text, View } from "react-native";
 import { AvatarPackPicker } from "../../components/bots/avatar-pack-picker";
 import { supportsComposerHardwareEnter } from "../../components/composer/composer-keyboard";
 import { NativeSegmentedControl } from "../../components/native/native-segmented-control";
+import { PhoneLookSetting } from "../../components/secondfire/look/setting"; // SECONDFIRE: look
 import { useSaveTheme } from "../../components/secondfire/preferences"; // SECONDFIRE: brand
 import {
   SettingsGroup,
@@ -299,6 +300,8 @@ export default function General() {
           value={appearance}
         />
       </View>
+      {/* SECONDFIRE: look */}
+      <PhoneLookSetting />
 
       {/* SECONDFIRE: flames */}
       {(process.env.EXPO_PUBLIC_SECONDFIRE_PILOT || process.env.EXPO_PUBLIC_KOALA_PILOT) !== "1" &&

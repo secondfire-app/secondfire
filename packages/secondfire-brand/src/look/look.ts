@@ -208,6 +208,15 @@ export const lookType = {
   barName: { desktop: style(13, 15, 530, -14), phone: style(13, 15, 550, -12) },
 } as const satisfies Record<string, { desktop: LookTextStyle; phone: LookTextStyle }>;
 
+/** The light canvas needs a hairline around the palest drawings. */
+export const portraitShadow = {
+  color: "#181822",
+  radius: 0.6,
+  paleRadius: 0.7,
+  opacity: 0.5,
+  paleOpacity: 0.8625,
+} as const;
+
 /** Corner radii. A plane inside another takes the outer radius minus the distance between them. */
 export const lookRadius = {
   tile: 15,

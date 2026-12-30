@@ -12,6 +12,7 @@ import type { AppearancePreference } from "../../lib/appearance/appearance";
 import { setAppearancePreference } from "../../lib/appearance/appearance";
 import { pilotRequest, usePilotRead, usePilotSpace } from "./api";
 import { usePilotAction } from "./controls";
+import { PhoneLookProvider } from "./look/preference";
 
 export function useSaveTheme() {
   const account = useContext(SecondfirePreferencesContext);
@@ -69,7 +70,7 @@ export function MobileSecondfirePreferences({ children }: { children: ReactNode 
           : null
       }
     >
-      {children}
+      <PhoneLookProvider signedIn={enabled}>{children}</PhoneLookProvider>
     </SecondfirePreferencesContext.Provider>
   );
 }
