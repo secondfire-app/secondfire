@@ -37,7 +37,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowUpRight, CheckCircle2, ChevronLeft, Inbox, LayoutDashboard } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { AskCard } from "../../components/messages/AskCard";
+// SECONDFIRE: look
 import { LazyOutgoingDraftCard } from "../../components/messages/LazyOutgoingDraftCard";
 import { ToolQuestionCard } from "../../components/messages/ToolQuestionCard";
 import { WindowChrome } from "../../components/WindowChrome";
@@ -45,7 +45,7 @@ import { useSpaceQueries } from "../../lib/query/query";
 import { useSpaceRpc } from "../../lib/query/space-rpc";
 import { useAskedCard } from "../../secondfire-look/look-address"; // SECONDFIRE: look
 import { cardsQuery } from "../../secondfire-look/look-reads"; // SECONDFIRE: look
-import { MissingCard, QueueFace, QueueFiles } from "../../secondfire-look/missing-card"; // SECONDFIRE: look
+import { MissingCard, QueueAsk, QueueFace } from "../../secondfire-look/missing-card"; // SECONDFIRE: look
 import { useAppRail } from "../shell/app-rail";
 import { AppConnectCard, ChoiceCard, McpApprovalCard } from "../shell/chat/message-cards";
 
@@ -515,8 +515,6 @@ function DashboardDetailPane({
             </>
           )}
 
-          {/* SECONDFIRE: look */}
-          <QueueFiles card={item} />
           {/* Active interactive card */}
           <div data-testid="dashboard-active-card">
             <DashboardCardRenderer
@@ -564,7 +562,9 @@ function DashboardCardRenderer({
         );
       }
       return (
-        <AskCard
+        // SECONDFIRE: look
+        <QueueAsk
+          card={item}
           block={block}
           canAnswer={item.canAnswer}
           canDismiss={item.canAnswer}

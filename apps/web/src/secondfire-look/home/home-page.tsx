@@ -1,4 +1,5 @@
 import "./home.css";
+import { requestPreview } from "./request-words";
 import "../look-button.css";
 import { Trans } from "@lingui/react/macro";
 import type { DayLane, HomeTile } from "@secondfire/core/secondfire-home";
@@ -82,7 +83,7 @@ function Home() {
     failed: home.jobs.failed,
     starts: home.starts.today,
     routines: home.routines,
-    cardTitle: cardInDay,
+    cardTitle: (item) => requestPreview(item, cardInDay(item)),
     jobTitle,
     now,
   });
