@@ -49,6 +49,7 @@ it("shares the paged queue with the frame, counts only once and opens a card at 
   expect(server.requests.filter((name) => name === path)).toHaveLength(2);
   press("All requests");
   const list = await part("home-list-requests");
+  await vi.waitFor(() => expect(list.contains(document.activeElement)).toBe(true));
   const review = [...list.querySelectorAll("button")].find((item) =>
     item.textContent?.includes("Check color"),
   );
