@@ -1,7 +1,12 @@
 import { ph, t } from "@lingui/core/macro";
 import type { DashboardCardItem, MessageBlock } from "@secondfire/contracts";
 import { AGENT_IMPORT_ASK_ACTION_ID } from "@secondfire/contracts";
-import { isQuestionAskBlock, plainTextFromMarkdown } from "@secondfire/core";
+import {
+  isQuestionAskBlock,
+  plainTextFromMarkdown,
+  showReversingMarks,
+  showReversingMarksIn,
+} from "@secondfire/core";
 import type { HomeJob } from "@secondfire/core/secondfire-home";
 import { jobRequest } from "@secondfire/core/secondfire-home";
 import { activityPreview } from "../activity.js";
@@ -12,7 +17,11 @@ import { isPilotTurn, pilotTurnCard } from "./pilot-turn.js";
 type Block<TKind extends MessageBlock["kind"]> = Extract<MessageBlock, { kind: TKind }>;
 
 /** What a request asks. The server names a draft only by its app, so those get words here. */
-export function cardTitle({ block, title }: DashboardCardItem): string {
+export function cardTitle(card: DashboardCardItem): string {
+  return showReversingMarks(plainCardTitle(card)); // SECONDFIRE: reversing-marks
+}
+
+function plainCardTitle({ block, title }: DashboardCardItem): string {
   switch (block.kind) {
     case "app_connect":
     case "mcp_approval": {
@@ -69,6 +78,10 @@ const note = (title = ""): CardSubject | null =>
 
 /** Null when the question already says everything the card knows. */
 export function cardSubject(block: MessageBlock): CardSubject | null {
+  return showReversingMarksIn(plainCardSubject(block)); // SECONDFIRE: reversing-marks
+}
+
+function plainCardSubject(block: MessageBlock): CardSubject | null {
   switch (block.kind) {
     case "ask":
       return askSubject(block);

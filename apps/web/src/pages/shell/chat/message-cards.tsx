@@ -8,12 +8,16 @@ import {
   appConnectedInput,
   appConnectRequest,
   appConnectState,
+  // SECONDFIRE: reversing-marks
+  hasReversingMarks,
   mcpAppLogo,
   mcpPresetForBlock,
   mcpPresetFormState,
   mcpPresetInstallInput,
   mcpPresetLogo,
   mcpPresetSite,
+  // SECONDFIRE: reversing-marks
+  showReversingMarks,
   waitForDeviceFlow,
   waitForSignIn,
 } from "@secondfire/core";
@@ -36,6 +40,7 @@ import { BuiCard, SuccessPop } from "../../../components/ai/primitives";
 import { ErrorNotice } from "../../../components/ErrorNotice";
 import { AppLogo } from "../../../components/integrations/AppLogo";
 import { OptionRow } from "../../../components/messages/OptionRow";
+import { ReversingMarksNotice } from "../../../components/messages/secondfire-marks-notice"; // SECONDFIRE: reversing-marks
 import { useWebAliasRestricted } from "../../../lib/auth/secondfire-web-alias-ui"; // SECONDFIRE: web-alias-access
 import { botLabel } from "../../../lib/bots/secondfire-label"; // SECONDFIRE: flames
 import { useCopyText } from "../../../lib/copy-text";
@@ -782,13 +787,13 @@ export function McpApprovalCard({
     }
   }
 
-  const summary = endpoint ?? `stdio (${transport})`;
+  const summary = showReversingMarks(endpoint ?? `stdio (${transport})`); // SECONDFIRE: reversing-marks
   const logo = mcpAppLogo(endpoint ?? null) ?? mcpPresetLogo(endpoint) ?? null;
   const site = mcpPresetSite(endpoint) ?? endpoint;
   return (
     <ConnectionCard
       name={name}
-      title={name}
+      title={showReversingMarks(name)} // SECONDFIRE: reversing-marks
       logo={logo}
       site={site}
       subtitle={summary}
@@ -810,6 +815,8 @@ export function McpApprovalCard({
           <ErrorNotice error={error} />
         </div>
       ) : null}
+      {/* SECONDFIRE: reversing-marks */}
+      <ReversingMarksNotice show={hasReversingMarks([name, endpoint])} />
       {state !== "connected" && state !== "dismissed" && !setup ? (
         <FormActions className="mt-3">
           <Button type="button" variant="ghost" disabled={busy} onClick={() => void dismiss()}>

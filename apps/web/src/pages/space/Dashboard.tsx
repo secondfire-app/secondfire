@@ -13,6 +13,8 @@ import {
   followStream,
   formatDashboardCardAge,
   nextDashboardCardId,
+  // SECONDFIRE: reversing-marks
+  showReversingMarks,
 } from "@secondfire/core";
 import { dashboardKindLabel, dashboardTriggerLabel } from "@secondfire/i18n/workspace-apps";
 // SECONDFIRE: look
@@ -268,7 +270,10 @@ function DashboardQueue({ asked }: { asked: string | null }) {
                             {formatDashboardCardAge(item.createdAt)}
                           </span>
                         </div>
-                        <p className="line-clamp-2 text-body text-foreground">{item.title}</p>
+                        {/* SECONDFIRE: reversing-marks */}
+                        <p className="line-clamp-2 text-body text-foreground">
+                          {showReversingMarks(item.title)}
+                        </p>
                         <div className="flex items-center gap-1.5 text-meta text-muted-foreground">
                           <span>{dashboardTriggerLabel(item.trigger)}</span>
                           <span aria-hidden="true">/</span>

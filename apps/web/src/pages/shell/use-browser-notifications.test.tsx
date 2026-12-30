@@ -194,6 +194,15 @@ afterEach(() => {
 });
 
 describe("useBrowserNotifications chat alerts", () => {
+  it("warns before an alert that holds a reversing mark", async () => {
+    await open({ botId: "bot-a" });
+    await send({ title: "Scout needs an answer", body: "Open \u202Efdp.exe?" });
+    expect(shown()[0]!.slice(0, 2)).toEqual([
+      "Scout needs an answer",
+      "⚠ Segni invisibili · Invisible characters\nOpen \\u{202e}fdp.exe?",
+    ]);
+  });
+
   // SECONDFIRE: web-push
   it("keeps mid-run messages and files while push covers questions and final replies", async () => {
     visible = false;

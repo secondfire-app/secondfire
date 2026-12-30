@@ -6,9 +6,11 @@ import type {
   JobPublisher,
   NotificationMessage,
 } from "@secondfire/adapter-kit";
+// SECONDFIRE: reversing-marks
 import {
   approvalCardExpires,
   ClientError,
+  readablePreview,
   SECONDFIRE_FREEFALL_EXPIRY_MS,
   unattendedApprovalExpireAfterMs,
 } from "@secondfire/core";
@@ -91,6 +93,12 @@ export function pendingNotice(row: { id: string; blocks: unknown }): Notice | un
   }
 }
 
+// A web push here is one line: the warning and the name share it.
+function warnedTitle(title: string) {
+  const { title: shown, body } = readablePreview({ title, body: "" });
+  return [body, shown].filter(Boolean).join(" · ");
+}
+
 export function webPayload<
   T extends Pick<
     NotificationMessage,
@@ -108,7 +116,8 @@ export function webPayload<
       ? `/app/g/${encodeURIComponent(message.groupId)}`
       : `/app/${encodeURIComponent(message.botId)}`;
   return {
-    title: copy[notice.kind].replace("{bot}", () => name),
+    // SECONDFIRE: reversing-marks
+    title: warnedTitle(copy[notice.kind].replace("{bot}", () => name)),
     path,
     badge: message.badge,
     silent: !sound,

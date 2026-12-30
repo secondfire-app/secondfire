@@ -11,7 +11,8 @@ import {
   toolQuestionSentValues,
   toolQuestionShownStatus,
 } from "@secondfire/contracts";
-import { useState } from "react";
+// SECONDFIRE: reversing-marks
+import { useStateFrom } from "./secondfire/use-state-from.js";
 
 export type ToolAnswer = Pick<RpcInput<"threads/answerToolQuestion">, "action" | "values">;
 
@@ -25,7 +26,8 @@ export function useToolQuestion(
   },
 ) {
   const { fields } = block.question;
-  const [values, setValues] = useState(() => toolQuestionInitialDraft(fields));
+  // SECONDFIRE: reversing-marks
+  const [values, setValues] = useStateFrom(fields, () => toolQuestionInitialDraft(fields));
   const sent = answer.input && !answer.pending && !answer.error ? answer.input.action : undefined;
   const status = toolQuestionShownStatus(block.status, sent, block.expiresAt);
   const approval = toolApprovalChoices(fields);

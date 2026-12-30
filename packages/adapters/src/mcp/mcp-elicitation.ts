@@ -17,7 +17,8 @@ import {
   TOOL_QUESTION_OPTIONS_MAX,
   TOOL_QUESTION_TEXT_MAX,
 } from "@secondfire/contracts";
-import { isRecord } from "@secondfire/core";
+// SECONDFIRE: reversing-marks
+import { isRecord, keepMarksSign } from "@secondfire/core";
 import { bestEffort, getLogger } from "@secondfire/logging";
 import { ToleratedCallToolResultSchema } from "./mcp-output-schema.js";
 import { mcpRequestDecoration } from "./mcp-request-protocol.js";
@@ -32,7 +33,10 @@ function plain(value: unknown, max: number): string {
   if (typeof value !== "string") return "";
   // biome-ignore lint/suspicious/noControlCharactersInRegex: stripping them is the point
   const text = value.replace(/[\u0000-\u0008\u000B-\u001F\u007F]/g, "").replace(/[ \t]+/g, " ");
-  return text.trim().slice(0, max);
+  const trimmed = text.trim();
+  // One cut for every bounded word of the form.
+  // SECONDFIRE: reversing-marks
+  return keepMarksSign(trimmed, trimmed, max);
 }
 
 type FormParams = {
