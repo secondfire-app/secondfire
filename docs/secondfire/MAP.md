@@ -3768,7 +3768,7 @@ Each organization and Space shows only its own bots and Spaces even when Unified
 
 ## `dependency-audit` — Dependency versions fixed ahead of upstream
 
-Mac packaging and iOS tooling still require an older major version of plist. The Expo and EAS tools read keys and certificates with node-forge, which upstream holds at 1.4.4: two high-severity advisories need 1.5.0, so drop our line when upstream moves there. The same holds for tar: upstream stops at 8.0.3 and two high-severity advisories need 8.1.5. Upstream now holds the parse5, domutils and es-toolkit versions, with its own domutils patch, so ours is gone.
+Mac packaging and iOS tooling still require an older major version of plist. The v0.49 import includes the upstream fixes for node-forge and tar. The dependency check also requires ws 7.5.15 and js-yaml 3.15.3 and 4.3.3. Pin those patch releases within each major until upstream includes them.
 
 **Activation.** Workspace installation. **Migrations.** None.
 
@@ -3776,7 +3776,7 @@ Mac packaging and iOS tooling still require an older major version of plist. The
 
 ### Upstream hooks
 
-- `pnpm-workspace.yaml` — Limit the override for plist and raise the ones for node-forge and tar.
+- `pnpm-workspace.yaml` — Limit the override for plist and select the patched releases of ws and js-yaml.
 - `pnpm-lock.yaml` — Regenerate the workspace dependency graph.
 
 ## `chatgpt-app-access` — ChatGPT plans through OpenAI's access for apps
