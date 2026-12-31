@@ -21,7 +21,7 @@ Il nucleo è previsto in un repository separato, koala-gateway. Da questa wiki q
 
 ## Stato attuale
 
-Secondfire is developed on `secondfire/linea-attiva`. The branch includes v0.47.0 and later changes through PR 183. The test server and the Mac and iPhone apps run v0.47.0. Pilot and the new look are disabled by default. See the [project index](./indice.md), [implementation notes](./koala-nuovo.md), [testing instructions](./come-si-prova.md) and [change log](./log.md).
+Secondfire is developed on `secondfire/linea-attiva`. The branch includes v0.48.0 and Freefall 0.4.0. The test server and the Mac and iPhone apps run v0.47.0. Pilot and the new look are disabled by default. See the [project index](./indice.md), [implementation notes](./koala-nuovo.md), [testing instructions](./come-si-prova.md) and [change log](./log.md).
 For more context, see [decisions](./decisioni.md), [lessons](./lezioni.md) and [research](./ricerche.md). Secondfire is licensed under Apache-2.0.
 
 Come si prova il Koala nuovo: [Come si prova](./come-si-prova.md), sul server di prova, con dati inventati. I clic stanno in `docs/secondfire/PRODUCT-CHECK.md` del ramo `secondfire/linea-attiva`; la mappa delle funzioni nostre in `docs/secondfire/MAP.md`. Il vecchio avvio dal ramo `matteoeusebi/koala-manager-fork` (Node 24, `corepack pnpm`, `README.md` sezione «Local development») vale solo per quel riferimento fermo.

@@ -32,7 +32,7 @@ Il Koala di oggi, commit `f28c3ee2b` del 5/12, non si tocca: è il riferimento. 
 | `koala-nuovo/pilota` | Prima copia e gruppi del 7/12 | `40fdaef597` (8/12) |
 | `koala-nuovo/unione-1` | Unioni e giri fino ai pacchetti telefono | `78c3365f72` (8/12) |
 | `koala-nuovo/unione-2` | Unioni fino alla v0.33.0 e Guida; fermo dal 18/12 | `96a771ef35` (18/12, solo sul Mac) |
-| `secondfire/linea-attiva` | Active development branch | Includes v0.47.0, the optional new look and unsigned preview builds (through PR 183). |
+| `secondfire/linea-attiva` | Active development branch | Includes v0.48.0, Freefall 0.4.0 and the optional new look. |
 
 I due checkout sul Mac sono `koala-nuovo-pilota` (unione-1) e `koala-nuovo-guida` (unione-2). I documenti stanno sul ramo, in inglese, nella cartella `docs/secondfire/`:
 
@@ -88,6 +88,14 @@ These changes entered the development branch after the build that runs on the te
 - When a voice service repeats a tool request with the same identifier during a call, the work is done once (PR 183).
 - The public site serves the files that HTML previews and apps inside chats need, so they no longer stay blank (PR 175).
 - GitHub can build unsigned Mac and iPhone previews without Apple credentials. They are for checks only and do not update themselves (PR 168).
+
+- In the new look, the chat list opens over the page. You can search it, pin it or close it without losing your place (PR 171).
+- Home can request totals for tasks completed today and daily automation runs over two weeks. Three runs in one chat count as three. The same access rules apply to totals and details (PR 185).
+- Correcting a pending email creates a new request without sending the message. The old request expires immediately. The Home editor is still pending (PR 187).
+- Call transcripts follow speaking order across devices. A reply is marked as read only after the device confirms full playback of the identified line. This requires a new iPhone build (PR 177).
+- The v0.48.0 integration includes 99 upstream commits. The menu bar chat requires a new Mac build. With push previews disabled, notifications omit both message text and bot names (PR 190).
+- Pilot uses Freefall 0.4.0. Approval applies only to the plan shown on the card (PR 191).
+- The optional TestFlight workflow separates building from signing. It remains disabled (PR 193).
 
 ### v0.47.0
 

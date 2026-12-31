@@ -12,6 +12,11 @@ Tre prove: sul Mac, sul server di prova, sui telefoni. I clic e i comandi interi
 
 ## Testing changes after v0.47.0
 
+- In the new look, scroll down a page, open the chat list, search and close it. Check that the page keeps its position. Repeat with the list pinned (PR 171).
+- Run a test automation three times in one conversation. Check that the daily total and the detail list both show three runs for a user with access (PR 185).
+- Simulate a call with transcript events arriving out of order. Check the speaking order on two devices. Interrupt playback halfway and verify that the reply stays unread (PR 177).
+- In the Linux desktop app, open a sample PDF in the packaged window and check that the preview renders (PR 176).
+
 - Turn on **New look** in Settings, General. Check that Home opens, that a draft written there continues in the chat, and that turning the option off restores the previous layout (PRs 160 and 167).
 - Hide and reorder the Home tiles, then reset them. Pending requests must stay first even with every tile hidden (PR 178).
 - Add an invented appointment in Calendar and check that Home shows it. Disconnect the network: the last list stays, with a way to retry (PR 181).
