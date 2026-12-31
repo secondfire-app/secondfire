@@ -858,6 +858,7 @@ On phones, Take control uses its intrinsic width beside the status. The primary 
 - `packages/adapters/src/computers/sandbox/exec-computer.ts`, `packages/adapters/src/computers/screens/computer-support.ts` and `packages/adapters/src/computers/screens/linux-desktop.ts` — Resolve alias paths for image-backed file and shell operations and desktop actions.
 - `packages/adapters/src/providers/computer/docker/docker-sandbox.ts` and `packages/adapters/src/providers/computer/railway/railway-sandbox.ts` — Preserve or translate alias paths at the provider boundary.
 - `packages/adapters/src/providers/computer/kubernetes/kubernetes-sandbox.ts` — Uses a neutral guest hostname in the shell.
+- `packages/adapters/src/providers/computer/kubernetes/kubernetes-sandbox.test.ts` — Exercises pod shutdown and storage accounting with the managed workspace path.
 - `packages/adapters/src/providers/computer/exe/exe-boot.ts`, `packages/adapters/src/providers/computer/incus/incus-sandbox.ts` and `packages/adapters/src/providers/computer/local-vm/apple-container-sandbox.ts` — Boot the image command under either name and use neutral instance names for Incus and Apple container.
 - `packages/adapters/src/providers/computer/instabox/instabox-sandbox.test-support.ts` — Tells the workspace link apart from the desktop folder link.
 - `packages/adapters/src/computers/screens/extra-displays.ts` and `packages/adapters/src/computers/screens/extra-displays.test.ts` — Use the desktop runtime directory and report PNG dimensions to the Linux desktop adapter.
