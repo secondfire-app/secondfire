@@ -942,7 +942,7 @@ Run `node --test scripts/checks/secondfire-findings.test.mjs scripts/checks/comp
 
 ### Secondfire files
 
-- `.github/workflows/secondfire-checks.yml`
+- `.github/workflows/secondfire-checks.yml` — The script job runs the Compose allowlist across packages and the Linux desktop focus, runtime and terminal files once, outside the four unit shards. Kubernetes sandbox tests run with the other adapter unit tests.
 - `scripts/secondfire/checks/dom-isolation.ts` — Runs the desktop overlay and browser notifications with fresh windows to keep keyboard listeners and the query cache local to each suite.
 - `scripts/secondfire/checks/confirmation-paths.mjs`
 - `scripts/checks/secondfire-confirmation-paths.test.mjs`
