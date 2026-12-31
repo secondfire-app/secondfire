@@ -1404,7 +1404,6 @@ describe("shared Linux desktop lifecycle", () => {
       chmodSync(path.join(bin, "rakazo-browser"), 0o755);
       const command = ensureScreenCommand(0, "bot", "token", screenEnv)
         // SECONDFIRE: agent-desktop
-        .replaceAll(DESKTOP_ROOT_SCRIPT, "")
         .replaceAll("/tmp/secondfire-desktop", path.join(root, "runtime"))
         .replaceAll("/usr/share/novnc", root);
       const cdpChecked = command.indexOf("\nfi\n", command.indexOf("CDP not ready")) + 4;
