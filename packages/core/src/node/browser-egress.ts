@@ -6,7 +6,7 @@ export const BROWSER_EGRESS_PROXY_CONFIGURED_EXIT = 79;
 
 export function browserEgressPath(screenId: string) {
   const key = createHash("sha256").update(screenId).digest("hex").slice(0, 32);
-  return `${DESKTOP_ROOT}/browser-egress-${key}`;
+  return `${DESKTOP_ROOT}/browser-egress-${key}`; // SECONDFIRE: agent-desktop
 }
 
 export function readBrowserEgressLease(screenId: string) {

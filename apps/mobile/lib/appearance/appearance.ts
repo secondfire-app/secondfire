@@ -79,7 +79,8 @@ export function mobileTokens(
   custom: CustomThemeDefinition = getCachedCustomTheme(),
 ) {
   const appearance = resolveMobileAppearance(preference, scheme);
-  // SECONDFIRE: brand — the starting palette stays Secondfire, including the pilot colors.
+  // SECONDFIRE: brand
+  // The starting palette stays Secondfire, including the pilot colors.
   if (theme === "default") return tokensForAppearance(appearance);
   return tokensForThemeSelection(theme, appearance, custom);
 }

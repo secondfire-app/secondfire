@@ -327,6 +327,7 @@ export default function General() {
           </View>
         </SettingsGroup>
       ) : null}
+      {/* SECONDFIRE: flames */}
       <SettingsGroup>
         <View style={{ paddingHorizontal: 16, paddingVertical: 4 }}>
           <ThemePicker

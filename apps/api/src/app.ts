@@ -670,14 +670,14 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
     notifyExpiringModelSignIns({ prisma, secretStore: secrets, events, notifications }),
     (error) => getLogger().error("expiring model sign-in notice sweep failed", error),
   );
-  // SECONDFIRE: data-levels
-  const meetingRuntime = pilotRuntimeWithPermissions(prisma, new PiAgentRuntime(), events);
   const stopExpiredUploadPartCleanup = startPeriodicSweep(
     async (signal) => {
       await sweepExpiredArtifactUploadParts({ prisma, artifacts })(signal);
     },
     (error) => getLogger().error("expired artifact upload part sweep failed", error),
   );
+  // SECONDFIRE: data-levels
+  const meetingRuntime = pilotRuntimeWithPermissions(prisma, new PiAgentRuntime(), events);
   const meetingMedia =
     meetingMediaConfig &&
     meetingProvider &&
