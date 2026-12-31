@@ -2055,7 +2055,7 @@ On the web and in the Mac app a person can turn on **New look** in Settings, Gen
 - `apps/web/src/lib/bootstrap.ts` — Skips the first chat read when the page opens on Home and adds the card page to the enabled labs.
 - `apps/web/src/lib/pages/pages.ts` — Paints a page built by a bot again when the look changes.
 - `apps/web/src/lib/preferences/bots-sidebar-pref.ts` and `apps/web/src/pages/shell/resizable-side-panel.tsx` — Leave the chats the room the bar takes.
-- `apps/web/src/lib/preferences/ui-appearance.ts` — Gives the browser's own bar the color of the frame.
+- `apps/web/src/lib/preferences/ui-appearance.ts` and `apps/web/src/lib/preferences/ui-appearance.test.ts` — Use the frame color in the browser bar. When a storage notification arrives without media query support, use the same dark fallback as at startup.
 - `apps/web/src/lib/spaces/last-chat.ts` — Exports the last chat for the bar and for the way back from Home.
 - `apps/web/src/pages/shell/sidebar/use-space-roster.ts` and `apps/web/src/pages/shell/shell-dialogs.tsx` — Share the chats' roster and dialogs with the frame.
 - `apps/web/src/pages/settings/AccountSettingsOverlay.tsx` — Shows the look and bar settings under Appearance and opens the account name editor from the profile.
