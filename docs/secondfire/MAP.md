@@ -935,6 +935,7 @@ Run `node --test scripts/checks/secondfire-findings.test.mjs scripts/checks/comp
 ### Secondfire files
 
 - `.github/workflows/secondfire-checks.yml`
+- `scripts/secondfire/checks/dom-isolation.ts` — Runs the desktop overlay and browser notifications with fresh windows to keep keyboard listeners and the query cache local to each suite.
 - `scripts/secondfire/checks/confirmation-paths.mjs`
 - `scripts/checks/secondfire-confirmation-paths.test.mjs`
 - `scripts/secondfire/checks/compatibility.json`
@@ -964,6 +965,7 @@ Run `node --test scripts/checks/secondfire-findings.test.mjs scripts/checks/comp
 ### Upstream hooks
 
 - `infra/compose/build-standalone.mjs` — Restores the feature markers lost during YAML serialization.
+- `vitest.config.ts` — Selects the isolated DOM project for tests with window or query state that cannot be shared.
 - `scripts/checks/compat-shims.test.mjs` — Compares the exact list of outstanding upgrade paths.
 - `packages/auth/src/phone-pairing.ts` — Keeps the stored session prefix private after the compatibility test switched to a literal fixture.
 - `scripts/checks/import-boundaries.test.mjs` — Applies the local import exceptions.
