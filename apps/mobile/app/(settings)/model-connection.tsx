@@ -6,13 +6,13 @@ import { useModelConnectionFields } from "@secondfire/chat-ui/model-fields";
 import type { ModelApiProtocol, ModelHeaderRow } from "@secondfire/contracts";
 import {
   compatibleEndpointPresets,
+  connectionProviderName,
   matchCompatibleEndpointPreset,
   modelConnectionNames,
   modelMenuLabels,
   modelRoutingDirty,
   modelRoutingForm,
   OPENAI_COMPATIBLE_PROVIDER_ID,
-  providerDisplayName,
   savedCompatibleEndpointMatches,
 } from "@secondfire/contracts";
 import {
@@ -259,6 +259,7 @@ export default function ModelConnection() {
     openSignInPage,
     startSubscriptionSignIn,
     submitOAuthCode,
+    submittingCode,
   } = useSubscriptionSignIn({
     rpc,
     selected,
@@ -324,7 +325,7 @@ export default function ModelConnection() {
   const selectedEntry = localizeModelEntry(selected ?? { provider, providerName: "" });
   const selectedProviderLabel = credential
     ? modelConnectionNames(selectedEntry, credential).connectionName
-    : (endpointPreset?.name ?? providerDisplayName(selectedEntry));
+    : (endpointPreset?.name ?? connectionProviderName(selectedEntry));
   const { needsRouting, needsGateway, needsProject, routingReady } = modelRoutingForm(
     selected?.routingFields,
     {
@@ -707,15 +708,16 @@ export default function ModelConnection() {
                     placeholder={address?.label ?? t`Paste code`} // SECONDFIRE: chatgpt-app-access
                     placeholderTextColor={native.tertiaryLabel}
                     value={pasteCode}
+                    editable={!submittingCode}
                     onChangeText={setPasteCode}
                     autoCapitalize="none"
                     autoCorrect={false}
                     style={[styles.keyInput, styles.nestedInput]}
                   />
                   <NativeActionButton
-                    disabled={!pasteCode.trim()}
+                    disabled={submittingCode || !pasteCode.trim()}
                     fill
-                    label={t`Submit`}
+                    label={submittingCode ? t`Connecting…` : t`Submit`}
                     onPress={() => void submitOAuthCode()}
                     prominence="secondary"
                   />

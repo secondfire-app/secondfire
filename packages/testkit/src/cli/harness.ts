@@ -11,6 +11,7 @@ import { stageSecondfireMigrations } from "@secondfire/secondfire/stage-migratio
 import { TEST_BILLING_CONFIGURATION } from "../billing-configuration.js";
 import { fastTestPasswordHasher } from "../fast-password-hasher.js";
 import { createModelConnectionFixtureFetch } from "../model-connection-fixture.js";
+import { ModelOAuthEmulator } from "../model-oauth-emulator.js";
 import { pinLocalSecretStore } from "../pin-secret-store.js";
 import { PluginMarketplaceFixture } from "../plugin-marketplace-fixture.js";
 import { selectBalancedE2eShard, selectBalancedIntegrationShard } from "./e2e-shards.js";
@@ -24,6 +25,7 @@ if (!process.env.VERIFY_PROVIDERS) pinLocalSecretStore();
 
 const integration = process.argv.includes("--integration");
 const e2e = process.argv.includes("--e2e");
+const headed = process.argv.includes("--headed");
 const sandboxArg = process.argv.find((arg) => arg.startsWith("--sandbox="));
 const specs = process.argv
   .filter((arg) => arg.startsWith("--spec="))
@@ -258,11 +260,13 @@ async function main() {
       { fetch: thirdParties.fetch, resolveHostname: thirdParties.resolveHostname },
     );
     const email = new EmailEmulator();
+    const modelOAuth = new ModelOAuthEmulator();
     // Scripted runs only: a real model would see a computer it could use in every spec.
     const userDevices = agentRuntime === "scripted" ? new UserDeviceEmulator() : undefined;
     const handles = await createApp({
       databaseUrl,
       modelConnectionFetch: createModelConnectionFixtureFetch(listPiCatalog()),
+      modelOAuthFetch: modelOAuth.fetch,
       prisma: undefined,
       composio: new ComposioConnector({ client: new FakeComposioClient() }),
       connectors: [new DestinationEmulator()],
@@ -289,6 +293,23 @@ async function main() {
           return Response.json(userDevices?.requests ?? [], {
             headers: { "cache-control": "no-store" },
           });
+        }
+        if (new URL(request.url).pathname === "/__e2e/oauth-emulator/stats") {
+          return Response.json(modelOAuth.stats, { headers: { "cache-control": "no-store" } });
+        }
+        if (new URL(request.url).pathname === "/__e2e/oauth-emulator") {
+          const targetUrl = request.headers.get("x-emulator-target-url");
+          if (!targetUrl) return new Response("Missing x-emulator-target-url", { status: 400 });
+          const headers = new Headers(request.headers);
+          headers.delete("x-emulator-target-url");
+          headers.delete("host");
+          const body =
+            request.method === "GET" || request.method === "HEAD"
+              ? undefined
+              : await request.arrayBuffer();
+          return modelOAuth.handleBrowserRequest(
+            new Request(targetUrl, { method: request.method, headers, body }),
+          );
         }
         activeRequests += 1;
         try {
@@ -317,6 +338,7 @@ async function main() {
             "exec",
             "playwright",
             "test",
+            ...(headed ? ["--headed"] : []),
             ...(e2eSpec ? [e2eSpec] : []),
             ...(e2eGrep ? ["--grep", e2eGrep] : []),
             ...(balancedSpecs ? balancedSpecs : shard ? ["--shard", shard] : []),

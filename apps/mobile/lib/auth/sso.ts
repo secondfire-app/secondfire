@@ -11,6 +11,7 @@ import {
 import { authErrorText, authResponseErrorText, sessionSaveErrorText } from "../api/user-error";
 import { openInAppAuthSession } from "../platform/browser-auth";
 import { mobileReturns } from "../platform/secondfire-auth-returns"; // SECONDFIRE: distribution
+import { reportMobileError } from "../platform/monitoring";
 
 let inFlight = false;
 
@@ -84,6 +85,16 @@ export async function continueWithSso(
       try {
         params.set("oauthState", decodeURIComponent(stateCookie));
       } catch {
+        reportMobileError(
+          new Error("Mobile SSO received malformed oauth_state cookie"),
+          "mobile.auth",
+          {
+            stage: "start",
+            reason: "invalid_oauth_state",
+            action,
+            provider,
+          },
+        );
         throw new Error(t`Could not continue`);
       }
     }
@@ -97,15 +108,29 @@ export async function continueWithSso(
       callback.protocol !== new URL(callbackURL).protocol || // SECONDFIRE: distribution
       callback.host !== new URL(callbackURL).host ||
       (callback.pathname && callback.pathname !== "/")
-    )
+    ) {
+      reportMobileError(
+        new Error("Mobile SSO callback URL did not match return target"),
+        "mobile.auth",
+        {
+          stage: "callback",
+          reason: "callback_mismatch",
+          action,
+          provider,
+        },
+      );
       throw new Error(t`Could not continue`);
+    }
     if (callback.searchParams.has("error"))
       throw new Error(
         authErrorText({ code: callback.searchParams.get("error") }, t`Could not continue`),
       );
     requireCurrentSession();
     if (action === "link") return true;
-    const token = await exchangeCode(apiBase, callback.searchParams.get("code"), verifier);
+    const token = await exchangeCode(apiBase, callback.searchParams.get("code"), verifier, {
+      action,
+      provider,
+    });
     requireCurrentSession();
     const user = await sessionUser(apiBase, { authorization: `Bearer ${token}` });
     if (!user || (action === "reauthenticate" && (!previous || previous !== user)))
@@ -137,8 +162,20 @@ async function sessionUser(apiBase: string, headers: Record<string, string>): Pr
   return body.user.id;
 }
 
-async function exchangeCode(apiBase: string, code: string | null, verifier: string) {
-  if (!code) throw new Error(t`Sign-in did not return a session`);
+async function exchangeCode(
+  apiBase: string,
+  code: string | null,
+  verifier: string,
+  context: { action: string; provider: string },
+) {
+  if (!code) {
+    reportMobileError(new Error("Mobile SSO callback returned without code"), "mobile.auth", {
+      stage: "callback",
+      reason: "missing_code",
+      ...context,
+    });
+    throw new Error(t`Sign-in did not return a session`);
+  }
   const { response, body, invalidJson } = await fetchMobileJson<{ token?: string | null }>(
     `${apiBase}/api/auth/exact-sign-in/exchange`,
     {
@@ -148,8 +185,30 @@ async function exchangeCode(apiBase: string, code: string | null, verifier: stri
     },
     {},
   );
-  if (!response.ok || invalidJson)
+  if (!response.ok || invalidJson) {
+    reportMobileError(
+      new Error(`Mobile SSO code exchange failed (${response.status})`),
+      "mobile.auth",
+      {
+        stage: "exchange",
+        reason: invalidJson ? "invalid_json" : "exchange_failed",
+        status: String(response.status),
+        ...context,
+      },
+    );
     throw new Error(authResponseErrorText(response.status, body, invalidJson));
-  if (!body.token) throw new Error(t`Sign-in did not return a session`);
+  }
+  if (!body.token) {
+    reportMobileError(
+      new Error("Mobile SSO code exchange returned no session token"),
+      "mobile.auth",
+      {
+        stage: "exchange",
+        reason: "missing_token",
+        ...context,
+      },
+    );
+    throw new Error(t`Sign-in did not return a session`);
+  }
   return body.token;
 }

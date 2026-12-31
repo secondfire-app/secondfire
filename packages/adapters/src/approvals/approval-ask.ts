@@ -27,7 +27,10 @@ import {
 } from "@secondfire/core";
 import { urlSite } from "@secondfire/core/egress";
 import { unscopedConnectorToolName } from "../integrations/connector-tool-name.js";
-import { REPLY_BUSINESS_CHAT } from "../messaging/team-chat/team-chat-tools.tool-definition.js";
+import {
+  REPLY_BUSINESS_CHAT,
+  REPLY_BUSINESS_CHAT_DRAFT,
+} from "../messaging/team-chat/team-chat-tools.tool-definition.js";
 import {
   BOT_EMAIL_SEND_RECIPIENTS_MAX,
   BOT_EMAIL_SUBJECT_MAX_CHARS,
@@ -715,13 +718,6 @@ const SEND_EMAIL_OUTGOING_DRAFT: OutgoingDraftDescriptor = {
   },
 };
 
-const REPLY_BUSINESS_CHAT_OUTGOING_DRAFT: OutgoingDraftDescriptor = {
-  kind: "message",
-  source: "Telegram",
-  keys: { to: "to", body: "message" },
-  limits: { requireBody: true },
-};
-
 export function outgoingDraftForApproval(
   toolName: string,
   options: { outgoingDraft?: ConnectorTool["outgoingDraft"]; batch?: ToolBatch },
@@ -732,7 +728,7 @@ export function outgoingDraftForApproval(
   if (toolName === "send_email")
     return previewOutgoingDraft(SEND_EMAIL_OUTGOING_DRAFT, args, secrets);
   if (toolName === REPLY_BUSINESS_CHAT)
-    return previewOutgoingDraft(REPLY_BUSINESS_CHAT_OUTGOING_DRAFT, args, secrets);
+    return previewOutgoingDraft(REPLY_BUSINESS_CHAT_DRAFT, args, secrets);
   const batch = options.batch;
   if (!batch?.outgoingDrafts) return undefined;
   const { items, action, arguments: argumentKey } = batch;
@@ -851,12 +847,14 @@ function previewOutgoingDraft(
       : undefined;
   const singleRecipient =
     descriptor.kind === "email" && descriptor.singleRecipient ? (true as const) : undefined;
+  const fixedRecipient = descriptor.kind !== "post" && descriptor.fixedRecipient;
   const limits = descriptor.kind === "email" ? descriptor.limits : undefined;
   const parsed = OutgoingDraft.safeParse({
     source,
     keys,
     values,
     ...(singleRecipient ? { singleRecipient } : {}),
+    ...(fixedRecipient ? { fixedRecipient } : {}),
     ...(limits ? { limits } : {}),
     ...(replyLink ? { replyLink } : {}),
   }).data;

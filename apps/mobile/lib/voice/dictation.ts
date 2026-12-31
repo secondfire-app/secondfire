@@ -17,6 +17,13 @@ import { reportMobileError } from "../platform/monitoring";
 // SECONDFIRE: local-voice
 import type { DictationOptions, OnDeviceRecognizer } from "./on-device-language";
 import { localRecognitionStatusFor, prepareLocalRecognition } from "./on-device-language";
+import {
+  getAppleSpeechRecognizer,
+  isAppleSpeechAnalyzerAvailable,
+} from "./apple-speech-recognizer";
+import { isTinyAsrNativeAvailable } from "./tinyasr-models";
+import { loadTinyAsrEnabled } from "./tinyasr-preference";
+import { getTinyAsrRecognizer } from "./tinyasr-recognizer";
 
 /** Quiet gap that ends an utterance. A natural breath is well under it, a finished turn well over. */
 export const ENDPOINT_SILENCE_MS = 1_200;
@@ -131,8 +138,14 @@ export function setSpeechRecognizer(recognizer: SpeechRecognizer | null): void {
   supported = null;
 }
 
-async function load(): Promise<SpeechRecognizer> {
+async function load(lang?: string): Promise<SpeechRecognizer> {
   if (injected) return injected;
+  if (isTinyAsrNativeAvailable() && (await loadTinyAsrEnabled())) {
+    return getTinyAsrRecognizer();
+  }
+  if (Platform.OS === "ios" && lang && (await isAppleSpeechAnalyzerAvailable(lang))) {
+    return getAppleSpeechRecognizer();
+  }
   // The native recognizer loads on first dictation, not with every screen that imports this.
   const { ExpoSpeechRecognitionModule } = await import("expo-speech-recognition");
   return ExpoSpeechRecognitionModule as unknown as SpeechRecognizer;
@@ -214,7 +227,7 @@ export async function listen(opts: DictationOptions): Promise<void> {
   if (opts.signal?.aborted) return;
   stop();
   const mine = token;
-  const recognizer = await load();
+  const recognizer = await load(opts.lang || "en-US");
   // SECONDFIRE: local-voice
   const tag = supportedSpeechTag(opts.lang || "en-US", await supportedLocales(recognizer));
   const current = () => token === mine && !opts.signal?.aborted;

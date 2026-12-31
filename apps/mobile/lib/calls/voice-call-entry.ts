@@ -22,6 +22,7 @@ export type VoiceCallPlan =
 export type VoiceCallPlanDeps = {
   autoLanguage?: boolean;
   loadDeviceVoiceEnabled: () => Promise<boolean>;
+  loadTinyAsrEnabled?: () => Promise<boolean>;
   dictationAvailable: () => Promise<boolean>;
   loadVoiceStatus: () => Promise<VoiceCallStatus>;
 };
@@ -43,7 +44,19 @@ export async function resolveVoiceCallPlan(
   }
 
   const autoLanguage = purpose === "call" && deps.autoLanguage;
-  if (deviceVoiceEnabled && !autoLanguage && (await deps.dictationAvailable())) {
+  let tinyAsrEnabled = false;
+  if (deps.loadTinyAsrEnabled) {
+    try {
+      tinyAsrEnabled = await deps.loadTinyAsrEnabled();
+    } catch {
+      tinyAsrEnabled = false;
+    }
+  }
+  if (
+    (deviceVoiceEnabled || (purpose === "dictation" && tinyAsrEnabled)) &&
+    !autoLanguage &&
+    (await deps.dictationAvailable())
+  ) {
     return { kind: "device", transcribe: false };
   }
 
@@ -66,9 +79,11 @@ export async function resolveVoiceCallPlan(
   if (!status.transcribe && !status.realtime && !(await deps.dictationAvailable()))
     return { kind: "dictation" };
 
+  const useTinyAsrForCall =
+    tinyAsrEnabled && !autoLanguage && !status.realtime && (await deps.dictationAvailable());
   return {
     kind: "provider",
-    transcribe: status.transcribe,
+    transcribe: useTinyAsrForCall ? false : status.transcribe,
     ...threadScope, // SECONDFIRE: local-voice
     ...(status.realtime ? { realtime: true, realtimeOnly: status.realtimeOnly } : {}),
   };

@@ -139,7 +139,7 @@ export function OutgoingDraftCard({
         <View style={[styles.recipients, { borderBottomColor: tokens.border }]}>
           <View style={styles.recipientRow}>
             <Text style={caption}>{toLabel}</Text>
-            {open ? (
+            {open && !draft.fixedRecipient ? (
               // SECONDFIRE: reversing-marks
               <MarkedField
                 value={values.to}

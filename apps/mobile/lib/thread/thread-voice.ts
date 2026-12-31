@@ -46,6 +46,8 @@ import {
   saveDeviceVoiceEnabled,
 } from "../voice/device-voice";
 import { available as dictationAvailable } from "../voice/dictation";
+import { isTinyAsrNativeAvailable } from "../voice/tinyasr-models";
+import { loadTinyAsrEnabled } from "../voice/tinyasr-preference";
 import { speakQueue, speakText } from "../voice/voice";
 import { speakerColorFor } from "./thread-message-text";
 import { useLocalThreadVoiceCall } from "./thread-voice-secondfire"; // SECONDFIRE: local-voice
@@ -341,6 +343,8 @@ export function useThreadVoiceCall({
           resolveVoiceCallPlan({
             autoLanguage,
             loadDeviceVoiceEnabled: forceDevice ? async () => true : loadDeviceVoiceEnabled,
+            loadTinyAsrEnabled: async () =>
+              isTinyAsrNativeAvailable() && (await loadTinyAsrEnabled()),
             dictationAvailable,
             loadVoiceStatus,
           }),

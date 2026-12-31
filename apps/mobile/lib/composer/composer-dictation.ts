@@ -3,8 +3,12 @@ import {
   AiConsentBlocked,
   recognitionLocaleTag,
   requestDeadline,
+  resolveTinyAsrTarget,
   VOICE_RESPONSE_TIMEOUT_MS,
+  withAbort,
 } from "@secondfire/core";
+import { bestEffort } from "@secondfire/logging/best-effort";
+import { activateKeepAwakeAsync, deactivateKeepAwake } from "expo-keep-awake";
 import { useNavigation, useRouter } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Alert, AppState } from "react-native";
@@ -15,6 +19,13 @@ import { resolveVoiceCallPlan } from "../calls/voice-call-entry";
 import { deviceLanguage, getActiveUiLocale } from "../i18n/i18n";
 import { loadDeviceVoiceEnabled } from "../voice/device-voice";
 import * as dictation from "../voice/dictation";
+import { ensureTinyAsrPackDownloaded, isTinyAsrNativeAvailable } from "../voice/tinyasr-models";
+import {
+  loadTinyAsrEnabled,
+  loadTinyAsrPrompted,
+  saveTinyAsrEnabled,
+  saveTinyAsrPrompted,
+} from "../voice/tinyasr-preference";
 import { ensureVoiceConsent } from "../voice/voice";
 import { microphonePermission, recordClip, transcribeClip } from "../voice/voice-clip";
 // SECONDFIRE: local-voice
@@ -33,19 +44,30 @@ export type ComposerDictationStatus = "idle" | "listening" | "transcribing";
 
 /** How long a session hidden during setup waits for the app to come back from a prompt. */
 const RETURN_FROM_PROMPT_MS = 1_000;
+const DICTATION_KEEP_AWAKE_TAG = "rakazo-dictation";
 
-function untilActive(timeoutMs: number): Promise<void> {
-  return new Promise((resolve) => {
+async function untilActive(timeoutMs?: number, signal?: AbortSignal): Promise<void> {
+  if (signal?.aborted) return;
+  let cleanup: (() => void) | undefined;
+  const waiting = new Promise<void>((resolve) => {
+    let timer: ReturnType<typeof setTimeout> | undefined;
     const done = () => {
-      clearTimeout(timer);
+      if (timer !== undefined) clearTimeout(timer);
       subscription.remove();
       resolve();
     };
     const subscription = AppState.addEventListener("change", (state) => {
       if (state === "active") done();
     });
-    const timer = setTimeout(done, timeoutMs);
+    cleanup = done;
+    if (timeoutMs !== undefined) timer = setTimeout(done, timeoutMs);
   });
+  if (!signal) return waiting;
+  try {
+    await withAbort(waiting, signal);
+  } finally {
+    cleanup?.();
+  }
 }
 
 type Session = {
@@ -125,8 +147,22 @@ export function useComposerDictation({
     if (disabled) cancel();
   }, [disabled]);
   useEffect(() => cancel, []);
-  // A hidden composer must not keep listening: leaving the chat or the app drops the session
-  // and its audio.
+  // Keep the screen awake while listening so long dictations do not trigger auto-lock.
+  useEffect(() => {
+    if (status !== "listening") return;
+    void bestEffort(
+      "keep screen awake for dictation",
+      activateKeepAwakeAsync(DICTATION_KEEP_AWAKE_TAG),
+    );
+    return () => {
+      void bestEffort(
+        "release dictation keep-awake",
+        deactivateKeepAwake(DICTATION_KEEP_AWAKE_TAG),
+      );
+    };
+  }, [status]);
+  // A hidden composer must not keep listening: leaving the chat drops the session, while
+  // backgrounding (such as a screen lock) stops the mic and keeps what was already heard.
   useEffect(() => {
     const unsubscribe = navigation.addListener("blur", () => {
       // Leaving the screen while the mic is open still cancels. A clip already being
@@ -141,9 +177,9 @@ export function useComposerDictation({
       if (!mine) return;
       if (state === "active") mine.hidden = false;
       else if (state === "background") {
+        mine.hidden = true;
         if (mine.transcribing) return;
-        if (mine.live) cancel();
-        else mine.hidden = true;
+        if (mine.live) mine.finish();
       }
     });
     return () => {
@@ -175,6 +211,7 @@ export function useComposerDictation({
     const plan = await resolveVoiceCallPlan(
       {
         loadDeviceVoiceEnabled,
+        loadTinyAsrEnabled: async () => isTinyAsrNativeAvailable() && (await loadTinyAsrEnabled()),
         dictationAvailable: dictation.available,
         loadVoiceStatus: () => rpc("voice/status"),
       },
@@ -232,6 +269,14 @@ export function useComposerDictation({
       // The recording is already stopped; a second tap must not throw it away. A stalled
       // request ends at the deadline below.
       mine.finish = () => {};
+      // If a screen lock ended the recording, wait until the app returns to the foreground so
+      // OS suspension does not kill or time out the upload before the user unlocks.
+      if (clip && mine.hidden) await untilActive(undefined, mine.cancel.signal);
+      if (session.current !== mine || mine.cancel.signal.aborted) return;
+      if (requestContext.sessionGeneration !== currentSessionGeneration()) {
+        end(mine);
+        return;
+      }
       const deadline = requestDeadline(
         VOICE_RESPONSE_TIMEOUT_MS,
         t`Could not transcribe that.`,
@@ -263,11 +308,58 @@ export function useComposerDictation({
   async function listenOnDevice(mine: Session, localOnly: boolean) {
     const lang = recognitionLocaleTag(getActiveUiLocale(), await deviceLanguage());
     // SECONDFIRE: local-voice
-    // The original plan has already obtained permission. Local-only checks support first.
-    if (!localOnly && !(await goLive(mine))) return;
     const reportLocalError = (message: string) => {
       if (end(mine)) Alert.alert(t`Could not dictate`, message);
     };
+    if (
+      isTinyAsrNativeAvailable() &&
+      !(await loadTinyAsrEnabled()) &&
+      !(await loadTinyAsrPrompted())
+    ) {
+      const target = resolveTinyAsrTarget(lang);
+      if (target) {
+        const sizeMb = Math.round(target.pack.mb);
+        const choice = await new Promise<"tinyasr" | "system" | "cancel">((resolve) => {
+          Alert.alert(
+            t`Offline dictation`,
+            t`Download an offline speech model (~${sizeMb} MB) to transcribe on this device without Apple or Google speech. You can change this anytime in Voice settings.`,
+            [
+              { text: t`Cancel`, style: "cancel", onPress: () => resolve("cancel") },
+              { text: t`Use system speech`, onPress: () => resolve("system") },
+              { text: t`Download`, onPress: () => resolve("tinyasr") },
+            ],
+            { cancelable: true, onDismiss: () => resolve("cancel") },
+          );
+        });
+        if (session.current !== mine || choice === "cancel") {
+          end(mine);
+          return;
+        }
+        if (choice === "system") {
+          await saveTinyAsrPrompted(true);
+        } else {
+          markTranscribing(mine);
+          try {
+            await ensureTinyAsrPackDownloaded(target.pack.file);
+            await saveTinyAsrEnabled(true);
+            await saveTinyAsrPrompted(true);
+            if (session.current !== mine) return;
+            mine.transcribing = false;
+            setStatus("listening");
+          } catch (error) {
+            if (end(mine)) {
+              Alert.alert(
+                t`Could not download the offline speech model`,
+                errorText(error, t`Try again later.`),
+              );
+            }
+            return;
+          }
+        }
+      }
+    }
+    // The plan above already asked for speech recognition, so the microphone is next.
+    if (!(await goLive(mine))) return;
     // A stop tap while the recognizer is still loading lands once it has started.
     let stopRequested = false;
     mine.finish = () => {

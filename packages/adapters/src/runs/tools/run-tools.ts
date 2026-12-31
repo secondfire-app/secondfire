@@ -50,6 +50,7 @@ import { navigationRoute } from "./freefall/navigation.js"; // SECONDFIRE: freef
 import { pilotCardStep, pilotRoute, pilotWork } from "./freefall/pilot-work.js"; // SECONDFIRE: freefall-engine
 import type { EngineRequest } from "./freefall/secondfire-engine.js"; // SECONDFIRE: freefall-engine
 import { navigationStep } from "./freefall/secondfire-engine.js"; // SECONDFIRE: freefall-engine
+import { toolResultError } from "../turn/tool-result-error.js";
 import { auditToolCall } from "./run-tool-audit.js";
 import type { ToolHandler } from "./run-tool-gate.js";
 import { prepareToolRequest, resolveToolRequest } from "./run-tool-request.js";
@@ -528,7 +529,7 @@ async function dispatchTimedTool(
   let outcome: "success" | "failure" = "failure";
   try {
     const result = await runHandler();
-    if (!isToolError(result)) outcome = "success";
+    if (!isToolError(result) && toolResultError(result) === undefined) outcome = "success";
     return result;
   } finally {
     advance("audit");
