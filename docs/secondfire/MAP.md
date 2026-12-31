@@ -1144,7 +1144,7 @@ Whoever installs Secondfire can limit sign-up, workspace apps and upstream servi
 - `infra/compose/docker-compose.topology.yml` — Passes the install switches to the API.
 - `infra/compose/docker-compose.yml` — Passes the install switches to the API and uses the ownership scan for live bot homes.
 - `docs/self-host-production.md` — Names the image of the ownership scan and how to replace it.
-- `infra/updater/src/compose-env.test.ts` — Accounts for the pilot and optional Arkbrain overlays when checking the base stacks.
+- `infra/updater/src/compose-env.test.ts` — Checks both Freefall lists on the Pilot overlay and keeps them out of the base stacks.
 - `packages/adapters/src/server/server-foundation.ts` — Honors the messaging switch when the server is built.
 - `packages/core/src/index.ts` — Exports the `SECONDFIRE_*` / `KOALA_*` dual-read environment helpers.
 
@@ -4124,6 +4124,7 @@ A signed-in browser or installed Home Screen site can receive and test private b
 - `packages/adapter-kit/src/notifications.ts`, `packages/adapters/src/runs/turn/run-turn-pause.ts`, `packages/adapters/src/runs/tools/run-tool-questions.ts`, `packages/adapters/src/runs/tools/run-tools-secrets.ts` and `packages/adapters/src/runs/tools/freefall/card.ts` identify the exact card to recheck without changing native payloads.
 - `packages/adapters/src/notifications/push-token-store.ts` and `packages/adapters/src/notifications/expo-push.ts` share the existing API and worker delivery decisions. Without previews, `expo-push.ts` replaces the text for every channel in the recipient's language, which `packages/adapters/src/server/server-foundation.ts` reads from the account; the web channel reads the setting at each attempt, so a retry hides the bot's name too. The new channel generates VAPID headers and ciphertext with a lazy import and posts through the checked server transport.
 - `apps/web/src/pages/settings/AccountSettingsOverlay.tsx`, `apps/web/src/pages/shell/use-browser-notifications.ts` and `apps/web/src/lib/auth/sign-in-next.ts` add the device controls, avoid duplicate browser alerts and preserve group destinations after login.
+- `infra/updater/src/compose-env.test.ts` includes the three Web Push settings the transport reads by destructuring.
 - The four Compose configurations under `infra/compose` pass server settings. `docs/self-host-clients.md` links the guide. The adapters and i18n manifests and lockfile register the library, types and catalog.
 
 Run `pnpm exec vitest run packages/adapters/src/providers/notifications/web-push apps/web/src/pwa/secondfire-web-push.test.ts packages/adapters/src/notifications/expo-push.test.ts apps/web/src/pages/shell/use-browser-notifications.test.tsx` with the [local test database](LOCAL-DATABASE.md) and `VERIFY_DATABASE=1`. No test contacts a push service.
