@@ -587,7 +587,7 @@ function SessionApp() {
               >
                 <Route element={<WorkspaceAppRailLayout />}>
                   {/* SECONDFIRE: look */}
-                  {look && isHomeAddress(pathname, searchParams) ? homeRoute : null}
+                  {look && isHomeAddress(pathname, searchParams) ? homeRoute(calls) : null}
                   <Route path="/app" element={<ShellPage />} />
                   <Route path="/app/g/:groupId" element={<ShellPage />} />
                   <Route path="/app/:botId" element={<ShellPage />} />

@@ -16,6 +16,7 @@ describe("artifactShareFileName", () => {
 
   it.each([
     ["config.yaml", "text/plain"],
+    ["config.yml", "application/yaml"], // SECONDFIRE: work-files
     ["Main.PY", "text/plain"],
     ["photo.jpeg", "image/jpeg"],
   ])("keeps the extension of %s, one of several for its type", (name, mimeType) => {

@@ -5,6 +5,7 @@ import { createHash } from "node:crypto";
 import { existsSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import path, { relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
+import { adjustedList } from "../secondfire/checks/baselines.mjs"; // SECONDFIRE: map
 import { scanClients } from "./scan-clients.mjs";
 
 export const REPO_DUPLICATE_PATHS = ["apps/api/src", "packages"];
@@ -87,7 +88,13 @@ export function tightenBaseline(findings, previous) {
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const { findings, sources } = collectRepoDuplicates();
-  const previous = existsSync(baselinePath) ? JSON.parse(readFileSync(baselinePath, "utf8")) : [];
+  const upstream = existsSync(baselinePath) ? JSON.parse(readFileSync(baselinePath, "utf8")) : [];
+  // SECONDFIRE: map
+  const previous = adjustedList(
+    "repo-duplicates",
+    upstream,
+    new Set(findings.map(({ key }) => key)),
+  );
   const { keys, added, remaining } = diffBaseline(findings, previous);
   console.log(
     `Scanned ${sources} files. Found ${findings.length} cross-file matches, ${keys.length} above the CI threshold.`,

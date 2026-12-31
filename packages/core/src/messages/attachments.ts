@@ -17,6 +17,7 @@ import {
   isModelImageBlock,
   isWorkFileType, // SECONDFIRE: work-files
   WORK_FILE_EXTENSIONS, // SECONDFIRE: work-files
+  workFileTypeForName, // SECONDFIRE: work-files
 } from "@secondfire/contracts";
 import { askOptionLetter, isQuestionAskBlock } from "../asks/ask-kind.js";
 import { positiveIntFromEnv } from "../deployment/env-flag.js";
@@ -562,7 +563,7 @@ const OFFICE_MIME_TYPES: ReadonlySet<string> = new Set([
  */
 export function attachmentStoredName(name: string, mimeType: string): string {
   if (!OFFICE_MIME_TYPES.has(mimeType) && !isWorkFileType(mimeType)) return name; // SECONDFIRE: work-files
-  if (isWorkFileType(mimeType) && inferWorkFileType(name) === mimeType) return name;
+  if (isWorkFileType(mimeType) && workFileTypeForName(name) === mimeType) return name;
   const extension = attachmentExtensionForMimeType(mimeType);
   if (name.toLowerCase().endsWith(extension)) return name;
   const dot = name.lastIndexOf(".");

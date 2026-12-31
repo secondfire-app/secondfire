@@ -1,4 +1,4 @@
-import { expect, it } from "vitest";
+import { expect, it, vi } from "vitest";
 import { buildApprovalAskBlock } from "./approval-ask.js";
 
 it("keeps a reversing mark warning when its argument falls beyond the preview", () => {
@@ -26,4 +26,34 @@ it("leaves the last recipient available to the mandatory card size check", () =>
     detail: expect.stringContaining("last@example.test"),
     actions: [{ id: "allow" }, { id: "deny" }],
   });
+});
+
+it("requires a fresh decision for a scoped action when its input is cut", () => {
+  vi.stubEnv("SECONDFIRE_PILOT", "1");
+  try {
+    const notes = (body: string) =>
+      buildApprovalAskBlock(
+        "effect",
+        "notes_call",
+        { calls: { path: "tools.notes.writeNote", input: { body } } },
+        [],
+        {
+          batch: {
+            items: "calls",
+            action: "path",
+            arguments: "input",
+            acceptsSingle: true,
+            approvalScope: {
+              connectionId: "notes-1",
+              connectionName: "Personal notes",
+              resolve: async () => ({}),
+            },
+          },
+        },
+      ).actions.map(({ id }) => id);
+    expect(notes("short")).toEqual(["allow", "always", "deny"]);
+    expect(notes("x".repeat(5000))).toEqual(["allow", "deny"]);
+  } finally {
+    vi.unstubAllEnvs();
+  }
 });

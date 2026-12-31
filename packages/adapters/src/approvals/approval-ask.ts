@@ -14,6 +14,7 @@ import {
   CARD_TITLE_ESCAPED_CHARACTERS,
   connectionToolActionLabel,
   instructionUpdateDiff,
+  isSecondfirePilot, // SECONDFIRE: command-lab
   // SECONDFIRE: reversing-marks
   keepMarksSign,
   markHiddenCharacters,
@@ -322,7 +323,9 @@ function approvalAskBlock(
   // Always allow needs the whole call on the card. A scoped rule covers only the actions named at
   // the top, so it needs just those.
   const canAlwaysAllow =
-    !onceOnly && (scopePreview ? safeDetail?.startsWith(scopePreview) : safeDetail === fullDetail);
+    !onceOnly &&
+    (!isSecondfirePilot() || safeDetail === fullDetail) && // SECONDFIRE: command-lab
+    (scopePreview ? safeDetail?.startsWith(scopePreview) : safeDetail === fullDetail);
   return {
     kind: "ask",
     approvalEffectId: effectId,

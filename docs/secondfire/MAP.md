@@ -14,7 +14,7 @@ How to install, what the preset leaves on, how to prepare a disposable database,
 4. Update the map in the same commit. Under `### Secondfire files` use one Markdown bullet per path, with the path in backticks. The check verifies these paths in Git.
 5. After the commit run `pnpm secondfire:check-map` and the tests of the features you touched. The check reads only `HEAD`.
 
-The v0.49.0 integration through `9baaaf1ea7` keeps the existing Pilot boot, callback and web push keys in `packages/db/src/database/advisory-locks.ts` and uses the shared lost-disk decision under a row lock during restart. Pipedream and DigitalOcean check the selected account before calling a tool. The contract is split into three groups to keep type declaration generation within the compiler limit. The import uses shared row locks, transactions and pagination. The avatar controls moved to `apps/mobile/components/bots/bot-avatar-modal.tsx`. Both supervisor upload routes resolve the workspace home in `infra/sandboxes/supervisor/src/binary-file-write.ts`. The transcription language field is selected through `packages/adapters/src/voice/voice-http.ts`. Mandatory cards stay whole until the complete card check. Truncated approval details retain the warning about reversing marks. Test the approval, voice, supervisor and guest suites. The bot skill scope migration defaults to all visible skills.
+The v0.49.0 integration through `9baaaf1ea7` keeps the existing Pilot boot, callback and web push keys in `packages/db/src/database/advisory-locks.ts` and uses the shared lost-disk decision under a row lock during restart. Pipedream and DigitalOcean check the selected account before calling a tool. The contract is split into three groups to keep type declaration generation within the compiler limit. The import uses shared row locks, transactions and pagination. The avatar controls moved to `apps/mobile/components/bots/bot-avatar-modal.tsx`. Both supervisor upload routes resolve the workspace home in `infra/sandboxes/supervisor/src/binary-file-write.ts`. The transcription language field is selected through `packages/adapters/src/voice/voice-http.ts`. Mandatory cards stay whole until the complete card check. With the Secondfire preset even a scoped batch offers only a single decision if its arguments are cut. Truncated approval details retain the warning about reversing marks. Test the approval, voice, supervisor and guest suites. The bot skill scope migration defaults to all visible skills.
 
 ## Merge an upstream version
 
@@ -969,6 +969,8 @@ Run `node --test scripts/checks/secondfire-findings.test.mjs scripts/checks/comp
 - `scripts/checks/import-boundaries.test.mjs` — Applies the local import exceptions.
 - `scripts/checks/no-unreferenced-exports.test.mjs` — Checks local and upstream export entries against the same set of unused exports.
 - `scripts/checks/folder-size.test.mjs` — Adds the local folder offsets.
+- `scripts/checks/repo-duplicates.mjs` — Checks product-specific pairs of source fragments against the exact upstream fingerprints adjusted by `lists.txt`.
+- `scripts/checks/no-duplicate-comments.test.mjs` — Counts the required compatibility markers in the comment limit.
 - `scripts/checks/ratchets.test.mjs` — Accepts only the recorded findings for each rule.
 - `AGENTS.md` — Makes the map the starting point for every model.
 - `packages/testkit/src/evals/cli.test.ts` — Isolates Git in the evaluation fingerprint fixture.
@@ -2046,7 +2048,7 @@ On the web and in the Mac app a person can turn on **New look** in Settings, Gen
 - `apps/web/src/lib/composer/composer-draft.ts`, `apps/web/src/pages/shell/composer/composer.tsx` and `apps/web/src/pages/shell/composer/composer.test.tsx` — Follow draft changes in other windows, preserve a recovered send's identity and keep competing edits for review. The chat picker also accepts files selected on Home for that exact draft.
 - `apps/web/playwright.config.ts` — Runs the browser test on every pull request.
 - `apps/web/public/theme.js` — Sets the look before the first paint.
-- `apps/web/src/App.tsx` — Gives the app's bare address to Home and keeps the frame around every app page. The chats stay mounted when the look changes.
+- `apps/web/src/App.tsx` — Gives the app's bare address to Home and keeps the frame around every app page. The chats stay mounted when the look changes. Home uses the same lazy call layout as other routes. The app test keeps the call runtime registration active for Space switches.
 - `apps/web/src/App.test.tsx` and `apps/web/src/call-routes.test.tsx` — Include the Space selection event in the existing route tests for the original look.
 - `apps/web/src/components/WindowChrome.tsx`, `apps/web/src/lib/platform/desktop.ts`, `apps/web/src/lib/pages/page-header.ts` and `apps/web/src/pages/settings/PeerMessagesOverlay.tsx` — Move the desktop window controls to the frame, except in full-screen panels.
 - `apps/web/src/components/account/OnboardingChecklist.tsx` — Shares the dismissal of the first steps with Home.
@@ -2756,7 +2758,7 @@ For iOS over-the-air updates, set `RAKAZO_UPDATES_URL=https://secondfire.app/api
 - `scripts/secondfire/check-mac-signing.sh` packages with a throwaway certificate, only on GitHub.
 - `apps/desktop/native/speech/secondfire-Info.plist`
 - `apps/desktop/native/mac-apps/secondfire-Info.plist`
-- `apps/desktop/scripts/secondfire-build.mjs`
+- `apps/desktop/scripts/secondfire-build.mjs` — Compresses whitespace in desktop bundles to stay within the upstream launch budget without changing identifiers.
 - `apps/desktop/scripts/secondfire-build.test.mjs`
 - `apps/desktop/scripts/secondfire-mac-helper.cjs` — Read each helper name from the desktop package manifest.
 - `apps/desktop/scripts/secondfire-verify-mac-release.mjs`
@@ -3000,6 +3002,7 @@ People can attach XML, TSV, YAML, OpenDocument text, sheets and presentations, R
 - `packages/db/src/threads/thread-listing.ts` — Fall back to the attachment name in shared chat previews.
 - `packages/contracts/src/threads/attachments.ts` — Include the shared file types.
 - `packages/core/src/messages/attachments.ts` — Resolve picker metadata and file names for downloads and the computer.
+- `apps/mobile/lib/artifacts/artifact-file.ts` and `apps/mobile/lib/artifacts/artifact-file.test.ts` — Keep both YAML suffixes when sharing a typed document. A plain text YAML attachment can also keep its name.
 - `apps/web/src/lib/composer/attachment-picker-accept.ts` — Offer the extensions in the desktop file picker.
 - `apps/web/src/lib/composer/attachment-picker-accept.test.ts` — Check the XML filter.
 - `apps/api/src/content/artifacts.ts` — Normalize work files for streamed and base64 uploads.
