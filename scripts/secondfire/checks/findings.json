@@ -32,7 +32,6 @@
     "apps/api/src/routes/account.ts 59dde0129d597880",
     "apps/api/src/routes/account.ts cbb1ec3406eb1159",
     "apps/api/src/routes/account.ts 338f6013a68b99e1",
-    "apps/api/src/routes/computer.ts 1ef3bb030a456284",
     "apps/api/src/routes/context.ts 18f2cea0c7438428",
     "apps/api/src/routes/context.ts 7a4c27c551517f1d",
     "apps/api/src/routes/context.ts 18f2cea0c7438428",
@@ -65,7 +64,6 @@
     "apps/web/src/pages/shell/computers/secondfire-command-lab.tsx f8bb061841485610"
   ],
   "no-hand-error-text-in-mobile": [
-    "apps/mobile/app/(settings)/models.tsx 4bdc15d39e84be63",
     "apps/mobile/components/secondfire/controls.tsx 7a0f239d5d33fdbd"
   ],
   "no-hand-rolled-listeners": [

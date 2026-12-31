@@ -229,6 +229,7 @@ export class DigitalOceanConnector extends ManagedConnectorBase {
   }
 
   protected async invokeAccountTool({
+    account, // SECONDFIRE: command-lab
     app,
     toolName,
     args,

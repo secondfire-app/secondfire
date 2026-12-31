@@ -413,11 +413,7 @@ export default function Models() {
           </SettingsGroup>
         )}
         {/* SECONDFIRE: model-catalog */}
-        {retirement ? (
-          <Text accessibilityRole="alert" style={styles.error}>
-            {retirement}
-          </Text>
-        ) : null}
+        {retirement ? <ErrorText>{retirement}</ErrorText> : null}
         {failure && !me ? (
           <LoadFailure
             message={failure}

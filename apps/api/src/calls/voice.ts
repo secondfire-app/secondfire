@@ -71,7 +71,7 @@ import {
   noteVoiceRequest,
   unreachableProvider,
 } from "../voice/secondfire-voice-failure.js";
-import { includedBotVoice, loadBotVoiceId } from "./bot-voice.js";
+import { includedBotVoice, loadBotVoiceId, synthesizeWithFallback } from "./bot-voice.js";
 import {
   checkReadAloud,
   displayedSpeechModel,

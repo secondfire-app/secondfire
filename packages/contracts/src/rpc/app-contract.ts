@@ -31,6 +31,9 @@ const otherRpc = {
   ...browserSyncRpc,
   ...devicesRpc,
   ...modelsRpc,
+};
+// SECONDFIRE: original-name
+const workRpc = {
   ...botsRpc,
   ...threadsRpc,
   ...meetingsRpc,
@@ -43,8 +46,8 @@ const otherRpc = {
   ...runsRpc,
 };
 
-export type AppContract = typeof otherRpc & typeof computersRpc;
-export const appContract: AppContract = { ...otherRpc, ...computersRpc };
+export type AppContract = typeof otherRpc & typeof workRpc & typeof computersRpc; // SECONDFIRE: original-name
+export const appContract: AppContract = { ...otherRpc, ...workRpc, ...computersRpc };
 
 type ProcedurePaths<Router, Prefix extends string = ""> = {
   [Key in keyof Router & string]: Router[Key] extends AnyContractProcedure

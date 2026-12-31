@@ -275,7 +275,7 @@ export class PipedreamConnector extends ManagedConnectorBase {
           endpoint: MCP_ENDPOINT,
           headers: this.mcpHeaders(accountContext, app, account.id, token),
           signal: accountContext.signal,
-          authorizeTool: () => Promise.resolve(context.confirmCall?.(account.id)), // SECONDFIRE: command-lab
+          authorizeTool: () => Promise.resolve(accountContext.confirmCall?.(account.id)), // SECONDFIRE: command-lab
           fetch: this.dependencies.fetch,
           resolveHostname: this.dependencies.resolveHostname,
         },

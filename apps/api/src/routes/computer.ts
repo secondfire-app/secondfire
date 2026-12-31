@@ -604,7 +604,7 @@ export function computerRoutes(ctx: RouterContext) {
         if (!computer.providerRef) return { ok: true as const };
         // SECONDFIRE: teach-fast-input
         if (input.kind === "batch") {
-          if (!computer.controlLeaseId) throw new ORPCError("FORBIDDEN");
+          if (!computer.controlLeaseId) throw new ComputerAccessDeniedError();
           await recordTeachingInputBatch(
             deps,
             context.actor,
