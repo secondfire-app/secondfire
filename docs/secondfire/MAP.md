@@ -1995,7 +1995,7 @@ On the web and in the Mac app a person can turn on **New look** in Settings, Gen
 - `packages/contracts/src/runs/secondfire-home-results.ts`
 - `packages/contracts/src/runs/secondfire-home.ts`
 - `apps/api/src/threads/secondfire-home-mail.ts`
-- `packages/adapters/src/approvals/secondfire-card-detail.test.ts`
+- `packages/adapters/src/approvals/secondfire-card-detail.test.ts` — Exercises both full and cropped scoped calls, the hidden mark warning and mandatory review of the last recipient.
 - `packages/adapters/src/approvals/secondfire-mail-attachments.ts`
 - `packages/adapters/src/approvals/secondfire-mail-attachments.test.ts`
 - `packages/adapters/src/approvals/secondfire-pdf-pages.ts`

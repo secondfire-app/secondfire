@@ -50,9 +50,15 @@ it("requires a fresh decision for a scoped action when its input is cut", () => 
             },
           },
         },
-      ).actions.map(({ id }) => id);
-    expect(notes("short")).toEqual(["allow", "always", "deny"]);
-    expect(notes("x".repeat(5000))).toEqual(["allow", "deny"]);
+      );
+    expect(notes("short")).toMatchObject({
+      kind: "ask",
+      actions: [{ id: "allow" }, { id: "always" }, { id: "deny" }],
+    });
+    expect(notes("x".repeat(5000))).toMatchObject({
+      kind: "ask",
+      actions: [{ id: "allow" }, { id: "deny" }],
+    });
   } finally {
     vi.unstubAllEnvs();
   }
