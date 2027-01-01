@@ -46,7 +46,8 @@ import {
   update,
   VERSIONS,
 } from "./rehearsal/small-update.mjs";
-import { parseUpdate, readUpdate } from "./update-lib.mjs";
+import { GRANT_DROP, PROOF_DROP } from "./update/update-lib-drops.mjs";
+import { parseUpdate, readCheck, readUpdate } from "./update-lib.mjs";
 
 const without = "--accept-no-return";
 const there = between("first", "second");
@@ -193,6 +194,204 @@ const parts = {
     update("return", ab, /no update to go back from/);
     assert.equal(count(), 588);
     assert.match(update("check", between("first", "third", { from: b })), /Way back: open/);
+    onlyOwn();
+  },
+
+  kept() {
+    const count = () =>
+      Number(
+        sql(
+          "SELECT count(*) FROM _prisma_migrations WHERE finished_at IS NOT NULL AND rolled_back_at IS NULL",
+        ),
+      );
+    const deployed = VERSIONS.first.deployed;
+    const third = "20270328000000_secondfire_function_permissions";
+    const dropsWaiting = () =>
+      sql(
+        `SELECT coalesce(string_agg(name, ',' ORDER BY name), '') FROM _deferred_migrations d
+         WHERE name IN ('${GRANT_DROP}', '${PROOF_DROP}')
+           AND NOT EXISTS (
+             SELECT FROM _prisma_migrations m
+             WHERE m.migration_name = d.name AND m.finished_at IS NOT NULL AND m.rolled_back_at IS NULL
+           )`,
+      );
+    const picture = () =>
+      sql(
+        `SELECT kind || '|' || n FROM (
+           SELECT 'consent' AS kind, count(*)::text AS n FROM ai_data_decisions
+           UNION ALL SELECT 'empty', count(*)::text FROM pilot_logins WHERE proof = ''
+           UNION ALL SELECT 'grants', count(*)::text FROM "computer_allowance_grants"
+           UNION ALL SELECT 'stored', count(*)::text FROM pilot_logins WHERE proof = 'seal-invented'
+         ) s ORDER BY 1`,
+      );
+    const stillThere = () => {
+      assert.equal(dropsWaiting(), `${GRANT_DROP},${PROOF_DROP}`);
+      assert.equal(
+        sql("SELECT to_regclass('public.computer_allowance_grants')"),
+        "computer_allowance_grants",
+      );
+      assert.equal(
+        sql(
+          "SELECT count(*) FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'pilot_logins' AND column_name = 'proof'",
+        ),
+        "1",
+      );
+      assert.equal(
+        sql(
+          "SELECT CASE WHEN attnotnull THEN 'required' ELSE 'nullable' END FROM pg_attribute WHERE attrelid = 'public.pilot_logins'::regclass AND attname = 'proof' AND NOT attisdropped",
+        ),
+        "nullable",
+      );
+    };
+    file("empty-site/index.html", "second site");
+    const a = envFile("env-first", deployed);
+    const b = envFile("env-b", deployed, { SECONDFIRE_SITE_DIR: emptySite });
+    const next = envFile("env-kept", deployed);
+    const ab = between("first", "first", { from: a, to: b });
+    const jump = between("first", "third", { from: b, to: next });
+    const record = () => readUpdate(parseUpdate(ab, {}));
+
+    step("Invented grants, a consent and Pilot proofs, including an empty one");
+    sql(`${pilotLogin}
+      INSERT INTO vault_credentials(id,"userId",name,origin,auth,ciphertext,"updatedAt") VALUES
+        ('v-empty','u','Empty','https://example.invalid','{}','fake',now()),
+        ('v-stored','u','Stored','https://example.invalid','{}','fake',now());
+      INSERT INTO pilot_logins(id,space_id,user_id,bot_id,credential_id,saved_at,site,activation,grant_id) VALUES
+        ('empty-proof','s','u','b','v-empty',now(),'example.invalid','test','empty-proof'),
+        ('stored-proof','s','u','b','v-stored',now(),'example.invalid','test','stored-proof');
+      UPDATE pilot_logins SET proof = '' WHERE grant_id = 'empty-proof';
+      UPDATE pilot_logins SET proof = 'seal-invented' WHERE grant_id = 'stored-proof';
+      INSERT INTO space_members(id,"spaceId","organizationId","userId","createdAt")
+        VALUES ('sm','s','demo','u',now());
+      INSERT INTO ai_data_decisions("userId","spaceId","recipientKey",version,decision,revision)
+        VALUES ('u','s','invented','2026-11-12','ALLOWED',1);
+      INSERT INTO "computer_allowance_grants"(id,"organizationId","amountCents")
+        VALUES ('grant-invented','demo',250);`);
+    assert.equal(count(), 586);
+    stillThere();
+    const rows = picture();
+    assert.equal(rows, "consent|1\nempty|1\ngrants|1\nstored|1");
+
+    step("A list that also drops another migration is refused");
+    const withoutThird = deployed
+      .split(",")
+      .filter((name) => name !== third)
+      .join(",");
+    update(
+      "check",
+      between("first", "third", { from: a, to: envFile("env-short", withoutThird) }),
+      /is not the list/,
+    );
+    sql(`DELETE FROM _prisma_migrations WHERE migration_name = '${third}'`);
+    sql(`INSERT INTO _deferred_migrations VALUES ('${third}')`);
+    try {
+      update(
+        "check",
+        between("first", "third", { from: a, to: envFile("env-three", withoutThird) }),
+        /may run none/,
+      );
+    } finally {
+      sql(`INSERT INTO _prisma_migrations VALUES ('${third}', NULL, now())`);
+      sql(`DELETE FROM _deferred_migrations WHERE name = '${third}'`);
+    }
+    assert.equal(count(), 586);
+    stillThere();
+
+    step("A settings-only update leaves an earlier return, and the two stay waiting");
+    goForward(ab);
+    update("open", [...ab, apply]);
+    assert.equal(count(), 586);
+    stillThere();
+    assert.equal(picture(), rows);
+    assert.equal(docker(["exec", `${id}-door`, "cat", "/srv/static/index.html"]), "second site");
+
+    step("New migrations run while the two stay waiting, and the flag stays off");
+    const flagged = update("check", [...jump, "--end-previous-return"]);
+    assert.match(flagged, /Queste restano in attesa, già registrate e mai tentate/);
+    assert.match(flagged, /--end-previous-return non è attivo/);
+    assert.doesNotMatch(flagged, /chiuderà il ritorno precedente/);
+    const said = update("check", jump);
+    assert.match(said, /Queste restano in attesa, già registrate e mai tentate/);
+    assert.match(said, /Le migrazioni da eseguire non le nominano/);
+    assert.match(said, /Il ritorno alla versione in uso resta aperto/);
+    assert.match(said, /Il ritorno ancora precedente non viene chiuso/);
+    assert.match(said, /--end-previous-return non è attivo/);
+    assert.match(said, /Way back: open/);
+    assert.doesNotMatch(said, /chiuderà il ritorno precedente/);
+    assert.doesNotMatch(said, new RegExp(`Migrations that run:.*${GRANT_DROP}`));
+    assert.doesNotMatch(said, new RegExp(`Migrations that run:.*${PROOF_DROP}`));
+    const checked = readCheck(parseUpdate(jump, {}));
+    assert.equal(checked.closing ?? "", "");
+    assert.ok(checked.runs.length > 0);
+    assert.equal(checked.runs.includes(GRANT_DROP), false);
+    assert.equal(checked.runs.includes(PROOF_DROP), false);
+    update("apply", [...jump, apply]);
+    assert.match(update("open", [...jump, apply]), /Il ritorno ancora precedente non viene chiuso/);
+    assert.ok(count() > 586);
+    stillThere();
+    assert.equal(picture(), rows);
+    mustBe("third", true);
+
+    step("Later starts keep the two waiting, and the limited role can write a login");
+    for (let i = 0; i < 2; i += 1) startAgain("third", next);
+    mustBe("third", true);
+    stillThere();
+    assert.equal(picture(), rows);
+    sql(`INSERT INTO vault_credentials(id,"userId",name,origin,auth,ciphertext,"updatedAt")
+      VALUES ('v-role','u','Role','https://example.invalid','{}','fake',now())`);
+    assert.equal(sql("SELECT has_table_privilege('rakazo_app', 'public.pilot_logins', 'INSERT')"), "t");
+    assert.equal(sql("SELECT has_table_privilege('rakazo_app', 'public.pilot_logins', 'SELECT')"), "t");
+    // Later tables grant the role DML. Row security is what keeps grants operator-only.
+    const limited = sql(`CREATE FUNCTION pg_temp.as_limited(statement text) RETURNS text
+      LANGUAGE plpgsql AS $$
+      DECLARE rows bigint;
+      BEGIN
+        EXECUTE 'SET LOCAL ROLE rakazo_app';
+        BEGIN
+          EXECUTE statement;
+          GET DIAGNOSTICS rows = ROW_COUNT;
+          RETURN 'ok ' || rows::text;
+        EXCEPTION WHEN OTHERS THEN
+          RETURN SQLSTATE;
+        END;
+      END $$;
+      SELECT 'owner|' || count(*)::text FROM "computer_allowance_grants";
+      SELECT 'seen|' || pg_temp.as_limited('SELECT 1 FROM "computer_allowance_grants"');
+      SELECT 'write|' || pg_temp.as_limited($$INSERT INTO "computer_allowance_grants"(id,"organizationId","amountCents") VALUES ('nope','demo',1)$$);`);
+    assert.match(limited, /^owner\|1\nseen\|ok 0\nwrite\|42501$/);
+    const wrote = sql(`BEGIN;
+      SET LOCAL ROLE rakazo_app;
+      SELECT set_config('app.space_id', 's', true);
+      SELECT set_config('app.user_id', 'u', true);
+      INSERT INTO pilot_logins (id, space_id, user_id, bot_id, credential_id, saved_at, site, activation, grant_id)
+        VALUES ('role-yes', 's', 'u', 'b', 'v-role', now(), 'example.invalid', 'test', 'role-yes');
+      SELECT CASE WHEN proof IS NULL THEN 'yes' ELSE 'no' END FROM pilot_logins WHERE grant_id = 'role-yes';
+      COMMIT;`);
+    assert.equal(wrote.split("\n").at(-1), "yes");
+    startAgain("third", next);
+    stillThere();
+    assert.equal(picture(), rows);
+    assert.equal(
+      sql("SELECT CASE WHEN proof IS NULL THEN 'yes' ELSE 'no' END FROM pilot_logins WHERE grant_id = 'role-yes'"),
+      "yes",
+    );
+    assert.equal(sql('SELECT count(*) FROM "computer_allowance_grants"'), "1");
+
+    step("The return to the version in use stays open, and the earlier return was not closed");
+    update("return", [...jump, apply]);
+    mustBe("first", true);
+    assert.equal(record().earlier.phase, "open");
+    stillThere();
+    assert.equal(picture(), rows);
+    assert.equal(
+      sql("SELECT CASE WHEN proof IS NULL THEN 'yes' ELSE 'no' END FROM pilot_logins WHERE grant_id = 'role-yes'"),
+      "yes",
+    );
+    assert.equal(docker(["exec", `${id}-door`, "cat", "/srv/static/index.html"]), "second site");
+    update("return", [...ab, apply]);
+    mustBe("first", true);
+    assert.equal(docker(["exec", `${id}-door`, "cat", "/srv/static/index.html"]), "hello");
+    update("return", ab, /no update to go back from/);
     onlyOwn();
   },
 

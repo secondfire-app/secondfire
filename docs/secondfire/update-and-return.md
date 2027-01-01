@@ -49,6 +49,40 @@ From the active 0.44.1 line directly, 23 run and eight wait. From 0.47.0 also ac
 
 **Choose whether to keep the older return.** To keep it, use the reduced list in step 5 with a patch that runs no migrations. This 0.48.0 update needs the full list. To proceed, get the owner's approval to end the older return and keep its backup. When the check reports `--end-previous-return`, add that option to both `update-check.mjs` and `update-apply.mjs`. Starting migration ends the older return. Check `Way back` separately for the immediate return. The option never waives the data checks.
 
+### From 0.47.1 to 0.50.0 while the March 25 removals wait
+
+Use this when the owner wants the 0.50.0 program, still wants to return to 0.47.1, and wants to keep the computer allowance grants and the Pilot proof column. The two removals stay waiting. Do not pass `--end-previous-return`. That option does not turn on by itself, and it stays a separate choice for the path above, the one that runs those two removals and closes the older return.
+
+After step 5 has written the full list, take out only these two names. They must already be rows of `_deferred_migrations`, and nobody may have tried them, not even a try that was rolled back. The check refuses every other name left out of the list, in the same way as before.
+
+```bash march25
+removed="20270325000000_drop_computer_allowance_grants 20270325000000_pilot_login_without_proof"
+kept=",$migrations,"
+missing=
+for name in $removed; do
+  case "$kept" in
+    *",$name,"*) kept=${kept/",$name,"/,} ;;
+    *) missing="$missing $name" ;;
+  esac
+done
+kept=${kept#,}
+kept=${kept%,}
+[ -z "$missing" ] && [ -n "$kept" ] &&
+  { sed '/^RAKAZO_DEPLOYED_MIGRATIONS=/d' "$NEW_ENV" && printf '\nRAKAZO_DEPLOYED_MIGRATIONS=%s\n' "$kept"; } > "$NEW_ENV.next" &&
+  mv "$NEW_ENV.next" "$NEW_ENV" ||
+  { echo "STOPPED: $NEW_ENV was not changed${missing:+, missing:$missing}" >&2; false; }
+```
+
+Do not run the optional hold block for this update. That block takes out every waiting name, and the check then allows the update only when it would run no migration.
+
+Then run steps 6 and 7 without `--end-previous-return`. Before it accepts the list, the check reads the SQL of the migrations it would run, as that SQL is stored in the new image, and removes comments. It refuses the update when one of them names `computer_allowance_grants`, or names both `pilot_logins` and `proof`. That rule is enough because those two migrations only remove that table and that column. The proof migration also rewrites `pilot_new_yes` so it stops assigning `proof`. A statement that never names those objects cannot need them to be gone. A statement that names them is refused, because the text cannot tell a use of the object that is still there from an assumption that the removal already ran. The trial copy remains mandatory either way: the check still runs those migrations twice on a copy of the database that still has the table and the column, and compares what the version in use needs.
+
+When the check accepts this path it says, in Italian, that these two stay waiting, that the return to the version in use stays open, whether an older return is still on record, and that `--end-previous-return` is not active. `Way back: open` is still required. The same words about the two returns are printed again when the site opens on the new version. If there is no older return on record, the program says so instead of closing one.
+
+The list stays in the new environment file. The migrate service is what applies migrations, on this update and on every later start, and it holds back a deferred migration that the list leaves out. The API does not migrate on its own: it waits until that service has finished. Later starts therefore leave the two waiting, and they leave the table, the column and the rows as they are. `pilot_logins.proof` stays nullable. New Pilot logins omit it, and the trigger that is still there clears it. A required column with no value would fail those writes. This path does not make the column required. The limited role can still insert and read its own Pilot logins. Later tables, including the grant table, also grant that role ordinary row changes. Row security is what keeps the grant table operator-only: the limited role sees no grant rows and cannot insert one.
+
+Leaving the two names out of the list also means the data checks that guard the removals do not run, and the older return is not closed. To run the removals later, put the full list back and use the path that asks for `--end-previous-return`.
+
 Before releasing the March 25 removals, stop older writers. Each computer allowance grant needs a matching `computer_allowance_granted` audit event with the same organization, source `computer-allowance:<grant id>` and numeric amount in cents. Reconcile discrepancies against the original records. Ask the data owner how to preserve any saved Pilot login proof, including an empty string. Never invent an event or erase a proof to pass the check. A refusal on the trial leaves the site open. A late write caught after closure reopens the running version and preserves its return. Verify the site and repeat step 6 after reconciliation.
 
 With `BILLING_CONFIGURATION` set, add the hourly computer prices under `kinds.computer.unitPricesUsd` before the update, or the API does not start. `TICKET_BOARD_ENABLED` is gone. `PUSH_PREVIEWS_ENABLED=false` keeps message text and names, the bot's too, out of phone, desktop and browser alerts. They say “New message” in the recipient's language and still open the chat.
@@ -215,7 +249,7 @@ The site closes without stopping bot computers. Chromium can remove temporary fi
      { echo "STOPPED: $NEW_ENV was not changed" >&2; false; }
    ```
 
-   The check then says `This update runs no migration`, with the names that go on waiting. It refuses a list that leaves out anything else, and a version that brings a migration to run. The list stays in the new environment file, so later starts hold them too. For a later update that runs migrations, repeat the full list block from the running image and skip this optional block.
+   The check then says `This update runs no migration`, with the names that go on waiting. It refuses a list that leaves out anything else, and a version that brings a migration to run. The list stays in the new environment file, so later starts hold them too. For a later update that runs migrations, repeat the full list block from the running image and skip this optional block. Leaving out exactly the two March 25 removals, and no other name, is the separate path in [From 0.47.1 to 0.50.0 while the March 25 removals wait](#from-0471-to-0500-while-the-march-25-removals-wait).
 
 6. Check everything. It changes nothing that people use. It runs the new migrations on a trial copy of the database and compares what the version in use needs with what is left. It needs twice the size of the database free on the Docker disk, and does more work on the disk for some minutes.
 

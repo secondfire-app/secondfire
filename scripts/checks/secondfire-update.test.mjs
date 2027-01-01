@@ -15,6 +15,11 @@ import test from "node:test";
 import { readBlocks } from "../secondfire/rehearsal/guide.mjs";
 import { judgeFilesTouched, parseUpdate } from "../secondfire/update-lib.mjs";
 import { lastLines, losses, planMigrations } from "../secondfire/update-lib-database.mjs";
+import {
+  dependsOnWaiting,
+  keptWaiting,
+} from "../secondfire/update/update-lib-kept.mjs";
+import { GRANT_DROP, PROOF_DROP } from "../secondfire/update/update-lib-drops.mjs";
 import { inventedInstall, root, writeCheckout } from "./secondfire-guide-shell.mjs";
 
 const blocks = readBlocks("docs/secondfire/update-and-return.md");
@@ -233,4 +238,81 @@ test("a folder that changed is told only when nothing in it explains why", () =>
     ...["gone\t\t./homes/.recovery-1", "changed\tdirectory\t./staging"],
   ];
   assert.deepEqual(judgeFilesTouched(found), ["./replaced", "./owner", "./old/f (gone)"]);
+});
+
+test("the 0.50 list removes only the two March 25 names", () => {
+  const dir = realpathSync(mkdtempSync(path.join(tmpdir(), "update-march25-")));
+  const env = path.join(dir, "new.env");
+  const write = (list) => {
+    writeFileSync(env, `KEPT=yes\nRAKAZO_DEPLOYED_MIGRATIONS=${list}\n`, { mode: 0o600 });
+    return spawnSync(
+      "bash",
+      ["-c", `set -euo pipefail\nmigrations="$1"\nNEW_ENV="$2"\n${blocks.get("march25")}`, "bash", list, env],
+      { encoding: "utf8" },
+    );
+  };
+  try {
+    const both = [
+      "0001_first",
+      GRANT_DROP,
+      "20270326000000_pilot_key_change",
+      PROOF_DROP,
+    ].join(",");
+    const ok = write(both);
+    assert.equal(ok.status, 0, ok.stderr);
+    assert.equal(
+      readFileSync(env, "utf8").replaceAll(/\n+/g, "\n"),
+      "KEPT=yes\nRAKAZO_DEPLOYED_MIGRATIONS=0001_first,20270326000000_pilot_key_change\n",
+    );
+    const kept = readFileSync(env, "utf8");
+    const missing = spawnSync(
+      "bash",
+      [
+        "-c",
+        `set -euo pipefail\nmigrations="$1"\nNEW_ENV="$2"\n${blocks.get("march25")}`,
+        "bash",
+        "0001_first",
+        env,
+      ],
+      { encoding: "utf8" },
+    );
+    assert.equal(missing.status, 1, missing.stderr);
+    assert.match(missing.stderr, /was not changed/);
+    assert.equal(readFileSync(env, "utf8"), kept);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("only the two March 25 removals may stay waiting while other migrations run", () => {
+  const third = "20260202000000_drop_old_choice";
+  assert.deepEqual(keptWaiting([PROOF_DROP, GRANT_DROP]), [GRANT_DROP, PROOF_DROP]);
+  assert.deepEqual(keptWaiting([GRANT_DROP]), [GRANT_DROP]);
+  assert.equal(keptWaiting([]), null);
+  assert.equal(keptWaiting([GRANT_DROP, PROOF_DROP, third]), null);
+  assert.equal(keptWaiting([third]), null);
+  const waiting = [GRANT_DROP, PROOF_DROP];
+  assert.deepEqual(dependsOnWaiting("-- computer_allowance_grants\nSELECT 1;", waiting), []);
+  assert.deepEqual(dependsOnWaiting("/* pilot_logins.proof */\nSELECT 1;", waiting), []);
+  assert.deepEqual(
+    dependsOnWaiting("SELECT 'computer_allowance_grants'", [GRANT_DROP]),
+    [GRANT_DROP],
+  );
+  assert.deepEqual(
+    dependsOnWaiting(
+      "SELECT '-- still sql' FROM computer_allowance_grants WHERE id = 'x'",
+      waiting,
+    ),
+    [GRANT_DROP],
+  );
+  assert.deepEqual(
+    dependsOnWaiting("ALTER TABLE pilot_logins DROP COLUMN proof;", waiting),
+    [PROOF_DROP],
+  );
+  assert.deepEqual(dependsOnWaiting("ALTER TABLE pilot_logins ADD note text;", waiting), []);
+  assert.deepEqual(dependsOnWaiting("SELECT proof FROM other_table;", waiting), []);
+  assert.deepEqual(
+    dependsOnWaiting("$fn$ computer_allowance_grants $fn$", [GRANT_DROP]),
+    [GRANT_DROP],
+  );
 });

@@ -5,6 +5,7 @@ import { mkdirSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { closedState, docker, listed, startClosed } from "./cutover-lib.mjs";
+import { keptReturnLines, keptWaiting } from "./update/update-lib-kept.mjs";
 import { pendingDrops, protectDrops, returnToClose } from "./update/update-lib-drops.mjs";
 import {
   changedFiles,
@@ -137,7 +138,15 @@ Without --apply it only checks.`,
         startClosed(stacks.next, services);
         if (doors.next) startClosed(doors.next);
       });
-      if (held.length && applied(databaseNow(opts, database)).join() !== done.join())
+      const migrated = applied(databaseNow(opts, database));
+      const kept = keptWaiting(held);
+      if (kept) {
+        const wanted = [...done, ...(check.runs ?? [])].sort();
+        if (migrated.join() !== wanted.join())
+          throw new Error(
+            `Le migrazioni eseguite non sono quelle della verifica. Attese: ${listed(wanted)}. Trovate: ${listed(migrated)}.`,
+          );
+      } else if (held.length && migrated.join() !== done.join())
         throw new Error("A migration ran, and this update must run none.");
       const unexpected = judge(databaseNow(opts, database), check.needs).filter(
         (reason) => !check.reasons.includes(reason),
@@ -168,5 +177,7 @@ Without --apply it only checks.`,
     console.log(
       `The new version is running, and the site is still closed, for ${closedFor(state)} until now. Test it, then run update-open.mjs --apply, or ${RETURN}.`,
     );
+    if (keptWaiting(held) && (check.runs ?? []).length && !check.reasons.length)
+      for (const line of keptReturnLines(state.earlier)) console.log(line);
   },
 });

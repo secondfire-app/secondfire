@@ -49,7 +49,7 @@ const SECOND = {
 const DROP = "20260202000000_drop_old_choice";
 const after = (name, sql) => ({ ...FIRST, [`20260301000000_${name}`]: sql });
 
-const drops = process.argv[2] === "drops";
+const drops = process.argv[2] === "drops" || process.argv[2] === "kept";
 function releases() {
   const { folders, install } = migrationFiles();
   const { known, done } = releaseMigrations(folders);

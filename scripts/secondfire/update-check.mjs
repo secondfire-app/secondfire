@@ -3,8 +3,15 @@
 import { lines, listed, runDocker } from "./cutover-lib.mjs";
 import { attachedFiles } from "./cutover-lib-files.mjs";
 import { migrationsOfImage } from "./cutover-lib-version.mjs";
+import {
+  dependsOnWaiting,
+  keptReturnLines,
+  keptWaiting,
+  sqlOfImage,
+} from "./update/update-lib-kept.mjs";
 import { pendingDrops, returnToClose } from "./update/update-lib-drops.mjs";
 import {
+  earlierUpdate,
   inspect,
   LIST,
   readUpdate,
@@ -56,14 +63,32 @@ settings or the migrations change.`,
     console.log(
       `Migrations that wait for a later update, because the version in use reads what they remove: ${listed(plan.waits)}`,
     );
+    // Only the two March 25 removals may stay waiting while other migrations
+    // run. They are already limited to names waitingOn accepted. Anything
+    // else keeps the refusal below. --end-previous-return is not set here.
+    const kept = keptWaiting(held);
+    let keptRuns = false;
     if (held.length) {
-      if (plan.runs.length)
+      if (kept && plan.runs.length) {
+        const blocked = Object.entries(sqlOfImage(to, plan.runs))
+          .filter(([, text]) => dependsOnWaiting(text, kept).length)
+          .map(([name]) => name);
+        if (blocked.length)
+          throw new Error(
+            `Queste migrazioni dipendono da una rimozione ancora in attesa: ${listed(blocked)}. Non si possono eseguire finché quelle due restano.`,
+          );
+        console.log(
+          `Queste restano in attesa, già registrate e mai tentate: ${listed(kept)}. Le migrazioni da eseguire non le nominano.`,
+        );
+        keptRuns = true;
+      } else if (plan.runs.length)
         throw new Error(
           `${LIST} leaves out migrations that wait, and then an update may run none. This one would run ${listed(plan.runs)}. Write the whole list of the version in use, or install a version without new migrations.`,
         );
-      console.log(
-        `This update runs no migration. These were waiting and go on waiting, because ${LIST} leaves them out: ${listed(held)}`,
-      );
+      else
+        console.log(
+          `This update runs no migration. These were waiting and go on waiting, because ${LIST} leaves them out: ${listed(held)}`,
+        );
     }
     if (plan.waits.includes("20270316010000_drop_legacy_boards"))
       console.log(
@@ -83,12 +108,15 @@ settings or the migrations change.`,
         `Note: the update changes what is already written in ${listed(result.changes)}. Going back keeps the new values.`,
       );
     const { needs, reasons, checkedDrops } = result;
+    if (keptRuns && !reasons.length)
+      for (const line of keptReturnLines(earlierUpdate(last, from))) console.log(line);
     writeCheck(opts, {
       from,
       to,
       database: database.name,
       applied: done,
       held,
+      runs: plan.runs,
       needs,
       reasons,
       checkedDrops,

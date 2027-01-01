@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // Opens the site on the new version, once it was tested.
 import { listed, loadStack, requireTested, servicesToStart, startOpen } from "./cutover-lib.mjs";
+import { keptReturnLines, keptWaiting } from "./update/update-lib-kept.mjs";
 import { requireDatabase } from "./cutover-lib-database.mjs";
 import { loadFrontDoor } from "./cutover-lib-door.mjs";
 import {
@@ -58,5 +59,7 @@ Without --apply it only checks.`,
         ? "There is no way back that keeps what people write from now on."
         : `Until the next update, ${RETURN} goes back and keeps what people write.`,
     );
+    if (keptWaiting(update.held ?? []) && !update.accepted.length)
+      for (const line of keptReturnLines(update.earlier)) console.log(line);
   },
 });

@@ -11,6 +11,7 @@ on:
       - docs/secondfire/UPSTREAM
       - docs/secondfire/update-and-return.md
       - scripts/secondfire/update-*
+      - scripts/secondfire/update/**
       - scripts/secondfire/check-update.mjs
       - scripts/secondfire/cutover-lib*.mjs
       - scripts/secondfire/cutover-check-backup.mjs
@@ -50,6 +51,7 @@ jobs:
           - forward
           - hold
           - drops
+          - kept
           - no-return
           - failures
           - apply-1
