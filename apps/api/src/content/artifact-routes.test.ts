@@ -60,6 +60,7 @@ function createHarness(maxUploadSizeBytes = 64) {
     userId: string;
     partNumber: number;
     storageKey: string;
+    replacedStorageKey?: string | null; // SECONDFIRE: upload-quota
     size: number;
     expiresAt: Date;
     createdAt: Date;
@@ -192,9 +193,13 @@ function createHarness(maxUploadSizeBytes = 64) {
               row.partNumber === where.uploadId_partNumber.partNumber,
           );
           if (existing) {
-            existing.storageKey = String(update.storageKey);
-            existing.size = Number(update.size);
-            existing.expiresAt = update.expiresAt as Date;
+            if ("storageKey" in update) existing.storageKey = String(update.storageKey);
+            if ("size" in update) existing.size = Number(update.size);
+            if ("expiresAt" in update) existing.expiresAt = update.expiresAt as Date;
+            // SECONDFIRE: upload-quota
+            if ("replacedStorageKey" in update) {
+              existing.replacedStorageKey = update.replacedStorageKey as string | null;
+            }
             return existing;
           }
           const created = {
@@ -204,6 +209,7 @@ function createHarness(maxUploadSizeBytes = 64) {
             userId: String(create.userId),
             partNumber: Number(create.partNumber),
             storageKey: String(create.storageKey),
+            replacedStorageKey: (create.replacedStorageKey as string | null | undefined) ?? null, // SECONDFIRE: upload-quota
             size: Number(create.size),
             expiresAt: create.expiresAt as Date,
             createdAt: new Date("2026-12-06T00:00:00.000Z"),
@@ -216,6 +222,30 @@ function createHarness(maxUploadSizeBytes = 64) {
         async ({ where = {}, take }: { where?: Record<string, unknown>; take?: number }) => {
           const matched = uploadPartRows.filter((row) => matchesUploadPartWhere(row, where));
           return take ? matched.slice(0, take) : matched;
+        },
+      ),
+      // SECONDFIRE: upload-quota
+      update: vi.fn(
+        async ({
+          where,
+          data,
+        }: {
+          where: { id?: string; uploadId_partNumber?: { uploadId: string; partNumber: number } };
+          data: Record<string, unknown>;
+        }) => {
+          const row = uploadPartRows.find((item) =>
+            where.id
+              ? item.id === where.id
+              : item.uploadId === where.uploadId_partNumber?.uploadId &&
+                item.partNumber === where.uploadId_partNumber?.partNumber,
+          );
+          if (!row) throw new Error("missing upload part");
+          if ("storageKey" in data) row.storageKey = String(data.storageKey);
+          if ("size" in data) row.size = Number(data.size);
+          if ("replacedStorageKey" in data) {
+            row.replacedStorageKey = data.replacedStorageKey as string | null;
+          }
+          return row;
         },
       ),
       deleteMany: vi.fn(async ({ where = {} }: { where?: Record<string, unknown> }) => {
@@ -728,6 +758,102 @@ describe("artifact streaming HTTP routes", () => {
     expect(removed).toBe(1);
     expect(harness.uploadPartRows).toHaveLength(1);
     expect(harness.uploadPartRows[0]?.partNumber).toBe(2);
+    expect(await readdir(path.join(root, "artifacts", "space-1"))).toHaveLength(1);
+  });
+
+  // SECONDFIRE: upload-quota
+  it("rejects a part larger than the agreed size and leaves no file", async () => {
+    const harness = createHarness(64);
+    const { app, root } = await harness.setup(true);
+    const init = (await (
+      await app.request(`${ARTIFACT_HTTP_PATH}/uploads`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          botId: "bot-1",
+          name: "archive.zip",
+          mimeType: "application/zip",
+          size: 4,
+          chunkSize: 4,
+        }),
+      })
+    ).json()) as { uploadId: string; uploadToken: string };
+    const part = await app.request(`${ARTIFACT_HTTP_PATH}/uploads/${init.uploadId}/parts/1`, {
+      method: "PUT",
+      headers: {
+        "content-type": "application/octet-stream",
+        "x-rakazo-upload-token": init.uploadToken,
+      },
+      body: "abcdefgh",
+    });
+    expect(part.status).toBe(413);
+    expect(harness.uploadPartRows).toHaveLength(0);
+    expect(await readdir(path.join(root, "artifacts", "space-1")).catch(() => [])).toEqual([]);
+  });
+
+  // SECONDFIRE: upload-quota
+  it("stops a second upload when the open bytes would pass the person's cap", async () => {
+    const harness = createHarness(6);
+    const { app, root } = await harness.setup(true);
+    const open = async () => {
+      const response = await app.request(`${ARTIFACT_HTTP_PATH}/uploads`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          botId: "bot-1",
+          name: "archive.zip",
+          mimeType: "application/zip",
+          size: 4,
+          chunkSize: 4,
+        }),
+      });
+      return (await response.json()) as { uploadId: string; uploadToken: string };
+    };
+    const first = await open();
+    const put = (upload: { uploadId: string; uploadToken: string }) =>
+      app.request(`${ARTIFACT_HTTP_PATH}/uploads/${upload.uploadId}/parts/1`, {
+        method: "PUT",
+        headers: {
+          "content-type": "application/octet-stream",
+          "x-rakazo-upload-token": upload.uploadToken,
+        },
+        body: "abcd",
+      });
+    expect((await put(first)).status).toBe(200);
+    const second = await open();
+    expect((await put(second)).status).toBe(413);
+    expect(await readdir(path.join(root, "artifacts", "space-1"))).toHaveLength(1);
+  });
+
+  // SECONDFIRE: upload-quota
+  it("keeps one file when the same part is sent twice at once", async () => {
+    const harness = createHarness(64);
+    const { app, root } = await harness.setup(true);
+    const init = (await (
+      await app.request(`${ARTIFACT_HTTP_PATH}/uploads`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          botId: "bot-1",
+          name: "archive.zip",
+          mimeType: "application/zip",
+          size: 4,
+          chunkSize: 4,
+        }),
+      })
+    ).json()) as { uploadId: string; uploadToken: string };
+    const put = (body: string) =>
+      app.request(`${ARTIFACT_HTTP_PATH}/uploads/${init.uploadId}/parts/1`, {
+        method: "PUT",
+        headers: {
+          "content-type": "application/octet-stream",
+          "x-rakazo-upload-token": init.uploadToken,
+        },
+        body,
+      });
+    const [left, right] = await Promise.all([put("aaaa"), put("bbbb")]);
+    expect([left.status, right.status].every((status) => status === 200)).toBe(true);
+    expect(harness.uploadPartRows).toHaveLength(1);
     expect(await readdir(path.join(root, "artifacts", "space-1"))).toHaveLength(1);
   });
 });
