@@ -1,51 +1,201 @@
-// The two March 25 removals may stay waiting while a later update runs other
-// migrations. Every other name left out of the list is still refused.
+// Six removals may stay waiting while a later update runs other migrations.
+// Every other name left out of the list is still refused. A subset of the six
+// is allowed, so a database that already applied the older four still works.
+//
+// 20270320000002_secondfire_callback_rule and 20270320000003_retire_tasks wait
+// together or run together. The second validates the foreign key the first
+// creates. One applied and one held, or exactly one of them in the runs, stops.
 //
 // A migration depends on one of those removals when its SQL, with comments
-// removed, names the object that removal deletes:
-// - computer_allowance_grants, for the grant-table removal
-// - both pilot_logins and proof, for the proof-column removal
+// removed, names an object that removal deletes. The words runs, routines,
+// proof, tasks and prompt by themselves do not count: 20270330010000_secondfire_result_audience
+// adds a nullable column on runs and a BEFORE DELETE trigger on routines, and
+// the compatibility triggers stay. Naming computer_allowance_grants, both
+// pilot_logins and proof, the legacy AI objects, the legacy routine columns
+// and triggers, or the task bridge does count. While the proof removal waits,
+// CREATE [OR REPLACE] FUNCTION pilot_new_yes counts too, because that removal
+// replaces the function and would overwrite a later definition.
 //
-// That is enough because those migrations only remove that table and that
-// column. The proof migration also rewrites pilot_new_yes so it stops
-// assigning proof. A statement that never names those objects cannot need
-// them to be gone. A statement that names them is refused: the text cannot
-// tell a use of the object that is still there from an assumption that the
-// removal already ran. The trial copy still runs every accepted migration.
-import { docker } from "../cutover-lib.mjs";
+// The trial copy still runs every accepted migration.
+import { docker, listed } from "../cutover-lib.mjs";
+import { query } from "../cutover-lib-database.mjs";
+import { applied, waitingOn } from "../update-lib-database.mjs";
 import { GRANT_DROP, PROOF_DROP } from "./update-lib-drops.mjs";
 
-export const KEPT_WAITING = [GRANT_DROP, PROOF_DROP];
+export const AI_DROP = "20270319000001_drop_ai_data_legacy";
+export const ROUTINE_DROP = "20270319010001_drop_routine_trigger_columns";
+export const CALLBACK_RULE = "20270320000002_secondfire_callback_rule";
+export const RETIRE_TASKS = "20270320000003_retire_tasks";
 
-/** The held names when every one is one of the two March 25 removals. */
+export const KEPT_WAITING = [
+  AI_DROP,
+  ROUTINE_DROP,
+  CALLBACK_RULE,
+  RETIRE_TASKS,
+  GRANT_DROP,
+  PROOF_DROP,
+];
+
+/** Recorded after 0.50.0. They may be waiting. They are not part of the allowed hold. */
+export const LATER_WAITING = [
+  "20270329000000_drop_billing_entry_service_kind",
+  "20270329000001_secondfire_home_send_guard",
+];
+
+const AI_OBJECTS = [
+  "ai_data_consents",
+  "ai_data_declines",
+  "project_ai_decision",
+  "import_ai_decision",
+  "lock_legacy_ai_member",
+];
+const ROUTINE_OBJECTS = [
+  "webhookEnabled",
+  "githubEnabled",
+  "messageProvider",
+  "emailSenders",
+  "eventFilters",
+  "spaceEvents",
+  "routine_compat_input",
+  "routine_compat_output",
+  "routine_previous_write",
+  "routine_project_subscriptions",
+  "routine_legacy_subscriptions",
+];
+const TASK_OBJECTS = [
+  "tasks",
+  "bridge_run_delete",
+  "bridge_run_insert",
+  "bridge_run_edit",
+  "bridge_task_edit",
+  "remove_run_task",
+  "bridge_run_instructions",
+  "mirror_run_instructions",
+  "runs_taskId_key",
+  "runs_taskId_fkey",
+  "runs_taskId_idx",
+  "task_callbacks_run_fkey",
+];
+
+const namesObject = (text, name) => new RegExp(`\\b${name}\\b`, "i").test(text);
+const namesOne = (text, names) => names.some((name) => namesObject(text, name));
+
+/** The held names when every one is one of the six removals. */
 export function keptWaiting(held) {
   if (!held?.length || held.some((name) => !KEPT_WAITING.includes(name))) return null;
   return [...held].sort();
+}
+
+/**
+ * True when the callback rule and task retirement are not in the same place:
+ * both running, both already applied, both waiting, or both absent.
+ */
+export function splitTaskPair({ runs = [], finished = [], waiting = [] }) {
+  const place = (name) => {
+    if (runs.includes(name)) return "run";
+    if (finished.includes(name)) return "done";
+    if (waiting.includes(name)) return "wait";
+    return "absent";
+  };
+  return place(CALLBACK_RULE) !== place(RETIRE_TASKS);
 }
 
 /** Drop names in `waiting` that this SQL needs to have already run. */
 export function dependsOnWaiting(sql, waiting) {
   const text = stripSqlComments(sql);
   const hits = [];
-  if (waiting.includes(GRANT_DROP) && /\bcomputer_allowance_grants\b/i.test(text))
-    hits.push(GRANT_DROP);
+  const add = (name) => {
+    if (waiting.includes(name)) hits.push(name);
+  };
+  if (namesOne(text, AI_OBJECTS)) add(AI_DROP);
+  if (namesOne(text, ROUTINE_OBJECTS)) add(ROUTINE_DROP);
+  if (namesOne(text, TASK_OBJECTS)) {
+    add(CALLBACK_RULE);
+    add(RETIRE_TASKS);
+  }
+  if (namesObject(text, "computer_allowance_grants")) add(GRANT_DROP);
   if (
-    waiting.includes(PROOF_DROP) &&
-    /\bpilot_logins\b/i.test(text) &&
-    /\bproof\b/i.test(text)
+    (namesObject(text, "pilot_logins") && namesObject(text, "proof")) ||
+    /\bcreate\s+(or\s+replace\s+)?function\s+pilot_new_yes\b/i.test(text)
   )
-    hits.push(PROOF_DROP);
+    add(PROOF_DROP);
   return hits;
 }
 
 /** What the owner can still undo, once the trial has accepted this path. */
-export function keptReturnLines(earlier) {
+export function keptReturnLines(earlier, earlierPossible) {
+  const second = !earlier
+    ? "No earlier return is on record."
+    : earlierPossible
+      ? "The earlier return stays possible."
+      : "The earlier return does not stay possible.";
   return [
-    earlier
-      ? "Il ritorno alla versione in uso resta aperto. Il ritorno ancora precedente non viene chiuso: la tabella delle concessioni e la colonna proof restano, quindi quel ritorno resta possibile."
-      : "Il ritorno alla versione in uso resta aperto. Nel registro non c'è un ritorno ancora precedente.",
-    "--end-previous-return non è attivo. Resta una scelta a parte, solo se il proprietario vuole eseguire queste due rimozioni.",
+    `The return to the version in use stays open. ${second}`,
+    "--end-previous-return is not active. It stays a separate choice, only if the owner wants to run these removals. Restoring that version's backup drops everything written after the backup.",
   ];
+}
+
+/**
+ * Reads the migration registry and prints names and counts. Stops when one of
+ * the six was attempted, left unfinished or rolled back, when the callback
+ * rule and task retirement are split, or, on the kept path, when the waiting
+ * names or the finished total are not the deployed list.
+ */
+export function requireRegistry(database, deployed, { runs, kept }) {
+  const quoted = KEPT_WAITING.map((name) => `'${name}'`).join(", ");
+  const bad = query(
+    database,
+    `SELECT migration_name FROM public._prisma_migrations
+     WHERE migration_name IN (${quoted})
+     GROUP BY migration_name
+     HAVING bool_or(finished_at IS NULL OR rolled_back_at IS NOT NULL)`,
+  );
+  if (bad.length)
+    throw new Error(
+      `These removals were attempted and did not finish: ${listed(bad)}. Ask for help.`,
+    );
+  const finished = applied(database);
+  const waiting = waitingOn(database);
+  if (splitTaskPair({ runs, finished, waiting }))
+    throw new Error(
+      `These two removals must wait together or run together: ${CALLBACK_RULE}, ${RETIRE_TASKS}.`,
+    );
+  if (kept) {
+    const deployedSet = new Set(deployed);
+    const runSet = new Set(runs);
+    const allowed = new Set([...KEPT_WAITING, ...LATER_WAITING]);
+    const extra = waiting.filter((name) => !deployedSet.has(name) && !allowed.has(name));
+    if (extra.length)
+      throw new Error(`Migrations waiting are not the expected ones: ${listed(extra)}.`);
+    const omitted = KEPT_WAITING.filter(
+      (name) => !deployedSet.has(name) && !finished.includes(name),
+    );
+    const notWaiting = omitted.filter((name) => !waiting.includes(name));
+    if (notWaiting.length)
+      throw new Error(`These removals are not waiting and did not finish: ${listed(notWaiting)}.`);
+    if ([...deployed].sort().join() !== finished.join())
+      throw new Error(
+        `The finished migrations do not match the deployed list. Finished: ${finished.length}. Deployed: ${deployed.length}.`,
+      );
+    const missing = deployed.filter((name) => !finished.includes(name) && !runSet.has(name));
+    if (missing.length)
+      throw new Error(
+        `The finished migrations do not match the deployed list. Finished: ${finished.length}. Deployed: ${deployed.length}.`,
+      );
+  }
+  console.log(`Migrations finished: ${finished.length}. Migrations waiting: ${waiting.length}.`);
+  console.log(`Waiting: ${listed(waiting)}`);
+}
+
+/** After migrate, at open, and on a later start: held names stayed waiting. */
+export function stillWaiting(database, held) {
+  const kept = keptWaiting(held);
+  if (!kept) return;
+  const ran = kept.filter((name) => applied(database).includes(name));
+  if (ran.length) throw new Error(`These were held and must not run: ${listed(ran)}.`);
+  const waiting = waitingOn(database);
+  const lost = kept.filter((name) => !waiting.includes(name));
+  if (lost.length) throw new Error(`These were held and are no longer waiting: ${listed(lost)}.`);
 }
 
 /**

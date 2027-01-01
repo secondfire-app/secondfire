@@ -12,15 +12,19 @@ export const pilotLogin = `
     INSERT INTO pilot_logins(id,space_id,user_id,bot_id,credential_id,saved_at,site,activation,grant_id) VALUES ('initial','s','u','b','v',now(),'example.invalid','test','g');`;
 
 // Reproduce the 0.47.1 schema with both March 25 migrations still waiting.
-export function releaseMigrations(folders) {
+export function releaseMigrations(folders, leaveWaiting) {
   const known = [...folders.keys()]
     .filter(
       (name) => name < "20270328" || name === "20270328000000_secondfire_function_permissions",
     )
     .sort();
-  const done = known.filter((name) => !name.startsWith("20270325000000_"));
+  const leave = leaveWaiting ?? [
+    "20270325000000_drop_computer_allowance_grants",
+    "20270325000000_pilot_login_without_proof",
+  ];
+  const done = known.filter((name) => !leave.includes(name));
   assert.equal(known.length, 588);
-  assert.equal(done.length, 586);
+  assert.equal(done.length, known.length - leave.length);
   return { known, done };
 }
 
@@ -43,10 +47,10 @@ export function checkPendingDrops({ container, folders, install, apply, query })
   write(
     `INSERT INTO computer_allowance_grants(id,"organizationId","amountCents") VALUES ('demo','demo',123)`,
   );
-  assert.throws(() => protectDrops(database, drops), /concessioni/);
+  assert.throws(() => protectDrops(database, drops), /no matching billing event/);
   write(`INSERT INTO billing_audit_events(source,kind,"organizationId",details)
     VALUES ('computer-allowance:demo','computer_allowance_granted','demo','{"amountCents":124}')`);
-  assert.throws(() => protectDrops(database, drops), /concessioni/);
+  assert.throws(() => protectDrops(database, drops), /no matching billing event/);
   assert.deepEqual(applied(database), done);
   assert.deepEqual(judge(database, needs), []);
   write(`UPDATE computer_allowance_grants SET "amountCents"=124 WHERE id='demo'`);

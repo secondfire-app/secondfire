@@ -26,10 +26,10 @@ export function returnToClose(drops, previous, accepted) {
   ) {
     if (!accepted)
       throw new Error(
-        "Il ritorno precedente richiede dati che queste migrazioni rimuovono. Lasciale in attesa con una versione senza nuove migrazioni oppure, con il consenso del proprietario, aggiungi --end-previous-return a update-check.mjs e update-apply.mjs.",
+        "The previous return needs data these migrations remove. Leave them waiting with a version that runs no new migration or, when the owner agrees, add --end-previous-return to update-check.mjs and update-apply.mjs.",
       );
     console.log(
-      "La migrazione chiuderà il ritorno precedente. Per quella versione resterà solo la copia di sicurezza.",
+      "The migration will close the previous return. Restoring that version's backup drops everything written after the backup. Only the backup would remain.",
     );
     return previous.folder;
   }
@@ -56,11 +56,11 @@ export function protectDrops(database, drops) {
            AND a."organizationId" = g."organizationId"
            AND a.details->'amountCents' = to_jsonb(g."amountCents")
        )`,
-      "Ci sono concessioni senza un evento contabile corrispondente. Riconciliale prima di aggiornare.",
+      "Computer allowance grants have no matching billing event. Reconcile them before the update.",
     );
   if (drops.includes(proof))
     requireEmpty(
       "SELECT FROM public.pilot_logins WHERE proof IS NOT NULL",
-      "Ci sono conferme Pilot con una prova salvata. Verifica come conservarle prima di aggiornare.",
+      "Pilot logins still have a saved proof. Decide how to keep them before the update.",
     );
 }

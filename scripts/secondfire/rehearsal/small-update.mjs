@@ -6,6 +6,7 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { migrationFiles } from "./migration-files.mjs";
 import { releaseMigrations } from "./pending-drops.mjs";
+import { KEPT_WAITING } from "../update/update-lib-kept.mjs";
 import {
   database,
   dir,
@@ -49,10 +50,11 @@ const SECOND = {
 const DROP = "20260202000000_drop_old_choice";
 const after = (name, sql) => ({ ...FIRST, [`20260301000000_${name}`]: sql });
 
-const drops = process.argv[2] === "drops" || process.argv[2] === "kept";
+const part = process.argv[2];
+const drops = part === "drops" || part === "kept" || part === "kept-six";
 function releases() {
   const { folders, install } = migrationFiles();
-  const { known, done } = releaseMigrations(folders);
+  const { known, done } = releaseMigrations(folders, part === "kept-six" ? KEPT_WAITING : undefined);
   const migrations = (names) =>
     Object.fromEntries(names.map((name) => [name, readFileSync(folders.get(name), "utf8")]));
   const release = migrations(known);

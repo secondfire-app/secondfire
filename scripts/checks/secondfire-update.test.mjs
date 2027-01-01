@@ -16,8 +16,12 @@ import { readBlocks } from "../secondfire/rehearsal/guide.mjs";
 import { judgeFilesTouched, parseUpdate } from "../secondfire/update-lib.mjs";
 import { lastLines, losses, planMigrations } from "../secondfire/update-lib-database.mjs";
 import {
+  CALLBACK_RULE,
   dependsOnWaiting,
+  KEPT_WAITING,
   keptWaiting,
+  RETIRE_TASKS,
+  splitTaskPair,
 } from "../secondfire/update/update-lib-kept.mjs";
 import { GRANT_DROP, PROOF_DROP } from "../secondfire/update/update-lib-drops.mjs";
 import { inventedInstall, root, writeCheckout } from "./secondfire-guide-shell.mjs";
@@ -284,14 +288,46 @@ test("the 0.50 list removes only the two March 25 names", () => {
   }
 });
 
-test("only the two March 25 removals may stay waiting while other migrations run", () => {
+test("the 0.50 list can remove all six waiting names", () => {
+  const dir = realpathSync(mkdtempSync(path.join(tmpdir(), "update-six-")));
+  const env = path.join(dir, "new.env");
+  const names = [
+    "20270319000001_drop_ai_data_legacy",
+    "20270319010001_drop_routine_trigger_columns",
+    "20270320000002_secondfire_callback_rule",
+    "20270320000003_retire_tasks",
+    GRANT_DROP,
+    PROOF_DROP,
+  ];
+  const list = ["0001_first", ...names, "20270326000000_pilot_key_change"].join(",");
+  const run = (migrations) =>
+    spawnSync(
+      "bash",
+      ["-c", `set -euo pipefail\nmigrations="$1"\nNEW_ENV="$2"\n${blocks.get("six")}`, "bash", migrations, env],
+      { encoding: "utf8" },
+    );
+  try {
+    writeFileSync(env, `KEPT=yes\nRAKAZO_DEPLOYED_MIGRATIONS=${list}\n`, { mode: 0o600 });
+    const ok = run(list);
+    assert.equal(ok.status, 0, ok.stderr);
+    assert.equal(
+      readFileSync(env, "utf8").replaceAll(/\n+/g, "\n"),
+      "KEPT=yes\nRAKAZO_DEPLOYED_MIGRATIONS=0001_first,20270326000000_pilot_key_change\n",
+    );
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("the six recorded removals may stay waiting while other migrations run", () => {
   const third = "20260202000000_drop_old_choice";
-  assert.deepEqual(keptWaiting([PROOF_DROP, GRANT_DROP]), [GRANT_DROP, PROOF_DROP]);
+  assert.deepEqual(keptWaiting([...KEPT_WAITING].reverse()), [...KEPT_WAITING].sort());
   assert.deepEqual(keptWaiting([GRANT_DROP]), [GRANT_DROP]);
+  assert.deepEqual(keptWaiting([PROOF_DROP, GRANT_DROP]), [GRANT_DROP, PROOF_DROP]);
   assert.equal(keptWaiting([]), null);
-  assert.equal(keptWaiting([GRANT_DROP, PROOF_DROP, third]), null);
+  assert.equal(keptWaiting([...KEPT_WAITING, third]), null);
   assert.equal(keptWaiting([third]), null);
-  const waiting = [GRANT_DROP, PROOF_DROP];
+  const waiting = [...KEPT_WAITING];
   assert.deepEqual(dependsOnWaiting("-- computer_allowance_grants\nSELECT 1;", waiting), []);
   assert.deepEqual(dependsOnWaiting("/* pilot_logins.proof */\nSELECT 1;", waiting), []);
   assert.deepEqual(
@@ -311,8 +347,43 @@ test("only the two March 25 removals may stay waiting while other migrations run
   );
   assert.deepEqual(dependsOnWaiting("ALTER TABLE pilot_logins ADD note text;", waiting), []);
   assert.deepEqual(dependsOnWaiting("SELECT proof FROM other_table;", waiting), []);
+  assert.deepEqual(dependsOnWaiting("ALTER TABLE runs ADD COLUMN note text;", waiting), []);
+  assert.deepEqual(
+    dependsOnWaiting("CREATE TRIGGER keep BEFORE DELETE ON routines FOR EACH ROW EXECUTE FUNCTION keep();", waiting),
+    [],
+  );
   assert.deepEqual(
     dependsOnWaiting("$fn$ computer_allowance_grants $fn$", [GRANT_DROP]),
     [GRANT_DROP],
   );
+  assert.deepEqual(
+    dependsOnWaiting("CREATE OR REPLACE FUNCTION pilot_new_yes() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RETURN NEW; END $$;", [PROOF_DROP]),
+    [PROOF_DROP],
+  );
+  assert.deepEqual(dependsOnWaiting("DROP TABLE tasks;", [RETIRE_TASKS]), [RETIRE_TASKS]);
+  assert.deepEqual(dependsOnWaiting("DROP TRIGGER bridge_run_insert ON runs;", [CALLBACK_RULE]), [
+    CALLBACK_RULE,
+  ]);
+  assert.equal(
+    splitTaskPair({ runs: [], finished: [], waiting: [CALLBACK_RULE, RETIRE_TASKS] }),
+    false,
+  );
+  assert.equal(
+    splitTaskPair({ runs: [CALLBACK_RULE, RETIRE_TASKS], finished: [], waiting: [] }),
+    false,
+  );
+  assert.equal(splitTaskPair({ runs: [], finished: waiting, waiting: [] }), false);
+  assert.equal(
+    splitTaskPair({ runs: [CALLBACK_RULE], finished: [], waiting: [RETIRE_TASKS] }),
+    true,
+  );
+  assert.equal(
+    splitTaskPair({ runs: [], finished: [CALLBACK_RULE], waiting: [RETIRE_TASKS] }),
+    true,
+  );
+  const audience = readFileSync(
+    "packages/secondfire/migrations/20270330010000_secondfire_result_audience/migration.sql",
+    "utf8",
+  );
+  assert.deepEqual(dependsOnWaiting(audience, waiting), []);
 });

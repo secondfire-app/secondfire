@@ -342,7 +342,7 @@ export function lastLines({ stdout, stderr }) {
  * Runs the migrations of the new version on a copy of the database in use, while people work, and
  * says what the version in use would lose. The copy is removed.
  */
-export function tryMigrations({ database, stacks, known, plan }) {
+export function tryMigrations({ database, stacks, known, plan, earlierNeeds }) {
   const seconds = {};
   const measure = (name, work) => {
     const started = Date.now();
@@ -384,10 +384,12 @@ export function tryMigrations({ database, stacks, known, plan }) {
     if (early.length) throw new Error(`migrate did not hold back ${listed(early)}. Ask for help.`);
     const now = readShape(trial);
     const after = contentsOf(trial, needs, now);
+    const accepted = accepts(trial);
     return {
       needs,
       checkedDrops,
-      reasons: losses(needs, now, accepts(trial)),
+      reasons: losses(needs, now, accepted),
+      earlierReasons: earlierNeeds ? losses(earlierNeeds, now, accepted) : null,
       changes: Object.keys(after).filter((table) => after[table] !== before[table]),
       seconds,
     };

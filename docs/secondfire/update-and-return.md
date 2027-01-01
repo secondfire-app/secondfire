@@ -35,25 +35,47 @@ The table holds when `update-check.mjs` prints `Way back: open`. When it prints 
 
 **The list of migrations.** A migration that removes something marks itself with `-- deferred` and waits for a later update, so that the version before it still works. Without `RAKAZO_DEPLOYED_MIGRATIONS` it waits only once, and every start of the api runs the migrations: the second start removes the data. In 0.42.0 it is `20270313000000_drop_trial_model_picker`, and 0.41.0 cannot sign anybody in without that column. So the list of the version in use goes in the new environment file, where every later start finds it. The scripts refuse an environment file without it.
 
-### From 0.47.1 to the current 0.48.0 line
+### From 0.47.1 to 0.50.0
 
-A 0.47.1 image knows 588 migrations. Read the actual plan in step 6. With the full list, the update runs the two live speech price changes, Home send and result audience, plus any migrations still waiting from 0.47.1. The billing service trigger removal and the Home send guard wait. The trigger keeps older paid services labeled correctly. Home reservations remain unavailable until their guard runs.
+Counts below are the migration folders of commit `6e993da9cc`. This proposal does not add or remove a migration. A 0.47.1 image knows 588 migrations. Read the actual plan in step 6. The full list runs every removal that is still waiting. That is not the list for a server that still has the six removals waiting.
 
-| Already applied                                 | Run now | Wait |
-| ----------------------------------------------- | ------- | ---- |
-| 582 (six waiting after the upgrade from 0.44.1) | 10      | 2    |
-| 586 (only the March 25 removals waiting)        | 6       | 2    |
-| 588                                             | 4       | 2    |
+| Already applied | Run now | Wait |
+| --------------- | ------- | ---- |
+| 582             | 11      | 2    |
+| 586             | 7       | 2    |
+| 588             | 5       | 2    |
 
-From the active 0.44.1 line directly, 23 run and eight wait. From 0.47.0 also account for the function permissions migration if it has not run. Review the [earlier upgrade checks](#until-when-you-can-go-back) before releasing the six.
+The two that wait on a full list are `20270329000000_drop_billing_entry_service_kind` and `20270329000001_secondfire_home_send_guard`. The billing trigger keeps older paid services labeled correctly. Home reservations remain unavailable until their guard runs.
 
-**Choose whether to keep the older return.** To keep it, use the reduced list in step 5 with a patch that runs no migrations. This 0.48.0 update needs the full list. To proceed, get the owner's approval to end the older return and keep its backup. When the check reports `--end-previous-return`, add that option to both `update-check.mjs` and `update-apply.mjs`. Starting migration ends the older return. Check `Way back` separately for the immediate return. The option never waives the data checks.
+The list that leaves the six removals waiting runs five migrations and no removal:
 
-### From 0.47.1 to 0.50.0 while the March 25 removals wait
+| Already applied                          | Run now | Wait |
+| ---------------------------------------- | ------- | ---- |
+| 582, the six left out                    | 5       | 8    |
+| 586, only the two March 25 names left out | 5       | 4    |
 
-Use this when the owner wants the 0.50.0 program, still wants to return to 0.47.1, and wants to keep the computer allowance grants and the Pilot proof column. The two removals stay waiting. Do not pass `--end-previous-return`. That option does not turn on by itself, and it stays a separate choice for the path above, the one that runs those two removals and closes the older return.
+The five that run are `20270328000000_zero_price_live_speech`, `20270328000001_validate_zero_price_live_speech`, `20270329000000_secondfire_home_send`, `20270330000000_bot_skill_scope` and `20270330010000_secondfire_result_audience`. From 582 the eight that wait are those six plus the two later drops. From 586 the four that wait are the two March 25 names plus those two later drops.
 
-After step 5 has written the full list, take out only these two names. They must already be rows of `_deferred_migrations`, and nobody may have tried them, not even a try that was rolled back. The check refuses every other name left out of the list, in the same way as before.
+From the active 0.44.1 line, commit `1d61ff27219580487f1ab1297f651ddfb4c233d0`, with all 557 of its migrations applied, 30 run and eight wait. From 0.47.0 also account for the function permissions migration if it has not run.
+
+**Choose whether to keep the older return.** To keep it, use the reduced list below. Do not pass `--end-previous-return`. That option runs removals that are in the list and closes the older return. Restoring that version's backup drops everything written after the backup. Only the backup would remain. Check `Way back` separately for the immediate return. The option never waives the data checks.
+
+### From 0.47.1 to 0.50.0 while six removals stay waiting
+
+Use this when the owner wants the 0.50.0 program and still wants to return to 0.47.1. None of these six run:
+
+- `20270319000001_drop_ai_data_legacy`
+- `20270319010001_drop_routine_trigger_columns`
+- `20270320000002_secondfire_callback_rule`
+- `20270320000003_retire_tasks`
+- `20270325000000_drop_computer_allowance_grants`
+- `20270325000000_pilot_login_without_proof`
+
+`secondfire_callback_rule` and `retire_tasks` wait together or run together. The second validates the foreign key the first creates. The check stops when one would run and the other would wait.
+
+On a database where the four older names already finished, take out only the two March 25 names. On a database where all six are waiting, take out all six. They must already be rows of `_deferred_migrations`, and nobody may have tried them, not even a try that was rolled back. The check refuses every other name left out of the list, in the same way as before.
+
+After step 5 has written the full list, take out only the two March 25 names when those are the ones still waiting:
 
 ```bash march25
 removed="20270325000000_drop_computer_allowance_grants 20270325000000_pilot_login_without_proof"
@@ -73,15 +95,41 @@ kept=${kept%,}
   { echo "STOPPED: $NEW_ENV was not changed${missing:+, missing:$missing}" >&2; false; }
 ```
 
+When all six are waiting, use this block instead. It removes those six names and no others.
+
+```bash six
+removed="20270319000001_drop_ai_data_legacy 20270319010001_drop_routine_trigger_columns 20270320000002_secondfire_callback_rule 20270320000003_retire_tasks 20270325000000_drop_computer_allowance_grants 20270325000000_pilot_login_without_proof"
+kept=",$migrations,"
+missing=
+for name in $removed; do
+  case "$kept" in
+    *",$name,"*) kept=${kept/",$name,"/,} ;;
+    *) missing="$missing $name" ;;
+  esac
+done
+kept=${kept#,}
+kept=${kept%,}
+[ -z "$missing" ] && [ -n "$kept" ] &&
+  { sed '/^RAKAZO_DEPLOYED_MIGRATIONS=/d' "$NEW_ENV" && printf '\nRAKAZO_DEPLOYED_MIGRATIONS=%s\n' "$kept"; } > "$NEW_ENV.next" &&
+  mv "$NEW_ENV.next" "$NEW_ENV" ||
+  { echo "STOPPED: $NEW_ENV was not changed${missing:+, missing:$missing}" >&2; false; }
+```
+
 Do not run the optional hold block for this update. That block takes out every waiting name, and the check then allows the update only when it would run no migration.
 
-Then run steps 6 and 7 without `--end-previous-return`. Before it accepts the list, the check reads the SQL of the migrations it would run, as that SQL is stored in the new image, and removes comments. It refuses the update when one of them names `computer_allowance_grants`, or names both `pilot_logins` and `proof`. That rule is enough because those two migrations only remove that table and that column. The proof migration also rewrites `pilot_new_yes` so it stops assigning `proof`. A statement that never names those objects cannot need them to be gone. A statement that names them is refused, because the text cannot tell a use of the object that is still there from an assumption that the removal already ran. The trial copy remains mandatory either way: the check still runs those migrations twice on a copy of the database that still has the table and the column, and compares what the version in use needs.
+Then run steps 6 and 7 without `--end-previous-return`. `update-check.mjs` reads the migration registry while the site is open, before anyone closes the site. It prints only the finished count, the waiting count and the waiting names. It stops when those names are not the ones this list leaves waiting, when one of the six was attempted, left unfinished or rolled back, or when the finished names are not the deployed list. It then tries the passage on a temporary copy of the database and removes that copy. Tell the person who runs the server that the program reads the migration registry and tries the passage on a temporary copy. Do not write in the database by hand during the update. Between the last check and migrate the services are stopped, so only a manual connection can write. A row written that way can be removed by a later migration with no further warning. The backup is already taken by then.
 
-When the check accepts this path it says, in Italian, that these two stay waiting, that the return to the version in use stays open, whether an older return is still on record, and that `--end-previous-return` is not active. `Way back: open` is still required. The same words about the two returns are printed again when the site opens on the new version. If there is no older return on record, the program says so instead of closing one.
+Before it accepts the list, the check reads the SQL of the migrations it would run, as that SQL is stored in the new image, and removes comments. It refuses a migration that names an object one of the six still deletes: the legacy AI tables and triggers, the legacy routine columns and compatibility triggers, the task table and its bridge, `computer_allowance_grants`, or both `pilot_logins` and `proof`. It also refuses `CREATE OR REPLACE FUNCTION pilot_new_yes` while the proof removal is waiting, because that removal replaces the function and would overwrite the new definition. The words `runs` and `routines` alone do not count. `20270330010000_secondfire_result_audience` adds a nullable column on `runs` and a delete trigger on `routines`. The compatibility triggers stay and still fire, so the check accepts that migration. A statement that names a removed object is refused, because the text cannot tell a use of the object that is still there from an assumption that the removal already ran. The trial copy remains mandatory either way.
 
-The list stays in the new environment file. The migrate service is what applies migrations, on this update and on every later start, and it holds back a deferred migration that the list leaves out. The API does not migrate on its own: it waits until that service has finished. Later starts therefore leave the two waiting, and they leave the table, the column and the rows as they are. `pilot_logins.proof` stays nullable. New Pilot logins omit it, and the trigger that is still there clears it. A required column with no value would fail those writes. This path does not make the column required. The limited role can still insert and read its own Pilot logins. Later tables, including the grant table, also grant that role ordinary row changes. Row security is what keeps the grant table operator-only: the limited role sees no grant rows and cannot insert one.
+When the check accepts this path it says that these removals stay waiting, that the return to the version in use stays open, whether an earlier return stays possible, and that `--end-previous-return` is not active. It says the earlier return stays possible only when the temporary copy still has what that return needs. `Way back: open` is still required. The same words are printed again when the site opens on the new version. If there is no earlier return on record, the program says so instead of closing one.
 
-Leaving the two names out of the list also means the data checks that guard the removals do not run, and the older return is not closed. To run the removals later, put the full list back and use the path that asks for `--end-previous-return`.
+The list stays in the new environment file. The migrate service is what applies migrations, on this update and on every later start, and it holds back a deferred migration that the list leaves out. The API does not migrate on its own: it waits until that service has finished. Later starts therefore leave the six waiting. `runs.prompt` stays optional. Tasks, the old routine columns and the old AI consents stay. Creating, changing and deleting a run or a routine still works, including after the return. The return does not undo the new schema. `pilot_logins.proof` stays nullable. A new Pilot yes clears `proof`, because the trigger `pilot_new_yes` still sets it to null. Deleting an organization deletes its computer allowance grants, because that foreign key is `ON DELETE CASCADE`. A required proof column with no value would fail new logins. This path does not make the column required. The limited role can still insert and read its own Pilot logins. Later tables, including the grant table, also grant that role ordinary row changes. Row security is what keeps the grant table operator-only: the limited role sees no grant rows and cannot insert one.
+
+After 0.50.0 the two later drops are also waiting: `20270329000000_drop_billing_entry_service_kind` and `20270329000001_secondfire_home_send_guard`. Do not run them by mistake the next time. Do not rebuild the list from the full image and leave them in it. Do not add `--end-previous-return` to force them. Both are marked `-- deferred`. A later update that runs new migrations while a name outside the six is left out is refused. Do not put those two names back into the list to get past that error: that would run them. Before the next check, rebuild the list from the image that is then in use, keep every migration that already ran, and leave out the six plus these two.
+
+The first return, and a return left halfway, uses the two images. If a setting changed after the update, the return warns and continues. A return that already happened still requires the original settings, so the earlier pair stays distinct. The update saves the settings of the new version beside the old ones, in `settings-next`, with the same permissions: the directory is `0700` and each file is `0600`.
+
+Leaving the six names out of the list also means the data checks that guard the March 25 removals do not run, and the older return is not closed. To run the removals later, put the names back and use the path that asks for `--end-previous-return`. Restoring that version's backup drops everything written after the backup.
 
 Before releasing the March 25 removals, stop older writers. Each computer allowance grant needs a matching `computer_allowance_granted` audit event with the same organization, source `computer-allowance:<grant id>` and numeric amount in cents. Reconcile discrepancies against the original records. Ask the data owner how to preserve any saved Pilot login proof, including an empty string. Never invent an event or erase a proof to pass the check. A refusal on the trial leaves the site open. A late write caught after closure reopens the running version and preserves its return. Verify the site and repeat step 6 after reconciliation.
 
@@ -249,9 +297,9 @@ The site closes without stopping bot computers. Chromium can remove temporary fi
      { echo "STOPPED: $NEW_ENV was not changed" >&2; false; }
    ```
 
-   The check then says `This update runs no migration`, with the names that go on waiting. It refuses a list that leaves out anything else, and a version that brings a migration to run. The list stays in the new environment file, so later starts hold them too. For a later update that runs migrations, repeat the full list block from the running image and skip this optional block. Leaving out exactly the two March 25 removals, and no other name, is the separate path in [From 0.47.1 to 0.50.0 while the March 25 removals wait](#from-0471-to-0500-while-the-march-25-removals-wait).
+   The check then says `This update runs no migration`, with the names that go on waiting. It refuses a list that leaves out anything else, and a version that brings a migration to run. The list stays in the new environment file, so later starts hold them too. For a later update that runs migrations, repeat the full list block from the running image and skip this optional block. Leaving out exactly the six recorded removals, or only the two March 25 names when the other four already ran, is the separate path in [From 0.47.1 to 0.50.0 while six removals stay waiting](#from-0471-to-0500-while-six-removals-stay-waiting).
 
-6. Check everything. It changes nothing that people use. It runs the new migrations on a trial copy of the database and compares what the version in use needs with what is left. It needs twice the size of the database free on the Docker disk, and does more work on the disk for some minutes.
+6. Check everything, with the site still open, before you close it. It changes nothing that people use. It reads the migration registry and prints only names and counts. It runs the new migrations on a temporary copy of the database and compares what the version in use needs with what is left, then removes that copy. Tell the person who runs the server that this is what the program does. Do not write in the database by hand while the update is in progress. It needs twice the size of the database free on the Docker disk, and does more work on the disk for some minutes.
 
    ```bash check
    node scripts/secondfire/update-check.mjs "${UPDATE[@]}"

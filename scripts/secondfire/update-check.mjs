@@ -7,6 +7,7 @@ import {
   dependsOnWaiting,
   keptReturnLines,
   keptWaiting,
+  requireRegistry,
   sqlOfImage,
 } from "./update/update-lib-kept.mjs";
 import { pendingDrops, returnToClose } from "./update/update-lib-drops.mjs";
@@ -63,7 +64,7 @@ settings or the migrations change.`,
     console.log(
       `Migrations that wait for a later update, because the version in use reads what they remove: ${listed(plan.waits)}`,
     );
-    // Only the two March 25 removals may stay waiting while other migrations
+    // Only the six recorded removals may stay waiting while other migrations
     // run. They are already limited to names waitingOn accepted. Anything
     // else keeps the refusal below. --end-previous-return is not set here.
     const kept = keptWaiting(held);
@@ -75,10 +76,10 @@ settings or the migrations change.`,
           .map(([name]) => name);
         if (blocked.length)
           throw new Error(
-            `Queste migrazioni dipendono da una rimozione ancora in attesa: ${listed(blocked)}. Non si possono eseguire finché quelle due restano.`,
+            `These migrations depend on a removal that is still waiting: ${listed(blocked)}. They cannot run while those removals stay waiting.`,
           );
         console.log(
-          `Queste restano in attesa, già registrate e mai tentate: ${listed(kept)}. Le migrazioni da eseguire non le nominano.`,
+          `These stay waiting. They are already recorded and were never tried: ${listed(kept)}. The migrations that run do not name them.`,
         );
         keptRuns = true;
       } else if (plan.runs.length)
@@ -90,6 +91,8 @@ settings or the migrations change.`,
           `This update runs no migration. These were waiting and go on waiting, because ${LIST} leaves them out: ${listed(held)}`,
         );
     }
+    // Names and counts only. The trial below is the temporary copy.
+    requireRegistry(database, known, { runs: plan.runs, kept });
     if (plan.waits.includes("20270316010000_drop_legacy_boards"))
       console.log(
         "The worker copies legacy boards after opening. Check its startup and the copied lists before the next update. Returning does not sync later edits between boards and lists.",
@@ -99,17 +102,19 @@ settings or the migrations change.`,
       updateToUndo(last) ?? last,
       opts.endPreviousReturn,
     );
+    const earlier = earlierUpdate(last, from);
     const result = timed("Try the migrations on a copy of the database", () =>
-      tryMigrations({ ...found, plan }),
+      tryMigrations({ ...found, plan, earlierNeeds: earlier?.needs }),
     );
     console.log(describeTimes(result.seconds));
     if (result.changes.length)
       console.log(
         `Note: the update changes what is already written in ${listed(result.changes)}. Going back keeps the new values.`,
       );
-    const { needs, reasons, checkedDrops } = result;
+    const { needs, reasons, checkedDrops, earlierReasons } = result;
+    const earlierPossible = Boolean(earlier) && Array.isArray(earlierReasons) && !earlierReasons.length;
     if (keptRuns && !reasons.length)
-      for (const line of keptReturnLines(earlierUpdate(last, from))) console.log(line);
+      for (const line of keptReturnLines(earlier, earlierPossible)) console.log(line);
     writeCheck(opts, {
       from,
       to,
@@ -121,6 +126,7 @@ settings or the migrations change.`,
       reasons,
       checkedDrops,
       closing,
+      earlierPossible,
     });
     if (!reasons.length) {
       console.log(

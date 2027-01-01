@@ -7,7 +7,7 @@
 //   Docker volume "<project>-cutover", next to the record of the move, before every change.
 // - No database is ever deleted, except the trial ones that these scripts made themselves.
 import { createHash } from "node:crypto";
-import { copyFileSync, mkdirSync, statfsSync, statSync, writeFileSync } from "node:fs";
+import { chmodSync, copyFileSync, mkdirSync, statfsSync, statSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import {
   checkServices,
@@ -221,24 +221,35 @@ export function pairSettings(opts, stacks, doors) {
   return digest.update(JSON.stringify(opts.keepOff)).digest("hex");
 }
 
-/** Refuse the wrong pair before touching the record, even on a dry run. */
+/**
+ * Refuse the wrong pair before touching the record, even on a dry run.
+ * The first return, and one left halfway, needs the two images. A setting that
+ * changed after the update is a warning. A return that already happened still
+ * needs the settings digest, so the earlier pair stays distinct.
+ */
 export function requirePair(opts, last) {
   const update = updateToUndo(last);
   const stacks = loadSides(opts);
-  if (
+  const doors = {
+    inUse: readFrontDoor(opts.inUse),
+    next: readFrontDoor(opts.next),
+  };
+  const imagesMatch =
     idOf(stacks.inUse.services.migrate.image) === update.from &&
-    idOf(stacks.next.services.migrate.image) === update.to &&
-    (!update.settings ||
-      update.settings ===
-        pairSettings(opts, stacks, {
-          inUse: readFrontDoor(opts.inUse),
-          next: readFrontDoor(opts.next),
-        }))
-  )
+    idOf(stacks.next.services.migrate.image) === update.to;
+  const settings = pairSettings(opts, stacks, doors);
+  const settingsDiffer = Boolean(update.settings) && update.settings !== settings;
+  if (imagesMatch && (!settingsDiffer || update === last)) {
+    if (settingsDiffer)
+      console.log(
+        "Warning: a setting changed after the update. The first return uses the images and continues.",
+      );
     return;
+  }
   const { from, to } = update.images ?? update;
+  const undone = update === last ? "" : "The last update was already undone. ";
   throw new Error(
-    `${update === last ? "" : "The last update was already undone. "}The update to go back from went from "${from}" to "${to}". Pass the original settings of both versions. Nothing was changed.`,
+    `${undone}The update to go back from went from "${from}" to "${to}". Pass the original settings of both versions. Nothing was changed.`,
   );
 }
 
@@ -411,31 +422,53 @@ export function requireSpace(opts, database, copies) {
 
 // Settings
 
-/** Copies the settings of the version in use: without its keys, a backup cannot be read. */
-export function saveSettings({ inUse }, stacks, doors, folder) {
-  mkdirSync(folder, { mode: 0o700 });
-  const mounted = [stacks.inUse, doors.inUse]
+/** Files of one side, resolved, that exist. Secrets stay in the copies. */
+function filesOf(side, stack, door) {
+  const mounted = [stack, door]
     .filter(Boolean)
-    .flatMap((stack) => [
-      ...Object.values(stack.services).flatMap(({ volumes = [] }) =>
+    .flatMap((one) => [
+      ...Object.values(one.services).flatMap(({ volumes = [] }) =>
         volumes.filter(({ type }) => type === "bind").map(({ source }) => source),
       ),
-      ...Object.values(stack.secrets).flatMap(({ file }) => file ?? []),
+      ...Object.values(one.secrets).flatMap(({ file }) => file ?? []),
     ]);
-  const files = [
+  return [
     ...new Set(
-      [inUse.envFile, ...inUse.composeFiles, ...inUse.frontDoorFiles, ...mounted].map((name) =>
+      [side.envFile, ...side.composeFiles, ...side.frontDoorFiles, ...mounted].map((name) =>
         path.resolve(name),
       ),
     ),
   ].filter((name) => statSync(name, { throwIfNoEntry: false })?.isFile());
+}
+
+/** One protected copy. The directory is 0700 and each file is 0600. */
+function writeSide(files, folder) {
+  mkdirSync(folder, { mode: 0o700 });
   const saved = files.map((name, index) => {
     const copy = `${String(index + 1).padStart(2, "0")}-${path.basename(name)}`;
-    copyFileSync(name, path.join(folder, copy));
+    const dest = path.join(folder, copy);
+    copyFileSync(name, dest);
+    chmodSync(dest, 0o600);
     return `${copy}  ${name}\n`;
   });
   writeFileSync(path.join(folder, "list.txt"), saved.join(""), { mode: 0o600 });
-  console.log(`Settings saved: ${files.length} files. They hold secrets.`);
+  return files.length;
+}
+
+/**
+ * Copies the settings of both versions. Without the keys of the version in
+ * use, a backup cannot be read. The new version is the sibling folder
+ * settings-next, with the same tight permissions.
+ */
+export function saveSettings(opts, stacks, doors, folder) {
+  const inUse = writeSide(filesOf(opts.inUse, stacks.inUse, doors.inUse), folder);
+  const next = writeSide(
+    filesOf(opts.next, stacks.next, doors.next),
+    path.join(path.dirname(folder), "settings-next"),
+  );
+  console.log(
+    `Settings saved: ${inUse} files of the version in use and ${next} files of the new version. They hold secrets.`,
+  );
 }
 
 // Closing and opening

@@ -52,6 +52,7 @@ jobs:
           - hold
           - drops
           - kept
+          - kept-six
           - no-return
           - failures
           - apply-1
