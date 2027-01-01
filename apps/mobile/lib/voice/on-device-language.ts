@@ -1,6 +1,6 @@
 import { supportedSpeechTag } from "@secondfire/core";
-import { Platform } from "react-native";
 import type { DictationGiveUp, SpeechRecognizer } from "./dictation";
+import { dictationPlatform } from "./dictation-platform-secondfire";
 
 type OnDeviceRecognitionStatus = "ready" | "missing-language" | "unsupported";
 
@@ -82,11 +82,13 @@ async function onDeviceRecognitionStatus(
     if (recognizer.proveLocalLanguage) {
       return (await recognizer.proveLocalLanguage(lang)) ? "ready" : "unsupported";
     }
-    if (Platform.OS === "ios") {
+    if (dictationPlatform().OS === "ios") {
       return recognizer.supportsRequiredOnDeviceRecognition?.(lang) ? "ready" : "unsupported";
     }
     // The pinned Expo library creates a dedicated recognizer starting at Android 13.
-    if (Platform.OS !== "android" || !(Number(Platform.Version) >= 33)) return "unsupported";
+    if (dictationPlatform().OS !== "android" || !(Number(dictationPlatform().Version) >= 33)) {
+      return "unsupported";
+    }
     if (!recognizer.supportsOnDeviceRecognition?.()) return "unsupported";
     const { installedLocales = [] } = await recognizer.getSupportedLocales({});
     const installed = supportedSpeechTag(lang, installedLocales);
@@ -100,10 +102,11 @@ async function onDeviceLanguage(recognizer: SpeechRecognizer, lang: string) {
   try {
     // SECONDFIRE: local-voice
     if (recognizer.proveLocalLanguage) return await recognizer.proveLocalLanguage(lang);
-    if (Platform.OS === "ios")
+    if (dictationPlatform().OS === "ios")
       return recognizer.supportsRequiredOnDeviceRecognition?.(lang) ? lang : undefined;
     // The pinned Expo library creates a dedicated recognizer starting at Android 13.
-    if (Platform.OS !== "android" || !(Number(Platform.Version) >= 33)) return;
+    if (dictationPlatform().OS !== "android" || !(Number(dictationPlatform().Version) >= 33))
+      return;
     if (!recognizer.supportsOnDeviceRecognition?.()) return;
     const { installedLocales = [] } = await recognizer.getSupportedLocales({});
     const installed = supportedSpeechTag(lang, installedLocales);

@@ -11,13 +11,13 @@ import {
   normalizedTranscript,
   supportedSpeechTag,
 } from "@secondfire/core";
-import { Platform } from "react-native";
 import { stopCallDictation } from "../calls/microphone-handoff-secondfire"; // SECONDFIRE: call-interrupt
 import { reportMobileError } from "../platform/monitoring";
 import {
   getAppleSpeechRecognizer,
   isAppleSpeechAnalyzerAvailable,
 } from "./apple-speech-recognizer";
+import { dictationPlatform } from "./dictation-platform-secondfire"; // SECONDFIRE: local-voice
 // SECONDFIRE: local-voice
 import type { DictationOptions, OnDeviceRecognizer } from "./on-device-language";
 import { localRecognitionStatusFor, prepareLocalRecognition } from "./on-device-language";
@@ -143,7 +143,8 @@ async function load(lang?: string): Promise<SpeechRecognizer> {
   if (isTinyAsrNativeAvailable() && (await loadTinyAsrEnabled())) {
     return getTinyAsrRecognizer();
   }
-  if (Platform.OS === "ios" && lang && (await isAppleSpeechAnalyzerAvailable(lang))) {
+  // SECONDFIRE: local-voice
+  if (dictationPlatform().OS === "ios" && lang && (await isAppleSpeechAnalyzerAvailable(lang))) {
     return getAppleSpeechRecognizer();
   }
   // The native recognizer loads on first dictation, not with every screen that imports this.
@@ -158,7 +159,8 @@ let supported: Promise<string[]> | null = null;
  * asking it would start its recognition service first, so it lists nothing here.
  */
 function supportedLocales(recognizer: SpeechRecognizer): Promise<string[]> {
-  if (Platform.OS !== "ios") return Promise.resolve([]);
+  // SECONDFIRE: local-voice
+  if (dictationPlatform().OS !== "ios") return Promise.resolve([]);
   if (supported) return supported;
   const pending = recognizer.getSupportedLocales({}).then(
     (result) => result.locales,
@@ -204,7 +206,7 @@ export function stop(): void {
   for (const sub of session.subs) sub.remove();
   try {
     // SECONDFIRE: call-interrupt
-    if (session.call && Platform.OS === "ios") stopCallDictation(session.recognizer);
+    if (session.call && dictationPlatform().OS === "ios") stopCallDictation(session.recognizer);
     else session.recognizer.abort();
   } catch {
     // already stopped

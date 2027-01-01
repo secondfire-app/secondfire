@@ -1,16 +1,15 @@
+import { getItemAsync } from "expo-secure-store";
 import { afterEach, expect, it, vi } from "vitest";
 import { listen, localRecognitionStatus, stop } from "./dictation";
 
-const secure = vi.hoisted(() => ({ value: null as string | null }));
 const expoStart = vi.hoisted(() => vi.fn());
 const platform = vi.hoisted(() => ({
   OS: "ios" as "ios" | "android",
   Version: "26" as string | number,
 }));
 
-vi.mock("react-native", () => ({ Platform: platform }));
-vi.mock("expo-secure-store", () => ({
-  getItemAsync: async () => secure.value,
+vi.mock("./dictation-platform-secondfire", () => ({
+  dictationPlatform: () => platform,
 }));
 vi.mock("expo-audio", () => ({
   AudioModule: {
@@ -84,7 +83,6 @@ function installNative(kind: "tinyasr" | "apple" | "none", available = true) {
 
 afterEach(() => {
   stop();
-  secure.value = null;
   expoStart.mockClear();
   platform.OS = "ios";
   platform.Version = "26";
@@ -108,7 +106,7 @@ it("uses Apple for both the check and the private listen on the same language", 
 });
 
 it("uses TinyASR for a private chat and a normal one on iOS and Android", async () => {
-  secure.value = "tinyasr";
+  vi.mocked(getItemAsync).mockResolvedValue("tinyasr");
   for (const os of ["ios", "android"] as const) {
     stop();
     platform.OS = os;
@@ -133,8 +131,7 @@ it("uses TinyASR for a private chat and a normal one on iOS and Android", async 
 });
 
 it("keeps today's refusal when no local engine is proven", async () => {
-  const { Platform } = await import("react-native");
-  Platform.OS = "ios";
+  platform.OS = "ios";
   installNative("none");
   const onLocalUnavailable = vi.fn();
   await listen({

@@ -2590,6 +2590,7 @@ ChatGPT voice errors use the app language for live calls and settings. Known liv
 - `apps/mobile/lib/composer/composer-dictation-secondfire.ts`
 - `apps/mobile/lib/thread/thread-voice-secondfire.test.tsx`
 - `apps/mobile/lib/thread/thread-voice-secondfire.ts`
+- `apps/mobile/lib/voice/dictation-platform-secondfire.ts`
 - `apps/mobile/lib/voice/dictation-secondfire.test.ts`
 - `apps/mobile/lib/voice/dictation-selection-secondfire.test.ts`
 - `apps/mobile/lib/voice/on-device-language.ts`
@@ -2645,7 +2646,7 @@ The upstream live voice bridge now calls the same thread resolver before deliver
 - `apps/mobile/lib/calls/voice-call-entry.ts` — Passes the thread requirement the server declared into the call plan.
 - `apps/mobile/lib/composer/composer-dictation.ts` — Checks the thread level before starting mobile dictation.
 - `apps/mobile/lib/thread/thread-voice.ts` — Delegates on-device call startup and call thread selection to the Koala hook.
-- `apps/mobile/lib/voice/dictation.ts` — Checks on-phone recognition for the language and requires it on every resume.
+- `apps/mobile/lib/voice/dictation.ts` — Checks on-phone recognition for the language and requires it on every resume. The phone system comes from a replaceable seam so a test can choose the engine without mocking the native runtime.
 - `apps/mobile/lib/voice/voice-clip.ts` — Passes the thread to clip transcription.
 - `apps/mobile/lib/voice/voice.ts` — Passes the thread and the interface language to mobile voice preparation and playback.
 - `apps/web/src/lib/calls/call-session.test.ts` — Checks that the thread is passed to call replies.
