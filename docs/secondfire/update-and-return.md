@@ -37,7 +37,7 @@ The table holds when `update-check.mjs` prints `Way back: open`. When it prints 
 
 ### From 0.47.1 to 0.50.0
 
-Counts below are the migration folders of commit `6e993da9cc`. This proposal does not add or remove a migration. A 0.47.1 image knows 588 migrations. Read the actual plan in step 6. The full list runs every removal that is still waiting. That is not the list for a server that still has the six removals waiting.
+Counts below are the migration folders of commit `6f75a0ac1d`. This proposal does not add or remove a migration. A 0.47.1 image knows 588 migrations. Read the actual plan in step 6. The full list runs every removal that is still waiting. That is not the list for a server that still has the six removals waiting.
 
 | Already applied | Run now | Wait |
 | --------------- | ------- | ---- |
