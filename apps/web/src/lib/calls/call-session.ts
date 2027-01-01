@@ -200,7 +200,6 @@ export function startCall(call: StartCallOptions): void {
   if (offline === undefined) return;
   endCall();
   offlineDictation = offline; // SECONDFIRE: local-voice
-  if (composerDictation.state.status === "listening") composerDictation.stop("cancel");
   prepareCallAudio();
   callSpaceId = call.spaceId === undefined ? selectedSpaceId() : call.spaceId;
   callRpc = createSpaceRpc(callSpaceId);
@@ -330,19 +329,21 @@ export function startCall(call: StartCallOptions): void {
     settleAnswered(false);
     endCall();
   };
-  const startAudio = () => chooseCallAudio(call, callRpc, offline, signal, startAudioMode); // SECONDFIRE: local-voice
-  const ready = claimVoiceMicrophone(signal);
-  if (ready)
-    void ready.then(() => {
-      if (!signal.aborted) startAudio();
-    }, neverStarted);
-  else startAudio();
-  function startAudioMode(realtime: boolean | null) {
-    // SECONDFIRE: local-voice
+  // SECONDFIRE: local-voice
+  chooseCallAudio(call, callRpc, offline, signal, (realtime) => {
     if (realtime === null) {
       settleAnswered(false);
       return dropCall();
     }
+    if (composerDictation.state.status === "listening") composerDictation.stop("cancel");
+    const ready = claimVoiceMicrophone(signal);
+    if (ready)
+      void ready.then(() => {
+        if (!signal.aborted) startAudioMode(realtime);
+      }, neverStarted);
+    else startAudioMode(realtime);
+  });
+  function startAudioMode(realtime: boolean) {
     const hasSocket = typeof WebSocket !== "undefined";
     // SECONDFIRE: local-voice
     if (realtime && (hasSocket || call.realtimeOnly)) {

@@ -4,6 +4,7 @@ import { rpc } from "../query/rpc.js";
 import { endCall, getSnapshot, startCall } from "./call-session";
 import { dictation } from "./dictation.js";
 import { startLiveVoiceSession } from "./live-voice-client.js";
+import { claimVoiceMicrophone } from "./meeting-microphone.js";
 import { TinyAsrSpeechRecognition } from "./tinyasr-speech.js";
 
 vi.mock("@secondfire/core", async (load) => ({
@@ -14,6 +15,7 @@ vi.mock("./call-pickup.js", () => ({ pickUp: async () => undefined }));
 vi.mock("./live-voice-client.js", () => ({
   startLiveVoiceSession: vi.fn(() => ({ close: vi.fn(), setMuted: vi.fn() })),
 }));
+vi.mock("./meeting-microphone.js", () => ({ claimVoiceMicrophone: vi.fn() }));
 vi.mock("./tts.js", () => ({
   speaker: {
     subscribe: () => () => undefined,
@@ -184,6 +186,7 @@ it.each([
       expect(listen).not.toHaveBeenCalled();
       if (accept) expect(startLiveVoiceSession).toHaveBeenCalledOnce();
       else {
+        expect(claimVoiceMicrophone).not.toHaveBeenCalled();
         expect(settle).toHaveBeenCalledExactlyOnceWith(false);
         expect(getSnapshot()).toBeNull();
         expect(startLiveVoiceSession).not.toHaveBeenCalled();
