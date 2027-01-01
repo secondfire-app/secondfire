@@ -405,6 +405,24 @@ describe("Freefall model bridge", () => {
       },
     ],
   };
+  it("never gives an earlier plan a say in a safety check", async () => {
+    const calls = await turn(
+      (response) => scored(response, 0),
+      async (current) => {
+        const { bridge, failed } = await open(current);
+        await lost(bridge, failed, {
+          messages: [
+            check.messages[0],
+            { role: "user", content: PROMPT },
+            { role: "assistant", content: REPLY },
+            check.messages[1],
+          ],
+        });
+      },
+    );
+    expect(calls).toHaveLength(0);
+  });
+
   it("passes on a safety check only once it is whole and readable", async () => {
     await turn(
       (response) =>
@@ -853,7 +871,13 @@ describe("Freefall model bridge", () => {
     vi.stubEnv("OTEL_CAPTURE_CONTENT", "true");
     let token = "";
     let count = 0;
-    await turn(
+    const previous = "Earlier invented control";
+    const history = [
+      { role: "system", content: "Plan" },
+      { role: "user", content: previous },
+      { role: "assistant", content: "press #3" },
+    ];
+    const calls = await turn(
       (response) =>
         count++
           ? void response.writeHead(400).end(`{"error":"${PROMPT}"}`)
@@ -861,16 +885,28 @@ describe("Freefall model bridge", () => {
       async (current) => {
         const { bridge, failed } = await open(current);
         token = bridge.token;
-        await (await ask(bridge)).text();
+        const messages = [
+          ...history,
+          {
+            role: "user",
+            content: [
+              { type: "image_url", image_url: { url: `data:image/jpeg;base64,${PIXELS}` } },
+              { type: "text", text: PROMPT },
+            ],
+          },
+        ];
+        await (await ask(bridge, { messages })).text();
+        expect(await bridge.approved("press #3")).toBe(false);
         await lost(bridge, failed);
       },
     );
+    expect(calls[0]?.body.messages).toMatchObject([...history, { role: "user" }]);
     await shutdownPiTelemetry();
     const events = JSON.stringify(sink.events);
     expect(events).toContain("freefall.model_call");
     expect(spans.join("")).toContain("pi.ai.request");
     const everything = [events, ...written, ...spans].join("\n");
-    for (const secret of [KEY, token, PIXELS, PROMPT, "press #1"])
+    for (const secret of [KEY, token, PIXELS, PROMPT, "press #1", previous, "press #3"])
       expect(everything).not.toContain(secret);
   });
 

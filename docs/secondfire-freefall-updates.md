@@ -601,7 +601,15 @@ Run `node packages/testkit/secondfire-login.mjs local` with Chromium and the pin
 
 ## Compare and upgrade
 
-Changes in 0.4.0 that affect these sessions:
+Changes in [0.5.0](https://github.com/walidboulanouar/freefall/releases/tag/v0.5.0) and [0.6.0](https://github.com/walidboulanouar/freefall/releases/tag/v0.6.0):
+
+- The private session refuses model escalation and native tool batches before starting the server. A plan can still contain several lines. Each gesture goes to the worker in order. A question ends that session at the proposed gesture. A refusal discards the rest of the group. Shortcuts use the same executor.
+- After the first plan Freefall can send one earlier text description of the controls and its earlier reply, followed by the current image and changes. The model needs that pair to identify unchanged controls. The bridge preserves the roles for this call only and starts a fresh plan with no previous approvals. It refuses history on a safety check. The earlier texts can therefore reach the same model again and count toward input usage. They stay out of chat, logs and telemetry.
+- Freefall now catches more destructive labels, including Polish “Usun konto” without the accent. Even a low risk score leaves that choice to the person. The ten-second countdown and Talk key belong to the standalone app. The v1 server still sends a 60-second confirmation request. The one-button client checks that exact value and the approved command. The worker's original deadline still applies.
+- The standalone app and CLI stay closed. There is no whole-screen consent to store or reuse. The clients supply their own crops and never offer native OCR or accessibility queries. Native waits, click checks and save checks get no access to the host. A planner's words still stay out of chat and logs.
+- The bridge still sends images and text to the selected model only. No new destination or persistent file is needed. The engine's acting lock stays in its temporary home. The protocol is still v1 with optional fields. Both Python locks, the MIT license and the official Mac interpreter (3.13.18) are unchanged.
+
+Retained from 0.4.0:
 
 - Before the first plan the engine asks the model about the press it expects, and drops that question when the plan says something else. The bridge took any dropped check for a lost one and ended the session. It now lets that one go and gives it no value: see [the model bridge](#model-bridge). This costs at most two more calls a session.
 - In a turn that also acts, the engine no longer sends what the model says as `say`. Pilot takes from the command itself only whether it is a question. The words go no further, whatever the ending: the model reads every page on the way, and nothing tells which words are private. A result kept by an earlier version loses them when it is read again: from the job itself, from a turn that waited for a yes, and from a finished turn, also with Pilot off.
