@@ -14,6 +14,8 @@ How to install, what the preset leaves on, how to prepare a disposable database,
 4. Update the map in the same commit. Under `### Secondfire files` use one Markdown bullet per path, with the path in backticks. The check verifies these paths in Git.
 5. After the commit run `pnpm secondfire:check-map` and the tests of the features you touched. The check reads only `HEAD`.
 
+The v0.49.0 integration through `9baaaf1ea7` keeps the existing Pilot boot, callback and web push keys in `packages/db/src/database/advisory-locks.ts` and uses the shared lost-disk decision under a row lock during restart. Pipedream and DigitalOcean check the selected account before calling a tool. The contract is split into three groups to keep type declaration generation within the compiler limit. The import uses shared row locks, transactions and pagination. The avatar controls moved to `apps/mobile/components/bots/bot-avatar-modal.tsx`. Both supervisor upload routes resolve the workspace home in `infra/sandboxes/supervisor/src/binary-file-write.ts`. The transcription language field is selected through `packages/adapters/src/voice/voice-http.ts`. Mandatory cards stay whole until the complete card check. With the Secondfire preset even a scoped batch offers only a single decision if its arguments are cut. Truncated approval details retain the warning about reversing marks. Test the approval, voice, supervisor and guest suites. The bot skill scope migration defaults to all visible skills.
+
 ## Merge an upstream version
 
 1. Start on a clean local integration branch with workspace dependencies available. Read the raw commit in `UPSTREAM` and resolve the incoming revision to a full commit ID. Compare the raw commits too. Use **the same version** of the normalizer and the pinned Biome for both inputs. Never merge a raw incoming tree into a renamed checkout.
@@ -72,7 +74,7 @@ The v0.44 command gate uses the upstream command classifier, site rules and away
 
 ## Features
 
-- Access and data: [MCP refusals](#mcp-refusal--mcp-refusals), [Gmail permissions](#gmail-scopes--gmail-permissions), [Gmail confirmation](#gmail-send--one-confirmation-per-gmail-send), [Gmail screening](#gmail-screen--gmail-safety-screening), [guests](#guests--guests-and-internal-members), [data-levels](#data-levels--data-levels-and-approvals), [mac-reads](#mac-reads--one-question-before-reading-messages-and-mail), [program-keys](#program-keys--keys-for-other-programs), [web-alias-access](#web-alias-access--restricted-web-alias-access), [change-email](#change-email--account-email-change), [reversing-marks](#reversing-marks--invisible-characters-that-reverse-text), [approval-recipients](#approval-recipients--every-recipient-on-the-phones-dashboard).
+- Access and data: [MCP refusals](#mcp-refusal--mcp-refusals), [Gmail permissions](#gmail-scopes--gmail-permissions), [Gmail confirmation](#gmail-send--one-confirmation-per-gmail-send), [Gmail screening](#gmail-screen--gmail-safety-screening), [guests](#guests--guests-and-internal-members), [data-levels](#data-levels--data-levels-and-approvals), [mac-reads](#mac-reads--one-question-before-reading-messages-and-mail), [program-keys](#program-keys--keys-for-other-programs), [web-alias-access](#web-alias-access--restricted-web-alias-access), [change-email](#change-email--account-email-change), [reversing-marks](#reversing-marks--invisible-characters-that-reverse-text), [approval-recipients](#approval-recipients--every-recipient-on-the-phones-dashboard), [business-files](#business-files--telegram-business-files).
 - Agents and work: [model-grants](#model-grants--company-models-and-usage), [model-catalog](#model-catalog--saved-models-and-provider-metadata), [auto-models](#auto-models--automatic-subscription-model-updates), [chatgpt-app-access](#chatgpt-app-access--chatgpt-plans-through-openais-access-for-apps), [claude-5-6](#claude-5-6--claude-opus-56-and-sonnet-56-defaults), [bot-computer-defaults](#bot-computer-defaults--private-or-team-computer), [practices](#practices--practices-and-invites), [projects](#projects--projects-and-documents), [teams](#teams--teams-and-roles), [memory](#memory--notes-and-memory), [johnny](#johnny--johnny-and-the-workshop), [work-continuity](#work-continuity--open-work-keeps-going), [single-turn-chat](#single-turn-chat--single-active-turn-per-private-chat), [interrupted-actions](#interrupted-actions--no-second-send-after-a-crash).
 - Interface: [website](#website--secondfire-website), [agent-desktop](#agent-desktop--linux-agent-desktop), [command-lab](#command-lab--computer-command-preview), [local-voice](#local-voice--voice-and-dictation), [own-window-watch](#own-window-watch--watch-a-shared-mac-window), [brand](#brand--brand-and-appearance), [look](#look--new-look-and-home), [flames](#flames--secondfire-avatars), [translations](#translations--italian), [guide-news](#guide-news--guide-and-news), [pages](#pages--opening-panels), [chat-send-queue](#chat-send-queue--queued-chat-messages), [group-mentions](#group-mentions--people-picked-in-a-group), [work-files](#work-files--work-attachments), [space-inbox-scope](#space-inbox-scope--organization-scoped-inbox-filter), [ask-card-full-text](#ask-card-full-text--unclipped-question-card-text), [routine-menu](#routine-menu--steady-trigger-menu).
 - Upkeep: [install](#install--install-and-services), [transfer](#transfer--moving-spaces-between-installs), [distribution](#distribution--phone-and-computer-packages), [tests](#tests--product-tests), [nightly-database](#nightly-database--every-database-suite-at-night), [map](#map--map-and-check), [exceptions](#exceptions).
@@ -927,11 +929,13 @@ The map check and tests that run Git in disposable checkouts strip inherited `GI
 
 The GitHub workflow runs `pnpm check`, `pnpm exec tsrs -p scripts/secondfire/checks/tsconfig.json`, `pnpm lint` and `pnpm checks` on every pull request and active branch push. Only pushes save the shared typecheck cache. The extra project includes tests and unimported files in the three Secondfire source trees without a Turbo check. It uses the web client’s asset declarations and the array APIs used by the runtime tests. Like the API project, it checks sources without generating declarations. These three workspaces export source files directly.
 
+The duplicate comment check uses the local offset only for the existing compatibility marker. New upstream ratchets fingerprint pre-existing product code in findings.json. The front door serves the URL polyfill and the plan introduction images. Metro supplies the current flag to the avatar modal even for older build profiles.\n
 Run `node --test scripts/checks/secondfire-findings.test.mjs scripts/checks/compat-shims.test.mjs` to check the allowances. Review existing shims on every release. Entries in `scripts/secondfire/checks/findings.json` and `compatibility.json` match by rule, file and source line fingerprint. Line numbers only locate errors. Each occurrence consumes one entry, even on a repeated line. Fix new findings in the code and remove each unused entry from the indicated list. Keep the six upstream JSON files unchanged after name normalization. Edit only the offsets in `scripts/secondfire/checks/limits.json` and additions or removals in `scripts/secondfire/checks/lists.txt`. The latter contains JSON in a text file so exported names do not count as uses of themselves. For shared files with no upstream line count, allow three lines either side of the recorded excess to absorb small upstream edits without fetching another tree. The margin never accumulates. The mobile computer offset includes the screen navigation check and its imports. Local files and existing upstream limits stay exact. If a local list entry becomes redundant, remove it from `lists.txt` as directed by the check.
 
 ### Secondfire files
 
 - `.github/workflows/secondfire-checks.yml`
+- `scripts/secondfire/checks/dom-isolation.ts` — Runs the desktop overlay and browser notifications with fresh windows to keep keyboard listeners and the query cache local to each suite.
 - `scripts/secondfire/checks/confirmation-paths.mjs`
 - `scripts/checks/secondfire-confirmation-paths.test.mjs`
 - `scripts/secondfire/checks/compatibility.json`
@@ -961,11 +965,14 @@ Run `node --test scripts/checks/secondfire-findings.test.mjs scripts/checks/comp
 ### Upstream hooks
 
 - `infra/compose/build-standalone.mjs` — Restores the feature markers lost during YAML serialization.
+- `vitest.config.ts` — Selects the isolated DOM project for tests with window or query state that cannot be shared.
 - `scripts/checks/compat-shims.test.mjs` — Compares the exact list of outstanding upgrade paths.
 - `packages/auth/src/phone-pairing.ts` — Keeps the stored session prefix private after the compatibility test switched to a literal fixture.
 - `scripts/checks/import-boundaries.test.mjs` — Applies the local import exceptions.
 - `scripts/checks/no-unreferenced-exports.test.mjs` — Checks local and upstream export entries against the same set of unused exports.
 - `scripts/checks/folder-size.test.mjs` — Adds the local folder offsets.
+- `scripts/checks/repo-duplicates.mjs` — Checks product-specific pairs of source fragments against the exact upstream fingerprints adjusted by `lists.txt`.
+- `scripts/checks/no-duplicate-comments.test.mjs` — Counts the required compatibility markers in the comment limit.
 - `scripts/checks/ratchets.test.mjs` — Accepts only the recorded findings for each rule.
 - `AGENTS.md` — Makes the map the starting point for every model.
 - `packages/testkit/src/evals/cli.test.ts` — Isolates Git in the evaluation fingerprint fixture.
@@ -1815,7 +1822,7 @@ The Secondfire preset keeps theme preferences and reads old appearance settings.
 
 **Migration.** `20270130120000_koala_appearance`.
 
-**Tests.** `pnpm exec vitest run packages/secondfire-brand/src/auth-copy.test.ts apps/web/src/pages/auth/secondfire-auth-preset.test.ts apps/mobile/components/secondfire/workspace.test.tsx`. For the app icon, run `pnpm exec vitest run apps/web/src/pages/settings/secondfire-app-icon.test.tsx apps/web/src/pages/settings/AppIconPicker.test.tsx apps/desktop/src/main/system/app-icon.test.ts apps/mobile/lib/account/account-screen.test.tsx`.
+**Tests.** `pnpm exec vitest run packages/secondfire-brand/src/auth-copy.test.ts apps/web/src/pages/auth/secondfire-auth-preset.test.ts apps/mobile/components/secondfire/workspace.test.tsx`. For the app icon, run `pnpm exec vitest run apps/web/src/pages/settings/secondfire-app-icon.test.tsx apps/web/src/pages/settings/AppIconPicker.test.tsx apps/desktop/src/main/system/app-icon.test.ts apps/mobile/lib/account/account-screen.test.tsx`. `node --test scripts/checks/secondfire-setup-doc-links.test.mjs` fails when the first-account, server-admin or messaging guide leaves the one setup-guide address. That address opens the active-line pages until the site is published.
 
 **Decision.** On 16 December 2026 the owner chose Secondfire and `secondfire.app`. Keep package scopes, command names, identifiers, URL schemes, export formats, data paths and the installed Mac executable compatible. Keep upstream Lingui keys and apply the name to compiled values.
 
@@ -1853,6 +1860,7 @@ The bot identity is shared by the main run instructions, fallback and pilot chat
 - `apps/mobile/components/secondfire/preferences.tsx`
 - `apps/web/src/lib/preferences/secondfire-preferences.tsx`
 - `apps/web/src/pages/auth/secondfire-auth.tsx`
+- `apps/web/src/pages/auth/secondfire-setup-guides.ts` — The one address for the three setup guides. Change it here when the site is published.
 - `apps/web/src/pages/auth/secondfire-auth-preset.test.ts`
 - `apps/web/src/pages/settings/secondfire-app-icon.test.tsx`
 - `packages/secondfire-brand/`
@@ -1897,6 +1905,10 @@ The bot identity is shared by the main run instructions, fallback and pilot chat
 - `apps/web/src/main.tsx` — Applies the Koala name, favicon and renderer variant at web bootstrap.
 - `apps/api/src/integrations/plugin-submissions.ts` — Shows the product name on link previews and preserves the original technical registry in plugin IDs.
 - `apps/web/src/pages/auth/Auth.tsx` — Shows the wordmark once. The sign-in heading remains available to screen readers and stays visible when the button alone does not identify the action.
+- `apps/web/src/pages/shell/composer/github-star-prompt.tsx` — Never asks for a star, even when the pilot flag is unset. `apps/web/src/pages/shell/composer/github-star-prompt.test.tsx` sends six messages and expects no prompt.
+- `apps/web/src/pages/auth/FirstAccountSetup.tsx` — Links the first-account setup guide through the shared setup-guide address.
+- `apps/web/src/pages/settings/ServerAdminRow.tsx` — Links the server admin guide through the shared setup-guide address.
+- `apps/web/src/pages/settings/messaging/DeploymentMessagingSection.tsx` — Links self-hosted messaging setup through the shared setup-guide address.
 - `apps/web/src/components/integrations/skills-dialog.tsx` — Uses the optional plugin format link.
 - `apps/web/src/pages/plugins/github-import.tsx` — Uses the optional plugin format link.
 - `packages/core/src/integrations/mcp-source-presets.ts` — Suggests GitHub MCP as the name for new personal access tokens.
@@ -1990,6 +2002,7 @@ On the web and in the Mac app a person can turn on **New look** in Settings, Gen
 - `packages/contracts/src/runs/secondfire-home-results.ts`
 - `packages/contracts/src/runs/secondfire-home.ts`
 - `apps/api/src/threads/secondfire-home-mail.ts`
+- `packages/adapters/src/approvals/secondfire-card-detail.test.ts` — Exercises both full and cropped scoped calls, the hidden mark warning and mandatory review of the last recipient.
 - `packages/adapters/src/approvals/secondfire-mail-attachments.ts`
 - `packages/adapters/src/approvals/secondfire-mail-attachments.test.ts`
 - `packages/adapters/src/approvals/secondfire-pdf-pages.ts`
@@ -2042,14 +2055,14 @@ On the web and in the Mac app a person can turn on **New look** in Settings, Gen
 - `apps/web/src/lib/composer/composer-draft.ts`, `apps/web/src/pages/shell/composer/composer.tsx` and `apps/web/src/pages/shell/composer/composer.test.tsx` — Follow draft changes in other windows, preserve a recovered send's identity and keep competing edits for review. The chat picker also accepts files selected on Home for that exact draft.
 - `apps/web/playwright.config.ts` — Runs the browser test on every pull request.
 - `apps/web/public/theme.js` — Sets the look before the first paint.
-- `apps/web/src/App.tsx` — Gives the app's bare address to Home and keeps the frame around every app page. The chats stay mounted when the look changes.
+- `apps/web/src/App.tsx` — Gives the app's bare address to Home and keeps the frame around every app page. The chats stay mounted when the look changes. Home uses the same lazy call layout as other routes. The app test keeps the call runtime registration active for Space switches.
 - `apps/web/src/App.test.tsx` and `apps/web/src/call-routes.test.tsx` — Include the Space selection event in the existing route tests for the original look.
 - `apps/web/src/components/WindowChrome.tsx`, `apps/web/src/lib/platform/desktop.ts`, `apps/web/src/lib/pages/page-header.ts` and `apps/web/src/pages/settings/PeerMessagesOverlay.tsx` — Move the desktop window controls to the frame, except in full-screen panels.
 - `apps/web/src/components/account/OnboardingChecklist.tsx` — Shares the dismissal of the first steps with Home.
 - `apps/web/src/lib/bootstrap.ts` — Skips the first chat read when the page opens on Home and adds the card page to the enabled labs.
 - `apps/web/src/lib/pages/pages.ts` — Paints a page built by a bot again when the look changes.
 - `apps/web/src/lib/preferences/bots-sidebar-pref.ts` and `apps/web/src/pages/shell/resizable-side-panel.tsx` — Leave the chats the room the bar takes.
-- `apps/web/src/lib/preferences/ui-appearance.ts` — Gives the browser's own bar the color of the frame.
+- `apps/web/src/lib/preferences/ui-appearance.ts` and `apps/web/src/lib/preferences/ui-appearance.test.ts` — Use the frame color in the browser bar. When a storage notification arrives without media query support, use the same dark fallback as at startup.
 - `apps/web/src/lib/spaces/last-chat.ts` — Exports the last chat for the bar and for the way back from Home.
 - `apps/web/src/pages/shell/sidebar/use-space-roster.ts` and `apps/web/src/pages/shell/shell-dialogs.tsx` — Share the chats' roster and dialogs with the frame.
 - `apps/web/src/pages/settings/AccountSettingsOverlay.tsx` — Shows the look and bar settings under Appearance and opens the account name editor from the profile.
@@ -2752,7 +2765,7 @@ For iOS over-the-air updates, set `RAKAZO_UPDATES_URL=https://secondfire.app/api
 - `scripts/secondfire/check-mac-signing.sh` packages with a throwaway certificate, only on GitHub.
 - `apps/desktop/native/speech/secondfire-Info.plist`
 - `apps/desktop/native/mac-apps/secondfire-Info.plist`
-- `apps/desktop/scripts/secondfire-build.mjs`
+- `apps/desktop/scripts/secondfire-build.mjs` — Compresses whitespace in desktop bundles to stay within the upstream launch budget without changing identifiers.
 - `apps/desktop/scripts/secondfire-build.test.mjs`
 - `apps/desktop/scripts/secondfire-mac-helper.cjs` — Read each helper name from the desktop package manifest.
 - `apps/desktop/scripts/secondfire-verify-mac-release.mjs`
@@ -2872,6 +2885,8 @@ The Vite plugin loads the catalog compiler only when transforming a catalog. The
 On the Koala branch, `pnpm intl:extract` refreshes the ignored source template used by the web build. The upstream instructions in `CONTRIBUTING.md` and both `translate` skills describe upstream's workflow for updating tracked PO files. Keep Koala translations in the overlay catalogs.
 
 The v0.30.0 integration adds Italian labels for avatar styles, hands-free voice, Point and Ask, and the new connection presets. The avatar window title is **Studio avatar**. The Italian overlay calls the v0.26.0 Tasks feature “Compiti” and the agent's Activity view “Attività”. It also supplies the v0.28.1 model-page labels, the private-chat confirmation, the connection-card sentences, and the organization policy, space enrollment, private-bot sharing and model retry labels that the upstream catalog still has in English.
+
+The v0.49 overlay adds Italian for "All skills", "Chosen skills", "Ask bot to check permissions", "Ask bot to clean up", and "The proxy at this address could not reach your computer". It also adds the three backup notices from `packages/i18n/src/computer-preview.ts` for a backup that cannot read some workspace files.
 
 The Mac package includes both the speech and Point and Ask helpers. The bundle rewrites the window titles and the corresponding Linux placement rule together. A Koala desktop package ships English and Italian only. Any other system language falls back to English. English and Italian visible catalog values use Secondfire. English calls the menu “Change Secondfire server…”. Italian calls it “Cambia server di Secondfire…”. Source catalogs also carry the new display name in the other locales. The setup page uses the configured server as its example address and does not offer a cloud product name.
 
@@ -2996,6 +3011,7 @@ People can attach XML, TSV, YAML, OpenDocument text, sheets and presentations, R
 - `packages/db/src/threads/thread-listing.ts` — Fall back to the attachment name in shared chat previews.
 - `packages/contracts/src/threads/attachments.ts` — Include the shared file types.
 - `packages/core/src/messages/attachments.ts` — Resolve picker metadata and file names for downloads and the computer.
+- `apps/mobile/lib/artifacts/artifact-file.ts` and `apps/mobile/lib/artifacts/artifact-file.test.ts` — Keep both YAML suffixes when sharing a typed document. A plain text YAML attachment can also keep its name.
 - `apps/web/src/lib/composer/attachment-picker-accept.ts` — Offer the extensions in the desktop file picker.
 - `apps/web/src/lib/composer/attachment-picker-accept.test.ts` — Check the XML filter.
 - `apps/api/src/content/artifacts.ts` — Normalize work files for streamed and base64 uploads.
@@ -3757,9 +3773,63 @@ Each organization and Space shows only its own bots and Spaces even when Unified
 - `packages/db/src/threads/unread-inbox-chats.postgres.test.ts` — Verifies the default `false` count before opting in to test cross-organization unread counts.
 - `apps/web/e2e/spaces/organizations.spec.ts` — Opts in to `unifiedInbox` and asserts two-way alignment between the organization rail and filter combobox.
 
+## `business-files` — Telegram Business files
+
+A file in a Telegram Business reply waits for the existing draft approval on `reply_business_chat`. The card and the owner's 1:1 notice show the recipient and each file's name, type and size. When the draft cannot show those details, the reply is refused before a card. The server binds the draft to the conversation and the files' fingerprints in the same approval record and compares the bytes before sending. It checks the source chat and each file's Reserved status before asking and again before sending, including files from another chat in the same Space. A no, an expiry, a later pass of the send queue, or an Always allow rule cannot send the files. The editable file list is specific to Telegram Business. Email and other connectors use the full card for file arguments.
+
+**Activation.** File replies ask even with the Secondfire product flag unset. The existing Secondfire data levels apply when configured. **Migrations.** None.
+
+**Tests.** `pnpm exec vitest run packages/adapters/src/messaging/team-chat/secondfire-business-files.test.ts packages/adapters/src/messaging/team-chat/team-chat-tools.test.ts packages/adapters/src/messaging/messaging-delivery.test.ts packages/adapters/src/runs/tools/secondfire-freefall-gate.test.ts packages/db/src/threads/outgoing-draft.test.ts packages/core/src/asks/chat-app-asks.test.ts apps/web/src/components/messages/secondfire-business-files-card.test.tsx`
+
+### Secondfire files
+
+- `packages/adapters/src/messaging/team-chat/secondfire-business-files.ts`
+- `packages/adapters/src/messaging/team-chat/secondfire-business-files.prompt.ts`
+- `packages/adapters/src/messaging/team-chat/secondfire-business-files.test.ts`
+- `apps/web/src/components/messages/secondfire-business-files-card.test.tsx`
+
+### Upstream hooks
+
+- `packages/contracts/src/integrations/outgoing-draft.ts` — A message draft may be files, and the yes is tied to that list.
+- `packages/adapters/src/messaging/team-chat/team-chat-tools.ts` — Sends the confirmed files only after the same reply call has checked them.
+- `packages/adapters/src/messaging/team-chat/team-chat-tools.tool-definition.ts` — The reply tool accepts the file list on the existing draft.
+- `packages/adapters/src/approvals/approval-ask.ts` — Only the Telegram Business draft accepts a file list in the editable layout.
+- `packages/adapters/src/runs/tools/run-tool-gate.ts` — Prepares the file list and requires a fresh answer in every mode.
+- `packages/adapters/src/messaging/messaging-delivery.ts` — A Business reply no longer queues its files.
+- `packages/adapters/src/messaging/messaging-outbound-queue.ts` — A queued Business file is not sent on a later pass.
+- `packages/db/src/threads/outgoing-draft.ts` — An answer that changes the file list is not that yes.
+- `packages/core/src/asks/chat-app-asks.ts` — The owner's chat notice names each file.
+- `apps/web/src/components/messages/OutgoingDraftCard.tsx` — The web card lists each file.
+- `apps/mobile/components/cards/OutgoingDraftCard.tsx` — The phone card lists each file.
+
+## `feed-depth` — Deep feeds stay on the linear scan
+
+JSDOM's XML parser is superlinear in element depth. On a quiet machine, 4,000 nested elements took about 1.3 seconds and 8,000 took about 6.5 seconds. The same fixture passed once on GitHub in 2,368 ms and then failed twice, at 3,030 ms and 3,421 ms, against a 3 second budget. A recognized feed deeper than 256 elements uses the existing linear text fallback. Losing entry boundaries, links and CDATA in those unusually deep feeds is accepted. Shallower feeds keep the original structured reader and its original handling of malformed XML. The 3 second budget is unchanged.
+
+**Activation.** Always on. **Migrations.** None.
+
+**Tests.** `pnpm exec vitest run packages/adapters/src/providers/web/keyless-http/keyless-http-web.test.ts`
+
+### Upstream hooks
+
+- `packages/adapters/src/providers/web/keyless-http/keyless-http-web.ts` — Use the simple text fallback for recognized feeds past the depth limit.
+
+## `dedicated-screen-lock` — Dedicated screen allocation
+
+An allocator that skips a locked bot row returns busy before trying to lock the computer. The worker holding the bot row can then acquire the computer. A busy run uses the existing requeue path.
+
+**Activation.** Always on. **Migrations.** None.
+
+**Tests.** Run the dedicated screen lease cases in `packages/adapters/src/computers/computer-lifecycle.test.ts` and the dedicated screen fence case in `packages/testkit/src/product/executor-lifecycle.test.ts` with PostgreSQL.
+
+### Upstream hooks
+
+- `packages/adapters/src/computers/computer-execution-lease.ts` — Require the bot lock before asking for the computer lock.
+- `packages/adapters/src/computers/computer-lifecycle.test.ts` — A skipped bot lock leaves the computer untouched.
+
 ## `dependency-audit` — Dependency versions fixed ahead of upstream
 
-Mac packaging and iOS tooling still require an older major version of plist. The Expo and EAS tools read keys and certificates with node-forge, which upstream holds at 1.4.4: two high-severity advisories need 1.5.0, so drop our line when upstream moves there. The same holds for tar: upstream stops at 8.0.3 and two high-severity advisories need 8.1.5. Upstream now holds the parse5, domutils and es-toolkit versions, with its own domutils patch, so ours is gone.
+Mac packaging and iOS tooling still require an older major version of plist. The v0.49 import includes the upstream fixes for node-forge and tar. The dependency check also requires ws 8.23.4 and 7.5.16, and js-yaml 3.15.3 and 4.3.3. Pin those patch releases within each major until upstream includes them.
 
 **Activation.** Workspace installation. **Migrations.** None.
 
@@ -3767,7 +3837,7 @@ Mac packaging and iOS tooling still require an older major version of plist. The
 
 ### Upstream hooks
 
-- `pnpm-workspace.yaml` — Limit the override for plist and raise the ones for node-forge and tar.
+- `pnpm-workspace.yaml` — Limit the override for plist and select the patched releases of ws and js-yaml.
 - `pnpm-lock.yaml` — Regenerate the workspace dependency graph.
 
 ## `chatgpt-app-access` — ChatGPT plans through OpenAI's access for apps

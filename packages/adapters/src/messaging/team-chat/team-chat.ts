@@ -15,12 +15,14 @@ import {
 } from "@secondfire/core";
 import type { HeldLease, Prisma, PrismaClient, ThreadEvents } from "@secondfire/db";
 import {
+  advisoryLock,
   assertLeaseHeld,
   heldLeases,
   readJsonColumn,
   runAsSystem,
   SendClaimLostError,
   SpaceDeletionInProgressError,
+  teamChatAmbientLock,
   teamChatRunClientNonce,
 } from "@secondfire/db";
 import { getLogger } from "@secondfire/logging";
@@ -198,7 +200,7 @@ async function lockAmbientSchedule(
   tx: Prisma.TransactionClient,
   conversationId: string,
 ): Promise<void> {
-  await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${`team_chat.ambient:${conversationId}`}, 0))`;
+  await advisoryLock(tx, teamChatAmbientLock(conversationId));
 }
 
 /**

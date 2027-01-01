@@ -1,6 +1,7 @@
 import type { AgentRunModel } from "@secondfire/adapter-kit";
 import { isModelCredentialRejected } from "@secondfire/adapter-kit";
 import { modelRoleConnectionId } from "@secondfire/contracts";
+import { errorMessage } from "@secondfire/core";
 import type { PrismaClient } from "@secondfire/db";
 import { appliedModelRole } from "@secondfire/db";
 import { getLogger } from "@secondfire/logging";
@@ -76,7 +77,7 @@ export async function resolveComputerRunModel(
           stage === "computer_target"
             ? computerTargetFailureReason(error)
             : modelSetupFailureReason(error),
-        "error.message": error instanceof Error ? error.message : String(error),
+        "error.message": errorMessage(error),
       });
     }
   }

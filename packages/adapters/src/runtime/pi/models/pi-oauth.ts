@@ -4,7 +4,7 @@ import { builtinModels } from "@earendil-works/pi-ai/providers/all";
 import type { SecretStore } from "@secondfire/adapter-kit";
 import type { ModelSignInCancelReason, SettingsScope } from "@secondfire/contracts";
 import { signInErrorText } from "@secondfire/contracts"; // SECONDFIRE: chatgpt-app-access
-import { retry } from "@secondfire/core";
+import { ClientError, requestDeadline, retry, withAbort } from "@secondfire/core";
 import type { Prisma, PrismaClient } from "@secondfire/db";
 import { runAsSystem, runAsTenant } from "@secondfire/db";
 import { getLogger } from "@secondfire/logging";
@@ -257,11 +257,11 @@ export class PiOAuthLogins<T = unknown> {
     /** When the link was issued, for a sign-in another process began. */
     issuedAt?: Date,
   ): Promise<PiOAuthBegin> {
-    if (!SUBSCRIPTION_SIGN_IN_PROVIDERS[input.provider]) {
-      throw new Error(
+    if (!SUBSCRIPTION_SIGN_IN_PROVIDERS[input.provider])
+      throw new ClientError(
+        "BAD_REQUEST",
         "In-app subscription sign-in is only available for ChatGPT Plus/Pro, Claude Pro/Max, GitHub Copilot, and SuperGrok.",
       );
-    }
     if (input.signal?.aborted) {
       throw input.signal.reason ?? new Error("Sign-in cancelled.");
     }
@@ -393,15 +393,14 @@ export class PiOAuthLogins<T = unknown> {
     });
 
     const { abort, abortFromRequest, signInStarted, session } = prepared;
-    const startTimeout = new Error("Subscription sign-in did not start. Try again.");
+    const startDeadline = requestDeadline(
+      SIGN_IN_START_WAIT_MS,
+      "Subscription sign-in did not start. Try again.",
+    );
 
     try {
-      const started = await Promise.race([
-        signInStarted,
-        sleep(SIGN_IN_START_WAIT_MS).then(() => {
-          throw startTimeout;
-        }),
-      ]);
+      const started = await withAbort(signInStarted, startDeadline.signal);
+      startDeadline.dispose();
       input.signal?.removeEventListener("abort", abortFromRequest);
       if (abort.signal.aborted) throw abort.signal.reason ?? new Error("Sign-in cancelled.");
       session.expiresTimer = setTimeout(() => {
@@ -426,12 +425,13 @@ export class PiOAuthLogins<T = unknown> {
         ...started,
       };
     } catch (error) {
+      startDeadline.dispose();
       logModelSignIn(
         session,
         "start_failed",
         abort.signal.aborted
           ? { reason: "cancelled" }
-          : error === startTimeout
+          : startDeadline.signal.aborted
             ? { reason: "timed_out" }
             : signInFailure(error instanceof Error ? error.message : ""),
       );

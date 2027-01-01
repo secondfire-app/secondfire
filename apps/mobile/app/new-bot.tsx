@@ -11,11 +11,12 @@ import {
 } from "@secondfire/core";
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useMemo, useRef, useState } from "react"; // SECONDFIRE: flames
-import { AccessibilityInfo, BackHandler, ScrollView, Text, TextInput, View } from "react-native";
+import { AccessibilityInfo, BackHandler, ScrollView, TextInput, View } from "react-native";
 import { BotAvatar } from "../components/bots/bot-avatar";
 import { BotLookPicker } from "../components/bots/bot-look-picker";
 import { NativeActionButton } from "../components/native/native-action-button";
 import { cancelHeaderOptions } from "../components/native/sheet-header";
+import { ErrorText } from "../components/ui/error-text";
 import { MenuPicker } from "../components/ui/menu-picker";
 import { selectedSpaceId } from "../lib/api/api";
 import { errorText } from "../lib/api/user-error";
@@ -231,11 +232,7 @@ export default function NewBot() {
             onChange={pickLook}
           />
         </View>
-        {error ? (
-          <Text accessibilityRole="alert" style={{ color: tokens.destructive, marginTop: 16 }}>
-            {error}
-          </Text>
-        ) : null}
+        {error ? <ErrorText style={{ marginTop: 16 }}>{error}</ErrorText> : null}
         <NativeActionButton
           fill
           label={pending ? t`Creating…` : t`Create`}

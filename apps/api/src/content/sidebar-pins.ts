@@ -4,12 +4,12 @@ import { ClientError } from "@secondfire/core";
 import type { Prisma, PrismaClient, ThreadEvents } from "@secondfire/db";
 import {
   orderSidebarPins,
+  requireSpaceMember,
   setSidebarPin,
   sidebarPinOrder,
   signalSidebarChange,
 } from "@secondfire/db";
 import { collectionsAllowed } from "../routes/secondfire-skill-access.js"; // SECONDFIRE: guests
-import { requireSpaceMembership } from "./space-membership.js";
 
 const pinSelect = {
   id: true,
@@ -85,7 +85,7 @@ export async function listSidebarPins(
   actor: Actor,
   options?: { includeCollections?: boolean },
 ): Promise<SidebarPin[]> {
-  await requireSpaceMembership(prisma, actor);
+  await requireSpaceMember(prisma, actor);
   // SECONDFIRE: guests
   const includeCollections =
     options?.includeCollections && (await collectionsAllowed(prisma, actor));

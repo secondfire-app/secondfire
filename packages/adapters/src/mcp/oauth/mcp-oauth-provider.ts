@@ -13,7 +13,7 @@ import type {
   OAuthTokens,
 } from "@modelcontextprotocol/sdk/shared/auth.js";
 import { parseMcpOAuthAuthorizationParams } from "@secondfire/contracts";
-import { ClientError, isAbortError, mcpOAuthIssuerHint } from "@secondfire/core";
+import { ClientError, errorMessage, isAbortError, mcpOAuthIssuerHint } from "@secondfire/core";
 import { bestEffort } from "@secondfire/logging";
 import { REFRESH_REQUEST_TIMEOUT_MS } from "../../locks/refresh-lock.js";
 import { MCP_DYNAMIC_REGISTRATION_UNSUPPORTED } from "../mcp-server-health.js";
@@ -487,7 +487,7 @@ export class StoredMcpOAuthProvider implements OAuthClientProvider {
         maxUrlLength: MAX_AUTHORIZATION_URL_LENGTH,
       });
     } catch (error) {
-      throw new McpOAuthRefusedError(error instanceof Error ? error.message : String(error), {
+      throw new McpOAuthRefusedError(errorMessage(error), {
         cause: error,
       });
     }

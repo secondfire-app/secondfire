@@ -16,6 +16,7 @@ import type {
   PageBrowserResult,
 } from "@secondfire/adapter-kit";
 import { SandboxUnavailableError, SandboxUnresponsiveError } from "@secondfire/adapter-kit";
+import { deadlineSignal } from "@secondfire/core";
 import { COMPUTER_CACHE_ENV } from "@secondfire/core/node/desktop-runtime";
 import { bestEffort } from "@secondfire/logging";
 import type { RawExecEvent } from "../../../computers/sandbox/exec-computer.js";
@@ -636,7 +637,7 @@ export class KubernetesSandboxProvider extends ImageComputerSandbox {
     call: (core: KubernetesSandboxSdk["core"], options: ConfigurationOptions) => Promise<T>,
   ): Promise<T> {
     signal.throwIfAborted();
-    const requestSignal = AbortSignal.any([signal, AbortSignal.timeout(REQUEST_TIMEOUT_MS)]);
+    const requestSignal = deadlineSignal(REQUEST_TIMEOUT_MS, signal);
     const request = Promise.all([loadKubernetes(), this.clients()]).then(
       ([{ Observable }, clients]) =>
         call(clients.core, {

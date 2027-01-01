@@ -1,15 +1,15 @@
 import type { SandboxProvider } from "@secondfire/adapter-kit";
 import {
+  lostComputerDiskUpdate,
   PilotComputerGoneError,
   pilotStopTouched,
   turnOffBurnedStarts,
 } from "@secondfire/adapters";
 import type { Actor, ComputerStatus } from "@secondfire/contracts";
 import { FreefallBootReplySchema } from "@secondfire/contracts";
-import { stoppedComputer } from "@secondfire/core";
+import { transaction } from "@secondfire/db";
 import type { RouterDeps } from "../router.js";
 import type { getComputerBot } from "./computer-control.js";
-import { lostMachine } from "./computer-control.js";
 import { restartComputer } from "./computer-force-restart.js";
 
 type Bot = Awaited<ReturnType<typeof getComputerBot>>;
@@ -67,15 +67,18 @@ export async function restartPilotComputer(
 
 /** Whether a new machine may start in place of the lost one, whose disk held nothing unsaved. */
 async function forgetMachine(deps: RouterDeps, computer: NonNullable<Bot["computer"]>) {
-  if ((await lostMachine(deps.prisma, computer)) !== "gone") return false;
-  const cleared = await deps.prisma.computer.updateMany({
-    where: {
-      id: computer.id,
-      providerRef: computer.providerRef,
-      state: { in: ["stopped", "error"] },
-      maintenanceId: null,
-    },
-    data: stoppedComputer({ machine: "gone", control: "release" }),
+  return transaction(deps.prisma, async (tx) => {
+    const data = await lostComputerDiskUpdate(tx, computer, { control: "release" });
+    if (data.providerRef !== null) return false;
+    const cleared = await tx.computer.updateMany({
+      where: {
+        id: computer.id,
+        providerRef: computer.providerRef,
+        state: { in: ["stopped", "error"] },
+        maintenanceId: null,
+      },
+      data,
+    });
+    return cleared.count === 1;
   });
-  return cleared.count === 1;
 }

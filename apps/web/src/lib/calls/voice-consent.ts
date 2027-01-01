@@ -4,7 +4,7 @@ import type {
   LiveConsent,
   SettingsScope,
 } from "@secondfire/contracts";
-import { ensureAiDataConsent } from "@secondfire/core";
+import { createListeners, ensureAiDataConsent } from "@secondfire/core";
 import { createSpaceRpc } from "../query/rpc";
 
 export type VoiceConsentRequest = {
@@ -22,15 +22,10 @@ export function invalidateVoiceConsent() {
   allowedUntil.clear();
   consentGeneration += 1;
 }
-const watchers = new Set<() => void>();
-function emit() {
-  for (const watcher of watchers) watcher();
-}
+const watchers = createListeners();
+const emit = watchers.emit;
 export function subscribeVoiceConsent(watcher: () => void) {
-  watchers.add(watcher);
-  return () => {
-    watchers.delete(watcher);
-  };
+  return watchers.subscribe(watcher);
 }
 export const pendingVoiceConsent = () => requests[0] ?? null;
 export function cancelVoiceConsent() {

@@ -1,7 +1,7 @@
+import { DAY_MS } from "@secondfire/core";
 import type { Prisma } from "@secondfire/db";
 import { runAsSystemInTransaction } from "@secondfire/db";
 
-const DAY_MS = 24 * 60 * 60_000;
 export const MEETING_DAILY_LIMIT = 20;
 
 type MeetingQuotaReader = Pick<Prisma.TransactionClient, "meetingSession" | "meetingAllowanceUse">;

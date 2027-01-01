@@ -1,7 +1,13 @@
 import type { MessagingInboundAttachment } from "@secondfire/adapter-kit";
 import { unavailableFileLine } from "@secondfire/adapters";
 import { isAttachmentAudioMimeType } from "@secondfire/contracts";
-import { AttachmentValidationError, normalizeVoiceTranscript } from "@secondfire/core";
+import {
+  AttachmentValidationError,
+  errorMessage,
+  normalizeVoiceTranscript,
+  requestDeadline,
+  withAbort,
+} from "@secondfire/core";
 import { getLogger } from "@secondfire/logging";
 
 type InboundArtifact = { id: string; name: string; mimeType: string; size: number };
@@ -110,7 +116,7 @@ export async function storeInboundAttachments(
       });
     } catch (error) {
       getLogger().warn("inbound attachment was not stored", {
-        reason: error instanceof Error ? error.message : String(error),
+        reason: errorMessage(error),
       });
       unavailable.push(
         label(
@@ -163,35 +169,29 @@ async function withVoiceTranscript(
   if (remaining <= 0) return artifact;
   // The timer both stops waiting and cancels the provider call, so a stalled
   // request does not keep running after the message is delivered without it.
-  const cancel = new AbortController();
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  let stop: (() => void) | undefined;
-  const timedOut = new Promise<null>((resolve) => {
-    stop = () => {
-      cancel.abort();
-      resolve(null);
-    };
-    timer = setTimeout(stop, remaining);
-    signal?.addEventListener("abort", stop, { once: true });
-  });
+  const limit = requestDeadline(remaining, "Voice transcription timed out", signal);
   const call = transcribe({
     spaceId: ids.spaceId,
     userId: ids.userId,
     threadId: ids.threadId, // SECONDFIRE: local-voice
     audio: bytes,
     mimeType: artifact.mimeType,
-    signal: cancel.signal,
+    signal: limit.signal,
   }).catch((error) => {
     // Reason only: the audio and the transcript never reach the log.
     getLogger().warn("messaging attachment transcription failed", {
-      reason: error instanceof Error ? error.message : String(error),
+      reason: errorMessage(error),
     });
     return null;
   });
-  const transcript = await Promise.race([call, timedOut]).finally(() => {
-    clearTimeout(timer);
-    if (stop) signal?.removeEventListener("abort", stop);
-  });
+  let transcript: string | null;
+  try {
+    transcript = await withAbort(call, limit.signal);
+  } catch {
+    transcript = null;
+  } finally {
+    limit.dispose();
+  }
   // Normalized once here, so the direct prompt and the routine payload carry the same bounded text.
   const normalized = normalizeVoiceTranscript(transcript);
   return normalized ? { ...artifact, transcript: normalized } : artifact;

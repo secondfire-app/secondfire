@@ -1,6 +1,6 @@
 import type { IncomingMessage } from "node:http";
 import type { Duplex } from "node:stream";
-import { hashUserDeviceToken, userDeviceBearer } from "@secondfire/adapters";
+import { userDeviceBearer } from "@secondfire/adapters";
 import type { WebAliasAuthPolicy } from "@secondfire/auth";
 import type { Actor } from "@secondfire/contracts";
 import {
@@ -9,6 +9,7 @@ import {
   USER_DEVICE_PAIR_PATH,
   USER_DEVICE_PATH,
 } from "@secondfire/contracts";
+import { hashToken } from "@secondfire/core/node/opaque-token";
 import type { PrismaClient } from "@secondfire/db";
 import { requireMembershipStatus, runAsSystem } from "@secondfire/db";
 import { pilotCanEnterSpace } from "@secondfire/secondfire/data-levels";
@@ -55,7 +56,7 @@ export class DeviceSignIn extends Request {
   constructor(config: WebAliasAccessConfig, authorization: string) {
     super(config.origin);
     const token = userDeviceBearer(authorization);
-    this.#tokenHash = token && hashUserDeviceToken(token);
+    this.#tokenHash = token && hashToken(token);
   }
 
   async read(prisma: PrismaClient) {

@@ -15,12 +15,13 @@ import {
 } from "@secondfire/contracts";
 import {
   cancelResponseBody,
+  DAY_MS,
   deadlineSignal,
   isConnectionFailure,
   withAbort,
 } from "@secondfire/core";
 import type { McpServer, Prisma, PrismaClient } from "@secondfire/db";
-import { mcpServerIn, serverSecretIn, usableMcpServerIn } from "@secondfire/db";
+import { lockRows, mcpServerIn, serverSecretIn, usableMcpServerIn } from "@secondfire/db";
 import type { z } from "zod";
 import { redactConnectorPayload } from "../../integrations/connector-safety.js";
 import { isEgressRefused } from "../../network/network-address.js";
@@ -55,7 +56,6 @@ type ServerDb = Pick<Prisma.TransactionClient, "bot" | "mcpServer" | "spacePolic
 type EventType = z.infer<typeof eventList>["events"][number];
 type EventState = { revision: number; cursor: string | null };
 const TIMEOUT_MS = 20_000;
-const DAY_MS = 24 * 60 * 60_000;
 const MAX_REPLAY_AGE_MS = 2 * DAY_MS;
 
 async function availableServers(
@@ -259,11 +259,11 @@ export class McpEventClient {
     serverId: string,
     revision: number,
   ) {
-    const [server] = await tx.$queryRaw<Array<Pick<McpServer, "allBots" | "organizationId">>>`
-      SELECT "allBots", "organizationId" FROM "mcp_servers"
-      WHERE id = ${serverId} AND revision = ${revision}
-      FOR SHARE
-    `;
+    await lockRows(tx, { mcp_servers: serverId }, { mode: "share" });
+    const server = await tx.mcpServer.findFirst({
+      where: { id: serverId, revision },
+      select: { allBots: true, organizationId: true },
+    });
     if (!server) return false;
     if (!server.allBots) {
       const [assignment] = await tx.$queryRaw<Array<{ id: string }>>`

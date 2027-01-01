@@ -1,9 +1,10 @@
 import { randomBytes } from "node:crypto";
 import { ClientError } from "@secondfire/core";
 import { organizationOwnsSpaceMemory } from "../bots/secondfire-memory-seed.js"; // SECONDFIRE: memory
+import { accountSetupLock, advisoryLock } from "../database/advisory-locks.js";
 import type { PrismaClient } from "../database/client.js";
 import { Prisma } from "../database/client.js";
-import { withTransactionRetry } from "../database/transaction-retry.js";
+import { transaction } from "../database/transaction-retry.js";
 import { contentEncryptionOf } from "../encryption/content-encryption.js";
 // SECONDFIRE: memory
 import { newAccountMemoryContent } from "../spaces/space-memory-copy.js";
@@ -159,9 +160,7 @@ export class AccountBeingDeletedError extends ClientError {
 /** A transaction holds this through setup. Deletion takes it once after acquiring its lease
  * so even a setup that found no lease row finishes before deletion chooses its Spaces. */
 export async function waitForWorkspaceSetup(db: Pick<PrismaClient, "$queryRaw">, userId: string) {
-  await db.$queryRaw`
-    SELECT pg_advisory_xact_lock(hashtextextended(${`account-setup:${userId}`}, 0))::text AS "lock"
-  `;
+  await advisoryLock(db, accountSetupLock(userId));
 }
 
 export async function lockWorkspaceSetup(tx: Prisma.TransactionClient, userId: string) {
@@ -182,22 +181,21 @@ export async function lockWorkspaceSetup(tx: Prisma.TransactionClient, userId: s
 
 /** The ordinary sign-in and directory enrollment paths must agree which one ran first. */
 export async function bootstrapSessionSpace(prisma: PrismaClient, user: { id: string }) {
-  return withTransactionRetry(() =>
-    prisma.$transaction(
-      async (tx) => {
-        const account = await lockWorkspaceSetup(tx, user.id);
-        if (account.deactivatedAt) throw new AccountDeactivatedError();
-        const membership = await tx.spaceMember.findFirst({
-          where: { userId: user.id, space: { deletingAt: null } },
-          orderBy: [{ createdAt: "asc" }, { id: "asc" }],
-          select: { spaceId: true },
-        });
-        return membership ?? bootstrapUserSpace(tx, user);
-      },
-      {
-        ...spaceCreationOptions(prisma),
-        isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted,
-      },
-    ),
+  return transaction(
+    prisma,
+    async (tx) => {
+      const account = await lockWorkspaceSetup(tx, user.id);
+      if (account.deactivatedAt) throw new AccountDeactivatedError();
+      const membership = await tx.spaceMember.findFirst({
+        where: { userId: user.id, space: { deletingAt: null } },
+        orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+        select: { spaceId: true },
+      });
+      return membership ?? bootstrapUserSpace(tx, user);
+    },
+    {
+      ...spaceCreationOptions(prisma),
+      isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted,
+    },
   );
 }
