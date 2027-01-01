@@ -97,7 +97,7 @@ describe("sendApprovedBusinessFiles", () => {
         if (sent.length === 2) throw new Error("provider unavailable");
         return { handle: `h-${sent.length}` };
       },
-    } as MessagingSurface;
+    } as unknown as MessagingSurface;
     const prisma = {
       messagingOutbound: {
         findMany: async () => rows,

@@ -3434,10 +3434,10 @@ describe("Freefall real-bot computer action proposals", () => {
       const paused = await gateToolCall(ctx, request, undefined);
       expect("result" in paused && isApprovalPausedResult(paused.result)).toBe(true);
       const card = h.pausedMessages.at(-1)?.blocks[0];
-      expect(card?.actions?.map((action) => action.id)).toEqual(["allow", "deny"]);
       expect(card).toMatchObject({
+        actions: [{ id: "allow" }, { id: "deny" }],
         outgoingDraft: { values: { to: "Example_Person(222)", files } },
-      });
+      }); // SECONDFIRE: business-files
     },
   );
 
