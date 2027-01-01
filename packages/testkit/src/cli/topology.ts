@@ -3,7 +3,7 @@ import { createServer } from "node:net";
 import path from "node:path";
 import { computerNetworkNameFor } from "@rakazo/sandbox-supervisor/computer-spec";
 import type { RunsListOutput } from "@secondfire/contracts";
-import { isTerminal } from "@secondfire/core";
+import { errorMessage, isTerminal } from "@secondfire/core";
 
 const composeFile = path.resolve("infra/compose/docker-compose.topology.yml");
 const keep = process.argv.includes("--keep");
@@ -264,7 +264,7 @@ async function waitForHealth(baseUrl: string, timeoutMs: number) {
       }
       last = JSON.stringify(body);
     } catch (error) {
-      last = error instanceof Error ? error.message : String(error);
+      last = errorMessage(error);
     }
     await delay(500);
   }

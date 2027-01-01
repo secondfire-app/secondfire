@@ -4,6 +4,7 @@ import { FLEET_WRITE_TOOL_NAMES, renamedBuiltinToolName } from "@secondfire/cont
 import { APPROVED_ACTION_NOT_RUN_ERROR } from "@secondfire/core";
 import { APPROVAL_EXPIRED_RESULT } from "@secondfire/db";
 import { argumentGiven } from "../bots/update-bot-patch.js";
+import { savedPilotResult } from "../runs/tools/freefall/saved-results/without-said.js"; // SECONDFIRE: freefall-engine
 
 export type ApprovalPausedToolResult = AgentToolExecutionResult & { terminate: true };
 
@@ -460,6 +461,7 @@ export function resolveDuplicateEffectGate(
   effect: { status: string; result?: unknown },
   toolName: string,
 ): DuplicateEffectGate {
+  effect = { ...effect, result: savedPilotResult(toolName, effect.result) }; // SECONDFIRE: freefall-engine
   if (effect.status === "completed") {
     return { action: "return", result: effect.result ?? { duplicate: true } };
   }

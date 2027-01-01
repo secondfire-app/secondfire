@@ -15,11 +15,14 @@ import {
 } from "@secondfire/core";
 import type { Prisma, PrismaClient, ThreadEvents } from "@secondfire/db";
 import {
+  advisoryLock,
   appendEventInTransaction,
   callAnswerText, // SECONDFIRE: data-levels
+  callLock,
   changeMessageBlocks,
   createThreadMessageInTransaction,
   isUniqueViolation,
+  lockRows,
   restrictedMemoryThreadIds, // SECONDFIRE: data-levels
   ringingCallForThread, // SECONDFIRE: data-levels
   runAsSystem,
@@ -27,7 +30,6 @@ import {
   THREAD_LOCK_TRANSACTION_OPTIONS,
 } from "@secondfire/db";
 import { getLogger } from "@secondfire/logging";
-import { advisoryLock } from "../locks/advisory-lock.js";
 import { publishMessage, runLeaseFor } from "../runs/assembly/run-messages.js";
 import type { ExecutorDeps } from "../runs/executor/executor-deps.js";
 import { afterHangUp } from "./secondfire-call-answer.prompt.js"; // SECONDFIRE: call-answer
@@ -127,8 +129,7 @@ export async function settleCallRequest(
   },
 ): Promise<CallRequestBlock | null> {
   const result = await deps.prisma.$transaction(async (tx) => {
-    // Match clearThread: thread first, then messages.
-    await tx.$queryRaw`SELECT id FROM threads WHERE id = ${input.threadId} FOR UPDATE`;
+    await lockRows(tx, { threads: input.threadId });
     const message = await tx.message.findUnique({
       where: {
         threadId_clientNonce: {
@@ -262,7 +263,7 @@ export async function requestUserCall(
   // write here names the run's own thread.
   const result = await runAsSystem("check the call cooldown across the user's Spaces", () =>
     deps.prisma.$transaction(async (tx) => {
-      await advisoryLock(tx, "call", run.userId, "joined");
+      await advisoryLock(tx, callLock(run.userId));
       // A shared bot rings its creator from their chat with it; a private bot rings only the
       // member whose private chat this is.
       const target = await tx.thread.findFirst({

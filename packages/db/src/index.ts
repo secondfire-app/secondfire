@@ -59,6 +59,7 @@ export * from "./computers/secondfire-pilot-history.js"; // SECONDFIRE: freefall
 export * from "./computers/secondfire-pilot-logins.js"; // SECONDFIRE: freefall-engine
 export * from "./computers/secondfire-pilot-sign-ins.js"; // SECONDFIRE: freefall-engine
 export * from "./computers/secondfire-pilot-work.js"; // SECONDFIRE: freefall-engine
+export * from "./database/advisory-locks.js";
 export * from "./database/client.js";
 export * from "./database/database-access.js";
 export * from "./database/database-outage.js";
@@ -73,6 +74,7 @@ export {
 } from "./database/query-timing.js";
 export * from "./database/read-cache.js";
 export * from "./database/row-id.js";
+export * from "./database/row-locks.js";
 export * from "./database/row-security.js";
 export * from "./database/scope.js";
 export { ownerOnlyFunctions } from "./database/secondfire-function-permissions.js"; // SECONDFIRE: function-permissions

@@ -89,6 +89,16 @@ jobs:
         run: node scripts/secondfire/check-map.mjs
       # By pattern, never by name: the general suite skips a change that touches only scripts.
       - run: node --test scripts/checks/secondfire-*.test.mjs
+      # The Compose allowlist reads server sources across package boundaries.
+      - name: Check Compose settings for each service
+        run: pnpm exec vitest run --project shared --maxWorkers=1 infra/updater/src/compose-env.test.ts
+      # Keep the slow desktop commands off the unit shards and run them once on Linux.
+      - name: Check desktop scripts and terminal sessions
+        run: |
+          pnpm exec vitest run --project processes --maxWorkers=1 \
+            packages/adapters/src/computers/screens/linux-desktop.focus.test.ts \
+            packages/core/src/node/terminal-server.test.ts \
+            packages/core/src/node/desktop-runtime.test.ts
 
   navigation:
     name: Freefall navigation
@@ -230,12 +240,11 @@ jobs:
           if [[ ! -s "$list_file" ]]; then
             exit 0
           fi
-          # Pre-existing failures on secondfire/linea-attiva tracked for a separate cleanup PR:
+          # Pre-existing failure on secondfire/linea-attiva tracked for a separate cleanup PR:
           # - apps/mobile/lib/account/account-screen.test.tsx (missing __DEV__ in expo-updates)
-          # - packages/adapters/src/providers/computer/kubernetes/kubernetes-sandbox.test.ts (expects old home path)
           mapfile -t test_files < <(
             sed -E 's/^\[[^]]+\] //' "$list_file" \
-              | awk '$0 != "apps/mobile/lib/account/account-screen.test.tsx" && $0 != "packages/adapters/src/providers/computer/kubernetes/kubernetes-sandbox.test.ts"' \
+              | awk '$0 != "apps/mobile/lib/account/account-screen.test.tsx"' \
               | sort -u
           )
           files="${#test_files[@]}"

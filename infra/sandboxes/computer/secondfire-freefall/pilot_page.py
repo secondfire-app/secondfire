@@ -831,7 +831,7 @@ def perform(page, args, check_input, facts, found, gate):
 def report(page, args, check_input):
     """What the page says at the end, for the bot to check the result: the words of an approved site."""
     page.same_place()
-    found = page.ask("report")
+    found = page.ask("report", cut=bool(args.get("cut")))
     page.same_place()
     return dict(ok=True, page=found)
 

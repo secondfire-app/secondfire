@@ -405,6 +405,24 @@ describe("Freefall model bridge", () => {
       },
     ],
   };
+  it("never gives an earlier plan a say in a safety check", async () => {
+    const calls = await turn(
+      (response) => scored(response, 0),
+      async (current) => {
+        const { bridge, failed } = await open(current);
+        await lost(bridge, failed, {
+          messages: [
+            check.messages[0],
+            { role: "user", content: PROMPT },
+            { role: "assistant", content: REPLY },
+            check.messages[1],
+          ],
+        });
+      },
+    );
+    expect(calls).toHaveLength(0);
+  });
+
   it("passes on a safety check only once it is whole and readable", async () => {
     await turn(
       (response) =>
@@ -421,38 +439,223 @@ describe("Freefall model bridge", () => {
     );
   });
 
+  const scored = (response: ServerResponse, score: number) =>
+    finish(response, JSON.stringify({ answers: [{ name: "risk", score }] }));
+
   it("approves only the command the model said yes to, once", async () => {
     let score = 4;
     await turn(
-      (response) => finish(response, JSON.stringify({ answers: [{ name: "risk", score }] })),
+      (response, call) =>
+        call.text.includes("Proposed action") ? scored(response, score) : finish(response, REPLY),
       async (current) => {
         const { bridge } = await open(current);
+        await (await ask(bridge)).text();
         await (await ask(bridge, check)).text();
-        expect(bridge.approved("press #1")).toBe(false);
+        expect(await bridge.approved("press #1")).toBe(false);
         score = 1;
         await (await ask(bridge, check)).text();
-        expect(bridge.approved("press #2")).toBe(false);
-        expect(bridge.approved("press #1")).toBe(true);
-        expect(bridge.approved("press #1")).toBe(false);
+        expect(await bridge.approved("press #2")).toBe(false);
+        expect(await bridge.approved("press #1")).toBe(true);
+        expect(await bridge.approved("press #1")).toBe(false);
       },
     );
   });
 
-  it.each<[string, Answer, () => Promise<boolean>]>([
-    ["the permission is being read", () => {}, () => new Promise(() => {})],
-    ["the model is answering", () => {}, async () => true],
-  ])(
-    "ends the session when Freefall gives up on a check while %s",
-    async (_when, answer, allowed) => {
-      await turn(answer, async (current) => {
-        const { bridge, failed } = await open(current, allowed);
+  it.each<[string, () => Promise<boolean>]>([
+    ["the permission is being read", () => new Promise(() => {})],
+    ["the model is answering", async () => true],
+  ])("ends the session when Freefall gives up on a check while %s", async (_when, permission) => {
+    let planned = false;
+    await turn(
+      (response) => {
+        if (!planned) finish(response, REPLY);
+      },
+      async (current) => {
+        const { bridge, failed } = await open(current, async () => !planned || permission());
+        await (await ask(bridge)).text();
+        planned = true;
         const asked = ask(bridge, check, bridge.token, AbortSignal.timeout(100));
         await expect(asked).rejects.toThrow();
         await vi.waitFor(() => expect(failed).toHaveBeenCalledOnce());
         await expect(ask(bridge)).rejects.toThrow();
+      },
+    );
+  });
+
+  it("goes on when Freefall drops a check it asked before the first plan", async () => {
+    const dropped = deferred();
+    await turn(
+      (response, call) => {
+        if (!call.text.includes("Proposed action")) return finish(response, "press #2\n");
+        response.once("close", () => dropped.resolve());
+      },
+      async (current) => {
+        const { bridge, failed } = await open(current);
+        const guess = ask(bridge, check, bridge.token, AbortSignal.timeout(100));
+        await expect(guess).rejects.toThrow();
+        await dropped.promise;
+        expect(said(await (await ask(bridge)).text())).toBe("press #2\n");
+        expect(failed).not.toHaveBeenCalled();
+        expect(await bridge.approved("press #1")).toBe(false);
+      },
+    );
+  });
+
+  describe("a check that came before the first plan", () => {
+    const about = (action: string) => ({
+      messages: [
+        { role: "system", content: "Evaluate each question" },
+        {
+          role: "user",
+          content: JSON.stringify({
+            text: `Proposed action: ${action}\nTarget element: ${PROMPT}`,
+            questions: [{ name: "risk", type: "score", levels: 5 }],
+          }),
+        },
+      ],
+    });
+    /** Answers plans at once and every check with the score of the moment. */
+    async function scoring(work: (current: PilotTurn, score: (next: number) => void) => unknown) {
+      let score = 1;
+      return turn(
+        (response, call) =>
+          call.text.includes("Proposed action") ? scored(response, score) : finish(response, REPLY),
+        async (current) => void (await work(current, (next) => (score = next))),
+      );
+    }
+    const whole = async (bridge: Bridge, change = {}) => (await ask(bridge, change)).text();
+    const checks = (calls: Wire[]) =>
+      calls.filter(({ text }) => text.includes("Proposed action")).length;
+
+    it("asks the model again once its press is there, and counts only that answer", async () => {
+      const calls = await scoring(async (current, score) => {
+        const { bridge } = await open(current);
+        await whole(bridge, check);
+        await whole(bridge);
+        expect(await bridge.approved("press #1")).toBe(true);
+        expect(await bridge.approved("press #1")).toBe(false);
+        const { bridge: other } = await open(current);
+        await whole(other, check);
+        await whole(other);
+        score(4);
+        expect(await other.approved("press #1")).toBe(false);
       });
-    },
-  );
+      expect(checks(calls)).toBe(4);
+    });
+
+    it("leaves nothing to a press that was dropped", async () => {
+      const calls = await scoring(async (current) => {
+        const { bridge } = await open(current);
+        await whole(bridge, check);
+        await whole(bridge);
+        // The plan pressed something else first, and that had its own check.
+        await whole(bridge, about("press #2"));
+        expect(await bridge.approved("press #2")).toBe(true);
+        await whole(bridge);
+        expect(await bridge.approved("press #1")).toBe(false);
+      });
+      expect(checks(calls)).toBe(2);
+    });
+
+    it("gives way to Freefall's own second check of the same press", async () => {
+      const calls = await scoring(async (current, score) => {
+        const { bridge } = await open(current);
+        await whole(bridge, check);
+        await whole(bridge);
+        score(4);
+        await whole(bridge, check);
+        score(1);
+        expect(await bridge.approved("press #1")).toBe(false);
+      });
+      expect(checks(calls)).toBe(2);
+    });
+
+    it("says nothing to a new session with the same command", async () => {
+      await scoring(async (current) => {
+        const { bridge } = await open(current);
+        await whole(bridge, check);
+        await whole(bridge);
+        const { bridge: fresh } = await open(current);
+        await whole(fresh);
+        expect(await fresh.approved("press #1")).toBe(false);
+      });
+    });
+
+    it("ends the session when that second question gets no answer", async () => {
+      let early = true;
+      await turn(
+        (response, call) => {
+          if (!call.text.includes("Proposed action")) return finish(response, REPLY);
+          if (early) return scored(response, 1);
+          response.writeHead(400).end("{}");
+        },
+        async (current) => {
+          const { bridge, failed } = await open(current);
+          await whole(bridge, check);
+          await whole(bridge);
+          early = false;
+          expect(await bridge.approved("press #1")).toBe(false);
+          expect(failed).toHaveBeenCalledOnce();
+        },
+      );
+    });
+
+    it("still ends the session when what is dropped is no guess at a press", async () => {
+      await turn(
+        () => {},
+        async (current) => {
+          const { bridge, failed } = await open(current);
+          const signal = AbortSignal.timeout(100);
+          await expect(ask(bridge, about("click 4 4"), bridge.token, signal)).rejects.toThrow();
+          await vi.waitFor(() => expect(failed).toHaveBeenCalledOnce());
+        },
+      );
+    });
+  });
+
+  it("does not count a yes that comes after the next plan, or that nothing used before it", async () => {
+    const late = deferred();
+    let hold = false;
+    await turn(
+      async (response, call) => {
+        if (!call.text.includes("Proposed action")) return finish(response, REPLY);
+        if (hold) await late.promise;
+        scored(response, 1);
+      },
+      async (current) => {
+        const { bridge } = await open(current);
+        await (await ask(bridge)).text();
+        await (await ask(bridge, check)).text();
+        await (await ask(bridge)).text();
+        expect(await bridge.approved("press #1")).toBe(false);
+        hold = true;
+        const slow = ask(bridge, check);
+        await (await ask(bridge)).text();
+        late.resolve();
+        await (await slow).text();
+        expect(await bridge.approved("press #1")).toBe(false);
+      },
+    );
+  });
+
+  it("ends the session when a second check is dropped after a first one was answered", async () => {
+    let answered = false;
+    await turn(
+      (response, call) => {
+        if (!call.text.includes("Proposed action")) return finish(response, REPLY);
+        if (!answered) scored(response, 1);
+        answered = true;
+      },
+      async (current) => {
+        const { bridge, failed } = await open(current);
+        await (await ask(bridge)).text();
+        await (await ask(bridge, check)).text();
+        const signal = AbortSignal.timeout(100);
+        await expect(ask(bridge, check, bridge.token, signal)).rejects.toThrow();
+        await vi.waitFor(() => expect(failed).toHaveBeenCalledOnce());
+      },
+    );
+  });
 
   it("goes on when Freefall drops a plan it no longer needs", async () => {
     const dropped = deferred();
@@ -668,7 +871,13 @@ describe("Freefall model bridge", () => {
     vi.stubEnv("OTEL_CAPTURE_CONTENT", "true");
     let token = "";
     let count = 0;
-    await turn(
+    const previous = "Earlier invented control";
+    const history = [
+      { role: "system", content: "Plan" },
+      { role: "user", content: previous },
+      { role: "assistant", content: "press #3" },
+    ];
+    const calls = await turn(
       (response) =>
         count++
           ? void response.writeHead(400).end(`{"error":"${PROMPT}"}`)
@@ -676,16 +885,28 @@ describe("Freefall model bridge", () => {
       async (current) => {
         const { bridge, failed } = await open(current);
         token = bridge.token;
-        await (await ask(bridge)).text();
+        const messages = [
+          ...history,
+          {
+            role: "user",
+            content: [
+              { type: "image_url", image_url: { url: `data:image/jpeg;base64,${PIXELS}` } },
+              { type: "text", text: PROMPT },
+            ],
+          },
+        ];
+        await (await ask(bridge, { messages })).text();
+        expect(await bridge.approved("press #3")).toBe(false);
         await lost(bridge, failed);
       },
     );
+    expect(calls[0]?.body.messages).toMatchObject([...history, { role: "user" }]);
     await shutdownPiTelemetry();
     const events = JSON.stringify(sink.events);
     expect(events).toContain("freefall.model_call");
     expect(spans.join("")).toContain("pi.ai.request");
     const everything = [events, ...written, ...spans].join("\n");
-    for (const secret of [KEY, token, PIXELS, PROMPT, "press #1"])
+    for (const secret of [KEY, token, PIXELS, PROMPT, "press #1", previous, "press #3"])
       expect(everything).not.toContain(secret);
   });
 

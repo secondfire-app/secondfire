@@ -1,4 +1,8 @@
-import { ATTACHMENT_ALLOWED_MIME_TYPES, WORK_FILE_SUFFIXES } from "@secondfire/contracts"; // SECONDFIRE: work-files
+import {
+  ATTACHMENT_ALLOWED_MIME_TYPES,
+  ATTACHMENT_PLAIN_TEXT_EXTENSIONS,
+  WORK_FILE_SUFFIXES,
+} from "@secondfire/contracts"; // SECONDFIRE: work-files
 
 /**
  * Android's document picker can filter out CSV files when the accept attribute
@@ -10,12 +14,12 @@ export function attachmentPickerAccept(userAgent: string): string {
   return [
     ...ATTACHMENT_ALLOWED_MIME_TYPES,
     ...WORK_FILE_SUFFIXES, // SECONDFIRE: work-files
+    ...ATTACHMENT_PLAIN_TEXT_EXTENSIONS,
     ".zip",
     ".rar",
     ".7z",
     ".csv",
     ".tsv",
-    ".log",
     ".xls",
     ".xlsx",
     ".docx",

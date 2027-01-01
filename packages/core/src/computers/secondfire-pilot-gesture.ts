@@ -1,5 +1,6 @@
 import type { PilotFacts, PilotGesture } from "@secondfire/contracts";
 import { luhnValid, PILOT_NAME_MAX } from "@secondfire/contracts";
+import { REDACTED_MARKER } from "../messages/events.js";
 import { isDelicateName } from "./secondfire-delicate-names.js";
 
 /**
@@ -208,13 +209,24 @@ function judge(gesture: PilotGesture, facts: PilotFacts): PilotVerdict {
 
 /** The digits of a payment card, however they are written. */
 export function hasCardNumber(text: string): boolean {
-  for (const [match] of text.matchAll(/\d(?:[ .-]?\d){12,18}/g)) {
+  for (const [match] of text.matchAll(/\d(?:[\p{Zs}\t.-]?\d){12,18}/gu)) {
     if (luhnValid(match.replace(/\D/g, ""))) return true;
   }
-  return false;
+  // As Freefall reads a whole value: with any space there is, and any number of them.
+  const digits = text.replace(/[\s\p{C}.-]/gu, "");
+  return /^\d{13,19}$/.test(digits) && luhnValid(digits);
 }
 
 /** What to show a person for what is under a gesture: what it says, then its other names, whole. */
 export function pilotTargetName(facts: PilotFacts): string {
   return [...new Set(names(facts).filter(Boolean))].join(" · ");
+}
+
+/** Whether it says anything, once what nobody sees is out: blanks, marks of an icon font, hidden secrets. */
+export function pilotNameReadable(name: string): boolean {
+  return /[\p{L}\p{N}\p{P}\p{S}]/u.test(
+    name
+      .replaceAll(REDACTED_MARKER, "")
+      .replace(/ · |•••|[\u2800\p{Default_Ignorable_Code_Point}]/gu, ""),
+  );
 }

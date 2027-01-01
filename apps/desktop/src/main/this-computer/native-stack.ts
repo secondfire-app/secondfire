@@ -8,6 +8,7 @@ import type {
   DesktopLocalStackState,
   DesktopUpdateState,
 } from "@secondfire/contracts";
+import { errorMessage } from "@secondfire/core";
 import { tryLockMacStack } from "@secondfire/core/node/desktop-stack-lock";
 import type { ForkNode } from "@secondfire/core/node/node-process";
 import { STOP_WITH_COMPUTERS_SIGNAL } from "@secondfire/core/node/shutdown-signals";
@@ -328,7 +329,7 @@ export class NativeStackController extends StackLifecycle {
       this.push({
         type: "failed",
         message: servicesFailed(),
-        output: [error instanceof Error ? error.message : String(error)],
+        output: [errorMessage(error)],
       });
     }
   }
@@ -398,7 +399,7 @@ export class NativeStackController extends StackLifecycle {
       installing.abort();
       await Promise.allSettled(installs);
       if (signal.aborted) throw error;
-      const detail = error instanceof Error ? error.message : String(error);
+      const detail = errorMessage(error);
       if (error instanceof DownloadError) throw new StartFailure(downloadFailed(), [detail]);
       if (error instanceof RuntimeTooOldError)
         throw new StartFailure(
@@ -482,7 +483,7 @@ export class NativeStackController extends StackLifecycle {
         if (signal.aborted) throw error;
         throw new StartFailure(
           t("Could not move your data from Docker. Check the output below, then retry."),
-          [error instanceof Error ? error.message : String(error)],
+          [errorMessage(error)],
         );
       }
     }
@@ -744,7 +745,7 @@ export class NativeStackController extends StackLifecycle {
         if (signal.aborted) throw error;
         if (attempt === DATABASE_ANSWER_ATTEMPTS)
           throw new StartFailure(servicesFailed(), [
-            `Postgres did not answer on 127.0.0.1:${port}: ${error instanceof Error ? error.message : String(error)}`,
+            `Postgres did not answer on 127.0.0.1:${port}: ${errorMessage(error)}`,
           ]);
         await sleep(HEALTH_POLL_INTERVAL_MS, signal);
       }

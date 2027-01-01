@@ -12,8 +12,8 @@ import {
 import type { PaymentWalletStatus } from "@secondfire/contracts";
 import { WalletVerificationUrlSchema } from "@secondfire/contracts";
 import type { PaymentWallet, Prisma, PrismaClient } from "@secondfire/db";
+import { advisoryLock, paymentWalletLock } from "@secondfire/db";
 import { getLogger } from "@secondfire/logging";
-import { advisoryLock } from "../locks/advisory-lock.js";
 import { withRefreshLock } from "../locks/refresh-lock.js";
 import type { SecretCleanup, SecretCleanupDeps } from "../secrets/secret-cleanup.js";
 import {
@@ -76,7 +76,7 @@ function warn(message: string, error: unknown): void {
 
 /** Serializes credential changes for one user across the API and worker. */
 function lockWallet(tx: Prisma.TransactionClient, userId: string): Promise<unknown> {
-  return advisoryLock(tx, "payment-wallet", userId);
+  return advisoryLock(tx, paymentWalletLock(userId));
 }
 
 async function storeMaterial(

@@ -3,7 +3,7 @@ import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { createServer } from "node:http";
 import type { AddressInfo, Socket } from "node:net";
-import type { Context } from "@earendil-works/pi-ai";
+import type { Api, Context, Model } from "@earendil-works/pi-ai";
 import { ClientError, deadlineSignal, withAbort } from "@secondfire/core";
 import { getLogger } from "@secondfire/logging";
 import type { PilotTurn } from "@secondfire/secondfire/runtime";
@@ -21,31 +21,35 @@ const CALL_MS = 30_000;
 const MAX_STRANGERS = 32;
 
 const ImageUrl = z.string().regex(/^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/]+={0,2}$/);
+const System = z.object({ role: z.literal("system"), content: z.string() });
+const Current = z.object({
+  role: z.literal("user"),
+  content: z.union([
+    z.string(),
+    z.array(
+      z.discriminatedUnion("type", [
+        z.object({ type: z.literal("text"), text: z.string() }),
+        // Only inline pixels: a link would make the provider or this worker fetch it.
+        z.object({ type: z.literal("image_url"), image_url: z.object({ url: ImageUrl }) }),
+      ]),
+    ),
+  ]),
+});
+// For a compact accessibility update Freefall includes one earlier text exchange.
+const Previous = z.object({ role: z.literal("user"), content: z.string() });
+const Plan = z.object({ role: z.literal("assistant"), content: z.string() });
 const ChatRequest = z.object({
   model: z.string(),
   stream: z.literal(true),
   max_tokens: z.number().int().min(1).max(4096),
   temperature: z.number().min(0).max(2).optional(),
-  messages: z.tuple([
-    z.object({ role: z.literal("system"), content: z.string() }),
-    z.object({
-      role: z.literal("user"),
-      content: z.union([
-        z.string(),
-        z.array(
-          z.discriminatedUnion("type", [
-            z.object({ type: z.literal("text"), text: z.string() }),
-            // Only inline pixels: a link would make the provider or this worker fetch it.
-            z.object({ type: z.literal("image_url"), image_url: z.object({ url: ImageUrl }) }),
-          ]),
-        ),
-      ]),
-    }),
-  ]),
+  messages: z.union([z.tuple([System, Current]), z.tuple([System, Previous, Plan, Current])]),
 });
 
-function callInput(request: z.infer<typeof ChatRequest>) {
-  const [system, user] = request.messages;
+function callInput(request: z.infer<typeof ChatRequest>, model: Model<Api>) {
+  const { messages } = request;
+  const system = messages[0];
+  const user = messages.length === 4 ? messages[3] : messages[1];
   const parts =
     typeof user.content === "string"
       ? [{ type: "text" as const, text: user.content }]
@@ -54,16 +58,43 @@ function callInput(request: z.infer<typeof ChatRequest>) {
           const [head, data] = part.image_url.url.split(",") as [string, string];
           return { type: "image" as const, data, mimeType: head.slice(5, -";base64".length) };
         });
+  const timestamp = Date.now();
   const context: Context = {
     systemPrompt: system.content,
-    messages: [{ role: "user", content: parts, timestamp: Date.now() }],
+    messages: [{ role: "user", content: parts, timestamp }],
   };
   const text = parts.map((part) => (part.type === "text" ? part.text : "")).join("");
+  const check = safetyCheck(text);
+  if (messages.length === 4) {
+    if (check) throw new Error("Unexpected history on a safety check");
+    context.messages.unshift(
+      { ...messages[1], timestamp },
+      {
+        role: "assistant",
+        content: [{ type: "text", text: messages[2].content }],
+        api: model.api,
+        provider: model.provider,
+        model: model.id,
+        stopReason: "stop",
+        timestamp,
+        usage: {
+          input: 0,
+          output: 0,
+          cacheRead: 0,
+          cacheWrite: 0,
+          totalTokens: 0,
+          cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0 },
+        },
+      },
+    );
+  }
   return {
-    check: safetyCheck(text),
+    check,
     call: { context, maxTokens: request.max_tokens, temperature: request.temperature },
   };
 }
+
+type Input = ReturnType<typeof callInput>;
 
 async function readBody(request: IncomingMessage): Promise<string | undefined> {
   if (Number(request.headers["content-length"] ?? 0) > MAX_BODY_BYTES) return;
@@ -118,14 +149,26 @@ export async function openModelBridge(
   // HTTP callbacks lose the turn's scopes: chat rule, tenant, logs and telemetry.
   const inTurn = AsyncLocalStorage.snapshot();
   const strangers = new Set<Socket>();
-  const approvals: string[] = [];
+  // Each plan starts anew: a yes to a line of an earlier one, or one that comes late, is no yes.
+  let approvals: string[] = [];
+  let plans = 0;
+  // Before the first planned line Freefall may ask about the press it expects, and drops that when
+  // the plan says something else. Nothing tells which it did, so only the question is kept: when
+  // that press comes with no other yes, the model is asked again.
+  let planned = false;
+  let early: Input | undefined;
   let requests = 0;
   let active = 0;
 
+  // A backup or computer model took over: only a new session may use it.
+  const mayAsk = async () => sameModelTarget(turn.model(), config) && (await allowed());
+
   const reply = async (
-    { check, call }: ReturnType<typeof callInput>,
+    { check, call }: Input,
     response: ServerResponse,
     until: AbortSignal,
+    /** The plan a yes counts for. None for a check that came before the first. */
+    plan?: number,
   ) => {
     const send = (text: string) => {
       if (!response.headersSent)
@@ -139,12 +182,15 @@ export async function openModelBridge(
     for await (const event of turn.run(modelCall(target, call), config, until)) {
       if (event.type !== "text" || !event.text) continue;
       if (check) answers += event.text;
-      else send(event.text);
+      else {
+        planned = true;
+        send(event.text);
+      }
     }
     until.throwIfAborted();
     if (check) {
       const { text, approved } = safetyAnswers(check, answers);
-      if (approved) approvals.push(approved);
+      if (approved && plan === plans) approvals.push(approved);
       send(text);
     }
     response.end(`${chunk("", "stop")}data: [DONE]\n\n`);
@@ -158,16 +204,25 @@ export async function openModelBridge(
     let outcome = "failed";
     // Until its body is read, any call may be the check a click waits for.
     let guards = true;
+    let guess: Input | undefined;
     const work = async () => {
       const body = await readBody(request);
       const input = body && parsed(body);
       if (!input || input.model !== model) return;
-      const call = callInput(input);
-      guards = call.check?.guards ?? false;
-      // A backup or computer model took over: only a new session may use it.
-      if (!sameModelTarget(turn.model(), config) || !(await allowed())) return;
+      const call = callInput(input, target.model);
+      const { check } = call;
+      const ahead = !planned && plans < 2 && /^press #\d+$/.test(check?.action ?? "");
+      guards = !ahead && (check?.guards ?? false);
+      if (ahead) early = guess = call;
+      else if (!check) {
+        plans++;
+        approvals = [];
+        if (plans > 1) early = undefined;
+      } else if (check.action === early?.check?.action) early = undefined;
+      const plan = ahead ? undefined : plans;
+      if (!(await mayAsk())) return;
       until.throwIfAborted();
-      await reply(call, response, until);
+      await reply(call, response, until, plan);
       outcome = "answered";
     };
     active++;
@@ -180,12 +235,39 @@ export async function openModelBridge(
       if (error instanceof ClientError) outcome = "denied";
     } finally {
       active--;
+      if (outcome !== "answered" && guess && early === guess) early = undefined;
       // Freefall may drop a plan it no longer needs. A dropped check it answers by itself.
       if (outcome !== "answered" && (signal.aborted || (left.signal.aborted && !guards)))
         outcome = "cancelled";
       const ms = Math.round(performance.now() - started);
       getLogger().info("freefall.model_call", { outcome, ms });
       if (outcome !== "answered" && outcome !== "cancelled") end();
+    }
+  };
+
+  /** Asks the model the question of a check once more, now that its press is really there. */
+  const askAgain = async ({ check, call }: Input) => {
+    const until = deadlineSignal(CALL_MS, signal);
+    const started = performance.now();
+    const work = async () => {
+      if (++requests > budget || !(await mayAsk())) throw new Error("No call left");
+      let answers = "";
+      for await (const event of turn.run(modelCall(target, call), config, until))
+        if (event.type === "text") answers += event.text;
+      until.throwIfAborted();
+      return safetyAnswers(check!, answers).approved === check!.action;
+    };
+    let outcome = "failed";
+    try {
+      const yes = await withAbort(work(), until);
+      outcome = "answered";
+      return yes;
+    } catch {
+      end();
+      return false;
+    } finally {
+      const ms = Math.round(performance.now() - started);
+      getLogger().info("freefall.model_call", { outcome, ms });
     }
   };
 
@@ -232,9 +314,13 @@ export async function openModelBridge(
     /** Calls so far. One more than the budget when the session ended for going over it. */
     calls: () => requests,
     /** Whether the model said yes to this command, once for each yes. */
-    approved(action: string) {
+    async approved(action: string) {
       const at = approvals.indexOf(action);
-      return at >= 0 && approvals.splice(at, 1).length === 1;
+      if (at >= 0) return approvals.splice(at, 1).length === 1;
+      const question = early;
+      if (question?.check?.action !== action) return false;
+      early = undefined;
+      return askAgain(question);
     },
   };
 }

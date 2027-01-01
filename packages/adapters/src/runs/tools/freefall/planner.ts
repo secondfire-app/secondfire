@@ -14,7 +14,7 @@ type Connection = {
   endpoint: string;
   model: string;
   token: string;
-  approved: (action: string) => boolean;
+  approved: (action: string) => boolean | Promise<boolean>;
   calls?: () => number;
 };
 /** What Freefall works on: named sections, one remote screen, or a whole Pilot job. */
@@ -88,7 +88,7 @@ function click(packet: string) {
 async function* approvedLines(lines: AsyncIterable<string>, approved: Connection["approved"]) {
   for await (const line of lines) {
     const action = click(line);
-    if (action && !approved(action)) return;
+    if (action && !(await approved(action))) return;
     yield line;
   }
 }

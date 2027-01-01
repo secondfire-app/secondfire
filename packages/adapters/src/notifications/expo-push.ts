@@ -12,6 +12,7 @@ import { chatAlertNeedsAttention } from "@secondfire/contracts";
 import {
   // SECONDFIRE: reversing-marks
   cutWholeMarks,
+  errorMessage,
   ResponseTooLargeError,
   // SECONDFIRE: reversing-marks
   readablePreview,
@@ -652,10 +653,6 @@ async function postToExpo(
     if (signal?.aborted || error instanceof ResponseTooLargeError) throw error;
     return { status: 503, body: { errors: [{ message: errorMessage(error) }] } };
   }
-}
-
-function errorMessage(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
 }
 
 export function capped(text: string, maxChars: number): string {

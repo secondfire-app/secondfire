@@ -7,6 +7,8 @@ import {
   isBackgroundRunTrigger,
   isPeerReceiptBlocks,
   isPeerReplyBlock,
+  keysetPage,
+  keysetTake,
   peerReceiptHasFiles,
   visibleTranscriptBlock,
 } from "@secondfire/core";
@@ -96,10 +98,10 @@ export async function loadMessagePage(
         ...(cursor === undefined ? {} : { seq: { lt: cursor } }),
       },
       orderBy: { seq: "desc" },
-      take: pageSize + 1,
+      take: keysetTake(pageSize),
     });
-    const hasOlder = rows.length > pageSize;
-    const pageRows = rows.slice(0, pageSize).reverse();
+    const { items: fetchedRows, hasMore: hasOlder } = keysetPage(rows, pageSize);
+    const pageRows = fetchedRows.reverse();
     const visibleRows = includePeerRuns ? pageRows : await withoutPeerRunMessages(prisma, pageRows);
     const lastOrdinary = visibleRows.findLastIndex(
       (row) => !isPeerReceiptBlocks(storedMessageBlocks(row)),
@@ -242,7 +244,7 @@ export function createThreadRunClassifier(prisma: MessageDb) {
   };
 }
 
-/** Peer-run SSE events that must still reach an open thread (terminals, waits, receipts, asks, text, charts, attachments). */
+/** Peer-run SSE events that must still reach an open thread (terminals, waits, receipts, input cards, text, charts, attachments). */
 export function shouldForwardPeerThreadEvent(event: {
   type: string;
   payload: { blocks?: unknown };
@@ -269,7 +271,8 @@ export function shouldForwardPeerThreadEvent(event: {
         "kind" in block &&
         (block.kind === "bot_message_received" ||
           block.kind === "bot_message_sent" ||
-          block.kind === "ask" ||
+          isBackgroundInputBlock(block) ||
+          block.kind === "choice" ||
           isPeerReplyBlock(block) ||
           block.kind === "app"),
     )

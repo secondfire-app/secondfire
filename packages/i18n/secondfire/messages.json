@@ -1341,6 +1341,36 @@
       "context": "computer command preview",
       "translation": "Freefall asks before this one."
     },
+    "OpS6cx": {
+      "message": "This press may be part of sending a message.",
+      "context": "computer command preview",
+      "translation": "This press may be part of sending a message."
+    },
+    "gVTS6h": {
+      "message": "This press may be part of sending a form.",
+      "context": "computer command preview",
+      "translation": "This press may be part of sending a form."
+    },
+    "27q8V4": {
+      "message": "This press may be part of publishing something.",
+      "context": "computer command preview",
+      "translation": "This press may be part of publishing something."
+    },
+    "UobiZy": {
+      "message": "This press may be part of making a booking.",
+      "context": "computer command preview",
+      "translation": "This press may be part of making a booking."
+    },
+    "bZhpfG": {
+      "message": "This press may send or pay for something.",
+      "context": "computer command preview",
+      "translation": "This press may send or pay for something."
+    },
+    "cef9Cf": {
+      "message": "Freefall's own check sees a risk here.",
+      "context": "computer command preview",
+      "translation": "Freefall's own check sees a risk here."
+    },
     "rAziAv": {
       "message": "Space",
       "context": "keyboard key",
@@ -5284,6 +5314,36 @@
       "context": "computer command preview",
       "translation": "Freefall chiede prima di farlo."
     },
+    "OpS6cx": {
+      "message": "This press may be part of sending a message.",
+      "context": "computer command preview",
+      "translation": "Questo clic può far parte dell'invio di un messaggio."
+    },
+    "gVTS6h": {
+      "message": "This press may be part of sending a form.",
+      "context": "computer command preview",
+      "translation": "Questo clic può far parte dell'invio di un modulo."
+    },
+    "27q8V4": {
+      "message": "This press may be part of publishing something.",
+      "context": "computer command preview",
+      "translation": "Questo clic può far parte di una pubblicazione."
+    },
+    "UobiZy": {
+      "message": "This press may be part of making a booking.",
+      "context": "computer command preview",
+      "translation": "Questo clic può far parte di una prenotazione."
+    },
+    "bZhpfG": {
+      "message": "This press may send or pay for something.",
+      "context": "computer command preview",
+      "translation": "Questo clic può inviare o pagare qualcosa."
+    },
+    "cef9Cf": {
+      "message": "Freefall's own check sees a risk here.",
+      "context": "computer command preview",
+      "translation": "Il controllo di Freefall vede un rischio qui."
+    },
     "rAziAv": {
       "message": "Space",
       "context": "keyboard key",
@@ -7878,6 +7938,38 @@
       "message": "Draft updated. Review the new request.",
       "context": "replaces a superseded email confirmation",
       "translation": "Bozza modificata. Controlla la nuova richiesta."
+    },
+    "ggmjet": {
+      "message": "All skills",
+      "translation": "Tutte le competenze"
+    },
+    "tkvFGD": {
+      "message": "Chosen skills",
+      "translation": "Competenze scelte"
+    },
+    "W2ZhU8": {
+      "message": "Ask bot to check permissions",
+      "translation": "Chiedi al bot di controllare i permessi"
+    },
+    "j9NjeW": {
+      "message": "Ask bot to clean up",
+      "translation": "Chiedi al bot di pulire"
+    },
+    "XHNywk": {
+      "message": "The proxy at this address could not reach your computer",
+      "translation": "Il proxy a questo indirizzo non è riuscito a raggiungere il tuo computer"
+    },
+    "mf7d5M": {
+      "message": "Backup skipped. Some workspace files couldn’t be read.",
+      "translation": "Backup saltato. Non è stato possibile leggere alcuni file dello spazio di lavoro."
+    },
+    "AhvbJI": {
+      "message": "Check file permissions before replacing this computer. Recent changes may be missing from the backup.",
+      "translation": "Controlla i permessi dei file prima di sostituire questo computer. Le modifiche recenti potrebbero mancare nel backup."
+    },
+    "BTe2ee": {
+      "message": "Check which workspace files the backup cannot read. Report only file types and ownership, without showing private data. Suggest a safe fix. Ask before changing files, permissions or services.",
+      "translation": "Controlla quali file dello spazio di lavoro il backup non riesce a leggere. Indica solo i tipi di file e i proprietari, senza mostrare dati privati. Suggerisci una correzione sicura. Chiedi prima di cambiare file, permessi o servizi."
     },
     "IIgh6m": {
       "message": "Run this browser script? You can only allow it once because permanent permission would also cover other scripts.",

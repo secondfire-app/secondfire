@@ -46,7 +46,8 @@ import {
   TERMINAL_MENU_COMMAND,
   terminalCommand,
 } from "./desktop-runtime.js";
-// These tests bring their own folder; the script that finds the real one has its own test.
+// SECONDFIRE: agent-desktop
+import { desktopFixture } from "./secondfire-desktop.test-support.js";
 import { DESKTOP_ROOT_SCRIPT } from "./secondfire-desktop-root.js"; // SECONDFIRE: agent-desktop
 
 const JOINED_COMMAND = `import os, time
@@ -790,6 +791,8 @@ describe("shared Linux desktop lifecycle", () => {
     (imageMenu, managed) => {
       const root = mkdtempSync(path.join(tmpdir(), "desktop-menu-test-"));
       roots.push(root);
+      // SECONDFIRE: agent-desktop
+      const { runtime, relocate } = desktopFixture(root);
       if (imageMenu !== "missing") {
         writeFileSync(
           path.join(root, "image-menu"),
@@ -805,16 +808,14 @@ describe("shared Linux desktop lifecycle", () => {
           { mode: imageMenu === "readable" ? 0o644 : 0 },
         );
       }
-      const script = (
+      // SECONDFIRE: agent-desktop
+      const script = relocate(
         managed
           ? managedDesktopCommand("bot", "run:1", env, "token")
-          : ensureScreenCommand(0, "bot", "token", env)
-      )
+          : ensureScreenCommand(0, "bot", "token", env),
+      ) // SECONDFIRE: agent-desktop
         .replaceAll("/etc/rakazo/fluxbox/menu", path.join(root, "image-menu"))
         .replaceAll("/tmp/fluxbox-home-", path.join(root, "flux-"))
-        // SECONDFIRE: agent-desktop
-        .replaceAll(DESKTOP_ROOT_SCRIPT, "")
-        .replaceAll("/tmp/secondfire-desktop", root)
         .replaceAll("/usr/share/novnc", root);
       const result = spawnSync(
         "bash",
@@ -828,7 +829,7 @@ describe("shared Linux desktop lifecycle", () => {
         { encoding: "utf8", timeout: 5000 },
       );
       expect(result.status, result.stderr).toBe(0);
-      const launcher = path.join(root, "browser-launch-20");
+      const launcher = path.join(runtime, "browser-launch-20"); // SECONDFIRE: agent-desktop
       expect(readFileSync(path.join(root, "flux-20/.fluxbox/menu"), "utf8")).toBe(
         imageMenu === "readable"
           ? [
@@ -1404,7 +1405,6 @@ describe("shared Linux desktop lifecycle", () => {
       chmodSync(path.join(bin, "rakazo-browser"), 0o755);
       const command = ensureScreenCommand(0, "bot", "token", screenEnv)
         // SECONDFIRE: agent-desktop
-        .replaceAll(DESKTOP_ROOT_SCRIPT, "")
         .replaceAll("/tmp/secondfire-desktop", path.join(root, "runtime"))
         .replaceAll("/usr/share/novnc", root);
       const cdpChecked = command.indexOf("\nfi\n", command.indexOf("CDP not ready")) + 4;
@@ -1539,7 +1539,8 @@ describe("shared Linux desktop lifecycle", () => {
     roots.push(root);
     const bin = path.join(root, "bin");
     const libexec = path.join(root, "libexec");
-    const runtime = path.join(root, "rt");
+    // SECONDFIRE: agent-desktop
+    const { runtime, relocate: atDesktop } = desktopFixture(root);
     const recordBin = path.join(root, "record-bin");
     const browserLog = path.join(root, "browser-log");
     const portalLog = path.join(root, "portal-log");
@@ -1548,7 +1549,7 @@ describe("shared Linux desktop lifecycle", () => {
     const dbusSendLog = path.join(root, "dbus-send-log");
     const pidLog = path.join(root, "pid-log");
     const recorderLog = path.join(root, "recorder-log");
-    mkdirSync(runtime);
+    // SECONDFIRE: agent-desktop
     const gateway = net.createServer();
     await new Promise<void>((resolve) => gateway.listen(0, "127.0.0.1", resolve));
     const gatewayAddress = gateway.address();
@@ -1767,11 +1768,9 @@ describe("shared Linux desktop lifecycle", () => {
     };
     delete runEnv.DBUS_SESSION_BUS_ADDRESS;
     const relocate = (script: string) =>
-      script
+      // SECONDFIRE: agent-desktop
+      atDesktop(script)
         .replaceAll("/usr/libexec", libexec)
-        // SECONDFIRE: agent-desktop
-        .replaceAll(DESKTOP_ROOT_SCRIPT, "")
-        .replaceAll("/tmp/secondfire-desktop", runtime)
         .replaceAll("/usr/share/novnc", root)
         .replaceAll("/tmp/fluxbox-home-", path.join(root, "flux-"));
     const run = (script: string, displayUp: boolean) =>

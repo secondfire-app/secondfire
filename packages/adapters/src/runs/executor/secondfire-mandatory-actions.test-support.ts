@@ -296,7 +296,9 @@ export function mandatoryActionTests(fixture: MandatoryFixture) {
       const f = await ask(tools, { skipApprovals: false });
       const [card] = cards(f);
       expect(card!.text).toContain("…");
-      expect(card!.detail).toHaveLength(4_001);
+      expect(card!.detail).toHaveLength(4_000);
+      expect(card!.detail).toContain("characters are not shown");
+      expect(card!.actions.map(({ id }) => id)).toEqual(["allow", "deny"]);
       expect(card).not.toHaveProperty("secondfireGate");
     });
 

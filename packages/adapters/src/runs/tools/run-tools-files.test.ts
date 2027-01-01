@@ -216,7 +216,7 @@ describe("attach_file with a path it cannot read", () => {
         throw tooLarge;
       }),
     ).resolves.toMatchObject({
-      error: expect.stringContaining("the limit is 10 MB"),
+      error: expect.stringContaining("the limit is 250 MB"),
     });
   });
 });

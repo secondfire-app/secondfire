@@ -62,12 +62,12 @@ import type {
   SettingsScope,
 } from "@secondfire/contracts";
 import {
-  appContract,
   canonicalPiProviderId,
   hasLab,
   modelSupportsRole,
   OPENAI_COMPATIBLE_PROVIDER_ID,
 } from "@secondfire/contracts";
+import { appContract } from "@secondfire/contracts/app-contract";
 import { ClientError } from "@secondfire/core";
 import {
   createGroupRepos,

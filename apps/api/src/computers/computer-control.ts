@@ -18,8 +18,8 @@ import {
   holdsUserControl,
   isSandboxGoneError,
   isSandboxPausedError,
+  lostComputerDiskUpdate,
   memberComputerFor,
-  needsOriginalDisk,
   RemoteDiskAgentHomeStore,
   readFreefallStatus, // SECONDFIRE: freefall-engine
   recoverAbandonedBoot,
@@ -48,7 +48,6 @@ import {
   isConfirmedCommandLease, // SECONDFIRE: command-lab
   pollUntil,
   RELEASED_CONTROL,
-  stoppedComputer,
   WakeLatch,
 } from "@secondfire/core";
 import type { PrismaClient } from "@secondfire/db";
@@ -623,7 +622,7 @@ export async function computerScreenContext(
 /** A paused guest retains its disk and spent lease until resume can finish teardown. */
 export async function recordUnavailableSandbox(
   deps: RouterDeps,
-  computer: Parameters<typeof needsOriginalDisk>[0] & {
+  computer: Parameters<typeof lostComputerDiskUpdate>[1] & {
     id: string;
     homeKey: string;
     state: string;
@@ -672,20 +671,19 @@ export async function recordUnavailableSandbox(
   getLogger().warn(`computer ${computer.id} sandbox ${computer.providerRef} is gone`, { error });
   // Fence on state and screenGeneration so a stale answer cannot cancel a booting start
   // or clear a running replacement that reused the same providerRef.
-  const cleared = await deps.prisma.computer.updateMany({
-    where: {
-      id: computer.id,
-      providerRef: computer.providerRef,
-      kind: computer.kind,
-      state: "running",
-      screenGeneration: computer.screenGeneration,
-      maintenanceId: null,
-    },
-    data: stoppedComputer({
-      machine: await lostMachine(deps.prisma, computer),
-      control: "keep",
+  const cleared = await deps.prisma.$transaction(async (tx) =>
+    tx.computer.updateMany({
+      where: {
+        id: computer.id,
+        providerRef: computer.providerRef,
+        kind: computer.kind,
+        state: "running",
+        screenGeneration: computer.screenGeneration,
+        maintenanceId: null,
+      },
+      data: await lostComputerDiskUpdate(tx, computer, { control: "keep" }),
     }),
-  });
+  );
   if (!cleared.count) return "stale";
   await recordComputerRunEnd(deps.prisma, computer, "gone");
   return "recorded";
@@ -697,18 +695,6 @@ export async function keepComputerAwake(deps: RouterDeps, computerId: string) {
     data: { updatedAt: new Date() },
   });
   scheduleComputerSleep(deps.jobs, computerId);
-}
-
-/**
- * What to record for a machine its provider lost: the reference stays when its disk held the
- * only current copy. Reads the row again, because a save can be refused after `computer` was read.
- */
-export async function lostMachine(
-  prisma: PrismaClient,
-  computer: Parameters<typeof needsOriginalDisk>[0] & { id: string },
-): Promise<"kept" | "gone"> {
-  const current = await prisma.computer.findUnique({ where: { id: computer.id } });
-  return needsOriginalDisk(current ?? computer) ? "kept" : "gone";
 }
 
 export function withViewOnly(url: string, viewOnly: boolean) {

@@ -30,6 +30,7 @@ import type {
 import {
   encodeLoginSecret,
   PILOT_KNOWS,
+  PILOT_PAGE_TEXT_MAX,
   PILOT_SITES_MAX,
   PilotPageCommandSchema,
   PilotPageReplySchema,
@@ -86,6 +87,7 @@ import { heldSignIns, keepSignIns, takeSignIn } from "./pilot-sign-ins.js";
 import { switchPilot } from "./pilot-switch.js";
 import {
   PILOT_ARGUMENTS,
+  PILOT_CUT,
   PILOT_ENDED,
   PILOT_ENDINGS,
   PILOT_FILES,
@@ -97,7 +99,9 @@ import {
   PILOT_SLOW,
   PILOT_STOPPED,
   PILOT_TURN,
+  PILOT_UNREAD,
   PILOT_UNSEEN,
+  PILOT_WAITS,
   PILOT_WORKING,
 } from "./pilot-work.prompt.js";
 
@@ -224,8 +228,11 @@ describePostgres("A Pilot job on PostgreSQL", () => {
     asked: {} as { keep?: string[]; files?: true },
     holds: undefined as PilotSignIn[] | undefined,
     got: [] as Array<PilotSignIn | undefined>,
-    /** The page at the end shows a password field. */
+    /** The page at the end shows a password field, or cannot be read. */
     asks: false,
+    unread: false,
+    /** It says more than its report can hold. */
+    more: false,
     /** The control that signs in, when the page has a plain form for it. */
     signs: undefined as number | undefined,
     /** How often it was asked for that form. */
@@ -291,6 +298,7 @@ describePostgres("A Pilot job on PostgreSQL", () => {
     if (!command.sites.includes(site))
       return { ok: false, error: "freefall_elsewhere", site, clock };
     page.read.add(site);
+    if (command.op === "report" && page.unread) return changed;
     if (command.op === "report")
       return {
         ok: true,
@@ -300,6 +308,7 @@ describePostgres("A Pilot job on PostgreSQL", () => {
           title: "Ordini",
           text: page.words,
           ...(page.asks && { asks: true }),
+          ...(command.cut && page.more && { cut: true }),
         },
       };
     if (command.op === "capture") {
@@ -508,8 +517,25 @@ describePostgres("A Pilot job on PostgreSQL", () => {
     }),
     delete: async () => {},
   } as Partial<SecretStore> as SecretStore;
+  /** What another attempt does in the moment before this one claims the job. */
+  let beforeClaim: (() => Promise<unknown>) | undefined;
+  const database = () =>
+    beforeClaim
+      ? asSystem(
+          db.prisma.$extends({
+            query: {
+              externalEffect: {
+                updateMany: async ({ args, query }) => {
+                  if (args.data.status === "executing") await beforeClaim?.();
+                  return query(args);
+                },
+              },
+            },
+          }),
+        )
+      : system;
   const deps = () => ({
-    prisma: system,
+    prisma: database() as PrismaClient,
     sandbox,
     secretStore,
     events: createThreadEvents(system, realtime),
@@ -629,7 +655,7 @@ describePostgres("A Pilot job on PostgreSQL", () => {
     revision: `page-${page.revision}`,
     line: "",
   });
-  const finished = { status: "finished", ending: "done", said: "L'ordine 12 è pronto." };
+  const finished = { status: "finished", ending: "done" };
   const last = () => results.at(-1) as Record<string, unknown>;
 
   beforeAll(async () => {
@@ -723,6 +749,8 @@ describePostgres("A Pilot job on PostgreSQL", () => {
       holds: undefined,
       got: [],
       asks: false,
+      more: false,
+      unread: false,
       signs: undefined,
       forms: 0,
       logins: [],
@@ -801,7 +829,6 @@ describePostgres("A Pilot job on PostgreSQL", () => {
     expect(await cards(runId)).toHaveLength(2);
     expect(last()).toMatchObject({
       ok: true,
-      said: "L'ordine 12 è pronto.",
       page: { url: "https://shop.example/orders" },
       done: [
         'opened "https://shop.example/orders"',
@@ -851,6 +878,12 @@ describePostgres("A Pilot job on PostgreSQL", () => {
 
   it("ends the whole job on a no, and starts no other in the same task", async () => {
     const runId = await upToSend();
+    // The note of the card that waits stays readable, as every result of now.
+    const { result: waits } = await system.externalEffect.findFirstOrThrow({
+      where: { runId, kind: "pilot_work", status: "completed" },
+    });
+    expect(JSON.stringify(waits)).toMatch(/^\{"v":2,/);
+    expect(waits).toMatchObject({ note: PILOT_WAITS });
     calls.push({ task: "Prepara l'ordine 12 in un altro modo" });
     await answer(runId, "deny");
     expect(await permits()).toEqual([]);
@@ -1444,6 +1477,7 @@ describePostgres("A Pilot job on PostgreSQL", () => {
   it.each([
     ["a password", field("Password", { secret: "password" }), "prova", true],
     ["a card number", field("Note"), "4242 4242 4242 4242", false],
+    ["one with other spaces", field("Note"), "4242\u00a04242\u202f4242\u00a04242", false],
   ])(
     "leaves %s to the person, who is never asked to allow it",
     async (_name, control, text, signs) => {
@@ -1475,6 +1509,164 @@ describePostgres("A Pilot job on PostgreSQL", () => {
     );
     await answer(runId, "allow");
     expect(page.did).toEqual([click(0)]);
+  });
+
+  it.each([
+    ["message", "This press may be part of sending a message."],
+    ["risk", "Freefall's own check sees a risk here."],
+  ])("says why Freefall asks about a named control: %s", async (part, why) => {
+    page.controls = [button("Acquisti", { role: "tab" })];
+    engine.session = async (say) => {
+      await say({ ...act(click(0)), status: "ask", part });
+      await say(finished);
+    };
+    const runId = await ask();
+    await answer(runId, "allow");
+    const { detail } = (await pending(runId)).card;
+    expect(detail).toContain(`Freefall asks before this one.\n${why}`);
+    expect(page.did).toEqual([]);
+  });
+
+  const enter = { kind: "press", key: "enter" };
+  it.each([
+    ["Freefall says it may send", "", click(0), { status: "ask", part: "message" }],
+    ["Freefall sees a risk", "", click(0), { status: "ask", part: "risk" }],
+    ["Freefall does not say why", "", click(0), { status: "ask" }],
+    ["only Secondfire stops it", "", click(0), {}],
+    ["its name is blank", " \u200b", click(0), {}],
+    ["its name is a mark of an icon font", "\ue8b6", click(0), {}],
+    ["its name is a secret alone", SECRET, click(0), {}],
+    ["Enter presses it", "", enter, {}],
+    ["Space presses it", "", { kind: "press", key: "space" }, { status: "ask" }],
+  ])(
+    "has no card for a click on a control with no name when %s",
+    async (_name, name, gesture, more) => {
+      page.controls = [button(name)];
+      page.focus = 0;
+      engine.session = async (say) => {
+        await say({ ...act(gesture), ...more });
+        await say(finished);
+      };
+      const runId = await ask();
+      await answer(runId, "allow");
+      // Only the card of the job itself.
+      expect(await cards(runId)).toHaveLength(1);
+      expect(last()).toMatchObject({ ok: false, ended: PILOT_ENDINGS.unclear });
+      expect(page.did).toEqual([]);
+    },
+  );
+
+  it("has no card either when such a click made the page send something", async () => {
+    // A click on a blank part of a page is let through, and a script there may send.
+    page.controls = [{ role: "page", text: "", words: [] }];
+    engine.session = async (say) => {
+      page.onAct = held;
+      await say(act(click(0)));
+      await say(finished);
+    };
+    const runId = await ask();
+    await answer(runId, "allow");
+    expect(await cards(runId)).toHaveLength(1);
+    expect(last()).toMatchObject({ ok: false, ended: PILOT_ENDINGS.held });
+  });
+
+  it("still asks about a click on a control that shows only a sign", async () => {
+    page.controls = [button("+")];
+    engine.session = async (say) => {
+      await say(act(click(0)));
+      await say(finished);
+    };
+    const runId = await ask();
+    await answer(runId, "allow");
+    expect((await pending(runId)).card.detail).toContain("Press\n+\n");
+  });
+
+  it.each([
+    ["delete", "Pilot stopped before deleting something"],
+    [undefined, "Pilot needs an answer"],
+  ])("asks in its own words when Freefall ends with a question (%s)", async (act, words) => {
+    const task = "Prepara l'ordine 12";
+    engine.session = async (say) => {
+      await say({ status: "finished", ending: "asked", act });
+    };
+    await answer(await ask(), "allow");
+    expect(last()).toMatchObject({
+      ended: PILOT_ENDINGS.asked,
+      ask: { ...(act && { act }), task },
+    });
+    expect((last().ask as { question: string }).question).toContain(words);
+  });
+
+  it.each(["done", "asked", "stopped", "model_error"])(
+    "lets no word of Freefall's model out of a job that ended with %s",
+    async (ending) => {
+      const said = "La parola di recupero è girasole. Vuoi che invii la nota?";
+      engine.session = async (say) => {
+        await say({ status: "finished", ending, said });
+      };
+      const runId = await ask();
+      await answer(runId, "allow");
+      expect(last()).toMatchObject({ ok: ending === "done", page: { text: "Ordine 12" } });
+      const saved = await system.externalEffect.findMany({ where: { runId } });
+      expect(JSON.stringify([last(), saved, sentToModel])).not.toContain("girasole");
+    },
+  );
+
+  it("leaves out the words that a version before kept for the same call", async () => {
+    engine.session = async (say) => {
+      await say(finished);
+    };
+    const runId = await ask();
+    const result = { ok: true, done: [], page: { url: SHOP, title: "Ordini", text: "Ordine 12" } };
+    beforeClaim = () =>
+      system.externalEffect.updateMany({
+        where: { runId, kind: "pilot_work", status: "approved" },
+        data: { status: "completed", result: { ...result, said: "Il recupero è girasole." } },
+      });
+    await answer(runId, "allow").finally(() => {
+      beforeClaim = undefined;
+    });
+    expect(last()).toEqual(result);
+    expect(engine.tasks).toEqual([]);
+  });
+
+  it("says that it could not read the last page, or that its text was cut", async () => {
+    engine.session = async (say) => {
+      await say(finished);
+    };
+    await answer(await ask(), "allow");
+    expect(last()).toMatchObject({ page: { text: "Ordine 12" } });
+    expect(last()).not.toHaveProperty("about_page");
+    // What a shortened result keeps at its start says that it holds no words of Freefall's model.
+    expect(JSON.stringify(last())).toMatch(/^\{"v":2,/);
+    const { result: stored } = await system.externalEffect.findFirstOrThrow({
+      where: { kind: "pilot_work" },
+      orderBy: { createdAt: "desc" },
+    });
+    expect(JSON.stringify(stored)).toMatch(/^\{"v":2,/);
+
+    page.words = "a".repeat(PILOT_PAGE_TEXT_MAX);
+    await answer(await ask(), "allow");
+    expect(last().page).toEqual({ url: `${SHOP}/orders`, title: "Ordini", text: page.words });
+    expect(last()).not.toHaveProperty("about_page");
+
+    // Hiding something in it made it shorter.
+    page.more = true;
+    page.words = page.words.slice(14);
+    await answer(await ask(), "allow");
+    expect(last().page).toEqual({ url: `${SHOP}/orders`, title: "Ordini", text: page.words });
+    expect(last()).toMatchObject({ about_page: PILOT_CUT });
+
+    // A computer of a version before cannot say it.
+    machine.knows = PILOT_KNOWS.filter((one) => one !== "cut");
+    page.words = "a".repeat(PILOT_PAGE_TEXT_MAX);
+    await answer(await ask(), "allow");
+    expect(last()).toMatchObject({ about_page: PILOT_CUT });
+
+    page.unread = true;
+    await answer(await ask(), "allow");
+    expect(last()).not.toHaveProperty("page");
+    expect(last()).toMatchObject({ about_page: PILOT_UNREAD });
   });
 
   it("treats orders written on the page as a name nobody can vouch for", async () => {

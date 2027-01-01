@@ -1,4 +1,5 @@
 import { ClientError } from "@secondfire/core";
+import { registerCallRuntimeHooks } from "./call-runtime-hooks";
 import { getSnapshot, subscribe } from "./call-session";
 import { dictation } from "./dictation";
 
@@ -42,3 +43,5 @@ export function beginCallAnswer() {
     answering--;
   };
 }
+
+registerCallRuntimeHooks({ voiceWorkInProgress });
