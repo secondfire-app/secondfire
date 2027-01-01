@@ -1,19 +1,14 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
-
-const constructed = vi.hoisted(() => [] as unknown[]);
-
-vi.mock("@daytona/sdk", () => ({
-  Daytona: class Daytona {
-    v0 = {};
-    constructor(config: unknown) {
-      constructed.push(config);
-    }
-  },
-}));
-
+import { afterEach, describe, expect, it } from "vitest";
+import type { DaytonaSandboxSdk } from "./daytona-sandbox.js";
 import { createDaytonaSandboxProvider } from "./daytona-sandbox.js";
 
 const KEY = "not-a-real-key";
+const constructed: unknown[] = [];
+
+function opener(apiKey: string): Promise<DaytonaSandboxSdk> {
+  constructed.push({ apiKey });
+  return Promise.resolve({} as DaytonaSandboxSdk);
+}
 
 async function open(env: { api?: string; v0?: string }) {
   const previous = {
@@ -25,7 +20,7 @@ async function open(env: { api?: string; v0?: string }) {
   if (env.v0 === undefined) delete process.env.DAYTONA_V0_API_URL;
   else process.env.DAYTONA_V0_API_URL = env.v0;
   try {
-    return await createDaytonaSandboxProvider({ apiKey: KEY });
+    return await createDaytonaSandboxProvider({ apiKey: KEY }, opener);
   } finally {
     if (previous.api === undefined) delete process.env.DAYTONA_API_URL;
     else process.env.DAYTONA_API_URL = previous.api;

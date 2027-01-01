@@ -113,6 +113,7 @@ export const spaceContentLock = (spaceId: string) => extended(spaceId, 0);
 export const spacePolicyLock = (spaceId: string) => joined("space-policy", spaceId);
 export const spacePolicyToolSlotLock = (slot: number) => joined("space-policy-tool", String(slot));
 export const spendingLock = (userId: string) => joined("spending", userId);
+export const uploadInflightLock = (scope: string) => joined("upload-inflight", scope); // SECONDFIRE: upload-quota
 export const teamChatAmbientLock = (conversationId: string) =>
   joined("team_chat.ambient", conversationId);
 export const threadReadLock = (threadId: string, userId: string) =>

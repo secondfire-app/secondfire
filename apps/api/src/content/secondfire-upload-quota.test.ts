@@ -6,7 +6,7 @@ import {
   MAX_CHUNKED_PARTS,
   partFitsCap,
   uploadPartCleanupKeys,
-} from "./secondfire-upload-quota";
+} from "./secondfire-upload-quota.js";
 
 it("fits the close body and still allows a 250 MiB file in 16 MiB pieces", () => {
   expect(closeBodyBytes(1000)).toBeGreaterThan(256 * 1024);

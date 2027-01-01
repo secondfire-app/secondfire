@@ -14,6 +14,7 @@ import {
 } from "./stripe-billing.js";
 import type { StripeFailure } from "./stripe-emulator.js";
 import { StripeEmulator } from "./stripe-emulator.js";
+import "./secondfire-stripe-trial.js"; // SECONDFIRE: blocked-trial
 
 function setup(wrapFetch?: (wire: StripeEmulator) => typeof fetch) {
   const wire = new StripeEmulator();

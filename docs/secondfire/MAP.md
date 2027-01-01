@@ -783,8 +783,8 @@ The Daytona key is sent only to the address this SDK will actually use. SDK 2.x 
 
 ### Upstream hooks
 
-- `packages/adapters/src/providers/computer/daytona/daytona-sandbox.ts` — Refuses a mismatched address before the Daytona client exists.
-- `infra/compose/docker-compose.yml`, `infra/compose/docker-compose.prod.yml`, `infra/compose/docker-compose.images.yml` and `infra/compose/docker-compose.standalone.yml` — Forward `DAYTONA_API_URL` and `DAYTONA_V0_API_URL`.
+- `packages/adapters/src/providers/computer/daytona/daytona-sandbox.ts` — Refuses a mismatched address before any client is opened, including a test opener.
+- `infra/compose/docker-compose.yml`, `infra/compose/docker-compose.prod.yml`, `infra/compose/docker-compose.images.yml` and `infra/compose/docker-compose.standalone.yml` — Forward `DAYTONA_API_URL` and `DAYTONA_V0_API_URL`. The standalone marker is written by `scripts/secondfire/checks/compose-markers.mjs`.
 
 ## `agent-desktop` — Linux agent desktop
 
@@ -1576,7 +1576,7 @@ Blocking a trial card cancels only that unpaid trial. Other plans and open check
 
 ### Secondfire files
 
-None. The behavior stays on the existing billing providers.
+- `packages/adapters/src/providers/billing/stripe/secondfire-stripe-trial.ts`
 
 ### Upstream hooks
 
@@ -1584,7 +1584,8 @@ None. The behavior stays on the existing billing providers.
 - `apps/api/src/billing/blocked-trial-cards.test.ts` — Keeps a paid plan and an open checkout, and does not cancel every plan.
 - `packages/adapter-kit/src/interfaces.ts` — Adds the single-trial cancel.
 - `packages/adapters/src/billing/billing-emulator.ts` — Cancels that trial on the offline provider.
-- `packages/adapters/src/providers/billing/stripe/stripe-billing.ts` — Reads the subscription again and deletes only that unpaid trial.
+- `packages/adapters/src/index.ts` — Loads the single-trial cancel with the Stripe provider.
+- `packages/adapters/src/providers/billing/stripe/stripe-billing.ts` — Exposes the read and the ended check the single-trial cancel uses.
 - `packages/adapters/src/providers/billing/stripe/stripe-emulator.ts` — Serves one subscription so the re-read can run in the fake.
 - `packages/adapters/src/providers/billing/stripe/stripe-billing.test.ts` — Checks the fake wire cancels one trial.
 
@@ -3039,6 +3040,7 @@ Every staged piece is exactly the size agreed at the start, including the last p
 - `apps/api/src/content/artifact-chunked-uploads.ts` — Stores the agreed size, reserves the byte cap, and sweeps a replaced piece without its receipt.
 - `apps/api/src/content/artifact-routes.test.ts` — Checks the agreed size, the open-byte cap, and two sends of one piece.
 - `packages/db/prisma/schema.prisma` — Records the replaced piece so a crash can still delete it.
+- `packages/db/src/database/advisory-locks.ts` — Names the lock that caps open upload bytes.
 
 ## `pages` — Opening panels
 

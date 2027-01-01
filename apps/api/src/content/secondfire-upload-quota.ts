@@ -12,7 +12,7 @@ import {
 } from "@secondfire/core";
 import { deriveKey, signedToken } from "@secondfire/core/node/signed-token";
 import type { PrismaClient } from "@secondfire/db";
-import { runAsSystem, runAsTenant } from "@secondfire/db";
+import { advisoryLock, runAsSystem, runAsTenant, uploadInflightLock } from "@secondfire/db";
 import { bestEffort } from "@secondfire/logging";
 import type { Context } from "hono";
 
@@ -81,14 +81,14 @@ export function agreedPartSize(
 }
 
 /** A missing length is unknown. Zero is a declared empty body. */
-export function declaredContentLength(header: string | null): number | null {
+function declaredContentLength(header: string | null): number | null {
   if (header === null) return null;
   const declared = Number(header);
   if (!Number.isInteger(declared) || declared < 0) return Number.NaN;
   return declared;
 }
 
-export type LiveUploadPart = {
+type LiveUploadPart = {
   uploadId: string;
   partNumber: number;
   userId: string;
@@ -152,7 +152,7 @@ function hold(key: string): Promise<() => void> {
   });
 }
 
-export async function withUploadLocks<T>(keys: string[], task: () => Promise<T>): Promise<T> {
+async function withUploadLocks<T>(keys: string[], task: () => Promise<T>): Promise<T> {
   const releases: Array<() => void> = [];
   try {
     for (const key of [...new Set(keys)].sort()) releases.push(await hold(key));
@@ -301,9 +301,8 @@ async function reservePart(
 ): Promise<Reservation | "over-cap"> {
   return runAsTenant(auth, () =>
     deps.prisma.$transaction(async (tx) => {
-      const lockKeys = [`upload-user:${auth.userId}`, `upload-space:${auth.spaceId}`].sort();
-      for (const lockKey of lockKeys) {
-        await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtextextended(${lockKey}, 0))`;
+      for (const scope of [`space:${auth.spaceId}`, `user:${auth.userId}`].sort()) {
+        await advisoryLock(tx, uploadInflightLock(scope));
       }
       const now = new Date();
       const live = await tx.artifactUploadPart.findMany({

@@ -740,10 +740,13 @@ export class DaytonaSandboxProvider extends LinuxDesktopSandbox implements Sandb
 
 export async function createDaytonaSandboxProvider(
   config: Pick<DaytonaConfig, "apiKey"> & ProviderConfig & { apiKey: string },
+  openClient?: (apiKey: string) => Promise<DaytonaSandboxSdk>, // SECONDFIRE: daytona-endpoint
 ): Promise<DaytonaSandboxProvider> {
   assertDaytonaKeyStaysOnConfiguredUrl(); // SECONDFIRE: daytona-endpoint
-  const { Daytona } = await daytonaSdk();
-  return new DaytonaSandboxProvider(config, new Daytona({ apiKey: config.apiKey }).v0);
+  const client = openClient
+    ? await openClient(config.apiKey)
+    : new (await daytonaSdk()).Daytona({ apiKey: config.apiKey }).v0;
+  return new DaytonaSandboxProvider(config, client);
 }
 
 /** Only for calls that address the sandbox itself: get, refresh and delete. */

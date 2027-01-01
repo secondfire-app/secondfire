@@ -111,7 +111,7 @@ describe("blocked trial cards", () => {
       async cancelCustomerSubscriptions() {
         calls.push("all");
       },
-    } as BillingProvider;
+    } as unknown as BillingProvider;
 
     const result = await loadAllowedSubscription(
       provider,

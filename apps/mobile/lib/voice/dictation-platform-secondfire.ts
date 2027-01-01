@@ -1,7 +1,7 @@
 import { Platform } from "react-native";
 
 /** Phone facts dictation uses when it chooses an on-device engine. */
-export type DictationPlatformFacts = {
+type DictationPlatformFacts = {
   OS: string;
   Version: string | number;
 };

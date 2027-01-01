@@ -823,34 +823,6 @@ export class StripeBillingProvider implements BillingProvider {
     }).catch(rethrowUncharged);
   }
 
-  async cancelUnpaidTrial(customerId: string, subscriptionId: string): Promise<boolean> {
-    // SECONDFIRE: blocked-trial
-    const query = encodeStripeForm({ expand: ["latest_invoice"] });
-    const fresh = subscriptionSchema
-      .extend({
-        customer: z.union([z.string(), z.object({ id: z.string() })]).nullable(),
-      })
-      .parse(
-        await this.request(
-          "GET",
-          `/v1/subscriptions/${encodeURIComponent(subscriptionId)}?${query}`,
-        ),
-      );
-    const owner = typeof fresh.customer === "string" ? fresh.customer : fresh.customer?.id;
-    const invoice = fresh.latest_invoice;
-    const paid =
-      typeof invoice === "object" && invoice?.status === "paid" && (invoice.total ?? 0) > 0;
-    if (owner !== customerId || mapStripeSubscriptionStatus(fresh.status) !== "trialing" || paid) {
-      return false;
-    }
-    try {
-      await this.request("DELETE", `/v1/subscriptions/${encodeURIComponent(subscriptionId)}`);
-    } catch (error) {
-      await this.rethrowUnlessEnded(error, customerId, subscriptionId);
-    }
-    return true;
-  }
-
   async cancelCustomerSubscriptions(customerId: string) {
     // First, so an abandoned checkout cannot start a subscription after the cancel.
     await this.expireOpenCheckouts(customerId).catch(ignoreDeletedCustomer);
@@ -927,8 +899,8 @@ export class StripeBillingProvider implements BillingProvider {
     }
   }
 
-  /** A write Stripe refused because the subscription ended since it was read has nothing left to do. */
-  private async rethrowUnlessEnded(error: unknown, customerId: string, subscriptionId: string) {
+  // Nothing left to do when the subscription already ended. // SECONDFIRE: blocked-trial
+  async rethrowUnlessEnded(error: unknown, customerId: string, subscriptionId: string) {
     if (!(error instanceof StripeRequestError && error.type === "invalid_request_error"))
       throw error;
     const fresh = (await this.listLiveSubscriptions(customerId)).find(
@@ -966,8 +938,8 @@ export class StripeBillingProvider implements BillingProvider {
     }
   }
 
-  private async request(
-    method: "GET" | "POST" | "DELETE",
+  async request(
+    method: "GET" | "POST" | "DELETE", // SECONDFIRE: blocked-trial
     path: string,
     params?: Record<string, unknown> | string,
     options?: { idempotencyKey?: string; beforeWrite?: () => Promise<void> },
