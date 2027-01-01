@@ -3814,6 +3814,19 @@ JSDOM's XML parser is superlinear in element depth. On a quiet machine, 4,000 ne
 
 - `packages/adapters/src/providers/web/keyless-http/keyless-http-web.ts` — Use the simple text fallback for recognized feeds past the depth limit.
 
+## `dedicated-screen-lock` — Dedicated screen allocation
+
+An allocator that skips a locked bot row returns busy before trying to lock the computer. The worker holding the bot row can then acquire the computer. A busy run uses the existing requeue path.
+
+**Activation.** Always on. **Migrations.** None.
+
+**Tests.** Run the dedicated screen lease cases in `packages/adapters/src/computers/computer-lifecycle.test.ts` and the dedicated screen fence case in `packages/testkit/src/product/executor-lifecycle.test.ts` with PostgreSQL.
+
+### Upstream hooks
+
+- `packages/adapters/src/computers/computer-execution-lease.ts` — Require the bot lock before asking for the computer lock.
+- `packages/adapters/src/computers/computer-lifecycle.test.ts` — A skipped bot lock leaves the computer untouched.
+
 ## `dependency-audit` — Dependency versions fixed ahead of upstream
 
 Mac packaging and iOS tooling still require an older major version of plist. The v0.49 import includes the upstream fixes for node-forge and tar. The dependency check also requires ws 8.23.4 and 7.5.16, and js-yaml 3.15.3 and 4.3.3. Pin those patch releases within each major until upstream includes them.

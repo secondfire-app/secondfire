@@ -168,12 +168,18 @@ export async function acquireDedicatedScreenLeaseFence(
     prisma.$transaction(async (tx) => {
       // Fail fast if worker ownership or assignment is changing.
       await lockOwnedRun(tx, input);
-      const locked = await lockRows(
+      // SECONDFIRE: dedicated-screen-lock
+      // A caller that skipped the bot must leave the computer for the caller holding the bot.
+      const [lockedBot] = await lockRows(tx, { bots: input.botId }, { wait: "skipLocked" });
+      if (!lockedBot) throw new ComputerBusyError();
+      const [lockedComputer] = await lockRows(
         tx,
-        { bots: input.botId, computers: input.computerId },
-        { wait: "skipLocked" },
+        { computers: input.computerId },
+        {
+          wait: "skipLocked", // SECONDFIRE: dedicated-screen-lock
+        },
       );
-      if (locked.length !== 2) throw new ComputerBusyError();
+      if (!lockedComputer) throw new ComputerBusyError();
       // A member's computer for a private bot is no bot's link, so its own row names the bot.
       const assignedBot = await tx.bot.findFirst({
         where: {
