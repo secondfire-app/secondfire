@@ -59,6 +59,7 @@ import {
 } from "../../../computers/screens/linux-desktop.js";
 import { daytonaRateLimitError } from "./daytona-rate-limit.js";
 import { isDaytonaExecutable, walkDaytonaWorkspace } from "./daytona-workspace.js";
+import { assertDaytonaKeyStaysOnConfiguredUrl } from "./secondfire-daytona-endpoint.js"; // SECONDFIRE: daytona-endpoint
 
 const DISPLAY_START = 20;
 const DAYTONA_SCREEN_TTL_SECONDS = 3_600;
@@ -740,6 +741,7 @@ export class DaytonaSandboxProvider extends LinuxDesktopSandbox implements Sandb
 export async function createDaytonaSandboxProvider(
   config: Pick<DaytonaConfig, "apiKey"> & ProviderConfig & { apiKey: string },
 ): Promise<DaytonaSandboxProvider> {
+  assertDaytonaKeyStaysOnConfiguredUrl(); // SECONDFIRE: daytona-endpoint
   const { Daytona } = await daytonaSdk();
   return new DaytonaSandboxProvider(config, new Daytona({ apiKey: config.apiKey }).v0);
 }
