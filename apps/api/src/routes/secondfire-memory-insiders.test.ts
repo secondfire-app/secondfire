@@ -1,6 +1,6 @@
 import { createRouterClient, implement } from "@orpc/server";
 import type { Actor } from "@secondfire/contracts";
-import { appContract } from "@secondfire/contracts";
+import { appContract } from "@secondfire/contracts/app-contract";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { RouterContext } from "./context.js";
 import { memoryRoutes } from "./memory.js";

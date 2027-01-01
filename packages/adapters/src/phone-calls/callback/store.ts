@@ -1,13 +1,14 @@
 import { createHmac } from "node:crypto";
 import type { HeldLease, Prisma, PrismaClient } from "@secondfire/db";
 import {
+  advisoryLock,
   assertLeaseHeld,
   contentEncryptionOf,
   encryptText,
+  phoneCallbackLock,
   recordAuditEventInTransaction,
   runAsSystem,
 } from "@secondfire/db";
-import { advisoryLock } from "../../locks/advisory-lock.js";
 import { updatePhoneCallCard } from "../phone-call-cards.js";
 import { readPhoneCallLines } from "../phone-call-readers.js";
 import type { Slot, State } from "./plan.js";
@@ -183,7 +184,7 @@ export function callbackStore(prisma: PrismaClient, id: string, lease: HeldLease
               return false;
             const start = new Date(change.slot.start),
               end = new Date(change.slot.end);
-            await advisoryLock(tx, "phone-callback", key);
+            await advisoryLock(tx, phoneCallbackLock(key));
             const count =
               await tx.$executeRaw`INSERT INTO phone_callback_claims(call_id,calendar_key,starts,ends)
           SELECT ${id},${key},${start},${end}

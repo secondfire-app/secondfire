@@ -1,6 +1,6 @@
 import { createRouterClient } from "@orpc/server";
 import type { Actor } from "@secondfire/contracts";
-import { appContract } from "@secondfire/contracts";
+import { appContract } from "@secondfire/contracts/app-contract";
 import { describe, expect, it, vi } from "vitest";
 import type { RouterDeps } from "../router.js";
 import { createRouter } from "../router.js";

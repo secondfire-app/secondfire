@@ -6,6 +6,8 @@ import {
   OutgoingDraftValues,
   parseEmailAddressList,
   parseOptionalEmailAddressList,
+  parseOutgoingDraftFiles, // SECONDFIRE: business-files
+  sameOutgoingDraftFiles, // SECONDFIRE: business-files
 } from "@secondfire/contracts";
 import { z } from "zod";
 import { JsonObject, readJsonColumn } from "../database/json-column.js";
@@ -191,6 +193,16 @@ export function editOutgoingDraft(
       if (!keys.to) return undefined;
       if (original[keys.to] !== draft.values.to || original[keys.body] !== draft.values.body)
         return undefined;
+      // SECONDFIRE: business-files
+      // The yes names these files. An answer that lists different ones is not that yes.
+      const confirmed = parseOutgoingDraftFiles(original.files);
+      if (
+        confirmed === undefined ||
+        !sameOutgoingDraftFiles(confirmed, draft.values.files) ||
+        !sameOutgoingDraftFiles(values.files, draft.values.files)
+      ) {
+        return undefined;
+      }
       updated[keys.to] = values.to;
       updated[keys.body] = values.body;
     } else if (values.kind === "post" && draft.values.kind === "post") {

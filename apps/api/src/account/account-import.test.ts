@@ -5,7 +5,7 @@ import type { Actor } from "@secondfire/contracts";
 import { describe, expect, it } from "vitest";
 import { zipStream } from "./account-export.js";
 import type { AccountImportDeps } from "./account-import.js";
-import { importAccount, remapIds } from "./account-import.js";
+import { importAccount, remapIds, remapSkillIds } from "./account-import.js";
 import {
   buildArchive,
   chunked,
@@ -486,5 +486,16 @@ describe("remapIds", () => {
       { kind: "text", text: "see old-artifact" },
       { kind: "artifact", artifactId: "new-artifact", meta: { by: ["new-bot", 3, null] } },
     ]);
+  });
+});
+
+describe("remapSkillIds", () => {
+  it("renames imported skills, keeps built-ins and drops the rest", () => {
+    const ids = new Map([["old-skill", "new-skill"]]);
+    expect(remapSkillIds(["old-skill", "builtin:Secondfire", "plugin-skill"], ids)).toEqual([
+      "new-skill",
+      "builtin:Secondfire",
+    ]);
+    expect(remapSkillIds(["plugin-skill"], ids)).toEqual([]);
   });
 });

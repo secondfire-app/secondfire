@@ -1,12 +1,14 @@
 import type { AppBootstrap, LabFeature, Me } from "@secondfire/contracts";
 import { ATTACHMENT_MAX_BYTES, attachmentMaxBytes, parseLabs } from "@secondfire/contracts";
-import { displayIdentityResult } from "@secondfire/core";
+import { createListeners, displayIdentityResult } from "@secondfire/core";
 import { identityLabels } from "@secondfire/i18n/identity-display";
 import { startsAtHome } from "../secondfire-look/look-address"; // SECONDFIRE: look
 import { withCardPage } from "../secondfire-look/look-labs"; // SECONDFIRE: look
 import { newLookShown } from "../secondfire-look/look-shown"; // SECONDFIRE: look
+import { hasSignedInBefore } from "./auth/returning-user";
 import { initialBootstrapTarget } from "./bootstrap-target";
 import { markOnce } from "./platform/performance";
+import { queryClient, spaceQueries } from "./query/query";
 import { rpc, selectedSpaceId } from "./query/rpc";
 import { reopenLastChat } from "./spaces/last-chat";
 
@@ -22,7 +24,7 @@ let maxUploadSizeBytes = ATTACHMENT_MAX_BYTES;
 export function getMaxUploadSizeBytes() {
   return maxUploadSizeBytes;
 }
-const capabilityListeners = new Set<() => void>();
+const capabilityListeners = createListeners();
 export function getLabs() {
   return newLookShown() ? lookLabs : labs; // SECONDFIRE: look
 }
@@ -30,13 +32,10 @@ export function getLabs() {
 export function setLabs(next: readonly LabFeature[]) {
   labs = next;
   lookLabs = withCardPage(next, labsAvailable); // SECONDFIRE: look
-  for (const listener of capabilityListeners) listener();
+  capabilityListeners.emit();
 }
 export function subscribeLabs(listener: () => void) {
-  capabilityListeners.add(listener);
-  return () => {
-    capabilityListeners.delete(listener);
-  };
+  return capabilityListeners.subscribe(listener);
 }
 
 let primedBootstrap: {
@@ -57,7 +56,11 @@ const atHome = startsAtHome();
 if (!atHome) reopenLastChat();
 const initialTarget = atHome
   ? null
-  : initialBootstrapTarget(window.location.pathname, Boolean(window.rakazoDesktop));
+  : initialBootstrapTarget(
+      window.location.pathname,
+      Boolean(window.rakazoDesktop),
+      hasSignedInBefore(),
+    );
 if (initialTarget) {
   const { botId, groupId } = initialTarget;
   const promise = requestBootstrap(botId, undefined, groupId);
@@ -160,5 +163,11 @@ export function applyAccountCapabilities(me: Me) {
   labsAvailable = parseLabs(me.labsAvailable);
   lookLabs = withCardPage(labs, labsAvailable);
   maxUploadSizeBytes = attachmentMaxBytes(me);
-  for (const listener of capabilityListeners) listener();
+  if (me.userId) {
+    const key = spaceQueries(me.userId, null).me.queryKey();
+    if (queryClient.getQueryData(key) === undefined) {
+      queryClient.setQueryData(key, me);
+    }
+  }
+  capabilityListeners.emit();
 }

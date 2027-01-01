@@ -49,7 +49,7 @@
 
         # Files and pages the app on this host uses, by exact name and only for reading. /sw.js stays
         # out: its scope is the whole host, so it would control the public pages and cache "/" as the app.
-        @appFiles path /onboarding /onboarding/survey /onboarding/model /onboarding/account-manager.webp /onboarding/chief-of-staff.webp /onboarding/coding-agent.webp /onboarding/inbox-manager.webp /onboarding/sales-outbound.webp /avatar-custom/pixar.webp /avatar-custom/anime.webp /avatar-custom/pixel.webp /theme.js /instance-theme.css /site.webmanifest /build-id /html-viewer.html /mcp-app-viewer.html /web-push/worker.js
+        @appFiles path /onboarding /onboarding/survey /onboarding/model /onboarding/account-manager.webp /onboarding/chief-of-staff.webp /onboarding/coding-agent.webp /onboarding/inbox-manager.webp /onboarding/sales-outbound.webp /avatar-custom/pixar.webp /avatar-custom/anime.webp /avatar-custom/pixel.webp /theme.js /url-polyfills.js /instance-theme.css /site.webmanifest /build-id /html-viewer.html /mcp-app-viewer.html /web-push/worker.js
         handle @appFiles {
             @write not method GET HEAD
             respond @write 405

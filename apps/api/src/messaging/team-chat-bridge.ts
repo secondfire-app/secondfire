@@ -15,7 +15,7 @@ import {
   voiceTranscriptsFor,
 } from "@secondfire/adapters";
 import { ATTACHMENT_MAX_COUNT, isAttachmentAudioMimeType } from "@secondfire/contracts";
-import { deadlineSignal, withAbort } from "@secondfire/core";
+import { deadlineSignal, errorMessage, withAbort } from "@secondfire/core";
 import type { HeldLease, Prisma, PrismaClient } from "@secondfire/db";
 import {
   businessChatMember,
@@ -499,7 +499,7 @@ export class TeamChatBridge {
         await this.receiveHistory(await fetchThreadHistory(message), downloadDeadline);
       } catch (error) {
         getLogger().warn("team chat thread history was not loaded", {
-          reason: error instanceof Error ? error.message : String(error),
+          reason: errorMessage(error),
         });
       }
     })();

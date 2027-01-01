@@ -24,6 +24,7 @@ describe("ui-appearance", () => {
   it("forwards the appearance preference to desktop when running inside the desktop shell", () => {
     const set = vi.fn(async () => undefined);
     vi.stubGlobal("window", { rakazoDesktop: { appearance: { set } } });
+    expect(readSystemAppearance()).toBe("dark"); // SECONDFIRE: look
     applyUiAppearance("dark", "light");
     expect(set).toHaveBeenCalledWith("dark");
   });

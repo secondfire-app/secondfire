@@ -2,7 +2,13 @@ import type { OAuthCredential } from "@earendil-works/pi-ai";
 import type { SecretStore } from "@secondfire/adapter-kit";
 import type { ThinkingLevel } from "@secondfire/contracts";
 import { canonicalPiProviderId, ThinkingLevelSchema } from "@secondfire/contracts";
-import { ClientError, deadlineSignal, isTimeoutError, readResponseWithin } from "@secondfire/core";
+import {
+  ClientError,
+  cancelResponseBody,
+  deadlineSignal,
+  isTimeoutError,
+  readResponseWithin,
+} from "@secondfire/core";
 import type { PrismaClient } from "@secondfire/db";
 import { bestEffort } from "@secondfire/logging";
 import type { CyberAccessProgram } from "../../../models/endpoints/codex-model-fields.js";
@@ -154,7 +160,7 @@ export async function fetchCodexCatalog(
     const contentType = response.headers.get("content-type") ?? "";
     const denied =
       response.status === 402 || (response.status === 403 && /\bjson\b/i.test(contentType));
-    await response.body?.cancel().catch(() => undefined);
+    cancelResponseBody(response);
     return {
       status: "error",
       reason: "http",

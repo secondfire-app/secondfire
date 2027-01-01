@@ -11,7 +11,7 @@ import {
   PageAskInputSchema,
   pageSourceErrorOf,
 } from "@secondfire/contracts";
-import { abortableDelay, ClientError } from "@secondfire/core";
+import { abortableDelay, ClientError, MINUTE_MS } from "@secondfire/core";
 import {
   assertSpaceNotPaused,
   IsolationError,
@@ -46,7 +46,6 @@ import {
 import { mountPageWebApp, PAGE_APP_HEADERS } from "./page-web-app.js";
 import { getPage, getPageSummary, storedWidget } from "./pages.js";
 
-const MINUTE_MS = 60_000;
 const REQUESTS_PER_APP_PER_MINUTE = 600;
 /** A token is 32 random bytes; this only keeps guesses from loading the database. */
 const REQUESTS_PER_IP_PER_MINUTE = 1_200;

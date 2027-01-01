@@ -35,17 +35,23 @@ const aliases = new Map<string, WorkFileType>([
   ["text/x-vcard", "text/vcard"],
 ]);
 
+export function workFileTypeForName(name: string) {
+  const dot = name.lastIndexOf(".");
+  return dot < 0 ? undefined : byExtension.get(name.slice(dot).toLowerCase());
+}
+
 /** Leave unrelated formats to the existing resolver. A specific work type must match the suffix. */
 export function inferWorkFileType(
   name: string,
   reported?: string,
 ): WorkFileType | null | undefined {
-  const dot = name.lastIndexOf(".");
-  const named = dot < 0 ? undefined : byExtension.get(name.slice(dot).toLowerCase());
+  const named = workFileTypeForName(name);
   const base = reported?.split(";", 1)[0]?.trim().toLowerCase() ?? "";
   const type = isWorkFileType(base) ? base : aliases.get(base);
-  if (type) return dot < 0 || named === type ? type : null;
+  if (type) return !name.includes(".") || named === type ? type : null;
   if (!named) return undefined;
+  // Plain text now covers YAML too. Preserve explicit YAML types and binary picker fallbacks.
+  if (named === "application/yaml" && (!base || base === "text/plain")) return undefined;
   if (!base || base === "application/octet-stream" || base === "text/plain") return named;
   return undefined;
 }

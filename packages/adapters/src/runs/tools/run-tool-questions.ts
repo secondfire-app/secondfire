@@ -10,6 +10,7 @@ import {
 import { createSealedBoxKey } from "@secondfire/core/node/sealed-box";
 import { takeToolQuestionAnswer } from "@secondfire/db";
 import { bestEffort, getLogger } from "@secondfire/logging";
+import { promptTaskCallback } from "../../tasks/task-callbacks.js";
 import type { RunContext } from "../assembly/run-context.js";
 import { publishMessage } from "../assembly/run-messages.js";
 import { notifyRun } from "../lifecycle/run-notifications.js";
@@ -75,6 +76,7 @@ async function askInRun(
     { kind: "tool_question", question, status: "pending", expiresAt, publicKey: key.publicKey },
   ]);
   if (!message) return { action: "decline" };
+  await bestEffort("prompt task callback", promptTaskCallback(deps, run.taskId));
   // As for any question the run asks: the person may be elsewhere. Only the integration's name is
   // sent, never the server's own text.
   await bestEffort(
