@@ -1,6 +1,18 @@
 import type { MessageBlock } from "@secondfire/contracts";
+// SECONDFIRE: call-order
+import {
+  fromLatestPage,
+  insertPlacedLines,
+  keepPlacedLines,
+  olderCursorWith,
+  orderBySeq,
+  pageInside,
+  rowsBefore,
+  withPlacedLines,
+} from "../threads/secondfire-call-order.js";
 
-interface MessageIdentity {
+// SECONDFIRE: call-order
+export interface MessageIdentity {
   id: string;
   seq?: number;
   blocks?: MessageBlock[];
@@ -10,6 +22,11 @@ export interface ThreadHistory<TMessage extends MessageIdentity> {
   threadId: string;
   messages: readonly TMessage[];
   olderCursor: number | null;
+  // SECONDFIRE: call-order
+  /** While an older page is open: where the latest page, kept beside it, starts. */
+  latestFrom?: number | null;
+  /** Lines a call wrote late, which a page read before them lacks. */
+  placed?: readonly TMessage[];
   /** Live skips can arrive before a page read against an older version of the message. */
   skippedImageIds?: Record<string, readonly string[]>;
 }
@@ -24,6 +41,9 @@ export function mergeThreadHistory<
   windowCursor: number | null = null,
 ): TSnapshot {
   if (!previous || previous.threadId !== recent.threadId) return recent;
+  // SECONDFIRE: call-order
+  if (windowCursor !== null || historyConnects(previous.messages, recent.messages))
+    recent = keepPlacedLines<TMessage, TSnapshot>(previous, recent);
   const skippedImageIds = recent.skippedImageIds ?? previous.skippedImageIds;
   if (!preserveLoadedHistory) {
     if (!skippedImageIds) return recent;
@@ -38,19 +58,33 @@ export function mergeThreadHistory<
     if (windowCursor !== null) {
       const pinned = previous.messages.filter((message) => isWindowMessage(message, windowCursor));
       if (pinned.length > 0) {
+        // SECONDFIRE: call-order
+        const { olderCursor } = previous;
+        const messages = insertPlacedLines<TMessage>(
+          { ...recent, olderCursor },
+          mergeMessagesBySeq(pinned, recent.messages),
+        );
         return {
           ...merged,
-          messages: applyImageSkips(merged, mergeMessagesBySeq(pinned, recent.messages)),
-          olderCursor: previous.olderCursor,
+          messages: applyImageSkips(merged, messages), // SECONDFIRE: call-order
+          olderCursor,
+          latestFrom: recent.olderCursor, // SECONDFIRE: call-order
         };
       }
     }
     return { ...merged, messages: applyImageSkips(merged, recent.messages) };
   }
+  // SECONDFIRE: call-order
+  const { olderCursor } = previous;
+  const messages = insertPlacedLines<TMessage>(
+    { ...recent, olderCursor },
+    mergeMessagePages(previous.messages, recent.messages),
+  );
   return {
     ...merged,
-    messages: applyImageSkips(merged, mergeMessagePages(previous.messages, recent.messages)),
-    olderCursor: previous.olderCursor,
+    messages: applyImageSkips(merged, messages), // SECONDFIRE: call-order
+    olderCursor,
+    ...(windowCursor !== null && { latestFrom: previous.latestFrom }), // SECONDFIRE: call-order
   };
 }
 
@@ -77,9 +111,10 @@ export function prependThreadHistoryPage<
   if (!previous || previous.threadId !== page.threadId || previous.olderCursor == null) {
     return previous;
   }
+  const loaded = withPlacedLines<TMessage>(previous, page.olderCursor); // SECONDFIRE: call-order
   return {
     ...previous,
-    messages: mergeMessagesById(applyImageSkips(previous, page.messages), previous.messages),
+    messages: mergeMessagesBySeq(loaded, applyImageSkips(previous, page.messages)), // SECONDFIRE: call-order
     olderCursor: page.olderCursor,
   };
 }
@@ -100,11 +135,14 @@ export function openThreadWindow<
   TSnapshot extends ThreadHistory<TMessage>,
 >(latest: TSnapshot, page: ThreadHistory<TMessage>): ThreadWindow<TSnapshot> {
   if (latest.threadId !== page.threadId) return { snapshot: latest, newerCursor: null };
-  const messages = mergeMessagesBySeq(latest.messages, applyImageSkips(latest, page.messages));
-  return {
-    snapshot: { ...latest, messages, olderCursor: page.olderCursor },
-    newerCursor: newerGapCursor(messages, newestMessageSeq(page.messages)),
-  };
+  // SECONDFIRE: call-order
+  const newest = newestMessageSeq(page.messages);
+  const loaded = withPlacedLines<TMessage>(latest, page.olderCursor, newest ?? -1);
+  const messages = mergeMessagesBySeq(loaded, applyImageSkips(latest, page.messages));
+  const newerCursor = pageInside(latest, newest) ? null : newerGapCursor(messages, newest);
+  const gap = newerCursor === null ? {} : { latestFrom: latest.olderCursor };
+  const olderCursor = olderCursorWith(latest, page);
+  return { snapshot: { ...latest, messages, olderCursor, ...gap }, newerCursor };
 }
 
 export function forwardProbeAfterPage(input: {
@@ -170,11 +208,9 @@ export function leaveThreadWindow<
 >(snapshot: TSnapshot, newerCursor: number | null): TSnapshot {
   if (newerCursor === null) return snapshot;
   const messages = snapshot.messages.filter((message) => !isWindowMessage(message, newerCursor));
-  return {
-    ...snapshot,
-    messages,
-    olderCursor: oldestSeq(messages) ?? newerCursor + 1,
-  };
+  // SECONDFIRE: call-order
+  const olderCursor = oldestSeq(messages) ?? newerCursor + 1;
+  return fromLatestPage({ ...snapshot, messages, olderCursor }, newerCursor);
 }
 
 function isWindowMessage(message: MessageIdentity, newerCursor: number): boolean {
@@ -275,19 +311,15 @@ function applyImageSkips<T extends MessageIdentity>(
   });
 }
 
-/** Union by id (incoming wins), ordered by seq; live messages without a seq stay last. */
+// SECONDFIRE: call-order
+/** Union by id (incoming wins), ordered by seq. */
 function mergeMessagesBySeq<T extends MessageIdentity>(
   current: readonly T[],
   incoming: readonly T[],
 ): T[] {
   const incomingIds = new Set(incoming.map((message) => message.id));
   const merged = [...current.filter((message) => !incomingIds.has(message.id)), ...incoming];
-  return [
-    ...merged
-      .filter((message) => typeof message.seq === "number")
-      .sort((a, b) => (a.seq ?? 0) - (b.seq ?? 0)),
-    ...merged.filter((message) => typeof message.seq !== "number"),
-  ];
+  return orderBySeq(current, merged); // SECONDFIRE: call-order
 }
 
 function historyConnects(
@@ -309,12 +341,7 @@ export function mergeMessagePages<T extends MessageIdentity>(
   const retained =
     firstRecentSeq === null || !historyConnects(previous, recent)
       ? []
-      : previous.filter(
-          (message) =>
-            isDurableMessage(message) &&
-            typeof message.seq === "number" &&
-            message.seq < firstRecentSeq,
-        );
+      : rowsBefore(previous.filter(isDurableMessage), recent, firstRecentSeq); // SECONDFIRE: call-order
   return mergeMessagesById(retained, recent);
 }
 

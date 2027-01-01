@@ -2,7 +2,6 @@ import { ORPCError } from "@orpc/server";
 import { routineWakeupJob } from "@secondfire/adapter-kit";
 import type { OwnerComputerRefusal } from "@secondfire/adapters";
 import {
-  advisoryLock,
   firstWatchCheck,
   ownerComputerRefusal,
   parsePlaybook,
@@ -36,10 +35,12 @@ import {
 } from "@secondfire/core";
 import type { Prisma, PrismaClient } from "@secondfire/db";
 import {
+  advisoryLock,
   assertBotChatOpen,
   IsolationError,
   isPrivateBot,
   routineActorVisibleWhere,
+  routineRunNowLock,
 } from "@secondfire/db";
 import type { RouterDeps } from "../router.js";
 import type { RouterContext } from "../routes/context.js";
@@ -442,7 +443,7 @@ export async function findWorkingTestRun(
   prompt: string,
 ) {
   const { routine, threadId } = target;
-  await advisoryLock(tx, "routine-run-now", `${routine.id}:${actor.userId}`);
+  await advisoryLock(tx, routineRunNowLock(routine.id, actor.userId));
   const { modelProvider, modelId, ...pin } = routineRunModelPin(routine);
   const runs = await tx.run.findMany({
     where: {

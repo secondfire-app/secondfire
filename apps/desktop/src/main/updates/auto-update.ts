@@ -1,5 +1,7 @@
 import { existsSync } from "node:fs"; // SECONDFIRE: distribution
 import type { DesktopUpdateState } from "@secondfire/contracts";
+import { errorMessage } from "@secondfire/core";
+import { createListeners } from "@secondfire/core/listeners";
 import { t } from "../i18n.js";
 import { reportDesktopError } from "../system/monitoring.js";
 import { SignatureUnreachableError } from "./linux-update-signature.js";
@@ -104,7 +106,7 @@ export function classifyUpdaterFailure(error: unknown): UpdaterFailure {
   }
   // The release host failing or rate limiting the feed passes; the next check retries it.
   if (transientHttpStatus(error)) return { kind: "offline", message: null };
-  const text = (error instanceof Error ? error.message : String(error)).trim().toLowerCase();
+  const text = errorMessage(error).trim().toLowerCase();
   if (NO_RELEASES.some((needle) => text.includes(needle))) {
     return {
       kind: "no-releases",
@@ -380,7 +382,7 @@ export class DesktopUpdateController {
   private installStarted = false;
   private macDownload: string | null = null; // SECONDFIRE: distribution
   private quitInstallSettled: (() => void) | null = null;
-  private readonly listeners = new Set<(state: DesktopUpdateState) => void>();
+  private readonly listeners = createListeners<DesktopUpdateState>();
 
   constructor(
     private readonly environment: UpdaterEnvironment,
@@ -398,16 +400,13 @@ export class DesktopUpdateController {
 
   /** Calls `listener` after every state change, including download progress. */
   subscribe(listener: (state: DesktopUpdateState) => void) {
-    this.listeners.add(listener);
-    return () => {
-      this.listeners.delete(listener);
-    };
+    return this.listeners.subscribe(listener);
   }
 
   private set(next: DesktopUpdateState) {
     if (next === this.current) return;
     this.current = next;
-    for (const listener of this.listeners) listener(next);
+    this.listeners.emit(next);
   }
 
   private push(event: UpdaterEvent) {

@@ -117,6 +117,11 @@ export interface ConnectorApp {
   html: string;
   csp: { connectDomains?: string[]; resourceDomains?: string[] };
   prefersBorder?: boolean;
+  /**
+   * The call's result as the server sent it. Text that only repeats the structured part is null
+   * until the card is built, because JSON escaping could hide a secret in it from redaction.
+   */
+  result: unknown;
 }
 
 export type ConnectorEvent =
@@ -153,6 +158,9 @@ export interface ConnectorProvider {
     actions: readonly string[],
     context: AdapterContext,
   ): Promise<ReadonlySet<string>>;
+  // SECONDFIRE: command-lab
+  /** The computer files `execute` would read and send for this call. Sends nothing. */
+  localFiles?(call: ConnectorCall, context: AdapterContext): Promise<string[]>;
   /** Release run-scoped state (open sessions) of a run that ended for good on
    * this worker. A run that ended elsewhere is bounded by the provider itself. */
   endRun?(runId: string): void;

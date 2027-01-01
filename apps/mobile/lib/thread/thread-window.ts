@@ -6,7 +6,11 @@ import {
   leaveThreadWindow,
   openThreadWindow,
   peerExchangeLines,
+  // SECONDFIRE: call-order
+  readSince,
+  readTooEarly,
   spaceAvailabilityGeneration,
+  threadBesidePage, // SECONDFIRE: call-order
   waitForSpaceChange,
 } from "@secondfire/core";
 import type { Dispatch, RefObject, SetStateAction } from "react";
@@ -105,13 +109,19 @@ export async function applyThreadMessageJump(
   }
   // Reload the head and the requested window together after a pause so
   // a notification or search hit can still open at the original message.
+  let shown = jump.snapRef.current; // SECONDFIRE: call-order
   const load = () => {
+    shown = jump.snapRef.current; // SECONDFIRE: call-order
     const options = captureApiRequestContext(scope.spaceId).then((requestContext) => ({
       signal,
       requestContext,
     }));
     return Promise.allSettled([
-      options.then((context) => rpc("threads/get", threadTarget, context)),
+      // SECONDFIRE: call-order
+      options.then((context) => {
+        const since = { since: null, ...readSince(shown, threadTarget) };
+        return rpc("threads/get", { ...threadTarget, ...since }, context);
+      }),
       options.then((context) =>
         rpc(
           "threads/messages",
@@ -126,6 +136,10 @@ export async function applyThreadMessageJump(
   };
   let seen = spaceAvailabilityGeneration();
   let [snapResult, pageResult] = await load();
+  // SECONDFIRE: call-order
+  const read = snapResult.status === "fulfilled" ? snapResult.value : undefined;
+  if (read && readTooEarly<MobileSnapshot>(shown, jump.snapRef.current, read))
+    [snapResult, pageResult] = await load();
   while (isCurrent() && isVerifiedScopeCurrent(scope)) {
     const resume =
       (pageResult.status === "rejected"
@@ -152,13 +166,12 @@ export async function applyThreadMessageJump(
   }
   // The live thread may advance while the requested page is still loading.
   const fetched = snapResult.value;
-  const current = jump.snapRef.current;
-  const snap =
-    current &&
-    current.threadId === fetched.threadId &&
-    (current.cursor ?? -1) > (fetched.cursor ?? -1)
-      ? leaveThreadWindow(current, jump.pinnedAroundRef.current?.newerCursor ?? null)
-      : fetched;
+  // SECONDFIRE: call-order
+  const snap = threadBesidePage<MobileMessage, MobileSnapshot>(
+    jump.snapRef.current,
+    fetched,
+    jump.pinnedAroundRef.current?.newerCursor ?? null,
+  );
   if (pageResult.status === "rejected") {
     jump.jumpAnchor.current.release();
     jump.expandedHistoryThread.current = null;

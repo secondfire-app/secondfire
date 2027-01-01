@@ -14,7 +14,12 @@ import { CalendarResponse } from "../personal-calendar/personal-calendar.js";
 import { botId } from "../rpc/inputs.js";
 import { SpaceChangeKind } from "../spaces/space.js";
 import { CodeModeActivity } from "./code-mode.js";
-import { DashboardListInputSchema, DashboardListOutputSchema } from "./dashboard.js";
+import {
+  DashboardDismissInputSchema,
+  DashboardDismissOutputSchema,
+  DashboardListInputSchema,
+  DashboardListOutputSchema,
+} from "./dashboard.js";
 import { ProductEventSchema } from "./events.js";
 import {
   ExternalConversationAsksSchema,
@@ -104,7 +109,15 @@ export const threadsRpc = {
         voiceLocalOnly: z.boolean().optional(), // SECONDFIRE: data-levels
       }),
     ),
-    get: oc.input(chatTarget).output(ThreadSnapshotSchema),
+    get: oc
+      .input(
+        chatTarget.safeExtend({
+          // SECONDFIRE: call-order
+          /** The `cursor` of the chat on screen, `null` with none: also asks for `placed`. */
+          since: z.number().int().min(-1).max(2_147_483_647).nullable().optional(),
+        }),
+      )
+      .output(ThreadSnapshotSchema),
     messages: oc
       .input(
         chatTarget.safeExtend({
@@ -504,5 +517,7 @@ export const threadsRpc = {
     reviseHomeMail, // SECONDFIRE: home-send
     /** Pending and recently resolved interactive approval/question cards across visible bots. */
     list: oc.input(DashboardListInputSchema).output(DashboardListOutputSchema),
+    /** Dismiss/clear a pending interactive card directly from the Dashboard. */
+    dismiss: oc.input(DashboardDismissInputSchema).output(DashboardDismissOutputSchema),
   },
 };

@@ -1,4 +1,4 @@
-// @vitest-environment jsdom
+// @vitest-environment ctrl-dom
 
 import type { TaughtSkill, TeachGesture, TeachInputBatch } from "@secondfire/contracts"; // SECONDFIRE: teach-fast-input
 import { act } from "react";

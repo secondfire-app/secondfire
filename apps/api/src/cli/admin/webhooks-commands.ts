@@ -1,7 +1,7 @@
 import type { IngressProvider } from "@secondfire/adapter-kit";
 import { createIngressProvider } from "@secondfire/adapters";
 import { botInboundUrl } from "@secondfire/contracts";
-import { deadlineSignal } from "@secondfire/core";
+import { deadlineSignal, errorMessage } from "@secondfire/core";
 import type { AdminCommand, AdminResult } from "./admin-command.js";
 import { AdminCommandError } from "./admin-command.js";
 
@@ -57,7 +57,7 @@ export async function webhooksCheck(
     .status(deadlineSignal(PROBE_TIMEOUT_MS, signal))
     .catch((error: unknown) => ({
       published: false as const,
-      reason: error instanceof Error ? error.message : String(error),
+      reason: errorMessage(error),
     }));
   const probe = async (url: string, method: string) => {
     try {
@@ -68,7 +68,7 @@ export async function webhooksCheck(
       });
       return response.status;
     } catch (error) {
-      return error instanceof Error ? error.message : String(error);
+      return errorMessage(error);
     }
   };
   const [webhook, other] = await Promise.all([

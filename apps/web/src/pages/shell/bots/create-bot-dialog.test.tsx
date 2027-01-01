@@ -1,4 +1,4 @@
-// @vitest-environment jsdom
+// @vitest-environment ctrl-dom
 
 import type { BotAvatarSet, Space } from "@secondfire/contracts";
 import { BOT_COLORS } from "@secondfire/contracts";

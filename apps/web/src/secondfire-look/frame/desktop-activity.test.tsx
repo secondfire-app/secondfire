@@ -284,6 +284,9 @@ it("does not tell what a read begun before the unlock found, even when its answe
   const server = standInServer({ bots, cards });
   await openApp("/app/quotes");
   await vi.waitFor(() => expect(summary()?.waiting).toBe(1), SLOW);
+  // The chats listen on a stream of their own, which can open after the first report.
+  const streams = () => server.requests.filter((path) => path === "notifications/subscribe");
+  await vi.waitFor(() => expect(streams()).toHaveLength(2), SLOW);
   const early = holdReads(server);
   server.signal({ type: "roster" });
   server.signal({ type: "runs" });

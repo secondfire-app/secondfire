@@ -108,6 +108,11 @@ export class LiveVoiceRuns {
     return [...this.words.values()].some((words) => words.longTimer !== undefined);
   }
 
+  /** Whether more news about this delegation can come. */
+  follows(callId: string): boolean {
+    return this.words.has(callId) || [...this.runs.values()].some((run) => run.callId === callId);
+  }
+
   async follow(sent: LiveVoiceWords): Promise<void> {
     if (this.callEnded.aborted) return;
     for (const earlier of this.words.values()) {
@@ -277,11 +282,12 @@ export class LiveVoiceRuns {
     }
     if (reply) this.told.add(reply.id);
     const text = reply ? messageText(reply) : "";
-    if (run.childIds.length) this.news(row.id, run, { kind: "started", text });
+    const messageId = reply?.id; // SECONDFIRE: call-order
+    if (run.childIds.length) this.news(row.id, run, { kind: "started", text, messageId });
     // A result turn may leave its result for a later one; it has nothing to say then.
     else if (text || !run.late) {
       const request = run.request.join(" ");
-      this.news(row.id, run, { kind: "answer", text, late: run.late, request });
+      this.news(row.id, run, { kind: "answer", text, late: run.late, request, messageId }); // SECONDFIRE: call-order
     }
   }
 
@@ -308,7 +314,7 @@ export class LiveVoiceRuns {
     for (const reply of replies) {
       const text = messageText(reply);
       this.told.add(reply.id);
-      if (text) this.news(runId, run, { kind: "aside", text });
+      if (text) this.news(runId, run, { kind: "aside", text, messageId: reply.id }); // SECONDFIRE: call-order
     }
   }
 

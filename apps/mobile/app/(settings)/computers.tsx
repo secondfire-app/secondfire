@@ -1,7 +1,7 @@
 import { useLingui } from "@lingui/react/macro";
 import type { UserDeviceSummary } from "@secondfire/contracts";
 import { useState } from "react";
-import { Alert, RefreshControl, StyleSheet, Text } from "react-native";
+import { Alert, RefreshControl, StyleSheet } from "react-native";
 import { ComputerSizeRow, computerSizeRead } from "../../components/computers/computer-size-row";
 // SECONDFIRE: bot-computer-defaults
 import { SecondfireComputerDefaults } from "../../components/computers/secondfire-computer-defaults";
@@ -9,11 +9,11 @@ import { SecondfireWindowWatchRow } from "../../components/computers/secondfire-
 import { SettingsGroup, SettingsRow } from "../../components/settings/settings-group";
 import { SettingsScreen } from "../../components/settings/settings-screen";
 import { EmptyState } from "../../components/ui/empty-state";
+import { ErrorText } from "../../components/ui/error-text";
 import { LoadFailure } from "../../components/ui/load-failure";
 import { LoadingIndicator } from "../../components/ui/loading-indicator";
 import { listUserDevices, removeUserDevice } from "../../lib/account/user-devices";
 import { errorText } from "../../lib/api/user-error";
-import { mobileTokens } from "../../lib/appearance/appearance";
 import { useThemedStyles } from "../../lib/native/native";
 import { accountQuery, queryClient, useSave } from "../../lib/query/query";
 import { useScreenQuery } from "../../lib/query/screen-query";
@@ -104,9 +104,7 @@ export default function ComputersSettings() {
       {/* SECONDFIRE: own-window-watch */}
       {devices ? <SecondfireWindowWatchRow devices={devices} /> : null}
       {removal.error ? (
-        <Text accessibilityRole="alert" style={styles.error}>
-          {error}
-        </Text>
+        <ErrorText>{error}</ErrorText>
       ) : loadError ? (
         <LoadFailure
           message={loadError}
@@ -118,9 +116,7 @@ export default function ComputersSettings() {
 }
 
 function createStyles() {
-  const tokens = mobileTokens();
   return StyleSheet.create({
     content: { gap: 16 },
-    error: { color: tokens.destructive, fontSize: 15 },
   });
 }

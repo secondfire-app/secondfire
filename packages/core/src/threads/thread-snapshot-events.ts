@@ -32,6 +32,7 @@ import {
   isBackgroundRunTrigger,
   QUEUE_HOLDING_RUN_STATUSES,
 } from "../runs/run-state.js";
+import { placeCallMessage } from "./secondfire-call-order.js"; // SECONDFIRE: call-order
 import { takeLiveMessage, updateCloudAgentMessages } from "./thread-message-updates.js";
 
 /** A thread event as a client receives it from the live stream. */
@@ -156,7 +157,8 @@ function reduce(prev: LiveThreadSnapshot, event: ThreadSnapshotEvent): LiveThrea
   }
 
   if (event.type === "thread.cleared") {
-    const { skippedImageIds: _skips, latestTerminal: _terminal, ...rest } = prev;
+    // SECONDFIRE: call-order
+    const { skippedImageIds: _skips, latestTerminal: _terminal, placed: _placed, ...rest } = prev;
     return { ...rest, cursor, messages: [], olderCursor: null, run: null, activeRuns: [] };
   }
   if (event.type === "run.started") {
@@ -376,6 +378,20 @@ function reduce(prev: LiveThreadSnapshot, event: ThreadSnapshotEvent): LiveThrea
   if (event.type === "agent.tool.called" && !showsAsLiveStep(payload.name)) return advanced();
   if (event.type === "thread.progress" || event.type === "agent.tool.called") {
     const liveId = progressMessageId(event);
+    const tail = prev.messages.at(-1);
+    if (
+      event.type === "thread.progress" &&
+      tail?.id === liveId &&
+      !hasStaleProgressBeforeTail(prev.messages, liveId)
+    ) {
+      const blocks = reduceLiveMessageBlocks(tail.blocks, { type: "progress", payload });
+      if (blocks.length === 0) {
+        return { ...prev, cursor, messages: prev.messages.slice(0, -1) };
+      }
+      const messages = prev.messages.slice();
+      messages[messages.length - 1] = liveRow(prev, event, liveId, blocks);
+      return { ...prev, cursor, messages };
+    }
     const { previous, remaining } = takeLiveMessage(prev.messages, liveId);
     const blocks = reduceLiveMessageBlocks(
       previous?.blocks ?? [],
@@ -495,13 +511,15 @@ function reduce(prev: LiveThreadSnapshot, event: ThreadSnapshotEvent): LiveThrea
         : settledHelper
           ? activeThreadRuns(prev).filter((run) => run.id !== requestRunId)
           : prev.activeRuns;
-    const messages = upsertMessageById(without, next);
+    // SECONDFIRE: call-order
+    const line = placeCallMessage(prev, upsertMessageById(without, next), id, payload.placeBefore);
+    const { messages } = line;
     // Tool cards can be posted mid-turn. The streamed reply keeps growing below it.
     if (live && isMidTurnCardMessage(blocks)) messages.push(live);
     return {
       ...prev,
+      ...line, // SECONDFIRE: call-order
       cursor,
-      messages,
       activeRuns,
       run: settledHelper && prev.run?.id === requestRunId ? (activeRuns?.[0] ?? null) : prev.run,
     };
@@ -542,6 +560,19 @@ function runFromStartedEvent(
         ? event.payload.runCreatedAt
         : (previous?.createdAt ?? event.createdAt),
   };
+}
+
+function hasStaleProgressBeforeTail(
+  messages: readonly LiveThreadMessage[],
+  liveId: string,
+): boolean {
+  for (let i = 0; i < messages.length - 1; i++) {
+    const message = messages[i]!;
+    if (message.id === liveId || (message.id.startsWith("progress:") && !message.runId)) {
+      return true;
+    }
+  }
+  return false;
 }
 
 function liveRow(

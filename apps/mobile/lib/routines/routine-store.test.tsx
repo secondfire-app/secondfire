@@ -1,4 +1,4 @@
-// @vitest-environment jsdom
+// @vitest-environment ctrl-dom
 import type { Routine } from "@secondfire/contracts";
 import { deferred, flush } from "@secondfire/core/test-async";
 import { act, createElement } from "react";

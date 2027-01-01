@@ -1,3 +1,4 @@
+import { cancelResponseBody } from "@secondfire/core";
 import type { PrismaClient } from "@secondfire/db";
 import {
   auditEventDto,
@@ -161,7 +162,7 @@ async function post(
       redirect: "error",
       signal: AbortSignal.timeout(TIMEOUT_MS),
     });
-    await response.body?.cancel();
+    cancelResponseBody(response);
     return response.ok ? undefined : `status ${response.status}`;
   } catch (error) {
     return error instanceof Error ? error.name : "error";

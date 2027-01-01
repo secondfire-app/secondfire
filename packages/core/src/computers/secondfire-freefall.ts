@@ -78,12 +78,14 @@ export function isFreefallEnabled(env?: NodeJS.ProcessEnv): boolean {
   return isSecondfirePilot(env) && readSecondfireEnv("COMPUTER_LAB", env) === "1";
 }
 
-// These actions require fresh consent throughout the installation, even on ordinary bots.
+// These actions require fresh consent on every Secondfire installation, even on ordinary bots.
+// The switches of Pilot and of the computer lab never turn this off.
 export function freefallOnceOnly(name: string): boolean {
   return (
-    isFreefallEnabled() &&
+    isSecondfirePilot() &&
     [
       "send_email",
+      "reply_business_chat",
       "send_mac_message",
       "paid_request",
       "secret_request",

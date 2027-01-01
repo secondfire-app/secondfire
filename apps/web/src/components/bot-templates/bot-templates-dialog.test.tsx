@@ -1,4 +1,4 @@
-// @vitest-environment jsdom
+// @vitest-environment ctrl-dom
 import type { Bot, BotTemplateListing } from "@secondfire/contracts";
 import { BOT_TEMPLATE_CHANGED } from "@secondfire/contracts";
 import { deferred } from "@secondfire/core/test-async";

@@ -181,6 +181,7 @@ export async function createPushDelivery(input: {
   jobs: JobPublisher;
   encryptionKey: string;
   expoAccessToken: string | undefined;
+  pushPreviewsEnabled: boolean;
   apnsVoip: ApnsVoipConfig | undefined;
   /** Test-only stand-in; no push provider is built beside it. */
   notifications?: NotificationProvider;
@@ -200,12 +201,16 @@ export async function createPushDelivery(input: {
         )?.notificationSounds === true,
       jobs: input.jobs,
       accessToken: input.expoAccessToken,
+      previews: input.pushPreviewsEnabled,
+      // SECONDFIRE: web-push
+      locale: async (userId) =>
+        (await prisma.user.findUnique({ where: { id: userId }, select: { locale: true } }))?.locale,
       voip: await createApnsVoipProvider(apnsVoip),
       desktop: await createApnsDesktopProvider(apnsVoip),
     });
   const activityPush = await createApnsActivityProvider(apnsVoip);
   const workActivities = activityPush
-    ? new WorkActivities(prisma, encryptionKey, activityPush)
+    ? new WorkActivities(prisma, encryptionKey, activityPush, undefined, input.pushPreviewsEnabled)
     : undefined;
   return { pushTokens, notifications, workActivities };
 }
@@ -218,7 +223,7 @@ export function configuredMessaging(input: {
   prisma: PrismaClient;
   secrets: SecretStore;
   jobs: JobPublisher;
-  env: MessagingEnvironmentValues & { slackClientId?: string; slackClientSecret?: string };
+  env: MessagingEnvironmentValues;
   deploymentModelConfigured: boolean;
   openSignup: boolean;
   pollInboundMessages: boolean;

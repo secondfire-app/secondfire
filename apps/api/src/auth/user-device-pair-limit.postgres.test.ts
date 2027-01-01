@@ -5,10 +5,10 @@ import {
   createUserDeviceToken,
   EmailEmulator,
   FakeSandboxProvider,
-  hashUserDeviceToken,
   USER_DEVICE_LIMIT,
 } from "@secondfire/adapters";
 import { USER_DEVICE_PAIR_PATH } from "@secondfire/contracts";
+import { hashToken } from "@secondfire/core/node/opaque-token";
 import { runAsSystem } from "@secondfire/db";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { sessionCookieHeader } from "../../../../packages/testkit/src/index.js";
@@ -144,7 +144,7 @@ describe.skipIf(!databaseUrl)("pairing holds the per-user device limit under rac
             platform: "darwin",
             createdAt: new Date(1000),
             sessionId: session.id,
-            tokenHash: hashUserDeviceToken(createUserDeviceToken()),
+            tokenHash: hashToken(createUserDeviceToken()),
           },
           select: mobileFields,
         });

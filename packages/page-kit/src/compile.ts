@@ -12,6 +12,7 @@ import {
   PageLiveBindingSchema,
   WidgetLayoutSchema,
 } from "@secondfire/contracts";
+import { errorMessage } from "@secondfire/core";
 import { transform } from "sucrase";
 
 export { widgetValues } from "./widget.js";
@@ -209,7 +210,7 @@ export function pageViewerCode(source: string, compiled?: string): string {
   try {
     return `${STRICT}${declaredSources(source)}${compiled ?? compilePageSource(source)}`;
   } catch (error) {
-    return `throw new Error(${JSON.stringify(error instanceof Error ? error.message : String(error))});`;
+    return `throw new Error(${JSON.stringify(errorMessage(error))});`;
   }
 }
 

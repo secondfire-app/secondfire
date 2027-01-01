@@ -3,6 +3,9 @@
   "version": "0.1.0",
   "license": "Apache-2.0",
   "type": "module",
+  "sideEffects": [
+    "**/*.css"
+  ],
   "exports": {
     "./command-preview": "./src/secondfire-command-preview-entry.ts",
     "./computer-preview": "./src/secondfire-computer-preview.ts",
@@ -28,7 +31,8 @@
     "./reserved-images": "./src/secondfire-reserved-images.tsx",
     "./text-direction": "./src/text-direction.ts",
     "./user-markdown": "./src/user-markdown.ts",
-    "./web": "./src/markdown.web.tsx"
+    "./web": "./src/markdown.web.tsx",
+    "./web-context": "./src/web-context.ts"
   },
   "scripts": {
     "check": "tsrs --noEmit -p tsconfig.json",

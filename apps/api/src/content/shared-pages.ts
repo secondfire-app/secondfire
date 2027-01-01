@@ -1,11 +1,11 @@
 import type { ArtifactStore } from "@secondfire/adapter-kit";
 import { SHARED_PAGE_PATH_PREFIX } from "@secondfire/contracts";
+import { MINUTE_MS } from "@secondfire/core";
 import type { PrismaClient } from "@secondfire/db";
 import type { Context, Hono } from "hono";
 import { throttleKey, windowCounter } from "../http/window-counter.js";
 import { readSharedPage, readSharedPageImage } from "./pages.js";
 
-const MINUTE_MS = 60_000;
 const READS_PER_IP_PER_MINUTE = 120;
 const IMAGE_READS_PER_IP_PER_MINUTE = 480;
 

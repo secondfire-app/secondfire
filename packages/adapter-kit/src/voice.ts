@@ -87,6 +87,9 @@ export type RealtimeVoiceEvent =
    * between sentences says with `pauseMs` how much of it came before this chunk, up to a second.
    */
   | { type: "audio"; payload: string; itemId?: string; pauseMs?: number }
+  // SECONDFIRE: call-order
+  /** This was all the audio of a line. Only from a session that names audio and words alike. */
+  | { type: "audio_done"; itemId: string }
   /** The far end started talking: stop playing what is queued. */
   | { type: "speech_started"; audioStartMs?: number; itemId?: string }
   | { type: "speech_partial"; delta: string }

@@ -1,6 +1,17 @@
 import { randomUUID } from "node:crypto";
-import type { JobPublisher } from "@secondfire/adapter-kit";
-import type { HomeMailRevision, HomeSendInput, HomeSendTarget } from "@secondfire/contracts";
+import type {
+  AdapterContext,
+  ConnectorCall,
+  ConnectorEvent,
+  ConnectorRoute,
+  JobPublisher,
+} from "@secondfire/adapter-kit";
+import type {
+  HomeMailRevision,
+  HomeSendInput,
+  HomeSendTarget,
+  MessageBlock,
+} from "@secondfire/contracts";
 import { CATALOG_APPROVAL_TOOL } from "@secondfire/contracts";
 import type { PrismaClient } from "@secondfire/db";
 import {
@@ -13,8 +24,15 @@ import {
   provisionMessagingIdentity,
   runAsSystem,
   runAsTenant,
+  storedMessageBlocks,
 } from "@secondfire/db";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { mcpAccount } from "../../integrations/secondfire-connected-source.js";
+import type { RunContext } from "../../runs/assembly/run-context.js";
+import { completeCard } from "../../runs/tools/freefall/complete-card.js";
+import { confirmedCall, rememberGate } from "../../runs/tools/freefall/confirmed/confirmed-call.js";
+import type { ToolCall } from "../../runs/tools/run-tool-gate.js";
+import type { ApprovalCardOptions } from "../approval-ask.js";
 import { receipt } from "./receipt.js";
 import { readProposal } from "./review.js";
 import { reviseMail } from "./revise.js";
@@ -127,7 +145,7 @@ describe.skipIf(!url || process.env.VERIFY_DATABASE !== "1")(
             status: "pending",
             detailFormat: "text",
             detail: attached
-              ? "To: a@example.test\nSubject: Review\nAttachments: note.png\n\nMessage\nPlease read"
+              ? "To: a@example.test\nSubject: Review\nAttachments: note.png (68 B)\n\nMessage\nPlease read"
               : "To: a@example.test\nSubject: Review\n\nMessage\nPlease read",
             actions: [
               { id: "allow", label: "Once" },
@@ -293,6 +311,126 @@ describe.skipIf(!url || process.env.VERIFY_DATABASE !== "1")(
       ).toBeNull();
       expect(await f.status()).toEqual(["waiting_input", "intended"]);
     });
+    /** The card the 170's own code makes for this email, and the call that sends it once answered. */
+    async function confirmed(f: Awaited<ReturnType<typeof fixture>>, lead = "") {
+      const effect = () =>
+        system.externalEffect.findUniqueOrThrow({ where: { id: f.target.approvalEffectId } });
+      const sent: unknown[] = [];
+      const connector = {
+        execute: async function* (
+          call: ConnectorCall,
+          { confirmCall }: AdapterContext,
+        ): AsyncGenerator<ConnectorEvent> {
+          const server = await system.mcpServer.findUniqueOrThrow({
+            where: { id: f.connectionId },
+          });
+          await confirmCall?.(mcpAccount(server.id, server.revision));
+          sent.push(call.args);
+          yield { type: "result", data: { content: [] } };
+        },
+      };
+      const { spaceId, userId } = person;
+      const context = { spaceId, userId, connectedConnections: [] } as unknown as AdapterContext;
+      const ctx = {
+        deps: { prisma: f.deps.prisma, connector },
+        run: { spaceId, userId },
+        runId: f.target.runId,
+        secrets: [],
+        context,
+      } as unknown as RunContext;
+      const prepare = async () => {
+        const [, , { route: saved, args }] = (await effect()).request as never as [
+          string,
+          string,
+          { route: ConnectorRoute; args: Record<string, unknown> },
+        ];
+        const route = { ...saved, catalogGroup: "Example Mail" };
+        const name = "mcp__mail__send_message";
+        const connectorCall = { tool: name, args, executionId: "send", route };
+        const applied = { effect: { id: f.target.approvalEffectId } };
+        const call = { name, args, connectorCall, applied } as unknown as ToolCall;
+        return { call, connectorCall };
+      };
+      const { blocks } = await system.message.findUniqueOrThrow({
+        where: { id: f.target.messageId },
+      });
+      const [ask] = blocks as never as [Extract<MessageBlock, { kind: "ask" }>];
+      const card: ApprovalCardOptions = { mandatoryActions: ["send_email"], ownCard: () => ask };
+      await runAsTenant(person, async () => {
+        const { call } = await prepare();
+        const made = await completeCard(ctx, f.target.approvalEffectId, call, card);
+        if ("problem" in made) throw new Error(made.problem);
+        const { block, fingerprints } = made;
+        const shown = {
+          ...block,
+          detail: `${lead}${block.detail}`,
+          secondfireGate: { mandatory: true, fingerprints },
+        };
+        await system.message.update({
+          where: { id: f.target.messageId },
+          data: { blocks: [shown] as never },
+        });
+      });
+      return {
+        sent,
+        send: () =>
+          runAsTenant(person, async () => {
+            const { call, connectorCall } = await prepare();
+            rememberGate(call, card, undefined);
+            let last: ConnectorEvent | undefined;
+            for await (const event of confirmedCall(ctx, call, connectorCall, context))
+              last = event;
+            return last;
+          }),
+        /** Something writes another text on the effect, without a card that shows it. */
+        async change() {
+          const { request } = await effect();
+          const next = structuredClone(request) as never as [string, string, { args: object }];
+          Object.assign(next[2].args, { body: "Never shown" });
+          await system.externalEffect.update({
+            where: { id: f.target.approvalEffectId },
+            data: { request: next as never },
+          });
+        },
+      };
+    }
+
+    it("sends a corrected email, with what its card said first still above it", async () => {
+      const f = await fixture();
+      const mail = await confirmed(f, "This work waits for your yes.\n\n");
+      const next = await f.edit({ version: (await f.view())!.review!.version });
+      const stored = await system.message.findUniqueOrThrow({
+        where: { id: next!.messageId },
+        select: { id: true, blocks: true },
+      });
+      expect(pendingAskIn(stored)!.ask.detail).toMatch(
+        /^This work waits for your yes\.\n\nTo: a@example\.test\nSubject: Revised\n/,
+      );
+      const version = (await f.view(next!))!.review!.version;
+      expect((await f.decide("reserve", undefined, { ...next, version }))?.state).toBe("held");
+      await system.$executeRaw`UPDATE pilot_home_sends SET accepted_at=accepted_at - 6*interval '1 second',release_at=release_at-6*interval '1 second' WHERE id=${version}`;
+      await runAsTenant(person, () => releaseSend(f.deps, { runId: f.target.runId, version }));
+      expect((await f.status())[1]).toBe("approved");
+      expect(await mail.send()).toMatchObject({ type: "result", data: { content: [] } });
+      expect(mail.sent).toEqual([
+        expect.objectContaining({ subject: "Revised", body: "Please review again" }),
+      ]);
+    });
+
+    it("does not send a corrected email that changed after the yes", async () => {
+      const f = await fixture();
+      const mail = await confirmed(f);
+      const next = await f.edit({ version: (await f.view())!.review!.version });
+      const events = f.deps.events;
+      const answer = { ...next!, spaceId: person.spaceId, answeredByUserId: person.userId };
+      expect(
+        await runAsTenant(person, () => events.answerRunInput({ ...answer, answer: "allow" })),
+      ).toBeTruthy();
+      await mail.change();
+      await expect(mail.send()).rejects.toThrow("did not run");
+      expect(mail.sent).toEqual([]);
+    });
+
     it("will not correct another session, reroute a file or edit a live reservation", async () => {
       const f = await fixture();
       expect(await f.edit({}, randomUUID())).toBeNull();
@@ -476,6 +614,23 @@ describe.skipIf(!url || process.env.VERIFY_DATABASE !== "1")(
       expect((await f.view())?.review).toBeUndefined();
       expect(await f.decide("reserve")).toBeNull();
       expect(await f.status()).toEqual(["waiting_input", "intended"]);
+    });
+    it("offers the hold on a routine's card that starts with its deadline", async () => {
+      const f = await fixture();
+      await system.run.update({ where: { id: f.target.runId }, data: { trigger: "routine" } });
+      await system.externalEffect.update({
+        where: { id: f.target.approvalEffectId },
+        data: { approvalDeadline: new Date(Date.now() + 600_000) },
+      });
+      const where = { id: f.target.messageId };
+      const [card] = storedMessageBlocks(await system.message.findUniqueOrThrow({ where }));
+      if (card?.kind !== "ask") throw new Error("Missing card");
+      const show = (detail: string) =>
+        system.message.update({ where, data: { blocks: [{ ...card, detail }] } });
+      await show(`This work is waiting for your yes.\n\n${card.detail}`);
+      expect((await f.view())?.review?.version).toBeDefined();
+      await show(`${card.detail}\n\nSomething else`);
+      expect(await f.view()).toBeNull();
     });
     it("requires the attachment preview and refuses another signed-in member both the offer and receipt", async () => {
       const f = await fixture();

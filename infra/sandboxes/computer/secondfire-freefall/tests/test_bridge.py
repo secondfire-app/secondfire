@@ -57,11 +57,21 @@ class NoticeTest(unittest.TestCase):
 
 
 class SessionTest(unittest.IsolatedAsyncioTestCase):
+    async def test_private_session_rejects_alternate_planners_and_native_batches(self):
+        from freefall.config import Config
+
+        for options in (dict(escalate_model="openai-compatible:other"), dict(planner_tools="auto"),
+                        dict(planner_tools="on")):
+            with self.subTest(options=options), self.assertRaises(ValueError):
+                async with bridge.private_session(Config(provider="fake:demo", **options)):
+                    self.fail("An unapproved planner configuration opened a session")
+
     async def test_real_private_session_does_not_listen_or_post_during_preview(self):
         with tempfile.TemporaryDirectory() as home:
             for label, decision in (("Apri scheda D14", "allow"), ("Apri pagamento", "confirm"),
                                     ("Delete record", "confirm"), ("Sign document", "confirm"),
-                                    ("Log in", "confirm"), ("Invia modulo", "confirm")):
+                                    ("Log in", "confirm"), ("Invia modulo", "confirm"),
+                                    ("Usuń", "confirm"), ("Usun konto", "confirm"), ("Empty Trash", "confirm")):
                 image = Image.new("RGB", (240, 48), "white")
                 ImageDraw.Draw(image).text((40, 10), label, fill="black")
                 buffer = BytesIO()
@@ -113,6 +123,7 @@ class SessionTest(unittest.IsolatedAsyncioTestCase):
                     dict(self.ask, countdown_s=10), dict(self.ask, countdown_s=61),
                     dict(self.ask, summary=self.ask["summary"] + " (always asks: other: button \"Apri pagamento\")"),
                     dict(self.ask, summary=self.ask["summary"] + " (always asks: payment: button \"Pay\")"),
+                    dict(self.ask, summary='press #1 (button "Apri pagamento", for another reason)'),
                     dict(self.ask, cmd_id="other"), dict(self.ask, summary=self.ask["summary"][:20])):
             self.assertEqual(await self.rejected([self.confirm, ("confirm.request", ask)],
                                                  decision="confirm"), [])

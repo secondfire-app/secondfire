@@ -48,6 +48,13 @@ type PresetRow = [id: string, name: string, url: string, site: string, descripti
 /** Services that sign the person in themselves, most widely used first. */
 const SIGN_IN_PRESETS: PresetRow[] = [
   [
+    "x",
+    "X",
+    "https://api.x.com/mcp",
+    "https://x.com",
+    "Search posts, users, bookmarks, trends, and Articles",
+  ],
+  [
     "meta-ads",
     "Meta Ads",
     "https://mcp.facebook.com/ads",
@@ -715,3 +722,6 @@ export function mcpPresetLogo(endpoint?: string | null): string | undefined {
   const key = normalizedPresetUrl(endpoint);
   return key ? presetByEndpoint.get(key)?.logo : undefined;
 }
+
+/** Apps that charge on the owner's behalf. */
+export const PURCHASE_CONNECTOR_SLUGS = new Set(["stripe", "shopify", "paypal", "square"]); // SECONDFIRE: command-lab

@@ -26,6 +26,7 @@ import type { ActionApprovalRule } from "@secondfire/core";
 import {
   connectorKindFromToolName,
   connectorToolApprovalIdentity,
+  errorMessage,
   isAbortError,
   watchToolRefusal,
 } from "@secondfire/core";
@@ -46,6 +47,7 @@ import { sandboxKindCapabilities } from "../computers/sandbox/sandbox-kind-capab
 import { teamBotWorkspaceDirectory } from "../computers/screens/computer-support.js";
 import { connectedContextFor } from "../integrations/connection-context.js";
 import { loadPurchaseRedactions } from "../payments/purchase-service.js";
+import { runsOnlyWithConsent } from "../runs/tools/freefall/mandatory-actions.js"; // SECONDFIRE: command-lab
 import {
   loadLoginPasswordRedactions,
   shellCommandEnvironment,
@@ -61,6 +63,7 @@ import { storedWatchFilter } from "./routine-triggers.js";
 import {
   ROUTINE_WATCH_NOTE_START,
   routineMcpEventNote,
+  routineNoisyHttpWatchHint,
   routineRestockNote,
   routineWatchNote,
 } from "./routine-watch.prompt.js";
@@ -81,12 +84,7 @@ import {
   RoutineWatchRetry,
   RoutineWatchToolFailure,
 } from "./routine-watch-errors.js";
-import {
-  clip,
-  errorText,
-  readHeldComputer,
-  withWatchComputerLease,
-} from "./routine-watch-lease.js";
+import { clip, readHeldComputer, withWatchComputerLease } from "./routine-watch-lease.js";
 import type { Reading } from "./routine-watch-reading.js";
 import {
   compareReading,
@@ -417,7 +415,7 @@ async function readTool(
   } catch (error) {
     if (await blockedMcpWatch(deps.prisma, routine, toolName)) throw new RoutineWatchRetry();
     throw new RoutineWatchToolFailure(
-      `Could not list the integration's tools: ${errorText(error)}`,
+      `Could not list the integration's tools: ${errorMessage(error)}`,
     );
   }
   // Discovery waits on every provider; the tool call gets its own full budget.
@@ -497,7 +495,7 @@ async function readTool(
       else if (event.type === "error") failure = event.message;
     }
   } catch (error) {
-    failure = errorText(error);
+    failure = errorMessage(error);
   }
   if (data && typeof data === "object") {
     const result = data as { isError?: boolean; error?: unknown };
@@ -656,11 +654,7 @@ export async function tickRoutineWatch(
       }
       return { run: false };
     }
-    const reason = corruptState
-      ? "The saved MCP event cursor is invalid."
-      : error instanceof Error
-        ? error.message
-        : String(error);
+    const reason = corruptState ? "The saved MCP event cursor is invalid." : errorMessage(error);
     const paused = await deps.prisma.routine.updateMany({
       where: scheduledWatch(routine, scheduledAt),
       data: {
@@ -696,19 +690,25 @@ export async function tickRoutineWatch(
   const delay = Math.max(interval, outcome.delayMs ?? 0);
   const nextRunAt = new Date(base + delay);
   if (outcome.changed) {
+    const consecutiveChanges = (previous?.consecutiveChanges ?? 0) + 1;
+    const baseNote = outcome.batch
+      ? routineMcpEventNote(outcome.batch)
+      : watch.kind === "restock"
+        ? routineRestockNote(watch.variant, outcome.state.detail)
+        : routineWatchNote(
+            describeRoutineWatch(watch),
+            outcome.state.detail,
+            watch.kind === "tool",
+          );
+    const noisyHint =
+      watch.kind === "http" && !watch.track?.length && consecutiveChanges >= 3
+        ? routineNoisyHttpWatchHint(consecutiveChanges)
+        : "";
     return {
       run: true,
-      state: outcome.state,
+      state: { ...outcome.state, consecutiveChanges },
       nextRunAt,
-      note: outcome.batch
-        ? routineMcpEventNote(outcome.batch)
-        : watch.kind === "restock"
-          ? routineRestockNote(watch.variant, outcome.state.detail)
-          : routineWatchNote(
-              describeRoutineWatch(watch),
-              outcome.state.detail,
-              watch.kind === "tool",
-            ),
+      note: `${baseNote}${noisyHint}`,
     };
   }
   if (await endWatchPastItsEnd(deps, routine, nextRunAt, scheduledAt)) return { run: false };
@@ -820,6 +820,6 @@ export async function validateRoutineWatch(
 
 /** A batch or explicit-approval tool is never a declared read. */
 export function declaredRead(tool: ConnectorTool): boolean | undefined {
-  if (tool.explicitApproval) return false;
+  if (tool.explicitApproval || runsOnlyWithConsent(tool)) return false; // SECONDFIRE: command-lab
   return tool.batch ? undefined : tool.readOnly;
 }

@@ -39,6 +39,7 @@ export function McpApprovalCard({
   threadId,
   messageId,
   block,
+  onDone,
   accessibilityActions,
   onAccessibilityAction,
 }: {
@@ -46,6 +47,7 @@ export function McpApprovalCard({
   threadId?: string;
   messageId?: string;
   block: Extract<MessageBlock, { kind: "mcp_approval" }>;
+  onDone?: () => void | Promise<void>;
   accessibilityActions?: ViewProps["accessibilityActions"];
   onAccessibilityAction?: ViewProps["onAccessibilityAction"];
 }) {
@@ -89,8 +91,14 @@ export function McpApprovalCard({
       return "connected";
     },
     onSaved: (result) => {
-      if (typeof result === "string") setLocalStatus(result);
-      else setSetup(result);
+      if (typeof result === "string") {
+        setLocalStatus(result);
+        if (result === "connected" || result === "dismissed") {
+          void onDone?.();
+        }
+      } else {
+        setSetup(result);
+      }
     },
     onFailed: (reason, action) =>
       Alert.alert(

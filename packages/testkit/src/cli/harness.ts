@@ -4,10 +4,12 @@ import { mkdir, rename, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { pipeline } from "node:stream/promises";
 import type { createApp } from "@secondfire/api/app";
+import { errorMessage } from "@secondfire/core";
 import { loadRootEnv } from "@secondfire/core/node/load-root-env";
 import type { runAsSystem as RunAsSystem } from "@secondfire/db";
 import { stageSecondfireMigrations } from "@secondfire/secondfire/stage-migrations"; // SECONDFIRE: install
 import { TEST_BILLING_CONFIGURATION } from "../billing-configuration.js";
+import { fastTestPasswordHasher } from "../fast-password-hasher.js";
 import { createModelConnectionFixtureFetch } from "../model-connection-fixture.js";
 import { pinLocalSecretStore } from "../pin-secret-store.js";
 import { PluginMarketplaceFixture } from "../plugin-marketplace-fixture.js";
@@ -161,11 +163,18 @@ async function main() {
     // Avoid unhandled rejection if migrations or API boot fail before we await shard discovery.
     balancedSpecsPromise.catch(() => undefined);
 
-    const [adapters, db] = await Promise.all([
-      import("@secondfire/adapters"),
-      import("@secondfire/db"),
-    ]);
-    await migrateOrRestoreSchema(migrationUrl, db, adapters);
+    const db = await import("@secondfire/db");
+    // Overlap API module transpilation/loading with schema restore and role provisioning.
+    const apiModulesPromise = !integration
+      ? Promise.all([
+          import("@secondfire/adapters"),
+          import("@secondfire/api/app"),
+          import("@hono/node-server"),
+        ])
+      : null;
+    apiModulesPromise?.catch(() => undefined);
+
+    await migrateOrRestoreSchema(migrationUrl, db);
     await db.provisionRuntimeRole(migrationUrl, databaseUrl);
 
     if (integration) {
@@ -223,6 +232,8 @@ async function main() {
       return;
     }
 
+    if (!apiModulesPromise) throw new Error("API modules were not preloaded");
+    const [adapters, { createApp }, { serve }] = await apiModulesPromise;
     const {
       ComposioConnector,
       FakeComposioClient,
@@ -234,10 +245,6 @@ async function main() {
       UserDeviceEmulator,
     } = adapters;
     const { drainUnscopedDatabaseAccess, runAsSystem } = db;
-    const [{ createApp }, { serve }] = await Promise.all([
-      import("@secondfire/api/app"),
-      import("@hono/node-server"),
-    ]);
     const thirdParties = new ThirdPartyConnectorEmulator();
     const marketplace = new PluginMarketplaceFixture(thirdParties.fetch);
     const pipedream = new PipedreamConnector(
@@ -269,6 +276,7 @@ async function main() {
       pluginMarketplaceRead: marketplace.index,
       integrationsCatalogUrl: "https://catalog.example.test/",
       userDevices,
+      passwordHasher: fastTestPasswordHasher,
     });
     let activeRequests = 0;
     const requestWaiters = new Set<() => void>();
@@ -418,18 +426,14 @@ async function waitForHealth(url: string, ms: number) {
       if (res.ok) return;
       last = `${res.status}`;
     } catch (error) {
-      last = error instanceof Error ? error.message : String(error);
+      last = errorMessage(error);
     }
     await new Promise((r) => setTimeout(r, 200));
   }
   throw new Error(`API health check failed for ${url}: ${last}`);
 }
 
-async function migrateOrRestoreSchema(
-  migrationUrl: string,
-  db: typeof import("@secondfire/db"),
-  adapters: typeof import("@secondfire/adapters"),
-) {
+async function migrateOrRestoreSchema(migrationUrl: string, db: typeof import("@secondfire/db")) {
   const schemaCachePath = process.env.CI_POSTGRES_SCHEMA_CACHE?.trim();
   const containerName = process.env.CI_POSTGRES_CONTAINER?.trim();
   const parsed = new URL(migrationUrl);
@@ -491,6 +495,7 @@ async function migrateOrRestoreSchema(
   } finally {
     staged?.cleanup(); // SECONDFIRE: install
   }
+  const adapters = await import("@secondfire/adapters");
   await adapters.migrateJobQueue(migrationUrl);
 
   if (schemaCachePath && containerName) {

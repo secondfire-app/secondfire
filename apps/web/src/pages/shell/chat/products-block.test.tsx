@@ -1,4 +1,4 @@
-// @vitest-environment jsdom
+// @vitest-environment ctrl-dom
 import { i18n } from "@lingui/core";
 import { RemoteImagesContext } from "@secondfire/chat-ui/web";
 import type { ProductItem } from "@secondfire/contracts";

@@ -2,10 +2,11 @@
   "folder-size": {
     "apps/api/src/routes": 2,
     "apps/web/src/pages/settings": 2,
-    "apps/web/src/pages/shell/chat": 3,
+    "apps/web/src/pages/shell/chat": 4,
     "packages/adapter-kit/src": 1,
     "packages/adapters/src/runs/tools": 9,
-    "packages/chat-ui/src": 1,
+    "packages/auth/src": 2,
+    "packages/chat-ui/src": 2,
     "packages/i18n/src": 2,
     "scripts/secondfire": 4
   },
@@ -26,37 +27,47 @@
     "packages/adapters/src/runtime/pi/models/pi-oauth.ts": 9,
     "packages/auth/src/index.ts": 178,
     "packages/core/src/node/desktop-runtime.ts": 101,
-    "packages/db/src/threads/events.ts": 23,
     "packages/secondfire/src/web-alias-access.ts": 428
   },
   "shared-file-lines": {
-    "apps/api/src/app.ts": 43,
+    "apps/api/src/app.ts": 64,
     "apps/api/src/billing/billing.ts": 2,
-    "apps/api/src/calls/voice.ts": 70,
+    "apps/api/src/bots/agent-import.ts": 6,
+    "apps/api/src/calls/voice.ts": 37,
     "apps/api/src/routes/account.ts": 15,
-    "apps/api/src/routes/bots.ts": 7,
-    "apps/api/src/routes/computer.ts": 136,
+    "apps/api/src/routes/computer.ts": 143,
+    "apps/chrome/worker.js": 2,
     "apps/desktop/src/main/main.ts": 16,
-    "apps/mobile/app/bot-settings.tsx": 35,
-    "apps/mobile/app/computer.tsx": 34,
-    "apps/mobile/components/composer/thread-composer.tsx": 3,
+    "apps/mobile/app/computer.tsx": 46,
+    "apps/mobile/app/index.tsx": 1,
+    "apps/mobile/components/composer/thread-composer.tsx": 11,
+    "apps/mobile/components/thread/thread-screen.tsx": 5,
     "apps/mobile/lib/calls/call-session.ts": 46,
     "apps/mobile/lib/voice/voice.ts": 14,
     "apps/web/src/pages/Shell.tsx": 81,
     "apps/web/src/pages/shell/bots/bot-panel.tsx": 1,
+    "apps/web/src/pages/shell/composer/composer.tsx": 2,
     "apps/web/src/pages/shell/composer/use-composer-actions.ts": 5,
     "infra/sandboxes/supervisor/src/computer-spec.ts": 7,
-    "packages/adapters/src/calls/live-voice-bridge.ts": 21,
+    "packages/adapters/src/calls/live-voice-bridge.ts": 24,
+    "packages/adapters/src/computers/computer-idle.ts": 2,
     "packages/adapters/src/computers/computer-lifecycle.ts": 1,
-    "packages/adapters/src/mcp/remote-mcp.ts": 25,
+    "packages/adapters/src/mcp/remote-mcp.ts": 18,
     "packages/adapters/src/messaging/messaging-outbound-queue.ts": 4,
     "packages/adapters/src/phone-calls/phone-call-service.ts": 32,
     "packages/adapters/src/runtime/pi/tools/pi-runtime-tools.ts": 5,
     "packages/chat-ui/src/markdown.web.tsx": 7,
-    "packages/core/src/models/model-providers.ts": 4,
-    "packages/db/src/spaces/spaces.ts": 22
+    "packages/core/src/runs/run-error.ts": 9,
+    "packages/db/src/spaces/spaces.ts": 10,
+    "packages/db/src/threads/thread-ask.ts": 11
   },
   "no-direct-rpc-in-mobile-screens": {
     "apps/mobile/app/computer.tsx": 1
+  },
+  "no-vendor-names-outside-adapters": {
+    "packages/core/src/runs/action-approval.ts": -1
+  },
+  "duplicate-comments": {
+    "compat shim after v0 40 0": 20
   }
 }

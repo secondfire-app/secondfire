@@ -1,4 +1,4 @@
-// @vitest-environment jsdom
+// @vitest-environment ctrl-dom
 
 import type * as UiWeb from "@secondfire/ui-web";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";

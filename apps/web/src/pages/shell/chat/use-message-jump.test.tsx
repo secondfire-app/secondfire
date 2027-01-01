@@ -1,4 +1,4 @@
-// @vitest-environment jsdom
+// @vitest-environment ctrl-dom
 
 import type { Bot } from "@secondfire/contracts";
 import { foldPeerReplies } from "@secondfire/core";
@@ -84,6 +84,7 @@ function Harness({
   activeGroupId.current = inGroup ? id : undefined;
   const thread = {
     snapshot: null,
+    snapshotRef: useRef(null), // SECONDFIRE: call-order
     commitSnapshot,
     routines: [],
     setRoutines: () => undefined,

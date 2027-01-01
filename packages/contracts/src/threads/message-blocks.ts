@@ -17,6 +17,7 @@ import { ToolQuestionSchema } from "../integrations/tool-question.js";
 import { PhoneCallEndReason, PhoneCallStatus } from "../phone-calls/phone-calls.js";
 import { MAX_CHART_DATA_ROWS } from "./chart-limits.js";
 import { PointSourceBlock } from "./point-sources.js";
+import { SecondfireGateSchema } from "./secondfire-gate.js"; // SECONDFIRE: command-lab
 
 export const MessageRole = z.enum(["user", "bot", "system"]);
 export const BotMessageIntent = z.enum(["request", "result", "question", "status", "fyi"]);
@@ -168,6 +169,7 @@ export const MessageBlock = z.discriminatedUnion("kind", [
     computerProposal: z.literal(true).optional(), // SECONDFIRE: command-lab
     loginUsername: z.string().optional(), // SECONDFIRE: freefall-engine
     engineExpiresAt: z.number().int().positive().optional(), // SECONDFIRE: freefall-engine
+    secondfireGate: SecondfireGateSchema.optional(), // SECONDFIRE: command-lab
     outgoingDraft: OutgoingDraft.optional(),
     instructionUpdate: z
       .object({
@@ -263,7 +265,7 @@ export const MessageBlock = z.discriminatedUnion("kind", [
     name: z.string(),
     description: z.string(),
     logo: z.string().nullable(),
-    status: z.enum(["pending", "connected"]),
+    status: z.enum(["pending", "connected", "dismissed"]),
   }),
   z.object({
     kind: z.literal("connect"),

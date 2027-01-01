@@ -7,8 +7,7 @@ import {
   classifyShellCommand,
   connectorKindFromToolName,
   connectorToolApprovalIdentity,
-  decisiveActionApprovalRules,
-  freefallOnceOnly, // SECONDFIRE: command-lab
+  decisiveActionApprovalRules, // SECONDFIRE: command-lab
   lastingWriteKind,
   planActionGate,
   repeatsDeniedAction,
@@ -50,6 +49,8 @@ import { PHONE_APP_USAGE_TOOL } from "../../devices/tools/phone-app-usage.tool-d
 import { macReadGate, macReadKinds } from "../../mac-messages/secondfire-mac-reads.js"; // SECONDFIRE: mac-reads
 import { confirmSend, gmailReview, needsGmailReview } from "../../mcp/secondfire-gmail-send.js"; // SECONDFIRE: gmail-send
 import { reportBotMessageWait } from "../../messaging/bot-messages.js";
+import { prepareBusinessReply } from "../../messaging/team-chat/secondfire-business-files.js"; // SECONDFIRE: business-files
+import { REPLY_BUSINESS_CHAT } from "../../messaging/team-chat/team-chat-tools.tool-definition.js";
 import { findConnectedModelCredential } from "../../models/model-selection.js";
 import { paidRequestEffect } from "../../payments/paid-request.js";
 import type { PurchaseApproval } from "../../payments/purchase-gate.js";
@@ -79,7 +80,11 @@ import { publishNarrationBeforeAsk } from "../lifecycle/run-progress.js"; // SEC
 import { scheduleHeldPendingSteering } from "../lifecycle/secondfire-pending-steering.js"; // SECONDFIRE: single-turn-chat
 import { locationInputRefusal, refusal } from "../turn/tool-refusal.js";
 import { connectorReads, personalActionsInScope } from "./connector-reads.js";
-import { approvalBlock, notifyApproval } from "./freefall/card.js"; // SECONDFIRE: command-lab
+import { approvalBlock, cardDeadline, notifyApproval } from "./freefall/card.js"; // SECONDFIRE: command-lab
+import { refuseUnshowable } from "./freefall/complete-card.js"; // SECONDFIRE: command-lab
+import { rememberGate } from "./freefall/confirmed/confirmed-call.js"; // SECONDFIRE: command-lab
+import { settleGroup } from "./freefall/confirmed/group-progress.js"; // SECONDFIRE: command-lab
+import * as mandatory from "./freefall/mandatory-actions.js"; // SECONDFIRE: command-lab
 import { refuseUnreadCall } from "./interrupted-actions/secondfire-interrupted-actions.js"; // SECONDFIRE: interrupted-actions
 import { writeReachesCommandControlFile } from "./run-file-links.js";
 import { auditToolCall } from "./run-tool-audit.js";
@@ -91,7 +96,11 @@ import { SUGGEST_APPROVAL_RULE } from "./run-tools-approval-rules.js";
 import { emailApprovalPreview } from "./run-tools-email.js";
 import { callMediaTool } from "./run-tools-files.js";
 import { callPaidService } from "./run-tools-integrations.js";
-import { USER_COMPUTER_TOOLS, userComputerCallRefusal } from "./run-tools-user-computer.js";
+import {
+  USER_COMPUTER_TOOLS,
+  userComputerCallRefusal,
+  userComputerCardArgs,
+} from "./run-tools-user-computer.js";
 import * as freefallGate from "./secondfire-freefall-gate.js"; // SECONDFIRE: command-lab
 import { isBotRoutineShell } from "./secondfire-routine-shell.js"; // SECONDFIRE: command-lab
 
@@ -236,6 +245,15 @@ export async function gateToolCall(
     args = urlWatch ? { ...args, watch: { ...watch, url: fetchUrl } } : { ...args, url: fetchUrl };
     effectRequest = name === "paid_request" ? paidRequestEffect(args) : args;
   }
+  // SECONDFIRE: business-files
+  const business =
+    name === REPLY_BUSINESS_CHAT
+      ? await prepareBusinessReply(ctx, args, Boolean(approvedEffectKey))
+      : undefined;
+  if (business) {
+    if ("result" in business) return { result: business.result };
+    ({ args, effectRequest } = business);
+  }
 
   const mode = await approvalModeForRunContext(ctx);
   const isShellTool = name === "shell" || name === "user_computer_shell";
@@ -331,7 +349,8 @@ export async function gateToolCall(
   const macRead = await macReadGate(ctx, name, args, approvalResolved); // SECONDFIRE: mac-reads
   if (macRead) ({ args, effectRequest } = macRead); // SECONDFIRE: mac-reads
   // SECONDFIRE: command-lab
-  const freefallOnce = freefallOnceOnly(name);
+  const mandatoryActions = mandatory.mandatoryActions(name, connectorTool, args);
+  const freefallOnce = mandatoryActions.length > 0 || business?.hasFiles === true; // SECONDFIRE: business-files
   const freefallState = await freefallGate.forRequest(
     ctx,
     request,
@@ -689,16 +708,19 @@ export async function gateToolCall(
         : undefined,
     outgoingDraft: connectorTool?.outgoingDraft,
     allowOutgoingDraft:
-      Boolean(
+      name === REPLY_BUSINESS_CHAT ||
+      (Boolean(
         name === "send_email" ||
           connectorTool?.outgoingDraft ||
           connectorTool?.batch?.outgoingDrafts,
       ) &&
-      (personalDraft || ctx.source.ownerStartedRun) &&
-      !ctx.source.messagingChannelRun &&
-      !ctx.thread.groupId,
+        (personalDraft || ctx.source.ownerStartedRun) &&
+        !ctx.source.messagingChannelRun &&
+        !ctx.thread.groupId),
     ...freefallGate.freefallCardOptions(freefallState, ctx), // SECONDFIRE: command-lab
+    mandatoryActions,
   };
+  rememberGate(call, card, connectorTool); // SECONDFIRE: command-lab
 
   if (applied?.duplicate) {
     const gate = resolveDuplicateEffectGate(applied.effect, name);
@@ -754,7 +776,8 @@ export async function gateToolCall(
         if (current?.status === "waiting_input") {
           return { result: pauseForApproval(ctx) };
         }
-        return { result: await requestApproval(ctx, call, card) };
+        const unshowable = await refuseUnshowable(ctx, call, card); // SECONDFIRE: command-lab
+        return { result: unshowable ?? (await requestApproval(ctx, call, card)) }; // SECONDFIRE: command-lab
       }
     } else if (gate.action === "uncertain") {
       return {
@@ -772,7 +795,8 @@ export async function gateToolCall(
       if (freefall) await freefallGate.setFreefallRedirect(ctx, false); // SECONDFIRE: command-lab
     }
   } else if (needsApproval && applied) {
-    return { result: await requestApproval(ctx, call, card) };
+    const unshowable = await refuseUnshowable(ctx, call, card); // SECONDFIRE: command-lab
+    return { result: unshowable ?? (await requestApproval(ctx, call, card)) }; // SECONDFIRE: command-lab
   } else if ((call.bypassApproval || attachesScreenshot) && applied) {
     const early = await call.claimOrReturn("intended");
     if (early !== undefined) return { result: early, replayed: true };
@@ -843,6 +867,8 @@ async function settleToolUncertainty(
   effectId: string,
   toolName: string,
 ) {
+  const group = await settleGroup(ctx.deps.prisma, effectId); // SECONDFIRE: command-lab
+  if (group) return group; // SECONDFIRE: command-lab
   const native = await recoverNativeWrite(ctx, call);
   if (native && (await completeEffect(ctx.deps.prisma, effectId, "executing", native)))
     return native;
@@ -879,13 +905,19 @@ function requestApproval(ctx: RunContext, call: ToolCall, card: ApprovalCardOpti
   // its card; the others wait for that pause. Otherwise a later call's save could make
   // the turn resume a call other than the one the user approved.
   if (approval.request) return approval.request.then(() => pauseForApproval(ctx));
-  approval.request = showApprovalCard(ctx, call, card);
-  return approval.request;
+  // A card that failed to show paused nothing, so a later call may ask again.
+  const request = showApprovalCard(ctx, call, card).catch((error: unknown) => {
+    approval.request = undefined;
+    throw error;
+  });
+  approval.request = request;
+  return request;
 }
 
 async function showApprovalCard(ctx: RunContext, call: ToolCall, card: ApprovalCardOptions) {
   const { deps, run, runId, bot } = ctx; // SECONDFIRE: command-lab
-  const { name, executionId, applied } = call;
+  const { name, args, executionId, applied } = call;
+  const expiresAt = cardDeadline(ctx, card); // SECONDFIRE: command-lab
   if (!(await renewRunLease(deps, runId, ctx.workerId, ctx.fence))) {
     // Another worker owns the run now; exit without leaving a local pause card.
     return pauseForApproval(ctx);
@@ -897,6 +929,9 @@ async function showApprovalCard(ctx: RunContext, call: ToolCall, card: ApprovalC
   await ctx.computer.checkpoint.flush();
   await persistTurnCheckpoint(ctx, executionId);
   await ctx.settleRunningHelpers();
+  const cardArgs = USER_COMPUTER_TOOLS.has(name)
+    ? await userComputerCardArgs(ctx, name, args)
+    : args;
   const paused = await deps.events.pauseRunForInput({
     spaceId: run.spaceId,
     threadId: run.threadId,
@@ -913,7 +948,7 @@ async function showApprovalCard(ctx: RunContext, call: ToolCall, card: ApprovalC
         trigger: run.trigger,
         runId,
         effectId: applied!.effect.id,
-        expireAfterMs: freefallGate.freefallExpiryMs(card.freefallProposal), // SECONDFIRE: command-lab
+        expiresAt, // SECONDFIRE: command-lab
       });
       // SECONDFIRE: home-send
       if (deadline && pilotEnabled())
@@ -922,7 +957,7 @@ async function showApprovalCard(ctx: RunContext, call: ToolCall, card: ApprovalC
           data: { approvalDeadline: deadline },
         });
     },
-    blocks: [await approvalBlock(ctx, call, card)], // SECONDFIRE: command-lab
+    blocks: [await approvalBlock(ctx, call, card, cardArgs, expiresAt)], // SECONDFIRE: command-lab
   });
   // Lost the lease. Pausing without a card would strand the run.
   if (!paused) {
@@ -936,6 +971,6 @@ async function showApprovalCard(ctx: RunContext, call: ToolCall, card: ApprovalC
     );
   await enqueueSteeringContinuation(deps, paused.continuationRunId);
   await reportBotMessageWait(deps, run, bot, `approve ${name}`, ctx.attempt.id);
-  await notifyApproval(ctx, call, card, paused.messageId); // SECONDFIRE: command-lab
+  await notifyApproval(ctx, call, card, paused.messageId, expiresAt); // SECONDFIRE: command-lab
   return pauseForApproval(ctx);
 }

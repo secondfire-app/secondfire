@@ -197,4 +197,58 @@ describe("withSecondfireMobileConfig", () => {
       ],
     ]);
   });
+
+  it("builds one signed target for TestFlight and leaves the encryption answer open", () => {
+    process.env.EXPO_PUBLIC_SECONDFIRE_PILOT = "1";
+    process.env.SECONDFIRE_IOS_TESTFLIGHT = "1";
+    delete process.env.RAKAZO_UPDATES_URL;
+
+    const configure = withSecondfireMobileConfig(mobileRoot, () => ({
+      ...detachedBaseConfig(),
+      ios: {
+        bundleIdentifier: "com.example.secondfire.testflight",
+        buildNumber: "1",
+        config: { usesNonExemptEncryption: false },
+        entitlements: { "com.apple.developer.usernotifications.communication": true },
+        associatedDomains: ["webcredentials:secondfire.app"],
+        infoPlist: { UIBackgroundModes: ["voip", "audio", "remote-notification"] },
+      },
+      plugins: [
+        "./plugins/with-share-extension",
+        "./plugins/with-agent-notifications",
+        "./plugins/with-app-intents",
+        "./plugins/with-apple-watch",
+        ["expo-sharing", { ios: { enabled: true } }],
+        ["expo-notifications", {}],
+      ],
+    }));
+
+    for (const missing of ["", "0", "1.2.3.4", "12-beta"]) {
+      process.env.SECONDFIRE_IOS_BUILD_NUMBER = missing;
+      expect(() => configure({ config: {} })).toThrow(/SECONDFIRE_IOS_BUILD_NUMBER/);
+    }
+
+    process.env.SECONDFIRE_IOS_BUILD_NUMBER = "12.1";
+    const result = configure({ config: {} }) as {
+      ios: Record<string, unknown> & { infoPlist: { UIBackgroundModes: string[] } };
+      updates: unknown;
+      plugins: unknown[];
+    };
+    expect(result.ios).toMatchObject({
+      buildNumber: "12.1",
+      config: {},
+      infoPlist: { UIBackgroundModes: ["audio"] },
+    });
+    expect(result.ios.associatedDomains).toBeUndefined();
+    expect(result.ios.config).not.toHaveProperty("usesNonExemptEncryption");
+    expect(result.ios.entitlements).toBeUndefined();
+    expect(result.updates).toEqual({ enabled: false });
+    expect(result.plugins).toEqual([
+      ["expo-sharing", { ios: { enabled: false } }],
+      ["expo-notifications", expect.objectContaining({ mode: "production" })],
+    ]);
+
+    process.env.SECONDFIRE_IOS_PERSONAL_TEAM = "1";
+    expect(() => configure({ config: {} })).toThrow(/not both/);
+  });
 });

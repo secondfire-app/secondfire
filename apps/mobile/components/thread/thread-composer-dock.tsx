@@ -3,7 +3,7 @@ import { useLingui } from "@lingui/react/macro";
 import { replyAttachment } from "@secondfire/core";
 import { typeScale } from "@secondfire/ui-tokens";
 import type { ReactNode } from "react";
-import { useContext, useEffect, useRef, useState } from "react";
+import { memo, useContext, useEffect, useRef, useState } from "react";
 import type { ScrollViewInstance } from "react-native";
 import {
   Image,
@@ -36,7 +36,7 @@ import { ThreadEdgeFade } from "./thread-edge-fade";
  * Holds the composer above the keyboard, with the reply being written and the draft's
  * attachments over it.
  */
-export function ThreadComposerDock({
+export const ThreadComposerDock = memo(function ThreadComposerDock({
   hidden,
   hasFooter, // SECONDFIRE: work-continuity
   keyboardProgress,
@@ -253,7 +253,7 @@ export function ThreadComposerDock({
       </Animated.View>
     </View>
   );
-}
+});
 
 function PendingAttachmentChip({
   attachment,

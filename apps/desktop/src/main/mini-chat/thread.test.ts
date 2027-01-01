@@ -513,3 +513,29 @@ it("invalidates a stale send target on any mismatched snapshot, event or older p
     expect(run.chat.current).toBeUndefined();
   }
 });
+
+// SECONDFIRE: call-order
+it("shows a line that a call wrote among the ones read earlier while the stream was down", async () => {
+  const late = { ...message(3, "Said on the call"), id: "late" };
+  const get = vi.fn<MiniRpc["get"]>(async () =>
+    snapshot({
+      ...{ messages: [message(60), message(61)], olderCursor: 60, cursor: 70 },
+      placed: [late],
+    }),
+  );
+  const run = watch(snapshot({ messages: [message(2), message(4), message(60)], olderCursor: 2 }), {
+    events: [{ type: "run.completed", payload: {} }],
+    refresh: get,
+  });
+  try {
+    await vi.waitFor(() => expect(get).toHaveBeenCalled());
+    await vi.waitFor(() =>
+      expect(run.chat.current?.messages.map(({ id }) => id)).toEqual([
+        ...["m2", "late", "m4", "m60", "m61"],
+      ]),
+    );
+    expect(get.mock.calls[0]![0]).toEqual({ botId: target.botId, since: 7 });
+  } finally {
+    run.chat.close();
+  }
+});

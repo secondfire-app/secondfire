@@ -53,7 +53,8 @@ class RakazoLiveAudioModule : Module() {
   private val sessionCounter = AtomicInteger(0)
   private val playbackGeneration = AtomicInteger(0)
   private val writtenFrames = AtomicLong(0)
-  private val playQueue = LinkedBlockingQueue<Pair<Int, ByteArray>>()
+  private val playQueue = LinkedBlockingQueue<Triple<Int, ByteArray, Int?>>() // SECONDFIRE: call-order
+  private val playedChunks = SecondfirePlayedChunks() // SECONDFIRE: call-order
 
   private var meeting: MeetingCapture? = null
   private var interruptedMeeting: String? = null
@@ -71,7 +72,8 @@ class RakazoLiveAudioModule : Module() {
 
   override fun definition() = ModuleDefinition {
     Name("RakazoLiveAudio")
-    Events("onAudio", "onPlaybackDrained", "onFailed", "onMeetingBlock", "onMeetingLevel", "onMeetingError")
+    Constant("reportsPlayed") { true } // SECONDFIRE: call-order
+    Events("onAudio", "onPlaybackDrained", "onPlayed", "onFailed", "onMeetingBlock", "onMeetingLevel", "onMeetingError")
 
     AsyncFunction("startMeeting") { uri: String, sampleRate: Int ->
       synchronized(lock) {
@@ -97,7 +99,7 @@ class RakazoLiveAudioModule : Module() {
       startEngine(sampleRate)
     }
 
-    Function("play") { base64: String ->
+    Function("play") { base64: String, _: Double?, id: Int? -> // SECONDFIRE: call-order
       if (!running.get()) return@Function
       val bytes = try {
         Base64.decode(base64, Base64.DEFAULT)
@@ -105,7 +107,7 @@ class RakazoLiveAudioModule : Module() {
         return@Function
       }
       if (bytes.size >= 2) {
-        playQueue.offer(playbackGeneration.get() to bytes)
+        playQueue.offer(Triple(playbackGeneration.get(), bytes, id)) // SECONDFIRE: call-order
       }
     }
 
@@ -256,6 +258,7 @@ class RakazoLiveAudioModule : Module() {
     var speaking = false
     var burstGen = playbackGeneration.get()
     while (running.get() && sessionCounter.get() == mySession) {
+      reportPlayed(track) // SECONDFIRE: call-order
       val head = try {
         if (paused.get()) {
           Thread.sleep(50)
@@ -270,6 +273,7 @@ class RakazoLiveAudioModule : Module() {
         if (burstGen == playbackGeneration.get()) {
           if (ranDryAt == 0L) {
             waitForTrackDrain(track, mySession, burstGen)
+            reportPlayed(track) // SECONDFIRE: call-order
             ranDryAt = SystemClock.elapsedRealtime()
           }
           // A gap in the network is not the end of the reply.
@@ -284,7 +288,7 @@ class RakazoLiveAudioModule : Module() {
         ranDryAt = 0L
         continue
       }
-      val (gen, bytes) = head
+      val (gen, bytes, id) = head // SECONDFIRE: call-order
       // Speech that comes after everything before it was heard. Holding the lead again leaves one
       // pause; without it every later chunk would leave a gap of its own.
       val late = speaking && gen == burstGen && hasPlayedAll(track)
@@ -304,6 +308,7 @@ class RakazoLiveAudioModule : Module() {
         speaking = true
         val written = track.write(bytes, 0, bytes.size)
         if (written > 0) writtenFrames.addAndGet((written / 2).toLong())
+        if (id != null && written == bytes.size) playedChunks.wrote(id, writtenFrames.get()) // SECONDFIRE: call-order
       }
     }
   }
@@ -404,6 +409,16 @@ class RakazoLiveAudioModule : Module() {
     focusRequest = null
   }
 
+  // SECONDFIRE: call-order
+  private fun reportPlayed(track: AudioTrack) = synchronized(playbackLock) {
+    val frame = try {
+      track.playbackHeadPosition.toLong() and 0xffffffffL
+    } catch (_: IllegalStateException) {
+      return@synchronized
+    }
+    playedChunks.playedTo(frame).forEach { sendEvent("onPlayed", mapOf("id" to it)) }
+  }
+
   private fun hasPlayedAll(track: AudioTrack): Boolean = try {
     (track.playbackHeadPosition.toLong() and 0xffffffffL) >= writtenFrames.get()
   } catch (_: IllegalStateException) {
@@ -432,6 +447,7 @@ class RakazoLiveAudioModule : Module() {
     synchronized(playbackLock) {
       playbackGeneration.incrementAndGet()
       writtenFrames.set(0)
+      playedChunks.clear() // SECONDFIRE: call-order
       playQueue.clear()
       val track = audioTrack ?: return
       if (!running.get()) return
@@ -457,6 +473,7 @@ class RakazoLiveAudioModule : Module() {
     sessionCounter.incrementAndGet()
     playbackGeneration.incrementAndGet()
     writtenFrames.set(0)
+    playedChunks.clear() // SECONDFIRE: call-order
     playQueue.clear()
 
     val recordToClose = audioRecord

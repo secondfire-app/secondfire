@@ -155,6 +155,19 @@ describe("what opens the voice again", () => {
     expect(c.heard).toEqual(["(risposta)", answer]);
   });
 
+  it("keeps what the voice says of its own before the answer, and not the reading", () => {
+    const c = call();
+    const lines = (text: string) =>
+      c.gate
+        .accept({ type: "transcript", speaker: "agent", text })
+        .map((event) => event.type === "transcript" && (event.relayed ?? false));
+    c.gate.begin("lead");
+    c.answer("lead", "Hai due lead nuovi.");
+    expect(lines("Un attimo.")).toEqual([false]);
+    // The answer in other words is already in the chat.
+    expect(lines("Sono due.")).toEqual([true]);
+  });
+
   it("forgets an answer read in other words once there is a new question", () => {
     const c = call();
     c.gate.begin("lead");

@@ -1,0 +1,59 @@
+name: Build the unsigned iPhone app
+description: Install from the lockfile without any cache, build Secondfire for a physical iPhone and check it. Needs no Apple credentials.
+inputs:
+  build:
+    description: The build number written into the app.
+    required: true
+outputs:
+  version:
+    description: The iOS version of the app.
+    value: ${{ steps.build.outputs.version }}
+  archive:
+    description: The ZIP with the unsigned Secondfire.app.
+    value: ${{ steps.build.outputs.archive }}
+  sha256:
+    description: The SHA-256 of that ZIP.
+    value: ${{ steps.build.outputs.sha256 }}
+runs:
+  using: composite
+  steps:
+    - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+    - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+      with:
+        node-version: 24
+        check-latest: true
+    - name: Install from the lockfile
+      shell: bash
+      run: pnpm install --frozen-lockfile --filter @secondfire/mobile... --filter secondfire
+    - name: Build and check
+      id: build
+      shell: bash
+      env:
+        SECONDFIRE_IOS_BUILD_NUMBER: ${{ inputs.build }}
+      run: |
+        set -euo pipefail
+        python3 apps/secondfire/ios-testflight.py xcode
+        . apps/secondfire/deployment.sh
+        export SECONDFIRE_IOS_TESTFLIGHT=1 RAKAZO_IOS_BUNDLE_ID=app.secondfire.ios
+        export EXPO_NO_DOTENV=1 EXPO_NO_TELEMETRY=1 EXPO_PUBLIC_API_URL=https://secondfire.app
+        version="$(node -p 'require("./apps/mobile/app.json").expo.version')"
+        pnpm --filter @secondfire/mobile exec expo prebuild --platform ios --clean
+        entitlements=apps/mobile/ios/Secondfire/Secondfire.entitlements
+        # Expo adds Sign in with Apple whenever its package is installed. Secondfire does not use it.
+        /usr/libexec/PlistBuddy -c 'Delete :com.apple.developer.applesignin' "$entitlements"
+        xcodebuild -hideShellScriptEnvironment -workspace apps/mobile/ios/Secondfire.xcworkspace -scheme Secondfire \
+          -configuration Release -destination 'generic/platform=iOS' -derivedDataPath "$RUNNER_TEMP/derived" \
+          -archivePath "$RUNNER_TEMP/Secondfire.xcarchive" CODE_SIGNING_ALLOWED=NO \
+          COMPILER_INDEX_STORE_ENABLE=NO archive | tail -n 200
+        app="$RUNNER_TEMP/Secondfire.xcarchive/Products/Applications/Secondfire.app"
+        python3 apps/secondfire/ios-testflight.py unsigned --app "$app" --entitlements "$entitlements" \
+          --version "$version" --build "$SECONDFIRE_IOS_BUILD_NUMBER"
+        lipo "$app/Secondfire" -verify_arch arm64
+        python3 apps/secondfire/check-mobile-package.py "$app"
+        archive="$RUNNER_TEMP/secondfire-iphone-unsigned.zip"
+        ditto -c -k --keepParent "$app" "$archive"
+        {
+          echo "version=$version"
+          echo "archive=$archive"
+          echo "sha256=$(shasum -a 256 "$archive" | cut -d' ' -f1)"
+        } >> "$GITHUB_OUTPUT"

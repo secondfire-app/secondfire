@@ -1,4 +1,4 @@
-// @vitest-environment jsdom
+// @vitest-environment ctrl-dom
 
 import type { Bot, Routine } from "@secondfire/contracts";
 import type { Deferred } from "@secondfire/core/test-async";

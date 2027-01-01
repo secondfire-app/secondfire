@@ -1,7 +1,9 @@
 import type { ConnectorTool } from "@secondfire/adapter-kit";
+import { OUTGOING_DRAFT_FILES_MAX, OutgoingDraftFile } from "@secondfire/contracts"; // SECONDFIRE: business-files
 import { z } from "zod";
 
 export const BROADCAST_TEAM_CHAT_REPLY = "broadcast_team_chat_reply";
+export const REPLY_BUSINESS_CHAT = "reply_business_chat";
 export const GET_TEAM_CHAT_MESSAGE_LINK = "get_team_chat_message_link";
 export const DELETE_TEAM_CHAT_MESSAGE = "delete_team_chat_message";
 
@@ -12,6 +14,14 @@ export const broadcastTeamChatReplyArgs = z.object({
   message: z.string().trim().min(1).max(BROADCAST_MAX_LENGTH),
 });
 
+export const replyBusinessChatArgs = z
+  .object({
+    to: z.string().trim().min(1).max(254).optional(),
+    message: z.string().trim().max(BROADCAST_MAX_LENGTH).optional(),
+    files: z.array(OutgoingDraftFile).max(OUTGOING_DRAFT_FILES_MAX).optional(), // SECONDFIRE: business-files
+  })
+  .refine((value) => Boolean(value.message) || Boolean(value.files?.length));
+
 export const teamChatMessageArgs = z.object({
   message_id: z.string().trim().min(1).max(128).optional(),
 });
@@ -21,6 +31,22 @@ const broadcastTeamChatReplyTool: ConnectorTool = {
   description:
     "Post your reply in this thread and in its channel, only when asked to share it there. Then reply NO_RESPONSE unless more is needed.",
   inputSchema: z.toJSONSchema(broadcastTeamChatReplyArgs, { io: "input" }),
+};
+
+const replyBusinessChatTool: ConnectorTool = {
+  name: REPLY_BUSINESS_CHAT,
+  description: [
+    "Send a reply to the external contact in this Telegram Business chat.",
+    "Use this tool for every reply to the contact, including one that is only files.",
+    "Name each file with its id, name, type, and size. Then reply NO_RESPONSE.",
+  ].join(" "), // SECONDFIRE: business-files
+  inputSchema: z.toJSONSchema(replyBusinessChatArgs, { io: "input" }),
+  outgoingDraft: {
+    kind: "message",
+    source: "Telegram",
+    keys: { to: "to", body: "message" },
+    // SECONDFIRE: business-files
+  },
 };
 
 const getTeamChatMessageLinkTool: ConnectorTool = {
@@ -40,6 +66,7 @@ const deleteTeamChatMessageTool: ConnectorTool = {
 
 export const teamChatTools = [
   broadcastTeamChatReplyTool,
+  replyBusinessChatTool,
   getTeamChatMessageLinkTool,
   deleteTeamChatMessageTool,
 ];

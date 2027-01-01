@@ -1,4 +1,4 @@
-// @vitest-environment jsdom
+// @vitest-environment ctrl-dom
 
 import { deferred } from "@secondfire/core/test-async";
 import { tokensForAppearance } from "@secondfire/ui-tokens";

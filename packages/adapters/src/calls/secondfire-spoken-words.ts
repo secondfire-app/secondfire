@@ -36,6 +36,11 @@ export function reads(text: string, given: string[]): boolean {
   return words.length > 0 && words.filter((word) => known.has(word)).length / words.length >= 0.75;
 }
 
+/** Whether a spoken line can be those words told in another way: it has at least one of them. */
+export function mayTell(text: string, given: string[]): boolean {
+  return !given.length || spokenWords(text).some((word) => given.includes(word));
+}
+
 /** What is left to read after this line. Reading goes in order. */
 export function leftToRead(text: string, given: string[]): string[] {
   let next = 0;

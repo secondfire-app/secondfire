@@ -1013,6 +1013,7 @@ describePostgres("single-turn private chat serialization (PostgreSQL)", () => {
         text: "Fattura 123 registrata.",
         late: false,
         request: "Sì, procedi",
+        messageId: expect.any(String),
       },
     });
   });

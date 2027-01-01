@@ -18,6 +18,7 @@ import { redactConnectorPayload } from "../../../integrations/connector-safety.j
 import { messagesFor } from "../../../mcp/secondfire-gmail.js";
 import type { EffectState, RunContext } from "../../assembly/run-context.js";
 import { refusal } from "../../turn/tool-refusal.js";
+import { savedProgress } from "../freefall/confirmed/group-progress.js";
 import { BUILTIN_AGENT_TOOL_NAMES, READ_ONLY_AGENT_TOOLS } from "../run-tool-selection.js";
 import { actionOutcome } from "./secondfire-action-outcome.js";
 import { earlierActionsNote, unreadActionsError } from "./secondfire-interrupted-actions.prompt.js";
@@ -100,11 +101,15 @@ export async function loadEarlierActions(
     note: earlierActionsNote(
       unseen
         .filter((row) => listed.has(row))
-        .map((row) => ({
-          tool: row.kind,
-          outcome: outcomes.get(row)!,
-          arguments: fitting(redactConnectorPayload(argumentsOf(row.request), ctx.secrets)),
-        })),
+        .map((row) => {
+          const actions = outcomes.get(row) === "completed" ? undefined : savedProgress(row.result);
+          return {
+            tool: row.kind,
+            outcome: outcomes.get(row)!,
+            ...(actions ? { actions } : {}),
+            arguments: fitting(redactConnectorPayload(argumentsOf(row.request), ctx.secrets)),
+          };
+        }),
       missing,
     ),
     delivery: "waiting",

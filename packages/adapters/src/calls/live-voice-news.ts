@@ -7,11 +7,11 @@ const MAX_SPOKEN_CHARS = 1_000;
 /** Something to tell the caller about the work behind one delegation. */
 export type LiveVoiceNews =
   /** `late` is the result of work the caller was already told is under way; `request` their words. */
-  | { kind: "answer"; text: string; late: boolean; request: string }
+  | { kind: "answer"; text: string; late: boolean; request: string; messageId?: string } // SECONDFIRE: call-order
   /** The bot handed work to subagents, whose results come later; `text` is what it said to that. */
-  | { kind: "started"; text: string }
+  | { kind: "started"; text: string; messageId?: string } // SECONDFIRE: call-order
   /** What the bot wrote to the caller while it goes on with the work. */
-  | { kind: "aside"; text: string }
+  | { kind: "aside"; text: string; messageId?: string } // SECONDFIRE: call-order
   /** The words joined work under way, whose answer comes with a newer delegation. */
   | { kind: "joined" }
   | { kind: "failed"; billing?: "primary" | "backup" }

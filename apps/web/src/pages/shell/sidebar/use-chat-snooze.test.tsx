@@ -1,4 +1,4 @@
-// @vitest-environment jsdom
+// @vitest-environment ctrl-dom
 import type { Bot, Group, Space } from "@secondfire/contracts";
 import { deferred } from "@secondfire/core/test-async";
 import { act, createElement, useState } from "react";

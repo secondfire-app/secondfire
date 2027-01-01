@@ -6,6 +6,7 @@ import {
   matchesFreefallCard,
 } from "@secondfire/contracts";
 import {
+  approvalCardExpires,
   ClientError,
   freefallCompany,
   freefallOnceOnly,
@@ -13,6 +14,11 @@ import {
   isApprovalAskBlock,
   isFreefallEnabled,
   isRecord,
+  isSecondfirePilot,
+  SECONDFIRE_FREEFALL_EXPIRY_MS,
+  toolAllowsStandingApproval,
+  toolRequiresApproval,
+  unattendedApprovalExpireAfterMs,
 } from "@secondfire/core";
 import {
   enrollment,
@@ -35,6 +41,7 @@ import {
 import { answerPilotWork, pilotCardOpen } from "../../computers/secondfire-pilot-work.js";
 import type { Prisma } from "../../database/client.js";
 import { accountPreferencesChangesScope, publishSpaceChange } from "../../spaces/space-changes.js";
+import { outgoingDraftAnswerWantsAlways } from "../outgoing-draft.js";
 import type { AnswerRunInput, PauseRunForInput } from "../thread-ask.js";
 
 export const runFields = {
@@ -48,6 +55,31 @@ export const runFields = {
 
 type Card = Extract<MessageBlock, { kind: "ask" }>;
 type Effect = Parameters<typeof saveTemporaryGrant>[3];
+
+/**
+ * When the card ends. A card of an older version does not say it: it was posted in the transaction
+ * that scheduled its end, so the time of its message is where that wait began.
+ */
+async function deadline(
+  tx: Prisma.TransactionClient,
+  card: Card,
+  trigger: string,
+  messageId: string,
+): Promise<number | undefined> {
+  if (card.secondfireGate) return card.secondfireGate.expiresAt;
+  if (card.engineExpiresAt) return card.engineExpiresAt;
+  const wait = card.computerProposal
+    ? SECONDFIRE_FREEFALL_EXPIRY_MS
+    : approvalCardExpires(trigger)
+      ? unattendedApprovalExpireAfterMs()
+      : undefined;
+  if (wait === undefined) return;
+  const message = await tx.message.findUnique({
+    where: { id: messageId },
+    select: { createdAt: true },
+  });
+  return message ? message.createdAt.getTime() + wait : undefined;
+}
 
 // A card can outlive a change of computer or company. Check again in the
 // answer transaction, but always let the owner stop a stale proposal.
@@ -72,8 +104,24 @@ export function forAnswer(
     get saved() {
       return Boolean(temporary || actionKind || login);
     },
-    async valid(effect: Effect & { createdAt?: Date }) {
+    /**
+     * An older card could offer a permanent yes to an app's action without knowing what it does, so
+     * for an app that yes counts once. A tool of the product is judged by its name.
+     */
+    mayStand(tool: string | { path: string }) {
+      const name = typeof tool === "string" ? tool : tool.path;
+      return (
+        toolAllowsStandingApproval(name) &&
+        (!isSecondfirePilot() || Boolean(card.secondfireGate) || toolRequiresApproval(name, false))
+      );
+    },
+    async valid(effect: Effect) {
+      // A late no only stops what is already over.
       if (answer === "deny") return true;
+      if (isSecondfirePilot()) {
+        const ends = await deadline(tx, card, run.trigger, input.messageId);
+        if (ends !== undefined && Date.now() >= ends) return false;
+      }
       // A card asked under an earlier Pilot activation grants nothing. The lock
       // keeps the activation until this answer commits.
       const sensitive = freefallOnceOnly(effect.kind);
@@ -84,7 +132,11 @@ export function forAnswer(
         )
           return false;
       }
-      if (sensitive && answer !== "allow") return false;
+      // "Send" on an editable email carries the text the person saw, and says when it is for good.
+      const once = card.outgoingDraft
+        ? !outgoingDraftAnswerWantsAlways(answer)
+        : answer === "allow";
+      if (sensitive && !once) return false;
       // Pilot works for the person who asked, so nobody else gives it the bot's screen.
       const { request } = effect;
       if (effect.kind === "pilot_work") {

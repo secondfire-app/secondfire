@@ -10,6 +10,11 @@ final class LiveSpeechPlayer {
     let after: (_ delay: TimeInterval, _ run: @escaping () -> Void) -> Void
     /// Calls `heard` once the buffer was played.
     let schedule: (_ buffer: AVAudioPCMBuffer, _ heard: @escaping () -> Void) -> Void
+    // SECONDFIRE: call-order
+    /// How much the node rendered since it started to play; nil when the engine is stopped.
+    let rendered: () -> TimeInterval?
+    /// How long what was rendered takes to come out of the speaker.
+    let latency: () -> TimeInterval
   }
 
   /// Providers send up to 100 ms at a time, so even the shortest lead waits for a second chunk:
@@ -26,6 +31,12 @@ final class LiveSpeechPlayer {
   /// About one chunk: speech this little behind its pause is not late.
   private static let pauseSlack: TimeInterval = 0.1
 
+  /// Quieter under the caller, but still understood: what lowers the reply is often only noise.
+  static let duckedVolume: Float = 0.4
+  /// Longer than a footstep or a knock. The server stops the reply for a real interruption.
+  private static let duckAfter: TimeInterval = 0.3
+  private static let fadeStep: TimeInterval = 0.01
+
   let node: AVAudioPlayerNode
   let format: AVAudioFormat
   var onStarted: (() -> Void)?
@@ -33,6 +44,17 @@ final class LiveSpeechPlayer {
   /// Nothing was heard for this long in the middle of speech; called when the speech goes on.
   /// `late` is how long the speech was missing; the player waits for the rest to win its lead back.
   var onGap: ((_ length: TimeInterval, _ late: TimeInterval) -> Void)?
+
+  // SECONDFIRE: call-order
+  /// A chunk that was given an `id` was played to its end.
+  var onPlayed: ((_ id: Int) -> Void)?
+  private var ids: [ObjectIdentifier: Int] = [:]
+  /// Where each scheduled buffer of `unheard` ends, on the clock of `Device.rendered`.
+  private var ends: [TimeInterval] = []
+  /// The longest since the engine started: sound may still be on its way to headphones just gone.
+  private var latency: TimeInterval = 0
+  /// A buffer that finds the node idle starts up to two render cycles after what `rendered` says.
+  private static let idleStart: TimeInterval = 0.05
 
   private let device: Device
   private var unheard: [AVAudioPCMBuffer] = []
@@ -61,6 +83,8 @@ final class LiveSpeechPlayer {
   private var overlapStart: TimeInterval?
   private var lastSpeech: TimeInterval?
   private var ducked = false
+  /// Bumped when the volume gets a new target, so the steps of an older fade are ignored.
+  private var fade = 0
   private var lowPower = Double.infinity
   private var highPower = 0.0
 
@@ -75,14 +99,22 @@ final class LiveSpeechPlayer {
         node.scheduleBuffer(buffer, completionCallbackType: .dataPlayedBack) { _ in
           queue.async(execute: heard)
         }
-      })
+      },
+      // SECONDFIRE: call-order
+      rendered: {
+        guard let last = node.lastRenderTime, let time = node.playerTime(forNodeTime: last)
+        else { return nil }
+        return Double(time.sampleTime) / time.sampleRate
+      },
+      latency: { node.outputPresentationLatency })
   }
 
   /// `pause` is the silence the server left out before this chunk, when it says so. Waiting for
   /// the chunk was then no gap: the speaker paused, and the pause is played as long as it was,
   /// except by speech that is behind, which catches up in it.
-  func enqueue(_ pcm16: Data, afterPause pause: TimeInterval? = nil) {
+  func enqueue(_ pcm16: Data, afterPause pause: TimeInterval? = nil, id: Int? = nil) {
     guard let buffer = decode(pcm16) else { return }
+    ids[ObjectIdentifier(buffer)] = id // SECONDFIRE: call-order
     let now = device.now()
     let first = unheard.isEmpty
     if pause != nil { pausesMarked = true }
@@ -144,7 +176,7 @@ final class LiveSpeechPlayer {
       overlapStart = now
       return nil
     }
-    guard now - start >= (ducked ? 0.5 : 0.16) else { return nil }
+    guard now - start >= (ducked ? 0.5 : Self.duckAfter) else { return nil }
     if highPower < 1.5 * lowPower {
       restoreVolume()
       return nil
@@ -154,7 +186,7 @@ final class LiveSpeechPlayer {
     highPower = power
     guard !ducked else { return nil }
     ducked = true
-    node.volume = 0.08
+    fadeVolume(to: Self.duckedVolume, steps: 4)
     return Int(((now - start) * 1000).rounded())
   }
 
@@ -163,14 +195,28 @@ final class LiveSpeechPlayer {
     lowPower = .infinity
     highPower = 0
     overlapStart = nil
-    if ducked { node.volume = 1 }
+    if ducked { fadeVolume(to: 1, steps: 8) }
     ducked = false
+  }
+
+  /// The node has no volume ramp of its own, and a jump in the middle of a word clicks.
+  private func fadeVolume(to target: Float, steps: Int) {
+    fade &+= 1
+    let current = fade
+    let start = node.volume
+    for step in 1...steps {
+      device.after(Double(step) * Self.fadeStep) { [weak self] in
+        guard let self, self.fade == current else { return }
+        self.node.volume = target + (start - target) * Float(steps - step) / Float(steps)
+      }
+    }
   }
 
   /// Drops speech the caller talked over.
   func flush() {
     reset()
     unheard = []
+    ids = [:] // SECONDFIRE: call-order
     ranDryAt = nil
     silentSince = nil
     inGap = false
@@ -190,15 +236,20 @@ final class LiveSpeechPlayer {
     engineRunning = true
     if !unheard.isEmpty { speechBackAt = device.now() }
     reset()
+    latency = device.latency() // SECONDFIRE: call-order
     unheard.forEach(schedule)
     if !unheard.isEmpty { startOnceBuffered(first: true) }
   }
 
   private func reset() {
     generation &+= 1
+    ends = [] // SECONDFIRE: call-order
     playing = false
-    restoreVolume()
     node.stop()
+    restoreVolume()
+    // Nothing plays now, so the next reply starts at full volume instead of fading in.
+    fade &+= 1
+    node.volume = 1
   }
 
   private func append(_ buffer: AVAudioPCMBuffer) {
@@ -227,6 +278,9 @@ final class LiveSpeechPlayer {
   }
 
   private func schedule(_ buffer: AVAudioPCMBuffer) {
+    // SECONDFIRE: call-order
+    let earliest = device.rendered().map { $0 + Self.idleStart } ?? 0
+    ends.append(max(ends.last ?? 0, earliest) + duration(of: buffer))
     let scheduled = generation
     device.schedule(buffer) { [weak self] in self?.heard(scheduled) }
   }
@@ -247,7 +301,15 @@ final class LiveSpeechPlayer {
 
   private func heard(_ scheduled: Int) {
     guard scheduled == generation, !unheard.isEmpty else { return }
-    unheard.removeFirst()
+    // SECONDFIRE: call-order
+    // An engine that stops reports every buffer as played, maybe before it says that it stopped.
+    // What did not come out by then stays in `unheard`, and the restart plays it.
+    latency = max(latency, device.latency())
+    guard let rendered = device.rendered(), rendered >= ends[0] + latency else {
+      return device.after(0.02) { [weak self] in self?.heard(scheduled) }
+    }
+    ends.removeFirst()
+    if let id = ids.removeValue(forKey: ObjectIdentifier(unheard.removeFirst())) { onPlayed?(id) }
     guard unheard.isEmpty else { return }
     reset()
     // Restarting the engine does not end this gap. Only new speech or a flush cancels it.

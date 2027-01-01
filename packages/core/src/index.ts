@@ -60,6 +60,7 @@ export { identitySource } from "./bots/identity-source.js";
 export * from "./bots/instruction-diff.js";
 export * from "./bots/open-work-list.js";
 export * from "./bots/room-settings.js";
+export * from "./calendar/entry-labels.js";
 export * from "./calendar/local-day.js";
 export * from "./calendar/occurrences.js";
 export * from "./calls/auto-speak.js";
@@ -79,6 +80,7 @@ export * from "./calls/secondfire-cut-nonce.js"; // SECONDFIRE: call-answer
 export * from "./calls/secondfire-hang-up.js"; // SECONDFIRE: continuous-voice
 export * from "./calls/secondfire-heard-speech.js"; // SECONDFIRE: call-answer
 export * from "./calls/secondfire-live-sound.js"; // SECONDFIRE: live-speed
+export * from "./calls/secondfire-played-sound.js"; // SECONDFIRE: call-order
 export * from "./calls/secondfire-turn-timing.js"; // SECONDFIRE: call-answer
 export * from "./calls/secondfire-wait-cue.js"; // SECONDFIRE: call-answer
 export * from "./calls/speech-feed.js";
@@ -117,10 +119,12 @@ export * from "./computers/page-lists.js";
 export * from "./computers/page-source-feed.js";
 export * from "./computers/private-surface.js";
 export * from "./computers/screen-reconnect.js";
+export { COMMON_OPERATIONS, KNOWN_APPS } from "./computers/secondfire-app-operations.js"; // SECONDFIRE: command-lab
 export * from "./computers/secondfire-command-lease.js"; // SECONDFIRE: command-lab
 export * from "./computers/secondfire-delicate-names.js"; // SECONDFIRE: command-lab
 export * from "./computers/secondfire-freefall.js"; // SECONDFIRE: command-lab
 export * from "./computers/secondfire-lost-stop.js"; // SECONDFIRE: freefall-engine
+export * from "./computers/secondfire-mandatory-actions.js"; // SECONDFIRE: command-lab
 export * from "./computers/secondfire-pilot-gesture.js"; // SECONDFIRE: freefall-engine
 export * from "./computers/secondfire-pilot-runs.js"; // SECONDFIRE: freefall-engine
 export * from "./computers/table-document.js";
@@ -202,10 +206,11 @@ export * from "./primitives/format-time-until.js";
 export * from "./primitives/http-response.js";
 export * from "./primitives/keyed-listeners.js";
 export * from "./primitives/list-search.js";
+export * from "./primitives/listeners.js";
+export * from "./primitives/pagination.js";
 export * from "./primitives/query-refresh.js";
 export * from "./primitives/records.js";
 export * from "./primitives/refresh-coalescer.js";
-export * from "./primitives/response-bytes.js";
 export * from "./primitives/retry.js";
 export * from "./primitives/retry-policy.js";
 export * from "./primitives/search.js";
@@ -213,10 +218,13 @@ export * from "./primitives/secondfire-identity.prompt.js"; // SECONDFIRE: brand
 export * from "./primitives/shell-quote.js";
 export * from "./primitives/text-hash.js";
 export {
+  DAY_MS,
   formatShortHistoryDate,
+  HOUR_MS,
   isEndOfZonedDay,
   localDateOfDay,
   localDayOfIso,
+  MINUTE_MS,
   offsetDateTime,
   parseLocalDate,
   validTimezoneOrUtc,
@@ -251,6 +259,7 @@ export * from "./skills/teach-playbook.js";
 export * from "./skills/teach-recording.js";
 export * from "./spaces/space-selection.js";
 export * from "./threads/chat-snooze.js";
+export * from "./threads/secondfire-thread-jump.js"; // SECONDFIRE: call-order
 export * from "./threads/thread-message-updates.js";
 export * from "./threads/thread-scroll.js";
 export * from "./threads/thread-snapshot-events.js";

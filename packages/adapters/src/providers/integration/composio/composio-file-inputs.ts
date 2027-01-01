@@ -1,4 +1,5 @@
 import type { AdapterContext } from "@secondfire/adapter-kit";
+import { isRecord } from "@secondfire/core";
 import { computerFileInputSchema } from "../../../integrations/computer-file-input.tool-definition.js";
 import { COMPOSIO_MULTI_EXECUTE_TOOL } from "./composio-batch.js";
 
@@ -27,13 +28,9 @@ const SCHEMA_RESULT_TOOLS = new Set(["COMPOSIO_SEARCH_TOOLS", "COMPOSIO_GET_TOOL
 const SCHEMA_VARIANTS = ["anyOf", "oneOf", "allOf"] as const;
 const SCHEMA_CACHE_LIMIT = 500;
 
-function isObject(value: unknown): value is Schema {
-  return Boolean(value) && typeof value === "object" && !Array.isArray(value);
-}
-
 function hasFileInput(schema: unknown): boolean {
   if (Array.isArray(schema)) return schema.some(hasFileInput);
-  if (!isObject(schema)) return false;
+  if (!isRecord(schema)) return false;
   if (schema[FILE_INPUT] === true) return true;
   return Object.values(schema).some(hasFileInput);
 }
@@ -49,13 +46,13 @@ export function returnsToolSchemas(tool: string): boolean {
 }
 
 function isTextSchema(schema: unknown): boolean {
-  return isObject(schema) && schema.type === "string" && !hasFileInput(schema);
+  return isRecord(schema) && schema.type === "string" && !hasFileInput(schema);
 }
 
 /** Shows each file input in a tool schema as a path on the bot's computer. */
 export function withComputerFileInputs(value: unknown): unknown {
   if (Array.isArray(value)) return value.map(withComputerFileInputs);
-  if (!isObject(value)) return value;
+  if (!isRecord(value)) return value;
   if (value[FILE_INPUT] === true) return computerFileInputSchema(value.description);
   return Object.fromEntries(
     Object.entries(value).map(([key, item]) => [key, withComputerFileInputs(item)]),
@@ -67,7 +64,7 @@ async function withUploadedFiles(
   value: unknown,
   upload: (path: string) => Promise<unknown>,
 ): Promise<unknown> {
-  if (!isObject(schema)) return value;
+  if (!isRecord(schema)) return value;
   if (schema[FILE_INPUT] === true) return typeof value === "string" ? upload(value) : value;
   let next = value;
   for (const key of SCHEMA_VARIANTS) {
@@ -84,7 +81,7 @@ async function withUploadedFiles(
     for (const item of next) items.push(await withUploadedFiles(schema.items, item, upload));
     return items;
   }
-  if (isObject(next) && isObject(schema.properties)) {
+  if (isRecord(next) && isRecord(schema.properties)) {
     const properties = schema.properties;
     const fields: Schema = {};
     for (const [key, item] of Object.entries(next)) {
@@ -108,7 +105,7 @@ export function composioFileInputs(sdk: () => Promise<ComposioFileClient>) {
     const tool = await (await sdk()).tools?.getRawComposioToolBySlug(slug, undefined, { signal });
     if (!tool) return undefined;
     const found =
-      tool.toolkit?.slug && isObject(tool.inputParameters) && hasFileInput(tool.inputParameters)
+      tool.toolkit?.slug && isRecord(tool.inputParameters) && hasFileInput(tool.inputParameters)
         ? { toolkit: tool.toolkit.slug, inputParameters: tool.inputParameters }
         : null;
     if (tools.size >= SCHEMA_CACHE_LIMIT) tools.delete(tools.keys().next().value as string);
@@ -116,7 +113,13 @@ export function composioFileInputs(sdk: () => Promise<ComposioFileClient>) {
     return found;
   }
 
-  async function prepareTool(slug: string, args: Schema, context: AdapterContext) {
+  // SECONDFIRE: command-lab
+  async function prepareTool(
+    slug: string,
+    args: Schema,
+    context: AdapterContext,
+    found?: string[],
+  ) {
     const read = context.readComputerFile;
     if (!read || isComposioSessionTool(slug)) return args;
     const tool = await fileInputTool(slug, context.signal);
@@ -124,6 +127,7 @@ export function composioFileInputs(sdk: () => Promise<ComposioFileClient>) {
     const { files } = await sdk();
     if (!files) return args;
     const prepared = await withUploadedFiles(tool.inputParameters, args, async (path) => {
+      if (found) return found.push(path); // SECONDFIRE: command-lab
       const file = await read(path);
       return files.upload({
         file: new File([new Uint8Array(file.content)], file.name, { type: file.mimeType }),
@@ -131,22 +135,33 @@ export function composioFileInputs(sdk: () => Promise<ComposioFileClient>) {
         toolkitSlug: tool.toolkit,
       });
     });
-    return isObject(prepared) ? prepared : args;
+    return isRecord(prepared) ? prepared : args;
   }
 
   return async function prepare(
     tool: string,
     args: Schema,
     context: AdapterContext,
+    /** Collects the files the call reads, and uploads none. */
+    found?: string[], // SECONDFIRE: command-lab
   ): Promise<Schema> {
     if (tool !== COMPOSIO_MULTI_EXECUTE_TOOL || !Array.isArray(args.tools)) {
-      return prepareTool(tool, args, context);
+      return prepareTool(tool, args, context, found); // SECONDFIRE: command-lab
     }
     const items = [];
     for (const item of args.tools) {
+      // SECONDFIRE: command-lab
       items.push(
-        isObject(item) && typeof item.tool_slug === "string" && isObject(item.arguments)
-          ? { ...item, arguments: await prepareTool(item.tool_slug, item.arguments, context) }
+        isRecord(item) && typeof item.tool_slug === "string" && isRecord(item.arguments)
+          ? {
+              ...item,
+              arguments: await prepareTool(
+                item.tool_slug,
+                item.arguments,
+                context,
+                found,
+              ) /* SECONDFIRE: command-lab */,
+            }
           : item,
       );
     }

@@ -40,7 +40,7 @@ const workspace =
   /^(?:adapter-kit|adapters|alpha|api|auth|beta|chat-ui|contracts|core|db|desktop|exact|i18n|leaf|logging|memory|mobile|page-kit|protected-browser|secondfire(?:-brand|-guide)?|testkit|ui-tokens|ui-web|updater|web|worker|www)$/;
 
 const localSymbols =
-  /\b(?:rakazo(?:Candidate|Id|Input|Pwa|ImportErrorText|Boxes)|Rakazo(?:BotAvatar|AppUsageNative|CallNative))\b/g;
+  /\b(?:rakazo(?:Candidate|Id|Input|Pwa|ImportErrorText|Boxes|SkillAvailable)|Rakazo(?:BotAvatar|AppUsageNative|CallNative))\b/g;
 
 function source(file, line) {
   let text = paths(line)
@@ -156,6 +156,7 @@ function display(file, line) {
     (file === "apps/desktop/src/setup-renderer/setup.js" && line.includes("const productName =")) ||
     (file === "apps/desktop/src/setup-renderer/setup.test.ts" && !line.includes("MESSAGES[")) ||
     file === "apps/desktop/e2e/setup.spec.ts" ||
+    file === "apps/web/src/pages/shell/bots/bot-settings.test.tsx" ||
     (file.startsWith("apps/desktop/src/main/") &&
       /(?:browser-auth|tray-quick-ask|local-stack|native-stack|auto-update|page-app-window)\.test\.ts$/.test(
         file,

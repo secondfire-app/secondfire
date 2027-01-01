@@ -1,4 +1,4 @@
-// @vitest-environment jsdom
+// @vitest-environment ctrl-dom
 
 import type { SecondfireDesktop } from "@secondfire/contracts";
 import type { ReactNode } from "react";

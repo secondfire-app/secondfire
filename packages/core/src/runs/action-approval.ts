@@ -11,6 +11,8 @@ import {
 export { isSecretAskBlock } from "../asks/ask-kind.js";
 
 import { freefallOnceOnly } from "../computers/secondfire-freefall.js"; // SECONDFIRE: command-lab
+import { mandatoryAppAction } from "../computers/secondfire-mandatory-actions.js"; // SECONDFIRE: command-lab
+import { PURCHASE_CONNECTOR_SLUGS } from "../integrations/mcp-source-presets.js"; // SECONDFIRE: command-lab
 import { urlSite } from "../primitives/egress.js";
 import { isRecord } from "../primitives/records.js";
 import {
@@ -43,6 +45,7 @@ const APPROVAL_REQUIRED_BUILTIN_TOOLS = new Set<string>([
   "user_computer_act",
   "feedback",
   "send_email",
+  "reply_business_chat",
   "create_space",
   "set_child_bot_model",
   "claim_email_address",
@@ -61,8 +64,7 @@ const MUTATING_CONNECTOR_PATTERN =
   /(^|[_-])(accept|add|approve|archive|assign|buy|cancel|charge|checkout|close|commit|copy|create|delete|deploy|disable|enable|execute|forward|grant|invite|link|mark|merge|modify|move|patch|pay|post|publish|purchase|put|register|reject|remove|rename|replace|reply|reset|revoke|run|schedule|send|set|share|start|stop|submit|subscribe|trigger|unassign|unlink|unsubscribe|update|upload|upsert|write)([_-]|$)/i;
 const COMPOUND_CONNECTOR_ACTION_PATTERN = /[_-](and|or|then)[_-]/i;
 
-const EMAIL_CONNECTOR_SLUGS = new Set(["gmail", "outlook", "microsoft_outlook"]);
-const PURCHASE_CONNECTOR_SLUGS = new Set(["stripe", "shopify", "paypal", "square"]);
+const EMAIL_CONNECTOR_SLUGS = new Set(["gmail", "outlook", "microsoft_outlook"]); // SECONDFIRE: command-lab
 
 export type ActionApprovalRule = Pick<
   StoredActionApprovalRule,
@@ -194,7 +196,7 @@ const MCP_CONTINUATION_RULE_NAME =
 /** Standing rules store only names, including legacy names from approval cards. */
 export function toolAllowsStandingApproval(toolName: string): boolean {
   const name = toolName.trim().toLowerCase();
-  if (freefallOnceOnly(name)) return false; // SECONDFIRE: command-lab
+  if (freefallOnceOnly(name) || mandatoryAppAction(toolName)) return false; // SECONDFIRE: command-lab
   if (isMacRead(name) || name === "send_mac_message") return false; // SECONDFIRE: mac-reads
   return !toolRequiresExplicitApproval(name) && !MCP_CONTINUATION_RULE_NAME.test(name);
 }

@@ -127,6 +127,7 @@ test("stops a direct update when the image lost a deferred drop marker", () => {
     "20270320000003_retire_tasks",
     "20270325000000_drop_computer_allowance_grants",
     "20270325000000_pilot_login_without_proof",
+    "20270329000000_drop_billing_entry_service_kind",
   ]) {
     const update = { done: ["base"], inUse: ["base"], next: ["base", name] };
     assert.throws(() => planMigrations({ ...update, deferred: [] }), new RegExp(name));
@@ -161,6 +162,9 @@ test("only what the version in use needs closes the way back", () => {
   assert.deepEqual(reasons({ required: ["public.notes.id", "public.other.id"] }), []);
   assert.deepEqual(reasons(rule(["size"])), []);
   assert.match(reasons({ columns: { "public.notes.id": "integer" } })[0], /name is gone/);
+  // No function is known as unused: an older writer can depend on what its trigger fills in.
+  const names = ["function public.billing_entry_service_kind() trigger"];
+  assert.match(losses(shape({ names }), shape())[0], /billing_entry_service_kind.* is gone/);
   assert.match(reasons({ required: ["public.notes.id", "public.notes.size"] })[0], /now required/);
   const refused = [
     ...[rule(["name"]), rule(["name", "size"]), rule(["size", "kind"]), rule([])],
@@ -180,6 +184,21 @@ test("only what the version in use needs closes the way back", () => {
   assert.deepEqual(losses(shape({ rights }), shape()), ["the app may not INSERT"]);
   assert.deepEqual(losses(shape({ rights }), shape({ rights })), []);
   assert.match(reasons({ queue: ["20"] })[0], /job queue/);
+});
+
+test("the wider price rule for live calls leaves the way back open only in place of the old one", () => {
+  const speech = (text) => ({
+    ...{ columns: { "public.speech_costs.reservedMicros": "bigint" }, names: [], rights: [] },
+    ...{ required: [], queue: [], tables: [], empty: [] },
+    rules: text
+      ? [{ table: "public.speech_costs", text, columns: ["reservedMicros"], type: "c" }]
+      : [],
+  });
+  const wider = `CHECK ((("reservedMicros" > 0) OR (("reservedMicros" = 0) AND (operation = 'live'::text) AND (unit = 'seconds'::text) AND ("microsPerUnit" = (0)::double precision))))`;
+  const narrow = speech('CHECK (("reservedMicros" > 0))');
+  assert.deepEqual(losses(narrow, speech(wider)), []);
+  assert.match(losses(speech(), speech(wider))[0], /new rule/);
+  assert.match(losses(narrow, speech('CHECK (("reservedMicros" > 1))'))[0], /new rule/);
 });
 
 test("a folder that changed is told only when nothing in it explains why", () => {

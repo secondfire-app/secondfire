@@ -1,13 +1,15 @@
-import { randomBytes, timingSafeEqual } from "node:crypto";
+import { randomBytes } from "node:crypto";
 import type {
   LiveVoiceCallMessage,
   LiveVoiceClientMessage,
   LiveVoiceServerMessage,
 } from "@secondfire/contracts/voice-live";
 import { LIVE_VOICE_ALIVE_EVERY_MS, LIVE_VOICE_SILENT_MS } from "@secondfire/contracts/voice-live";
+import { secretEquals } from "@secondfire/core/node/secret-equals";
 import type { RawData, WebSocket } from "ws";
 import { audioMs } from "../voice/pcm-duration.js";
 import { CallerLoudness } from "../voice/pcm-loudness.js";
+import type { CallHeard } from "./secondfire-call-heard.js"; // SECONDFIRE: call-order
 
 /** How long a call waits for a device that lost its connection. The voice service bills for it. */
 const HOLD_MS = 30_000;
@@ -61,6 +63,9 @@ interface LiveVoiceDeviceHost {
   /** The device is out of reach, and may come back. */
   away(): void;
   back(missed: LiveVoiceReturn): void;
+  // SECONDFIRE: call-order
+  /** Learns what the device plays to its end. */
+  heard?(): Pick<CallHeard, "cut" | "played" | "missed"> | undefined;
   hungUp(explicit?: boolean): void; // SECONDFIRE: continuous-voice
 }
 
@@ -138,8 +143,11 @@ export class LiveVoiceDevice {
     if (this.timeLimit) this.send(this.timeLimit);
   }
 
-  send(message: LiveVoiceCallMessage, awaited = false): void {
+  // SECONDFIRE: call-order
+  /** Gives the number it was sent under, if this device numbers what it gets. */
+  send(message: LiveVoiceCallMessage, awaited = false): number | undefined {
     if (this.ended) return;
+    if (message.type === "speech_started") this.host.heard?.()?.cut(); // SECONDFIRE: call-order
     // The call's time limit can be known while it opens; the client takes it once it is ready.
     if (message.type === "time_limit" && !this.started) {
       this.timeLimit = message;
@@ -167,14 +175,15 @@ export class LiveVoiceDevice {
     this.sent += 1;
     const numbered = { ...message, seq: this.sent };
     this.unconfirmed.push({ message: numbered, awaited });
-    if (this.unconfirmed.length > MAX_UNCONFIRMED) this.unconfirmed.shift();
+    // SECONDFIRE: call-order
+    if (this.unconfirmed.length > MAX_UNCONFIRMED) this.missed(this.unconfirmed.shift()?.message);
     if (!this.returning) this.transmit(numbered);
+    return this.sent; // SECONDFIRE: call-order
   }
 
   accepts(token: unknown): boolean {
     if (this.ended || !this.ready || !this.resumable || typeof token !== "string") return false;
-    const given = Buffer.from(token, "base64url");
-    return given.length === this.token.length && timingSafeEqual(given, this.token);
+    return secretEquals(Buffer.from(token, "base64url"), this.token);
   }
 
   /** The device is back on another connection; it has every message up to `received`. */
@@ -242,6 +251,7 @@ export class LiveVoiceDevice {
     if (message.type === "audio") this.hear(message);
     else if (message.type === "alive") this.confirm(message.received);
     else {
+      if (message.type === "played") this.host.heard?.()?.played(message); // SECONDFIRE: call-order
       this.host.other?.(message);
       return;
     }
@@ -319,6 +329,7 @@ export class LiveVoiceDevice {
     const asked = tell ? this.unconfirmed.filter(({ awaited }) => awaited) : [];
     for (const { message } of this.unconfirmed) {
       if (replay || message.type !== "audio") this.transmit(message);
+      else this.missed(message); // SECONDFIRE: call-order
     }
     if (!replay) {
       this.unconfirmed = this.unconfirmed.filter(({ message }) => message.type !== "audio");
@@ -348,10 +359,19 @@ export class LiveVoiceDevice {
     this.unconfirmed = this.unconfirmed.filter(({ message: { seq } }) => seq > last);
   }
 
+  // SECONDFIRE: call-order
+  /** The device never gets this sound, and cannot know that something is missing. */
+  private missed(message?: LiveVoiceServerMessage): void {
+    if (message?.type === "audio" && "seq" in message) this.host.heard?.()?.missed(message.seq);
+  }
+
   private transmit(message: LiveVoiceServerMessage): void {
     const { ws } = this;
     if (ws.readyState !== ws.OPEN) return;
-    if (message.type === "audio" && ws.bufferedAmount > MAX_CLIENT_BUFFERED_BYTES) return;
+    if (message.type === "audio" && ws.bufferedAmount > MAX_CLIENT_BUFFERED_BYTES) {
+      this.missed(message); // SECONDFIRE: call-order
+      return;
+    }
     ws.send(JSON.stringify(message));
   }
 
