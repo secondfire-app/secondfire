@@ -14,6 +14,7 @@ describe("current model compatibility", () => {
       "openai-codex",
       "openai-codex-responses",
       272_000,
+      // SECONDFIRE: model-catalog
       ["low", "medium", "high", "xhigh", "max"],
     ],
   ] as const)("offers GPT-6.3 Astra through %s", (provider, api, contextWindow, thinkingLevels) => {
