@@ -760,6 +760,11 @@ export interface BillingProvider {
   updateSeats(customerId: string, seats: number, beforeWrite?: () => Promise<void>): Promise<void>;
   cancelCustomerSubscriptions(customerId: string): Promise<void>;
   /**
+   * Cancels one unpaid trial and leaves every other plan and open checkout alone.
+   * False means that subscription is no longer an unpaid trial, so nothing was canceled.
+   */
+  cancelUnpaidTrial?(customerId: string, subscriptionId: string): Promise<boolean>; // SECONDFIRE: blocked-trial
+  /**
    * Verifies the signature. `null` means the request is not authentic. An event about a payment
    * rather than a customer, such as a dispute, names the payment for `customerForPayment`.
    */

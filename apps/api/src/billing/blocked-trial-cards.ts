@@ -69,7 +69,25 @@ export async function loadAllowedSubscription(
       ...(live.cardFunding ? { "billing.card_funding": live.cardFunding } : {}),
       ...(live.cardCountry ? { "billing.card_country": live.cardCountry } : {}),
     });
-    await provider.cancelCustomerSubscriptions(customerId);
+    // SECONDFIRE: blocked-trial
+    if (!provider.cancelUnpaidTrial) {
+      getLogger().warn("blocked trial card left in place", {
+        "billing.customer_id": customerId,
+        "billing.subscription_id": live.subscriptionId,
+      });
+      return { snapshot: live, trialCardBlocked: false };
+    }
+    const canceled = await provider.cancelUnpaidTrial(customerId, live.subscriptionId);
+    if (!canceled) {
+      getLogger().warn("blocked trial card left in place", {
+        "billing.customer_id": customerId,
+        "billing.subscription_id": live.subscriptionId,
+      });
+      return {
+        snapshot: await provider.getCustomerSubscription(customerId),
+        trialCardBlocked: false,
+      };
+    }
     return { snapshot: await provider.getCustomerSubscription(customerId), trialCardBlocked: true };
   }
   return { snapshot: live, trialCardBlocked: false };

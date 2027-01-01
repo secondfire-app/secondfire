@@ -192,6 +192,34 @@ describe("Stripe billing HTTP boundary", () => {
     expect(wire.requests.filter((r) => r.method === "DELETE")).toHaveLength(2);
   });
 
+  // SECONDFIRE: blocked-trial
+  it("cancels one unpaid trial and leaves the other plan and the open checkout", async () => {
+    const { wire, provider } = setup();
+    const { customerId } = await provider.createCustomer(owner);
+    await seedHistory(wire, provider, customerId, ["active", "trialing"]);
+    const paid = wire.subscriptions[0]!;
+    const trial = wire.subscriptions[1]!;
+    wire.sessions.push({ id: "cs_open", customer: customerId, status: "open", form: {} });
+    const expiresBefore = wire.requests.filter((request) =>
+      request.path.endsWith("/expire"),
+    ).length;
+    trial.latestInvoice = { ...trial.latestInvoice, status: "paid", total: 1000 };
+    await expect(provider.cancelUnpaidTrial(customerId, trial.id)).resolves.toBe(false);
+    expect(trial.status).toBe("trialing");
+    trial.latestInvoice = { ...trial.latestInvoice, total: 0 };
+    await expect(provider.cancelUnpaidTrial(customerId, trial.id)).resolves.toBe(true);
+    await expect(provider.cancelUnpaidTrial(customerId, paid.id)).resolves.toBe(false);
+    expect(trial.status).toBe("canceled");
+    expect(paid.status).toBe("active");
+    expect(wire.sessions.find((session) => session.id === "cs_open")?.status).toBe("open");
+    expect(wire.requests.filter((request) => request.path.endsWith("/expire"))).toHaveLength(
+      expiresBefore,
+    );
+    expect(
+      wire.requests.filter((request) => request.method === "DELETE").map((request) => request.path),
+    ).toEqual([`/v1/subscriptions/${trial.id}`]);
+  });
+
   it("refuses item updates on an ended subscription, as Stripe does", async () => {
     const { wire, provider } = setup();
     const { customerId } = await provider.createCustomer(owner);

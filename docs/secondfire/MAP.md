@@ -77,7 +77,7 @@ The v0.44 command gate uses the upstream command classifier, site rules and away
 ## Features
 
 - Access and data: [MCP refusals](#mcp-refusal--mcp-refusals), [Gmail permissions](#gmail-scopes--gmail-permissions), [Gmail confirmation](#gmail-send--one-confirmation-per-gmail-send), [Gmail screening](#gmail-screen--gmail-safety-screening), [guests](#guests--guests-and-internal-members), [data-levels](#data-levels--data-levels-and-approvals), [mac-reads](#mac-reads--one-question-before-reading-messages-and-mail), [program-keys](#program-keys--keys-for-other-programs), [web-alias-access](#web-alias-access--restricted-web-alias-access), [change-email](#change-email--account-email-change), [reversing-marks](#reversing-marks--invisible-characters-that-reverse-text), [approval-recipients](#approval-recipients--every-recipient-on-the-phones-dashboard).
-- Agents and work: [model-grants](#model-grants--company-models-and-usage), [model-backup](#model-backup--backup-only-when-the-selector-is-off), [model-catalog](#model-catalog--saved-models-and-provider-metadata), [auto-models](#auto-models--automatic-subscription-model-updates), [chatgpt-app-access](#chatgpt-app-access--chatgpt-plans-through-openais-access-for-apps), [claude-5-6](#claude-5-6--claude-opus-56-and-sonnet-56-defaults), [bot-computer-defaults](#bot-computer-defaults--private-or-team-computer), [practices](#practices--practices-and-invites), [projects](#projects--projects-and-documents), [teams](#teams--teams-and-roles), [memory](#memory--notes-and-memory), [johnny](#johnny--johnny-and-the-workshop), [work-continuity](#work-continuity--open-work-keeps-going), [single-turn-chat](#single-turn-chat--single-active-turn-per-private-chat), [interrupted-actions](#interrupted-actions--no-second-send-after-a-crash).
+- Agents and work: [model-grants](#model-grants--company-models-and-usage), [model-backup](#model-backup--backup-only-when-the-selector-is-off), [blocked-trial](#blocked-trial--one-blocked-trial), [model-catalog](#model-catalog--saved-models-and-provider-metadata), [auto-models](#auto-models--automatic-subscription-model-updates), [chatgpt-app-access](#chatgpt-app-access--chatgpt-plans-through-openais-access-for-apps), [claude-5-6](#claude-5-6--claude-opus-56-and-sonnet-56-defaults), [bot-computer-defaults](#bot-computer-defaults--private-or-team-computer), [practices](#practices--practices-and-invites), [projects](#projects--projects-and-documents), [teams](#teams--teams-and-roles), [memory](#memory--notes-and-memory), [johnny](#johnny--johnny-and-the-workshop), [work-continuity](#work-continuity--open-work-keeps-going), [single-turn-chat](#single-turn-chat--single-active-turn-per-private-chat), [interrupted-actions](#interrupted-actions--no-second-send-after-a-crash).
 - Interface: [website](#website--secondfire-website), [agent-desktop](#agent-desktop--linux-agent-desktop), [daytona-endpoint](#daytona-endpoint--daytona-key-address), [command-lab](#command-lab--computer-command-preview), [local-voice](#local-voice--voice-and-dictation), [own-window-watch](#own-window-watch--watch-a-shared-mac-window), [brand](#brand--brand-and-appearance), [look](#look--new-look-and-home), [flames](#flames--secondfire-avatars), [translations](#translations--italian), [guide-news](#guide-news--guide-and-news), [pages](#pages--opening-panels), [chat-send-queue](#chat-send-queue--queued-chat-messages), [group-mentions](#group-mentions--people-picked-in-a-group), [work-files](#work-files--work-attachments), [upload-quota](#upload-quota--chunked-upload-limits), [space-inbox-scope](#space-inbox-scope--organization-scoped-inbox-filter), [ask-card-full-text](#ask-card-full-text--unclipped-question-card-text), [routine-menu](#routine-menu--steady-trigger-menu).
 - Upkeep: [install](#install--install-and-services), [transfer](#transfer--moving-spaces-between-installs), [distribution](#distribution--phone-and-computer-packages), [tests](#tests--product-tests), [nightly-database](#nightly-database--every-database-suite-at-night), [map](#map--map-and-check), [exceptions](#exceptions).
 
@@ -1563,6 +1563,30 @@ The company grants models to people and to agents and can block personal connect
 - `packages/contracts/src/billing/usage.ts` — Exposes the company label in usage.
 - `packages/core/src/billing/usage-model-labels.test.ts` — Checks the company usage label.
 - `packages/core/src/billing/usage-model-labels.ts` — Uses the company model name in summaries.
+
+## `blocked-trial` — One blocked trial
+
+Blocking a trial card cancels only that unpaid trial. Other plans and open checkouts stay. A provider that cannot cancel one subscription leaves the trial in place. The proof uses the offline billing stand-in and the in-memory Stripe wire.
+
+**Activation.** `BILLING_BLOCKED_TRIAL_CARDS`. No new flag.
+
+**Migrations.** None.
+
+**Tests.** `pnpm exec vitest run apps/api/src/billing/blocked-trial-cards.test.ts packages/adapters/src/providers/billing/stripe/stripe-billing.test.ts`.
+
+### Secondfire files
+
+None. The behavior stays on the existing billing providers.
+
+### Upstream hooks
+
+- `apps/api/src/billing/blocked-trial-cards.ts` — Cancels the one unpaid trial, and leaves it when the provider cannot.
+- `apps/api/src/billing/blocked-trial-cards.test.ts` — Keeps a paid plan and an open checkout, and does not cancel every plan.
+- `packages/adapter-kit/src/interfaces.ts` — Adds the single-trial cancel.
+- `packages/adapters/src/billing/billing-emulator.ts` — Cancels that trial on the offline provider.
+- `packages/adapters/src/providers/billing/stripe/stripe-billing.ts` — Reads the subscription again and deletes only that unpaid trial.
+- `packages/adapters/src/providers/billing/stripe/stripe-emulator.ts` — Serves one subscription so the re-read can run in the fake.
+- `packages/adapters/src/providers/billing/stripe/stripe-billing.test.ts` — Checks the fake wire cancels one trial.
 
 ## `model-backup` — Backup only when the selector is off
 
