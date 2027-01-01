@@ -16,6 +16,7 @@ const skipHeavy = process.env.E2E_SKIP_HEAVY === "1";
 const heavySpecs = ["page-browser", "pages"];
 export const PR_SMOKE_SPECS = [
   "golden.spec.ts",
+  "account/account-deletion.spec.ts",
   "account/desktop-checkout.spec.ts",
   "account/first-account-setup.spec.ts",
   "account/onboarding-model-required.spec.ts",
@@ -38,6 +39,7 @@ export const PR_SMOKE_SPECS = [
   "settings/trusted-link-sites-settings.spec.ts",
   "shell/point-ask.spec.ts",
   "shell/secondfire-look.spec.ts", // SECONDFIRE: look
+  "shell/secondfire-startup.spec.ts", // SECONDFIRE: startup-recovery
   "shell/space-switch.spec.ts",
   "spaces/spaces.spec.ts",
 ];

@@ -1,7 +1,8 @@
 import { appendFile, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 
-export async function desktopBundleBuilder(build, root) {
+export async function desktopBundleBuilder(bundle, root) {
+  const build = (options) => bundle({ ...options, minifyWhitespace: true });
   const setupFile = path.join(root, "dist", "secondfire-setup.html");
   if ((process.env.SECONDFIRE_PILOT || process.env.KOALA_PILOT) !== "1") {
     await rm(setupFile, { force: true });

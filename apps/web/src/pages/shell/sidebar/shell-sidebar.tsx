@@ -25,7 +25,6 @@ import { Search, SlidersHorizontal } from "lucide-react";
 // SECONDFIRE: look
 import type { ComponentProps, ReactNode, Ref, UIEvent } from "react";
 import { lazy, Suspense, useEffect, useState } from "react";
-import { FeedbackDialog } from "../../../components/account/FeedbackDialog";
 import { PasskeyOffer } from "../../../components/account/PasskeyOffer";
 
 const ProductChangelogCard = lazy(() =>
@@ -73,6 +72,10 @@ const OnboardingChecklist = lazyComponent(() =>
 
 const ActivityList = lazyComponent(() =>
   import("../../space/ActivityList").then((m) => m.ActivityList),
+);
+
+const FeedbackDialog = lazyComponent(() =>
+  import("../../../components/account/FeedbackDialog").then((m) => m.FeedbackDialog),
 );
 
 /** Focuses the search box once it renders, its text selected so typing replaces it. */
@@ -771,12 +774,14 @@ export function ShellSidebarFooter({
           <InviteDialog referral={referral} onClose={() => setInviteOpen(false)} />
         </Suspense>
       ) : null}
-      {billingEnabled !== undefined ? (
-        <FeedbackDialog
-          billingEnabled={billingEnabled}
-          open={feedbackOpen}
-          onOpenChange={setFeedbackOpen}
-        />
+      {billingEnabled !== undefined && feedbackOpen ? (
+        <Suspense fallback={null}>
+          <FeedbackDialog
+            billingEnabled={billingEnabled}
+            open={feedbackOpen}
+            onOpenChange={setFeedbackOpen}
+          />
+        </Suspense>
       ) : null}
     </>
   );

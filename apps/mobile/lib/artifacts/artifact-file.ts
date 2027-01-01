@@ -1,4 +1,5 @@
-import { attachmentExtensionForMimeType } from "@secondfire/core";
+import { workFileTypeForName } from "@secondfire/contracts"; // SECONDFIRE: work-files
+import { attachmentExtensionForMimeType, inferAttachmentMimeType } from "@secondfire/core";
 
 // Constructors, not literals: an unknown property escape must fail here, not while parsing.
 const emojiSequences = (() => {
@@ -37,8 +38,13 @@ export function artifactCacheFileName(artifactId: string, mimeType: string): str
 
 /** Filename for the share sheet. Uses the display name, never the storage id. */
 export function artifactShareFileName(name: string, mimeType: string): string {
-  const ext = attachmentExtensionForMimeType(mimeType);
   const trimmed = name.trim();
+  // Several extensions share a type: config.yaml is plain text and must not become config.yaml.txt.
+  const named = trimmed.slice(trimmed.lastIndexOf("."));
+  const ext =
+    inferAttachmentMimeType(named) === mimeType || workFileTypeForName(named) === mimeType // SECONDFIRE: work-files
+      ? named
+      : attachmentExtensionForMimeType(mimeType);
   const stemSource =
     ext && trimmed.toLowerCase().endsWith(ext.toLowerCase())
       ? trimmed.slice(0, -ext.length)

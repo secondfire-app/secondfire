@@ -8,6 +8,7 @@ import {
   taskSettled,
 } from "@secondfire/contracts";
 import { ClientError } from "@secondfire/core";
+import { deriveKey } from "@secondfire/core/node/signed-token";
 import type { PrismaClient } from "@secondfire/db";
 import { getLogger } from "@secondfire/logging";
 import { isEgressRefused } from "../network/network-address.js";
@@ -57,7 +58,7 @@ export async function assertCallbackUrl(
 
 /** The key every callback secret is derived from, so no callback secret is stored. */
 export function taskCallbackRootKey(encryptionKey: string): string {
-  return createHmac("sha256", encryptionKey).update("rakazo:task-callback:v1").digest("hex");
+  return deriveKey(encryptionKey, "rakazo:task-callback:v1").toString("hex");
 }
 
 /**
@@ -74,7 +75,7 @@ export function signTaskCallback(secret: string, body: string, timestamp: number
   return `t=${timestamp},v1=${digest}`;
 }
 
-/** Brings a task's callback forward once one of its runs ends. */
+/** Brings a task's callback forward once one of its runs ends or stops to ask. */
 export async function promptTaskCallback(
   deps: { prisma: PrismaClient; jobs: Pick<JobPublisher, "enqueue"> },
   taskId: string,

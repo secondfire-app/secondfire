@@ -9,6 +9,7 @@ import type {
 import { MAX_BROWSER_UPLOAD_FILES } from "@secondfire/adapter-kit";
 import type { PurchaseCardField } from "@secondfire/contracts";
 import { PURCHASE_CARD_FIELDS } from "@secondfire/contracts";
+import { errorMessage } from "@secondfire/core";
 import { getLogger } from "@secondfire/logging";
 import { internalAgentToolResult } from "../approvals/approval-effect.js";
 import { redactConnectorPayload } from "../integrations/connector-safety.js";
@@ -139,10 +140,7 @@ export async function browserNavigateFromTool(
     return formatBrowserResult(withBotPaths(result, options), options);
   } catch (error) {
     context.signal.throwIfAborted();
-    return formatBrowserResult(
-      { error: error instanceof Error ? error.message : String(error), fallback: "computer_act" },
-      options,
-    );
+    return formatBrowserResult({ error: errorMessage(error), fallback: "computer_act" }, options);
   }
 }
 
@@ -163,10 +161,7 @@ export async function browserSnapshotFromTool(
     return formatBrowserResult(withBotPaths(result, options), options);
   } catch (error) {
     context.signal.throwIfAborted();
-    return formatBrowserResult(
-      { error: error instanceof Error ? error.message : String(error), fallback: "computer_act" },
-      options,
-    );
+    return formatBrowserResult({ error: errorMessage(error), fallback: "computer_act" }, options);
   }
 }
 
@@ -198,7 +193,7 @@ export async function browserRunFromTool(
     return formatBrowserResult(result, options);
   } catch (error) {
     context.signal.throwIfAborted();
-    return refusedInput(error instanceof Error ? error.message : String(error));
+    return refusedInput(errorMessage(error));
   }
 }
 
@@ -251,7 +246,7 @@ export async function browserActFromTool(
           paths = await Promise.all(step.paths.map(resolve)); // SECONDFIRE: agent-desktop
         } catch (error) {
           // A path outside the bot's folder is the call's mistake, settled before anything runs.
-          throw new BrowserToolInputError(error instanceof Error ? error.message : String(error));
+          throw new BrowserToolInputError(errorMessage(error));
         }
         actions.push({
           ...step,
@@ -429,7 +424,7 @@ export async function browserActFromTool(
       {
         ok: false,
         uncertain: true,
-        error: error instanceof Error ? error.message : String(error),
+        error: errorMessage(error),
         fallback: "computer_act",
       },
       options,

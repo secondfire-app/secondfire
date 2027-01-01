@@ -22,7 +22,7 @@ uiAppearancePreference.subscribe(() => applyUiAppearance());
 
 export function readSystemAppearance(
   media: Pick<MediaQueryList, "matches"> | null = typeof window !== "undefined"
-    ? window.matchMedia("(prefers-color-scheme: light)")
+    ? (window.matchMedia?.("(prefers-color-scheme: light)") ?? null) // SECONDFIRE: look
     : null,
 ): ResolvedAppearance {
   return media?.matches ? "light" : "dark";
