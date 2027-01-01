@@ -365,6 +365,7 @@ describe("SpaceMemoryProviderResolver", () => {
     expect(updateMany).toHaveBeenLastCalledWith({
       where: {
         id: "secret-1",
+        // SECONDFIRE: memory
         kind: { in: ["memory-provider", "memory-provider-account", "organization-memory"] },
         accountRefusedAt: null,
       },
