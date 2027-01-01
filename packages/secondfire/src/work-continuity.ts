@@ -103,7 +103,7 @@ function readItem(item: WorkContinuationItem, threadId: string) {
 }
 
 type WorkContinuationInput = {
-  moreQuestions?: boolean;
+  questionSeries?: { itemId?: string };
   trigger: string;
   guest: boolean;
   continuations: number;
@@ -154,6 +154,29 @@ export function evaluateWorkContinuation(input: WorkContinuationInput): WorkCont
   const openItemCount = progress.length;
   const maxSpent = progress.reduce((max, marker) => Math.max(max, marker.spent), 0);
   const handedOff = tools.some((name) => HANDOFF_TOOLS.has(name));
+  if (input.questionSeries) {
+    // A card can satisfy only the wait it explicitly names. Never reopen or spend a note.
+    const { itemId } = input.questionSeries;
+    const wait = itemId && input.items.find((item) => item.id === itemId);
+    const marker = wait && readItem(wait, input.threadId);
+    const matches =
+      itemId === undefined
+        ? markers.length === 0
+        : markers.length === 1 &&
+          wait &&
+          wait.status === "parked" &&
+          marker &&
+          marker.phase === "waiting_user" &&
+          marker.threadId === input.threadId;
+    if (
+      matches &&
+      input.trigger === "user" &&
+      input.continuations === 0 &&
+      input.toolNames.length === 0
+    )
+      return { action: "check-questions" };
+    return { action: "stop", openItemCount, maxSpent };
+  }
   if (progress.length > 0) {
     if (progress.every((marker) => marker.spent >= MAX_WORK_CONTINUATIONS_PER_ITEM)) {
       return { action: "stop", stopReason: "item_cap", openItemCount, maxSpent };
@@ -166,15 +189,6 @@ export function evaluateWorkContinuation(input: WorkContinuationInput): WorkCont
   if (handedOff) return { action: "stop", openItemCount, maxSpent };
   if (markers.some((marker) => marker.phase === "waiting_user" || marker.phase === "waiting_bot")) {
     return { action: "stop", openItemCount, maxSpent };
-  }
-  if (
-    input.moreQuestions &&
-    input.trigger === "user" &&
-    input.continuations === 0 &&
-    input.toolNames.length === 0 &&
-    markers.length === 0
-  ) {
-    return { action: "check-questions" };
   }
   if (promisesMoreWork(input.text)) {
     if (input.continuations >= MAX_WORK_CONTINUATIONS_PER_RUN) {

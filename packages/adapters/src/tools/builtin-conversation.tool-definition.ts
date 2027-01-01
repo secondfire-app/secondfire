@@ -171,6 +171,11 @@ export const conversationTools: ConnectorTool[] = [
         question: { type: "string", maxLength: 240 },
         detail: { type: "string", maxLength: 4_000 },
         // SECONDFIRE: work-continuity
+        series_item_id: {
+          type: "string",
+          description:
+            "ID of this series' parked waiting_user scratchpad item, if any. Never name an unrelated item.",
+        },
         more_questions: {
           type: "boolean",
           description:

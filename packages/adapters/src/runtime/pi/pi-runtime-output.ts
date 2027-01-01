@@ -286,8 +286,9 @@ export function createTurnOutput(host: ToolHost, quotaContinuation?: { text: str
               text: messageText,
               toolNames: [...workToolNames],
               // SECONDFIRE: work-continuity
-              moreQuestions:
-                Boolean(request.turnCheckpoint) && answeredSeriesItem(agent.state.messages),
+              questionSeries: request.turnCheckpoint
+                ? answeredSeriesItem(agent.state.messages)
+                : undefined,
               aborted: signal.aborted || Boolean(turnSignal?.aborted),
               pausePending: host.pausePending,
             });

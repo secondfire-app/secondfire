@@ -19,7 +19,9 @@ import { signalScratchpadChange } from "../../runs/assembly/secondfire-work-sign
 import { isExactNoResponse } from "../../runs/assembly/silent-reply.js";
 
 /** Only the first reply immediately after a single, explicitly marked question qualifies. */
-export function answeredSeriesItem(messages: readonly AgentMessage[]): boolean {
+export function answeredSeriesItem(
+  messages: readonly AgentMessage[],
+): { itemId?: string } | undefined {
   const answer = messages.at(-2);
   const question = messages.at(-3);
   if (
@@ -28,15 +30,19 @@ export function answeredSeriesItem(messages: readonly AgentMessage[]): boolean {
     answer.isError ||
     question?.role !== "assistant"
   )
-    return false;
+    return undefined;
   const calls = question.content.filter((part) => part.type === "toolCall");
   const call = calls[0];
-  return (
-    calls.length === 1 &&
-    call?.name === "ask_user" &&
-    call.id === answer.toolCallId &&
-    call.arguments.more_questions === true
-  );
+  if (
+    calls.length !== 1 ||
+    call?.name !== "ask_user" ||
+    call.id !== answer.toolCallId ||
+    call.arguments.more_questions !== true
+  )
+    return undefined;
+  const id = call.arguments.series_item_id;
+  if (id === undefined) return {};
+  return typeof id === "string" && id.trim() ? { itemId: id } : undefined;
 }
 
 export function notedWorkTool(toolName: string, args: unknown): string {
@@ -69,7 +75,7 @@ export function createWorkContinuation(input: {
   toolNames: readonly string[];
   aborted: boolean;
   pausePending: boolean;
-  moreQuestions?: boolean;
+  questionSeries?: { itemId?: string };
 }) => Promise<string | null> {
   let checkedSeries = false;
   let continuations = 0;
@@ -86,12 +92,13 @@ export function createWorkContinuation(input: {
       items = await input.loadItems();
     } catch (error) {
       getLogger().warn("work_continuity.load_failed", { error });
+      if (turn.questionSeries) return null;
       items = [];
     }
     const decision = evaluateWorkContinuation({
       trigger: input.trigger,
       guest: input.guest,
-      moreQuestions: turn.moreQuestions,
+      questionSeries: turn.questionSeries,
       continuations,
       aborted: turn.aborted,
       pausePending: turn.pausePending,
