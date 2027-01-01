@@ -1,4 +1,6 @@
 import type { MessagingSendRequest, MessagingSurface } from "@secondfire/adapter-kit";
+import { parseOutgoingDraftFiles } from "@secondfire/contracts"; // SECONDFIRE: business-files
+import { sha256Hex } from "@secondfire/core/node/opaque-token"; // SECONDFIRE: business-files
 import { APPROVAL_EXPIRED_RESULT } from "@secondfire/db"; // SECONDFIRE: business-files
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { DENIED_ACTION_ERROR } from "../../approvals/approval-effect.js"; // SECONDFIRE: business-files
@@ -76,6 +78,7 @@ let storedFiles: Array<{
   name: string;
   mimeType: string;
   size: number;
+  hash: string;
   storageKey: string;
   userId: string;
   bytes: Uint8Array | null;
@@ -289,7 +292,7 @@ function call(
     name,
     args,
     effectKey,
-    applied: { effect: { id: effectKey, status: "intended" } },
+    applied: { effect: { id: effectKey, ...businessEffect(name, args) } }, // SECONDFIRE: business-files
     claimedEffect: options.claimedEffect ?? false,
     claimOrReturn,
     finish: (result: unknown) => {
@@ -298,6 +301,22 @@ function call(
     },
   } as unknown as ToolCall;
   return teamChatTools[name]!(ctx, toolCall);
+}
+
+// SECONDFIRE: business-files
+function businessEffect(name: string, args: Record<string, unknown>) {
+  const files = parseOutgoingDraftFiles(args.files);
+  if (name !== REPLY_BUSINESS_CHAT || !files?.length) return { status: "intended" };
+  return {
+    status: "approved",
+    request: {
+      ...args,
+      businessFileApproval: {
+        threadId: conversations[0]!.conversationId,
+        hashes: files.map(({ id }) => storedFiles.find((row) => row.id === id)?.hash),
+      },
+    },
+  };
 }
 
 const claimOrReturn = vi.fn<(from: string) => Promise<unknown>>();
@@ -884,6 +903,7 @@ describe(REPLY_BUSINESS_CHAT, () => {
       name: file.name,
       mimeType: file.type,
       size: file.size,
+      hash: sha256Hex(bytes),
       storageKey,
       userId: "user-1",
       bytes,

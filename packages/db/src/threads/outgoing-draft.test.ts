@@ -327,7 +327,12 @@ describe("editOutgoingDraft", () => {
       keys: { to: "to", body: "message" },
       values: { kind: "message" as const, to: "Bob(222)", body: "Yes", files: [chart, notes] },
     } satisfies OutgoingDraft;
-    const request = { to: "Bob(222)", message: "Yes", files: [chart, notes] };
+    const request = {
+      to: "Bob(222)",
+      message: "Yes",
+      files: [chart, notes],
+      businessFileApproval: { threadId: "telegram:biz:test:222", hashes: ["hash-1", "hash-2"] },
+    }; // SECONDFIRE: business-files
     const edited = editOutgoingDraft(
       { id: "effect", request },
       messageDraft,

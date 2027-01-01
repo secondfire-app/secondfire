@@ -1,6 +1,6 @@
 # Mandatory confirmations
 
-On every Secondfire installation (`SECONDFIRE_PILOT=1`) some actions need a person's yes each time, whether Pilot is on or off. This page says how the server recognizes them, and what it cannot recognize. It covers only what a bot does through the product's own tools and connections. Without the variable nothing here applies and the product behaves like the original.
+On every Secondfire installation (`SECONDFIRE_PILOT=1`) some actions need a person's yes each time, whether Pilot is on or off. This page covers the product's own tools and connections. Replies with Telegram Business files still ask without the variable.
 
 ## The actions
 
@@ -8,7 +8,7 @@ Built-in tools, by name (`freefallOnceOnly`): `send_email`, `reply_business_chat
 
 Three of them also exist in connected apps, under names the app chooses: sending mail, deleting mail and paying. The other eight act on the product's own secrets, memories, skills and servers, on the Messages app of a paired Mac, or on a customer's chat in Telegram Business, so no connection is checked for them.
 
-A Telegram Business reply asks every time, including a reply that is only files. The card and the owner's 1:1 notice name the recipient and each file's name, type, and size. The yes covers that text and those files only. A no, an expiry, a later pass of the send queue, or an Always allow rule does not send them. Other chats are unchanged.
+A Telegram Business reply asks every time, including a reply that is only files. The card and the owner's 1:1 notice name the recipient and each file's name, type, and size. The server refuses a reply with files if those details cannot be shown. It records each file's content fingerprint when it asks and verifies the bytes before sending. A changed file needs a fresh yes. A reserved file stays in the company even if it comes from another chat in the same Space. The server checks its source and level before asking and again before sending. A no, an expiry, a later pass of the send queue, or an Always allow rule does not send the files. Email and other connectors still show their file arguments on the full card.
 
 ### In an app the product knows
 

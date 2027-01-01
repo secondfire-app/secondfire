@@ -3775,15 +3775,16 @@ Each organization and Space shows only its own bots and Spaces even when Unified
 
 ## `business-files` — Telegram Business files
 
-A file that belongs to a Telegram Business reply does not leave toward the contact until the same yes that already covers the text. That yes is the existing draft on `reply_business_chat`. It asks on every Secondfire installation, with Pilot on or off. The card and the owner's 1:1 notice show the recipient and each file's name, type, and size. The yes covers that text and those files only. A no, an expiry, a later pass of the send queue, or an Always allow rule does not send them. Other chats still send their files as before. The file list is data, not a new translated sentence.
+A file in a Telegram Business reply waits for the existing draft approval on `reply_business_chat`. The card and the owner's 1:1 notice show the recipient and each file's name, type and size. When the draft cannot show those details, the reply is refused before a card. The server binds the draft to the conversation and the files' fingerprints in the same approval record and compares the bytes before sending. It checks the source chat and each file's Reserved status before asking and again before sending, including files from another chat in the same Space. A no, an expiry, a later pass of the send queue, or an Always allow rule cannot send the files. The editable file list is specific to Telegram Business. Email and other connectors use the full card for file arguments.
 
-**Activation.** `SECONDFIRE_PILOT=1`, whether or not `SECONDFIRE_COMPUTER_LAB` is set. **Migrations.** None.
+**Activation.** File replies ask even with the Secondfire product flag unset. The existing Secondfire data levels apply when configured. **Migrations.** None.
 
 **Tests.** `pnpm exec vitest run packages/adapters/src/messaging/team-chat/secondfire-business-files.test.ts packages/adapters/src/messaging/team-chat/team-chat-tools.test.ts packages/adapters/src/messaging/messaging-delivery.test.ts packages/adapters/src/runs/tools/secondfire-freefall-gate.test.ts packages/db/src/threads/outgoing-draft.test.ts packages/core/src/asks/chat-app-asks.test.ts apps/web/src/components/messages/secondfire-business-files-card.test.tsx`
 
 ### Secondfire files
 
 - `packages/adapters/src/messaging/team-chat/secondfire-business-files.ts`
+- `packages/adapters/src/messaging/team-chat/secondfire-business-files.prompt.ts`
 - `packages/adapters/src/messaging/team-chat/secondfire-business-files.test.ts`
 - `apps/web/src/components/messages/secondfire-business-files-card.test.tsx`
 
@@ -3792,8 +3793,8 @@ A file that belongs to a Telegram Business reply does not leave toward the conta
 - `packages/contracts/src/integrations/outgoing-draft.ts` — A message draft may be files, and the yes is tied to that list.
 - `packages/adapters/src/messaging/team-chat/team-chat-tools.ts` — Sends the confirmed files only after the same reply call has checked them.
 - `packages/adapters/src/messaging/team-chat/team-chat-tools.tool-definition.ts` — The reply tool accepts the file list on the existing draft.
-- `packages/adapters/src/approvals/approval-ask.ts` — The draft stays short and shows the files.
-- `packages/adapters/src/runs/tools/run-tool-gate.ts` — A file-only reply still asks, and an unreadable list is refused.
+- `packages/adapters/src/approvals/approval-ask.ts` — Only the Telegram Business draft accepts a file list in the editable layout.
+- `packages/adapters/src/runs/tools/run-tool-gate.ts` — Prepares the file list and requires a fresh answer in every mode.
 - `packages/adapters/src/messaging/messaging-delivery.ts` — A Business reply no longer queues its files.
 - `packages/adapters/src/messaging/messaging-outbound-queue.ts` — A queued Business file is not sent on a later pass.
 - `packages/db/src/threads/outgoing-draft.ts` — An answer that changes the file list is not that yes.
@@ -3801,23 +3802,17 @@ A file that belongs to a Telegram Business reply does not leave toward the conta
 - `apps/web/src/components/messages/OutgoingDraftCard.tsx` — The web card lists each file.
 - `apps/mobile/components/cards/OutgoingDraftCard.tsx` — The phone card lists each file.
 
-## `feed-depth` — Deep feeds keep their entries
+## `feed-depth` — Deep feeds stay on the linear scan
 
-JSDOM's XML parser is superlinear in element depth. On a quiet machine, 4,000 nested elements took about 1.3 seconds and 8,000 took about 6.5 seconds. The same fixture passed once on GitHub in 2,368 ms and then failed twice, at 3,030 ms and 3,421 ms, against a 3 second budget. A feed deeper than 256 elements, and a feed JSDOM cannot parse, is read in one forward pass. The pass keeps each entry on its own lines, each field, CDATA text and links. Nested wrappers only change a counter, so the text is not copied once per level. Shallower feeds, including a wide HTML field, keep the structured reader. The 3 second budget is unchanged.
+JSDOM's XML parser is superlinear in element depth. On a quiet machine, 4,000 nested elements took about 1.3 seconds and 8,000 took about 6.5 seconds. The same fixture passed once on GitHub in 2,368 ms and then failed twice, at 3,030 ms and 3,421 ms, against a 3 second budget. A recognized feed deeper than 256 elements uses the existing linear text fallback. Losing entry boundaries, links and CDATA in those unusually deep feeds is accepted. Shallower feeds keep the original structured reader and its original handling of malformed XML. The 3 second budget is unchanged.
 
 **Activation.** Always on. **Migrations.** None.
 
-**Tests.** `pnpm exec vitest run packages/adapters/src/providers/web/keyless-http/keyless-http-web.test.ts packages/adapters/src/providers/web/keyless-http/secondfire-bounded-feed.test.ts`
-
-### Secondfire files
-
-- `packages/adapters/src/providers/web/keyless-http/secondfire-bounded-feed.ts`
-- `packages/adapters/src/providers/web/keyless-http/secondfire-feed-markup.ts`
-- `packages/adapters/src/providers/web/keyless-http/secondfire-bounded-feed.test.ts`
+**Tests.** `pnpm exec vitest run packages/adapters/src/providers/web/keyless-http/keyless-http-web.test.ts`
 
 ### Upstream hooks
 
-- `packages/adapters/src/providers/web/keyless-http/keyless-http-web.ts` — Read a deep or broken feed in one pass, keeping entries, fields, CDATA and links.
+- `packages/adapters/src/providers/web/keyless-http/keyless-http-web.ts` — Use the simple text fallback for recognized feeds past the depth limit.
 
 ## `dependency-audit` — Dependency versions fixed ahead of upstream
 
