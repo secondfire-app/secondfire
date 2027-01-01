@@ -1,6 +1,15 @@
 #!/usr/bin/env node
 // Goes back to the version in use before the update, from any point of it, and opens the site.
-import { closedFor, databaseNow, goBack, readUpdate, runUpdate, tooLate } from "./update-lib.mjs";
+import {
+  closedFor,
+  databaseNow,
+  goBack,
+  readUpdate,
+  requirePair,
+  runUpdate,
+  tooLate,
+  updateToUndo,
+} from "./update-lib.mjs";
 import { judge } from "./update-lib-database.mjs";
 
 runUpdate({
@@ -8,15 +17,17 @@ runUpdate({
 an interruption at any point, while the new version waits for its test, and after the site opened.
 The database stays the same, with all that people wrote. Only one that the version from before
 cannot use is replaced with the backup: by itself while the site was never open, and only with
---from-backup afterwards. Without --apply it only checks.`,
+--from-backup afterwards. After that, the update before can be undone too, with its own files.
+Without --apply it only checks.`,
   flags: { apply: false, fromBackup: false },
   extraHelp: `
   --from-backup               The owner accepts to lose what people wrote after the backup
   --apply                     Do it`,
   main(opts) {
-    const update = readUpdate(opts);
-    if (!update || update.phase === "returned")
-      throw new Error("There is no update to go back from. Nothing was changed.");
+    const last = readUpdate(opts);
+    const update = updateToUndo(last);
+    if (!update) throw new Error("There is no update to go back from. Nothing was changed.");
+    requirePair(opts, last);
     const { opened, phase } = update;
     if (opts.fromBackup && !update.backup) throw new Error("This update has no backup.");
     // Before anything stops: with the site open, a refusal must leave it open.

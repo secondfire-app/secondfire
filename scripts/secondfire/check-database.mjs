@@ -3,8 +3,9 @@
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { readdirSync, readFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { expectDocker } from "./cutover-lib.mjs";
+import { migrationFiles } from "./rehearsal/migration-files.mjs";
 import { checkPendingDrops } from "./rehearsal/pending-drops.mjs";
 import { judge, planMigrations, readShape } from "./update-lib-database.mjs";
 
@@ -13,23 +14,13 @@ expectDocker(process.env.EXPECT_DOCKER);
 const migration = "20270309000000_secondfire_database";
 const previous = "koala";
 const current = "secondfire";
-const folders = new Map();
-// Migrations dated from the rename on. A host can apply them before or after it, and the return
-// window needs the previous release to start with them in place.
+const { folders, apply, install, history } = migrationFiles();
 const windowed = [];
-// Those among them that remove what the previous release reads. The install holds them back until
-// that release can no longer start again, so they come after the return window.
 const deferred = [];
-for (const root of ["packages/db/prisma/migrations", "packages/secondfire/migrations"]) {
-  for (const dir of readdirSync(root, { withFileTypes: true })) {
-    if (!dir.isDirectory()) continue;
-    const overlay = folders.has(dir.name);
-    folders.set(dir.name, `${root}/${dir.name}/migration.sql`);
-    if (overlay) continue;
-    if (dir.name < migration.slice(0, 14) || dir.name === migration) continue;
-    const held = readFileSync(folders.get(dir.name), "utf8").startsWith("-- deferred");
-    (held ? deferred : windowed).push(dir.name);
-  }
+for (const [name, file] of folders) {
+  if (name < migration.slice(0, 14) || name === migration) continue;
+  const held = readFileSync(file, "utf8").startsWith("-- deferred");
+  (held ? deferred : windowed).push(name);
 }
 windowed.sort();
 deferred.sort();
@@ -45,19 +36,6 @@ const fingerprint = createHash("sha256")
 assert.equal(fingerprint, release.sha256, "release-migrations.json was edited");
 const released = new Set(release.migrations);
 const names = [...folders.keys()].sort().filter((name) => name < migration);
-const history = (name) => `INSERT INTO _prisma_migrations VALUES ('${name}',null,now());`;
-const apply = (order) =>
-  order
-    .map((name) => {
-      const path = folders.get(name);
-      const sql = readFileSync(path, "utf8");
-      // One simple-query message per migration, including CREATE INDEX CONCURRENTLY.
-      return `SELECT $rehearsal$${sql}$rehearsal$\n\\gexec\n${history(name)}`;
-    })
-    .join("\n");
-const install = (order) =>
-  `CREATE TABLE _prisma_migrations(migration_name text, rolled_back_at timestamptz, finished_at timestamptz);\n${apply(order)}`;
-
 const container = execFileSync(
   "docker",
   [

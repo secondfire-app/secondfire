@@ -6,6 +6,7 @@
 // - One command gets out of every trouble: update-return.mjs --apply. Progress is written in the
 //   Docker volume "<project>-cutover", next to the record of the move, before every change.
 // - No database is ever deleted, except the trial ones that these scripts made themselves.
+import { createHash } from "node:crypto";
 import { copyFileSync, mkdirSync, statfsSync, statSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import {
@@ -39,7 +40,7 @@ import {
 import { loadFrontDoor, readFrontDoor } from "./cutover-lib-door.mjs";
 import { requireStore } from "./cutover-lib-files.mjs";
 import { migrationsOfImage } from "./cutover-lib-version.mjs";
-import { judge, plain, restoreBackup, unfinished } from "./update-lib-database.mjs";
+import { judge, plain, restoreBackup, unfinished, waitingOn } from "./update-lib-database.mjs";
 import { lock } from "./update-lib-lock.mjs";
 
 const GB = 1024 ** 3;
@@ -77,6 +78,7 @@ const SIDE = {
 };
 const FLAGS = {
   "--apply": "apply",
+  "--end-previous-return": "endPreviousReturn",
   "--accept-no-return": "acceptNoReturn",
   "--accept-changed-files": "acceptChangedFiles",
   "--from-backup": "fromBackup",
@@ -156,8 +158,10 @@ export function timed(text, work) {
 }
 
 // What was done, in "<project>-cutover": "update-check" is the last proof, "update" the last update.
-// update: { phase, opened, closedAt, savedAt, from, to, applied, needs, accepted, database, folder,
-//           backup, tested, touched, fromBackup, restored }
+// update: { phase, opened, closedAt, savedAt, from, to, applied, held, needs, accepted, database, folder,
+//           backup, tested, touched, fromBackup, restored, images, settings, earlier }
+// "earlier" is the update before, when it was still open: once the last one is undone, that one can
+// be undone too. Records of older scripts have neither "images" nor "earlier".
 
 const UNFINISHED = ["closing", "migrating", "starting", "opening", "returning"];
 
@@ -168,6 +172,18 @@ export const readUpdate = (opts) => read(opts, "update");
 export const writeCheck = (opts, check) => writeState(opts.next, "update-check", check);
 export const writeUpdate = (opts, state) =>
   writeState(opts.next, "update", state, UNFINISHED.includes(state.phase) ? RETURN : undefined);
+
+/** The update that a return would undo now: the last one, or the one before when it was undone. */
+export const updateToUndo = (last) => (last?.phase === "returned" ? last.earlier : last);
+
+/** What a new update from this image must remember of the one that brought the image. */
+export function earlierUpdate(last, from) {
+  const update = updateToUndo(last);
+  // Only one step: every record holds the shape of a whole database.
+  return update?.phase === "open" && update.to === from
+    ? { ...update, earlier: undefined }
+    : undefined;
+}
 
 /** Refuses to begin over an update that was left halfway, or that waits closed for its test. */
 export function requireNoUpdate(update) {
@@ -189,6 +205,43 @@ export function loadSides({ project, inUse, next }) {
   return { inUse: load(inUse), next: load(next) };
 }
 
+// Do not save resolved Compose values in the record. The guide restores messaging and
+// ingress on the new side before opening. Compose can list active services in any order.
+export function pairSettings(opts, stacks, doors) {
+  const digest = createHash("sha256");
+  for (const side of ["inUse", "next"]) {
+    digest.update(
+      JSON.stringify([stacks[side], doors[side]], (key, value) => {
+        if (side === "next" && ["MESSAGING_ENABLED", "INGRESS_PROVIDER"].includes(key)) return;
+        if (key === "active" && Array.isArray(value)) return value.toSorted();
+        return value;
+      }),
+    );
+  }
+  return digest.update(JSON.stringify(opts.keepOff)).digest("hex");
+}
+
+/** Refuse the wrong pair before touching the record, even on a dry run. */
+export function requirePair(opts, last) {
+  const update = updateToUndo(last);
+  const stacks = loadSides(opts);
+  if (
+    idOf(stacks.inUse.services.migrate.image) === update.from &&
+    idOf(stacks.next.services.migrate.image) === update.to &&
+    (!update.settings ||
+      update.settings ===
+        pairSettings(opts, stacks, {
+          inUse: readFrontDoor(opts.inUse),
+          next: readFrontDoor(opts.next),
+        }))
+  )
+    return;
+  const { from, to } = update.images ?? update;
+  throw new Error(
+    `${update === last ? "" : "The last update was already undone. "}The update to go back from went from "${from}" to "${to}". Pass the original settings of both versions. Nothing was changed.`,
+  );
+}
+
 /** The services of the version in use that must run again after a return. */
 export const servicesInUse = ({ inUse }, stack) =>
   servicesToStart({ ...inUse, keepOff: only(inUse.keepOff, stack), newServices: [] }, stack);
@@ -207,17 +260,22 @@ const mountsOf = (stack, services) =>
 const KEYS = /^(ENCRYPTION_|MASTER_KEY|BETTER_AUTH_SECRET$|SECRET_STORE$|CONTENT_ENCRYPTION$)/;
 
 /**
- * The migrations of the version in use, once the new environment file is known to hold them all.
- * Without that list, the second start of the new version removes what the other one still reads.
+ * The migrations that the new environment file says are deployed. It must hold all those of the
+ * version in use: without that list, the second start of the new version removes what the other
+ * one still reads. It may leave out only some that `waiting` returns, which held them back and
+ * never ran them. Those are `held`, and go on waiting.
  */
-export function requireList({ envFile }, stack, image, name = image) {
-  const known = [...migrationsOfImage(image).keys()].sort();
-  const list = stack.services.migrate.environment?.[LIST] ?? "";
-  if (list.split(",").sort().join() !== known.join())
+export function requireList({ envFile }, stack, image, waiting, name = image) {
+  const all = [...migrationsOfImage(image).keys()].sort();
+  const known = (stack.services.migrate.environment?.[LIST] ?? "").split(",").sort();
+  const held = all.filter((migration) => !known.includes(migration));
+  const kept = all.filter((migration) => !held.includes(migration));
+  const allowed = held.length ? waiting() : [];
+  if (known.join() !== kept.join() || held.some((migration) => !allowed.includes(migration)))
     throw new Error(
       `${LIST} in ${envFile} is not the list of the version in use, "${name}". Without it, migrate removes at its second start what that version still reads. Write the list again.`,
     );
-  return known;
+  return { known, held };
 }
 
 /**
@@ -323,7 +381,9 @@ export function inspect(opts) {
     to: stacks.next.services.migrate.image,
   };
   const [from, to] = [idOf(images.from), idOf(images.to)];
-  const known = requireList(next, stacks.next, from, images.from);
+  const { known, held } = requireList(
+    ...[next, stacks.next, from, () => waitingOn(database), images.from],
+  );
   // The check of the backup would find it with the site closed. goBack removes only a later one.
   if (query(database, `SELECT 1 FROM pg_database WHERE datname = '${BACKUP_TRIAL}'`).length)
     throw new Error(
@@ -332,7 +392,7 @@ export function inspect(opts) {
   const broken = unfinished(database);
   if (broken.length)
     throw new Error(`An earlier migration did not finish: ${listed(broken)}. Ask for help.`);
-  return { stacks, services, doors, database, from, to, images, known, before };
+  return { stacks, services, doors, database, from, to, images, known, held, before };
 }
 
 /** Free space for one more database of the same size on the Docker disk, and for the backup. */
@@ -420,9 +480,8 @@ export function goBack(opts, update, { fromBackup = false } = {}) {
   const services = servicesInUse(opts, stacks.inUse);
   const door = loadFrontDoor(opts.inUse, stacks.inUse);
   requireDatabase(stacks.inUse, update.database);
-  const migrate = stacks.inUse.services.migrate.image;
-  if (idOf(migrate) !== update.from)
-    throw new Error(`The files after --in-use name "${migrate}", not the version from before.`);
+  if (idOf(stacks.inUse.services.migrate.image) !== update.from)
+    throw new Error("The image of the version from before has changed.");
   const again = fromBackup || update.fromBackup;
   let state = { ...update, phase: "returning", fromBackup: again };
   writeUpdate(opts, state);

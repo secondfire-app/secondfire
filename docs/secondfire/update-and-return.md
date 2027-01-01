@@ -17,11 +17,11 @@ In the rehearsals the site was closed for about two minutes, without your test a
 
 ## Until when you can go back
 
-| When                                         | What going back does to the data                                                                                                               |
-| -------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| While the new version waits for its test     | Nobody could write, so nothing that people wrote is lost                                                                                       |
-| After the site opened, until the next update | What people wrote on the new version stays, in the database and in the files                                                                   |
-| After the next update                        | You can go back only to the version just before it. For an older one only its backup is left, and everything written after that backup is lost |
+| When | What going back does to the data |
+| --- | --- |
+| While the new version waits for its test | The site is closed. An incompatible database can be restored from the backup. |
+| After opening with a way back | The immediate return keeps what people wrote in the database and files. |
+| After one more update | Undo the latest update first. A second return needs a saved earlier step and a compatible database. Older records may have no second step. |
 
 Going back does not undo everything. These stay as the new version left them:
 
@@ -35,7 +35,21 @@ The table holds when `update-check.mjs` prints `Way back: open`. When it prints 
 
 **The list of migrations.** A migration that removes something marks itself with `-- deferred` and waits for a later update, so that the version before it still works. Without `RAKAZO_DEPLOYED_MIGRATIONS` it waits only once, and every start of the api runs the migrations: the second start removes the data. In 0.42.0 it is `20270313000000_drop_trial_model_picker`, and 0.41.0 cannot sign anybody in without that column. So the list of the version in use goes in the new environment file, where every later start finds it. The scripts refuse an environment file without it.
 
-**Direct update from 0.47.0 to 0.48.0.** Two upstream migrations run: `20270328000000_zero_price_live_speech` lets a free live call record its usage, and `20270328000001_validate_zero_price_live_speech` checks the existing rows. `20270329000000_drop_billing_entry_service_kind` waits. It removes the trigger that labels a paid service written by a version older than 0.47.0, so it runs only with the next update, when nobody can return to such a version any more. A direct update from the active 0.44.1 line, with the changes for Home since 0.47.0, runs 23 migrations and leaves eight waiting. The way back stays open from both versions, and after a return to 0.44.1 a paid service is still recorded as `paid_service`. `update-lib-database.mjs` names the wider price rule as reviewed, because its comparison cannot tell it from a stricter one, and refuses an image in which the trigger's removal lost its marker.
+### From 0.47.1 to the current 0.48.0 line
+
+A 0.47.1 image knows 588 migrations. Read the actual plan in step 6. With the full list, the update runs the two live speech price changes, Home send and result audience, plus any migrations still waiting from 0.47.1. The billing service trigger removal and the Home send guard wait. The trigger keeps older paid services labeled correctly. Home reservations remain unavailable until their guard runs.
+
+| Already applied | Run now | Wait |
+| --- | --- | --- |
+| 582 (six waiting after the upgrade from 0.44.1) | 10 | 2 |
+| 586 (only the March 25 removals waiting) | 6 | 2 |
+| 588 | 4 | 2 |
+
+From the active 0.44.1 line directly, 23 run and eight wait. From 0.47.0 also account for the function permissions migration if it has not run. Review the [earlier upgrade checks](#until-when-you-can-go-back) before releasing the six.
+
+**Choose whether to keep the older return.** To keep it, use the reduced list in step 5 with a patch that runs no migrations. This 0.48.0 update needs the full list. To proceed, get the owner's approval to end the older return and keep its backup. When the check reports `--end-previous-return`, add that option to both `update-check.mjs` and `update-apply.mjs`. Starting migration ends the older return. Check `Way back` separately for the immediate return. The option never waives the data checks.
+
+Before releasing the March 25 removals, stop older writers. Each computer allowance grant needs a matching `computer_allowance_granted` audit event with the same organization, source `computer-allowance:<grant id>` and numeric amount in cents. Reconcile discrepancies against the original records. Ask the data owner how to preserve any saved Pilot login proof, including an empty string. Never invent an event or erase a proof to pass the check. A refusal on the trial leaves the site open. A late write caught after closure reopens the running version and preserves its return. Verify the site and repeat step 6 after reconciliation.
 
 With `BILLING_CONFIGURATION` set, add the hourly computer prices under `kinds.computer.unitPricesUsd` before the update, or the API does not start. `TICKET_BOARD_ENABLED` is gone. `PUSH_PREVIEWS_ENABLED=false` keeps message text and names, the bot's too, out of phone, desktop and browser alerts. They say “New message” in the recipient's language and still open the chat.
 
@@ -131,6 +145,7 @@ The site closes without stopping bot computers. Chromium can remove temporary fi
    ```bash
    DOCKER_NAME=<what docker info --format '{{.Name}}' prints>
    NEW=<checkout of the new version>
+   TOOLS=$NEW  # Keep this absolute path for both returns, even when NEW changes.
    OLD=<checkout of the version in use>
    HOST=<folder of the Compose files outside the checkout>
    NEW_ENV=<new environment file>
@@ -142,9 +157,10 @@ The site closes without stopping bot computers. Chromium can remove temporary fi
 
    ```bash shell
    set -o pipefail
+   TOOLS=${TOOLS:-$NEW}
    umask 077
    # Full paths: the commands below run from another folder.
-   for name in NEW OLD HOST NEW_ENV OLD_ENV BACKUPS; do
+   for name in NEW OLD TOOLS HOST NEW_ENV OLD_ENV BACKUPS; do
      case "${!name:-/}" in /*) ;; *) printf -v "$name" '%s/%s' "$PWD" "${!name}" ;; esac
    done
    OLD_FILES=(
@@ -188,6 +204,19 @@ The site closes without stopping bot computers. Chromium can remove temporary fi
      { echo "STOPPED: $NEW_ENV was not changed" >&2; false; }
    ```
 
+   **Optional for a patch with no migrations to run.** The list above lets this update run the migrations that the one before held back. To install a small version and keep them waiting, also run the next block. It takes out of the list only the names that `_deferred_migrations` holds and that nobody ever tried:
+
+   ```bash hold
+   waiting=$(docker exec secondfire-postgres-1 sh -c 'psql -XAtq -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "SELECT name FROM _deferred_migrations WHERE name NOT IN (SELECT migration_name FROM _prisma_migrations)"') &&
+     [ -n "$waiting" ] && kept=",$migrations," &&
+     { for name in $waiting; do kept=${kept/",$name,"/,}; done; kept=${kept#,}; kept=${kept%,}; } &&
+     { sed '/^RAKAZO_DEPLOYED_MIGRATIONS=/d' "$NEW_ENV" && printf '\nRAKAZO_DEPLOYED_MIGRATIONS=%s\n' "$kept"; } > "$NEW_ENV.next" &&
+     mv "$NEW_ENV.next" "$NEW_ENV" ||
+     { echo "STOPPED: $NEW_ENV was not changed" >&2; false; }
+   ```
+
+   The check then says `This update runs no migration`, with the names that go on waiting. It refuses a list that leaves out anything else, and a version that brings a migration to run. The list stays in the new environment file, so later starts hold them too. For a later update that runs migrations, repeat the full list block from the running image and skip this optional block.
+
 6. Check everything. It changes nothing that people use. It runs the new migrations on a trial copy of the database and compares what the version in use needs with what is left. It needs twice the size of the database free on the Docker disk, and does more work on the disk for some minutes.
 
    ```bash check
@@ -230,13 +259,19 @@ At the next update, what is `NEW` now becomes `OLD`.
 
 **Restoring a backup after returning to 0.44.1.** Prefer the Secondfire backup that includes permissions. If a backup omits permissions, restore it into a new database. Do not use `pg_restore --clean` on the upgraded database with the 0.44.1 provisioning code. Keep access restricted until you have reapplied and verified the current function permissions.
 
-The same command from every point: after an interruption, during the test, and after the site opened. Prepare the shell with the same values first.
+Use the newest checkout for both returns and for the status check after a disconnection. For A → B → C, keep the application and computer images, checkouts, environment files, Compose overrides, front door files, site folders and backups for all three versions. Keep the helper image and record volume too. Save the original paths, file order and services kept off for each pair.
+
+1. For C → B, repeat step 4 with `OLD=B`, `NEW=C` and their environment files. Set `TOOLS` to the absolute path of C.
+2. For B → A, repeat step 4 with `OLD=A`, `NEW=B` and their environment files. **Keep `TOOLS` set to C** when rebuilding `UPDATE`. An older script in B can mistake the completed first return for the end of the record.
+3. For each pair, run the command below without `--apply` first. Check the version and the database warning, then run it with `--apply`. Do not repeat the list or hold blocks on a return.
 
 ```bash return
-node scripts/secondfire/update-return.mjs "${UPDATE[@]}" --apply
+node "$TOOLS/scripts/secondfire/update-return.mjs" "${UPDATE[@]}" --apply
 ```
 
 It closes the site, starts the version from before on the same database, and opens. When that version cannot use the database, it puts the backup back by itself, but only if the site was never open on the new version. The other database gets another name and is not deleted.
+
+New records check the images and settings of both sides even when A and B use the same image. Older records can check only the image IDs and may lack the earlier return. If the second step is absent or was explicitly closed, keep the site open and consult the owner before any separate backup restore. Restoring loses subsequent writes.
 
 After the site opened on an update without a way back, it refuses and leaves the site open. When the owner accepts to lose what people wrote after the backup, add `--from-backup`.
 
@@ -250,17 +285,18 @@ The command goes on without you, and no second one can start: `apply`, `open` an
    docker ps -q --filter name=secondfire-update-lock
    ```
 
-2. Prepare the shell again, and ask where the update is. Without `--apply` this changes nothing:
+2. Prepare the shell again for the pair you were undoing or updating. Keep `TOOLS` on the newest checkout as in [Go back](#go-back). Ask where the update is without changing anything.
 
    ```bash
-   node scripts/secondfire/update-return.mjs "${UPDATE[@]}"
+   node "$TOOLS/scripts/secondfire/update-return.mjs" "${UPDATE[@]}"
    ```
 
    | It says                              | What it means                                                                                    |
    | ------------------------------------ | ------------------------------------------------------------------------------------------------ |
    | `Would go back from "started"`       | The new version waits for its test, with the site closed. Go on from step 2 of [Update](#update) |
    | `Would go back from "open"`          | The site is open on the new version                                                              |
-   | `There is no update to go back from` | The site is open on the version from before                                                      |
+   | `There is no update to go back from` | No further step is recorded. Verify which version is running.                                      |
+   | `The last update was already undone` | The first return finished. Check the earlier pair with the same newest script     |
    | Another word after `from`            | It did not finish. [Go back](#go-back)                                                           |
 
 ## If something stops
@@ -279,6 +315,10 @@ pnpm --dir packages/db exec prisma migrate resolve --rolled-back 20270328000000_
 - **`is not the list of the version in use`**: run step 5 of [Prepare](#prepare-with-the-site-open) again, with the right `OLD`.
 - **`are not those of the version in use`**: `OLD` or `OLD_ENV` is not what runs today. The way back would start something else.
 - **`were not checked on this database`**: run `update-check.mjs` again.
+- **`may run none`**: the list keeps some migrations waiting, and the new version brings others. Write the whole list, or install a version without new migrations.
+- **`somebody tried them`**: a migration that must wait was started once and did not finish. Also when it is marked as rolled back, it can have changed a part of the database. Do not go on and do not repair it by hand. Ask for help.
+- **`The update to go back from went from`**: check both images and both sets of files, including the front door and service choices. Restore the original settings of that pair and keep the newest script.
+- **`is not the one of the test`**: the list changed after `update-apply.mjs`. Write it as it was.
 - **`cannot be undone once the site is open`**: tell the owner what `update-check.mjs` listed. Do not add `--accept-no-return` by yourself.
 - **`must keep their value`**: the new environment file has another key, secret or database address. Copy it from the one in use.
 - **`mounts these volumes in another way`**, **`changes the networks`** or **`brings PostgreSQL`**: stop. For a database image change, pin the image in use as in step 3 and repeat the check. Other changes need a procedure of their own.

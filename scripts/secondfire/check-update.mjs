@@ -7,6 +7,7 @@ import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { chmodSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync } from "node:fs";
 import { setTimeout as sleep } from "node:timers/promises";
+import { pilotLogin } from "./rehearsal/pending-drops.mjs";
 import {
   apply,
   cleanUp,
@@ -14,6 +15,7 @@ import {
   database,
   dir,
   docker,
+  emptySite,
   file,
   helperImage,
   id,
@@ -38,10 +40,13 @@ import {
   project,
   siteMissing,
   sql,
+  startAgain,
   startFirst,
   startUpdate,
   update,
+  VERSIONS,
 } from "./rehearsal/small-update.mjs";
+import { parseUpdate, readUpdate } from "./update-lib.mjs";
 
 const without = "--accept-no-return";
 const there = between("first", "second");
@@ -125,6 +130,143 @@ const parts = {
       (name) => statSync(`${folder}/${name}`).mode & 0o077,
     );
     assert.deepEqual(shared, []);
+  },
+
+  drops() {
+    const count = () =>
+      Number(sql("SELECT count(*) FROM _prisma_migrations WHERE finished_at IS NOT NULL"));
+    const kept = VERSIONS.first.deployed;
+    const a = envFile("env-first", kept);
+    file("empty-site/index.html", "second site");
+    const b = envFile("env-b", kept, { SECONDFIRE_SITE_DIR: emptySite });
+    const c = envFile("env-c", kept);
+    const ab = between("first", "first", { from: a, to: b });
+    const bc = between("first", "second", { from: b, to: c });
+    const whole = between("first", "second", { from: b });
+    const accepted = [...whole, "--end-previous-return"];
+    const record = () => readUpdate(parseUpdate(ab, {}));
+    const forward = (args) => {
+      goForward(args);
+      update("open", [...args, apply]);
+    };
+    step("0.47.1 keeps both drops waiting across two updates, including a settings-only change");
+    assert.equal(count(), 586);
+    forward(ab);
+    update("check", whole, /--end-previous-return/);
+    forward(bc);
+    assert.equal(count(), 586);
+    update("return", [...bc, apply]);
+    assert.equal(record().earlier.phase, "open");
+    update("check", whole, /--end-previous-return/);
+    step("Repeating a return or mixing settings cannot consume the earlier return");
+    for (const wrong of [
+      bc,
+      between("first", "first", { from: b, to: b }),
+      between("first", "first", { from: a, to: c }),
+    ])
+      update("return", [...wrong, apply], /already undone/);
+    mustBe("first", true);
+    assert.equal(docker(["exec", `${id}-door`, "cat", "/srv/static/index.html"]), "second site");
+    step("Late writes stop the closed migration and reopen the same version with its return");
+    update("check", accepted);
+    update("apply", [...whole, apply], /--end-previous-return/);
+    sql(pilotLogin);
+    sql("UPDATE pilot_logins SET proof = ''");
+    update("apply", [...accepted, apply], /Pilot[\s\S]*The site is open again/);
+    mustBe("first", true);
+    assert.equal(count(), 586);
+    assert.equal(sql("SELECT count(*) FROM pilot_logins WHERE proof = ''"), "1");
+    update("check", accepted, /Pilot/);
+    update("return", [...ab, apply]);
+    mustBe("first", true);
+    assert.equal(docker(["exec", `${id}-door`, "cat", "/srv/static/index.html"]), "hello");
+    assert.equal(sql("SELECT count(*) FROM pilot_logins WHERE proof = ''"), "1");
+    update("return", ab, /no update to go back from/);
+    step("After reconciliation and explicit approval only the immediate return remains");
+    sql("UPDATE pilot_logins SET proof = NULL");
+    forward(ab);
+    goForward(accepted);
+    update("open", [...whole, apply]);
+    assert.equal(count(), 588);
+    update("return", [...whole, apply]);
+    mustBe("first", true);
+    update("return", ab, /no update to go back from/);
+    assert.equal(count(), 588);
+    assert.match(update("check", between("first", "third", { from: b })), /Way back: open/);
+    onlyOwn();
+  },
+
+  hold() {
+    const drop = "20260202000000_drop_old_choice";
+    const known = "20260101000000_first,20260201000000_colour,20260203000000_triggers";
+    const env = envFile("env-hold");
+    const to = (version, list) => between("second", version, { to: envFile("env-hold", list) });
+    step("The update before held one migration back");
+    goForward(there);
+    update("open", [...there, apply]);
+    write("on the second");
+
+    step("A list that leaves out anything else is refused, and changes nothing");
+    const refused = (list) => update("check", to("patch", list), /is not the list/);
+    refused(known.replace("20260201000000_colour,", ""));
+    refused(`${known},20260201000000_colour`);
+    refused(`${known},${drop}_more`);
+    sql(`DELETE FROM _deferred_migrations WHERE name = '${drop}'`);
+    refused(known);
+    sql(`INSERT INTO _deferred_migrations VALUES ('${drop}')`);
+    update("check", to("third", known), /may run none. This one would run 20260401000000_size/);
+    step("One that was tried and rolled back does not wait: it can have changed the database");
+    sql(`INSERT INTO _prisma_migrations VALUES ('${drop}', NULL, now())`);
+    update("check", to("patch", known), new RegExp(`somebody tried them.*: ${drop}`));
+    sql(`DELETE FROM _prisma_migrations WHERE migration_name = '${drop}'`);
+    mustBe("second", true);
+
+    step("The next update keeps it waiting, also when the site starts again");
+    const said = update("check", to("patch", known));
+    assert.match(said, /Migrations that run: none/);
+    assert.match(said, new RegExp(`runs no migration.*go on waiting.*: ${drop}`));
+    assert.match(said, /Way back: open\./);
+    // With another list than the one of the check, it would run what nobody tried.
+    const other = [...to("patch", `${known},${drop}`), apply];
+    update("apply", other, /were not checked on this database/);
+    update("apply", [...to("patch", known), apply]);
+    mustBe("patch", false);
+    update("open", [...to("patch", `${known},${drop}`), apply], /is not the one of the test/);
+    mustBe("patch", false);
+    update("open", [...to("patch", known), apply]);
+    for (let i = 0; i < 2; i += 1) startAgain("patch", env);
+    mustBe("patch", true);
+    assert.equal(hasColumn("old_choice"), true);
+    write("on the patch");
+
+    step("It goes back one update at a time, each with its own files");
+    const pair = (from, version) => new RegExp(`went from "\\S+:${from}" to "\\S+:${version}"`);
+    update("return", [...there, apply], pair("second", "patch"));
+    mustBe("patch", true);
+    update("return", [...to("patch", known), apply]);
+    mustBe("second", true);
+    // Repeated by mistake, it does not take one more step.
+    for (const more of [[], [apply]])
+      update("return", [...to("patch", known), ...more], pair("first", "second"));
+    mustBe("second", true);
+    // An update that was tried again and undone does not hide the one before either.
+    goForward(to("patch", known));
+    update("return", [...to("patch", known), apply]);
+    assert.match(update("return", there), /Would go back from "open"/);
+    update("return", [...there, apply]);
+    mustBe("first", true);
+    assert.equal(hasColumn("old_choice"), true);
+    assert.equal(names(), "ada,nora,on the second,on the patch");
+    update("return", [...there, apply], /no update to go back from/);
+    goForward(there);
+    update("open", [...there, apply]);
+
+    step("With the whole list, an update runs it");
+    const whole = to("patch", `${known},${drop}`);
+    assert.match(update("check", whole), new RegExp(`Migrations that run: ${drop}`));
+    for (const script of ["apply", "open"]) update(script, [...whole, apply]);
+    assert.equal(hasColumn("old_choice"), false);
+    onlyOwn();
   },
 
   "no-return"() {

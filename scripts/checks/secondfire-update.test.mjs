@@ -70,6 +70,28 @@ printf 'FILE %s\\n' "\${UPDATE[@]}"`;
       "KEPT=yes\nRAKAZO_DEPLOYED_MIGRATIONS=0001_first,20260102000000_two,20260103000000_shared\n",
     );
     assert.equal(statSync(nextEnv).mode & 0o077, 0);
+    // Only what waits in the database leaves the list, at any place in it.
+    const psql = path.join(bin, "docker");
+    const fake = readFileSync(psql, "utf8");
+    const holding = (names) => {
+      writeFileSync(
+        psql,
+        fake.replace('case "$*" in', `case "$*" in\n  exec*) echo "${names}" ;;`),
+      );
+      return spawnSync("bash", ["-c", `${script}\n${blocks.get("hold")}`], {
+        ...{ encoding: "utf8", env: values },
+      }).status;
+    };
+    for (const [names, left] of [
+      ["0001_first 20260103000000_shared", "20260102000000_two"],
+      ["20260102000000_two", "0001_first,20260103000000_shared"],
+    ]) {
+      assert.equal(holding(names), 0);
+      assert.match(readFileSync(nextEnv, "utf8"), new RegExp(`DEPLOYED_MIGRATIONS=${left}\n$`));
+    }
+    assert.equal(holding(""), 1);
+    writeFileSync(psql, fake);
+    assert.equal(spawnSync("bash", ["-c", script], { env: values }).status, 0);
     // A person's shell goes on after an error, and must not spoil the file.
     const kept = readFileSync(nextEnv, "utf8");
     const byHand = `${blocks.get("shell")}\nOLD=${dir}/nothing\n${blocks.get("list")}`;

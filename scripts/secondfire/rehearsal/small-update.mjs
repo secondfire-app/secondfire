@@ -2,8 +2,10 @@
 // it to. Each version is an image with real migration files, and a migrate that follows the rules
 // of the app: packages/db/src/database/deferred-migrations.ts. Used by check-update.mjs.
 import assert from "node:assert/strict";
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
+import { migrationFiles } from "./migration-files.mjs";
+import { releaseMigrations } from "./pending-drops.mjs";
 import {
   database,
   dir,
@@ -47,78 +49,96 @@ const SECOND = {
 const DROP = "20260202000000_drop_old_choice";
 const after = (name, sql) => ({ ...FIRST, [`20260301000000_${name}`]: sql });
 
+const drops = process.argv[2] === "drops";
+function releases() {
+  const { folders, install } = migrationFiles();
+  const { known, done } = releaseMigrations(folders);
+  const migrations = (names) =>
+    Object.fromEntries(names.map((name) => [name, readFileSync(folders.get(name), "utf8")]));
+  const release = migrations(known);
+  return {
+    first: { migrations: release, seed: install(done), deployed: done.join(",") },
+    second: { migrations: release, api: "echo patch" },
+    third: { migrations: migrations([...folders.keys()]) },
+  };
+}
+
 /** Every version: its migrations, and what its api does before it serves. */
-export const VERSIONS = {
-  first: { migrations: FIRST },
-  second: { migrations: SECOND },
-  third: {
-    migrations: { ...SECOND, "20260401000000_size": "ALTER TABLE notes ADD size int;" },
-  },
-  // Each of these leaves something that the first version cannot work with.
-  gone: { migrations: after("gone", "ALTER TABLE notes DROP old_choice;") },
-  type: { migrations: after("type", "ALTER TABLE notes ALTER id TYPE bigint;") },
-  required: {
-    migrations: after(
-      "required",
-      "ALTER TABLE notes ADD size int NOT NULL DEFAULT 1; ALTER TABLE notes ALTER size DROP DEFAULT;",
-    ),
-  },
-  unique: { migrations: after("unique", "CREATE UNIQUE INDEX one_name ON notes (name);") },
-  // Rules on a new column too: the first version leaves it empty, or cannot know that it matters.
-  empty: {
-    migrations: after(
-      "empty",
-      `ALTER TABLE notes ADD extra text DEFAULT 'x' CHECK (extra IS NOT NULL);
+const examples = {
+      first: { migrations: FIRST },
+      second: { migrations: SECOND },
+      third: {
+        migrations: { ...SECOND, "20260401000000_size": "ALTER TABLE notes ADD size int;" },
+      },
+      // Has the migrations of the second one, and another program.
+      patch: { migrations: SECOND, api: "echo patch" },
+      // Each of these leaves something that the first version cannot work with.
+      gone: { migrations: after("gone", "ALTER TABLE notes DROP old_choice;") },
+      type: { migrations: after("type", "ALTER TABLE notes ALTER id TYPE bigint;") },
+      required: {
+        migrations: after(
+          "required",
+          "ALTER TABLE notes ADD size int NOT NULL DEFAULT 1; ALTER TABLE notes ALTER size DROP DEFAULT;",
+        ),
+      },
+      unique: { migrations: after("unique", "CREATE UNIQUE INDEX one_name ON notes (name);") },
+      // Rules on a new column too: the first version leaves it empty, or cannot know that it matters.
+      empty: {
+        migrations: after(
+          "empty",
+          `ALTER TABLE notes ADD extra text DEFAULT 'x' CHECK (extra IS NOT NULL);
 ALTER TABLE notes ALTER extra DROP DEFAULT;`,
-    ),
-  },
-  pair: {
-    migrations: after("pair", "ALTER TABLE notes ADD extra text, ADD UNIQUE (name, extra);"),
-  },
-  right: { migrations: after("right", "REVOKE INSERT ON notes FROM rakazo_app;") },
-  harmless: {
-    migrations: after(
-      "harmless",
-      `ALTER TABLE notes ADD extra text UNIQUE, ADD above int REFERENCES notes ON DELETE CASCADE,
+        ),
+      },
+      pair: {
+        migrations: after("pair", "ALTER TABLE notes ADD extra text, ADD UNIQUE (name, extra);"),
+      },
+      right: { migrations: after("right", "REVOKE INSERT ON notes FROM rakazo_app;") },
+      harmless: {
+        migrations: after(
+          "harmless",
+          `ALTER TABLE notes ADD extra text UNIQUE, ADD above int REFERENCES notes ON DELETE CASCADE,
   ADD kind text NOT NULL DEFAULT 'a' CHECK (kind IN ('a', 'b'));`,
-    ),
-  },
-  // Its migrate forgets the list at the second start, with other migrations and without.
-  forgets: { migrations: SECOND, forgets: true },
-  "forgets-one": {
-    migrations: { ...FIRST, [DROP]: SECOND[DROP] },
-    forgets: true,
-  },
-  function: { migrations: after("function", "DROP FUNCTION shout(text);") },
-  value: {
-    migrations: after("value", `ALTER TYPE mood RENAME VALUE 'loud' TO 'noisy';`),
-  },
-  // Works for the first version, but what people wrote is not the same any more.
-  words: { migrations: after("words", "UPDATE notes SET name = name || '!';") },
-  broken: { migrations: after("broken", "SELECT 1 / 0;") },
-  // Goes well on the trial copy, and fails halfway on the real database.
-  late: {
-    migrations: after(
-      "late",
-      `ALTER TABLE notes DROP old_choice;
+        ),
+      },
+      // Its migrate forgets the list at the second start, with other migrations and without.
+      forgets: { migrations: SECOND, forgets: true },
+      "forgets-one": {
+        migrations: { ...FIRST, [DROP]: SECOND[DROP] },
+        forgets: true,
+      },
+      function: { migrations: after("function", "DROP FUNCTION shout(text);") },
+      value: {
+        migrations: after("value", `ALTER TYPE mood RENAME VALUE 'loud' TO 'noisy';`),
+      },
+      // Works for the first version, but what people wrote is not the same any more.
+      words: { migrations: after("words", "UPDATE notes SET name = name || '!';") },
+      broken: { migrations: after("broken", "SELECT 1 / 0;") },
+      // Goes well on the trial copy, and fails halfway on the real database.
+      late: {
+        migrations: after(
+          "late",
+          `ALTER TABLE notes DROP old_choice;
 DO $$ BEGIN IF current_database() = '${database}' THEN RAISE EXCEPTION 'only here'; END IF; END $$;`,
-    ),
-  },
-  slow: {
-    migrations: after(
-      "slow",
-      `ALTER TABLE notes DROP old_choice;
+        ),
+      },
+      slow: {
+        migrations: after(
+          "slow",
+          `ALTER TABLE notes DROP old_choice;
 SELECT pg_sleep(CASE WHEN current_database() = '${database}' THEN 60 ELSE 0 END);`,
-    ),
-  },
-  sick: { migrations: SECOND, api: "exit 7" },
-  files: { migrations: SECOND, api: "echo more >> /data/note; echo new > /data/later" },
-  // A file replaced as most programs do it, and one removed from a folder that gets a new one.
-  swap: {
-    migrations: SECOND,
-    api: "echo two > /data/new; mv /data/new /data/note; cd /data/artifacts/s1; rm f1; echo new > f2",
-  },
-};
+        ),
+      },
+      sick: { migrations: SECOND, api: "exit 7" },
+      files: { migrations: SECOND, api: "echo more >> /data/note; echo new > /data/later" },
+      // A file replaced as most programs do it, and one removed from a folder that gets a new one.
+      swap: {
+        migrations: SECOND,
+        api: "echo two > /data/new; mv /data/new /data/note; cd /data/artifacts/s1; rm f1; echo new > f2",
+      },
+    };
+
+export const VERSIONS = drops ? releases() : examples;
 
 const MIGRATE = `#!/bin/bash
 set -euo pipefail
@@ -130,10 +150,10 @@ if [ -n "$(sql -c 'SELECT 1 FROM _prisma_migrations WHERE finished_at IS NULL')"
   echo "Error: P3009, a migration failed"
   exit 1
 fi
-old=$(sql -c 'SELECT 1 FROM _prisma_migrations LIMIT 1')
+old=$(sql -c "SELECT string_agg(migration_name, ',') FROM _prisma_migrations")
 cd /app/packages/db/prisma/migrations
 for name in *; do
-  [ -z "$(sql -c "SELECT 1 FROM _prisma_migrations WHERE migration_name = '$name'")" ] || continue
+  if [[ ",$old," == *",$name,"* ]]; then continue; fi
   if [ -n "$old" ] && [[ $(head -n 1 "$name/migration.sql") == "-- deferred"* ]]; then
     first=$(sql -c "INSERT INTO _deferred_migrations VALUES ('$name') ON CONFLICT DO NOTHING RETURNING 1")
     if [ -n "$first" ] || { [ -n "\${RAKAZO_DEPLOYED_MIGRATIONS+set}" ] && [[ ",$RAKAZO_DEPLOYED_MIGRATIONS," != *",$name,"* ]]; }; then
@@ -260,13 +280,21 @@ export const between = (from, to, env = {}) => [
 export const update = (script, args, refusal) => run(`update-${script}`, args, refusal);
 export const startUpdate = (script, args, options) => start(`update-${script}`, args, options);
 
+const SERVICES = ["api", "worker", "relay", "caddy", "tunnel"];
 const stack = (version, env, ...args) =>
   docker(["compose", "-p", project, "--env-file", env, "-f", files[version], ...args]);
+/** Every service starts again with the environment file as it is now, migrate too. */
+export const startAgain = (version, env) =>
+  stack(version, env, "up", "-d", "--wait", "--force-recreate", ...SERVICES);
 export const startFirst = () => {
-  const env = envFile("env-first");
-  const services = ["api", "worker", "relay", "caddy", "tunnel"];
-  stack("first", env, "up", "-d", "--wait", ...services);
+  const env = envFile("env-first", VERSIONS.first.deployed);
+  if (drops) {
+    stack("first", env, "up", "-d", "--wait", "postgres");
+    sql(`CREATE ROLE rakazo_app LOGIN;\n${VERSIONS.first.seed}`);
+  }
+  stack("first", env, "up", "-d", "--wait", ...SERVICES);
   docker(["compose", "--env-file", env, "-f", door, "up", "-d", "--wait"]);
+  if (drops) return;
   sql(`INSERT INTO notes (name) VALUES ('ada'), ('nora');
     INSERT INTO artifacts VALUES ('s1', 'f1')`);
   docker([

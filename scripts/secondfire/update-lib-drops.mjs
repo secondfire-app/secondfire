@@ -8,26 +8,32 @@ export function pendingDrops(known, done) {
   return [grants, proof].filter((name) => known.includes(name) && !done.includes(name));
 }
 
-export function protectDrops(database, drops, last) {
-  if (!drops.length) return;
-  const previous = last?.phase === "returned" ? last.earlier : last;
-  if (previous?.phase === "open") {
-    const needs = previous.needs;
-    if (
-      !Array.isArray(needs?.tables) ||
-      !needs.columns ||
-      (drops.includes(grants) &&
-        (needs.tables.includes("public.computer_allowance_grants") ||
-          Object.keys(needs.columns).some((key) =>
-            key.startsWith("public.computer_allowance_grants."),
-          ))) ||
-      (drops.includes(proof) && Object.hasOwn(needs.columns, "public.pilot_logins.proof"))
-    )
+// An old returned record has no earlier step. Check its recorded schema conservatively.
+export function returnToClose(drops, previous, accepted) {
+  if (!drops.length || !previous) return;
+  const needs = previous.needs;
+  if (
+    !Array.isArray(needs?.tables) ||
+    !needs.columns ||
+    (drops.includes(grants) &&
+      (needs.tables.includes("public.computer_allowance_grants") ||
+        Object.keys(needs.columns).some((key) =>
+          key.startsWith("public.computer_allowance_grants."),
+        ))) ||
+    (drops.includes(proof) && Object.hasOwn(needs.columns, "public.pilot_logins.proof"))
+  ) {
+    if (!accepted)
       throw new Error(
-        "Il ritorno precedente non è garantito. Verifica lo schema richiesto prima di aggiornare.",
+        "Il ritorno precedente richiede dati che queste migrazioni rimuovono. Lasciale in attesa con una versione senza nuove migrazioni oppure, con il consenso del proprietario, aggiungi --end-previous-return a update-check.mjs e update-apply.mjs.",
       );
+    console.log(
+      "La migrazione chiuderà il ritorno precedente. Per quella versione resterà solo la copia di sicurezza.",
+    );
+    return previous.folder;
   }
+}
 
+export function protectDrops(database, drops) {
   const requireEmpty = (sql, message) => {
     const result = query(
       database,

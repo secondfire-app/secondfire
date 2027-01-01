@@ -48,6 +48,8 @@ jobs:
       matrix:
         part:
           - forward
+          - hold
+          - drops
           - no-return
           - failures
           - apply-1

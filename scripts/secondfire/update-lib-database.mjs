@@ -29,6 +29,30 @@ export const unfinished = (database) =>
     "SELECT migration_name FROM public._prisma_migrations WHERE finished_at IS NULL AND rolled_back_at IS NULL",
   );
 
+/**
+ * Migrations that an earlier update held back on this database, and that nobody ever tried. One
+ * that was marked as rolled back can have left a part of its changes, so it does not count as
+ * waiting, and nothing goes on over it.
+ */
+export function waitingOn(database) {
+  const [found] = query(database, "SELECT to_regclass('public._deferred_migrations') IS NOT NULL");
+  if (found !== "t") return [];
+  const namesWhere = (condition) =>
+    query(
+      database,
+      `SELECT name FROM public._deferred_migrations d
+       LEFT JOIN public._prisma_migrations m ON m.migration_name = d.name GROUP BY name HAVING ${condition}`,
+    ).sort();
+  const tried = namesWhere(
+    "count(m.migration_name) > 0 AND NOT bool_or(m.finished_at IS NOT NULL AND m.rolled_back_at IS NULL)",
+  );
+  if (tried.length)
+    throw new Error(
+      `These migrations were held back, but somebody tried them and they did not finish: ${listed(tried)}. They can have changed a part of the database. Ask for help.`,
+    );
+  return namesWhere("count(m.migration_name) = 0");
+}
+
 /** The migrations of an image, and those that it holds back because they remove something. */
 export function deferredOfImage(image) {
   const { status, stdout } = docker([
@@ -318,7 +342,7 @@ export function lastLines({ stdout, stderr }) {
  * Runs the migrations of the new version on a copy of the database in use, while people work, and
  * says what the version in use would lose. The copy is removed.
  */
-export function tryMigrations({ database, stacks, known, plan, last }) {
+export function tryMigrations({ database, stacks, known, plan }) {
   const seconds = {};
   const measure = (name, work) => {
     const started = Date.now();
@@ -351,7 +375,7 @@ export function tryMigrations({ database, stacks, known, plan, last }) {
     // What the version in use needs is what its own migrations leave, also those that still wait.
     const own = plan.runs.filter((name) => known.includes(name));
     const checkedDrops = pendingDrops(known, applied(trial));
-    protectDrops(trial, checkedDrops, last);
+    protectDrops(trial, checkedDrops);
     if (own.length) twice(stacks.inUse, own);
     const needs = readShape(trial);
     const before = contentsOf(trial, needs);
