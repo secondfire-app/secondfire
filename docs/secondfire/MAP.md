@@ -1812,6 +1812,19 @@ Every bot in the preset uses a soft shape with two short eyes in the picker, ros
 - Auth email templates use remote light and dark PNGs with the blue plate included. The product name remains live text when images are blocked. Editable names and links stay intact.
 - The API serves `meetingMark` at `/api/meetings/media/mark.webp` so meeting camera tiles need no separate asset host. Regenerate this embedded 144 × 144 lossless WebP from the shared SVG whenever the logo changes.
 
+## `startup-recovery` — Recover a missing web entry
+
+Web and Electron retry a failed entry module once per tab while online. A second failure or unavailable session storage leaves a manual retry. The button shows when the browser is offline and becomes available again on reconnect. A slow download has no deadline. The first root change disarms recovery and clears its separate retry flag. Later chunks stay with the existing preload handler.
+
+### Secondfire files
+
+- `apps/web/public/secondfire-startup.js`
+- `apps/web/e2e/shell/secondfire-startup.spec.ts`
+
+### Hooks and verification
+
+`apps/web/index.html` defers the same-origin script ahead of the module. Its two translations and the preset colours must work before the app and its catalogs load. No configuration or migration is needed. `apps/web/playwright.config.ts` includes the failure and manual retry in the PR smoke suite. Run `pnpm --filter @secondfire/web e2e shell/secondfire-startup.spec.ts` against a preview.
+
 ## `brand` — Brand and appearance
 
 The Secondfire preset keeps theme preferences and reads old appearance settings. The flames section describes the bot avatar picker.

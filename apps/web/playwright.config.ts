@@ -39,6 +39,7 @@ export const PR_SMOKE_SPECS = [
   "settings/trusted-link-sites-settings.spec.ts",
   "shell/point-ask.spec.ts",
   "shell/secondfire-look.spec.ts", // SECONDFIRE: look
+  "shell/secondfire-startup.spec.ts", // SECONDFIRE: startup-recovery
   "shell/space-switch.spec.ts",
   "spaces/spaces.spec.ts",
 ];
