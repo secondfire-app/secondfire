@@ -1,4 +1,6 @@
 """Final reports on invented pages. Only the read may be repeated."""
+import threading
+import time
 import unittest
 from unittest.mock import patch
 
@@ -9,6 +11,42 @@ import pilot_page
 class ReportTest(PageTest):
     pages = {"/old": HEAD + "<p>Prima pagina</p>",
              "/new": HEAD + "<p>Nuova pagina" + "a" * 15000 + "Esito finale</p>"}
+
+    def test_countdown_keeps_changing_while_the_receipt_is_read(self):
+        self.lab.pages["/clock"] = HEAD + """
+            <p>Ordine ricevuto</p><p id="count"></p>
+            <script>
+              let remaining = 10000;
+              const tick = () => document.querySelector('#count').textContent = 'Tempo ' + --remaining;
+              tick();
+              setInterval(tick, 20);
+            </script>"""
+        self.lab.show("/clock")
+        before = self.lab.js("remaining")
+        result = self.lab.step("report", cut=True, longReport=True)
+        self.assertTrue(result["ok"], result)
+        text = result["page"]["text"]
+        self.assertIn("Ordine ricevuto", text)
+        self.assertLess(int(text.split("Tempo ")[1]), before)
+        self.assertEqual(self.lab.posts, [])
+
+    def test_an_outstanding_image_does_not_hide_an_interactive_receipt(self):
+        pending = self.lab.waits["/pending.png"] = threading.Event()
+        self.lab.pages["/receipt"] = HEAD + "<p>Ordine ricevuto</p><img src='/pending.png'>"
+        self.lab.end()
+        self.lab.join()
+        try:
+            self.lab.client.call("Page.navigate", {"url": self.lab.site + "/receipt"}, session_id=self.lab.session)
+            deadline = time.monotonic() + 5
+            while self.lab.js("document.readyState") != "interactive":
+                self.assertLess(time.monotonic(), deadline)
+                time.sleep(0.02)
+            result = self.lab.step("report", cut=True, longReport=True)
+            self.assertTrue(result["ok"], result)
+            self.assertEqual(result["page"]["text"], "Ordine ricevuto")
+            self.assertEqual(self.lab.js("document.readyState"), "interactive")
+        finally:
+            pending.set()
 
     def test_long_report_keeps_both_ends(self):
         self.lab.show("/new")
@@ -56,7 +94,7 @@ class ReportTest(PageTest):
 
         def append(page, op, *args, **kwargs):
             result = read(page, op, *args, **kwargs)
-            if op == "report" and not result["text"].endswith("Confermato"):
+            if op == "report" and kwargs.get("readyOnly"):
                 self.lab.js("document.querySelector('p').append(' Confermato')")
             return result
 

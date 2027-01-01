@@ -836,16 +836,18 @@ def report(browser, port, args, check_input, told, known):
         try:
             with contextlib.closing(PilotPage(browser, port, args["sites"], known=told)) as page:
                 page.same_place()
-                found = page.ask("report")
+                # Give the last lines time to arrive. A clock can keep the same document changing forever.
+                if not page.ask("report", readyOnly=True):
+                    time.sleep(0.05)
+                    continue
                 time.sleep(QUIET_S)
                 page.same_place()
+                found = page.ask("report")
                 if found is None:
                     continue
-                reply = pilot_kept.hidden(page.client, dict(ok=True, page=found.copy()), {*told, *known()})
-                pilot_kept.limit_report(reply["page"], args)
                 page.same_place()
-                if page.ask("report") != found:
-                    continue
+                reply = pilot_kept.hidden(page.client, dict(ok=True, page=found), {*told, *known()})
+                pilot_kept.limit_report(reply["page"], args)
                 page.same_place()
                 check_input(0)
                 return dict(reply, clock=int(time.time() * 1000))

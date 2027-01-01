@@ -768,7 +768,8 @@ async function _pilot(operation, spec) {
 
   // What the page says at the end, for the bot to tell the person: nothing secret, no picture.
   if (operation === "report") {
-    if (document.readyState !== "complete") return null;
+    if (document.readyState === "loading") return null;
+    if (spec.readyOnly) return true;
     const fields = [];
     const hide = [];
     let asks = false;
