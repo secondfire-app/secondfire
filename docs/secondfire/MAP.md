@@ -3771,9 +3771,21 @@ Each organization and Space shows only its own bots and Spaces even when Unified
 - `packages/db/src/threads/unread-inbox-chats.postgres.test.ts` — Verifies the default `false` count before opting in to test cross-organization unread counts.
 - `apps/web/e2e/spaces/organizations.spec.ts` — Opts in to `unifiedInbox` and asserts two-way alignment between the organization rail and filter combobox.
 
+## `feed-depth` — Deep feeds stay on the linear scan
+
+JSDOM's XML parser is superlinear in element depth. On a quiet machine, 4,000 nested elements took about 1.3 seconds and 8,000 took about 6.5 seconds. The same fixture passed once on GitHub in 2,368 ms and then failed twice, at 3,030 ms and 3,421 ms, against a 3 second budget. A feed deeper than 256 elements is read with the existing linear tag scan, which still returns its text. Shallower feeds, including a wide HTML field, keep the structured reader. The fixture stays at 2,000 repetitions: the word the test looks for would fall past the 8,000 character read window if the tags were turned into spaces at a larger size.
+
+**Activation.** Always on. **Migrations.** None.
+
+**Tests.** `pnpm exec vitest run packages/adapters/src/providers/web/keyless-http/keyless-http-web.test.ts`
+
+### Upstream hooks
+
+- `packages/adapters/src/providers/web/keyless-http/keyless-http-web.ts` — Skip JSDOM when a feed is nested past the depth limit.
+
 ## `dependency-audit` — Dependency versions fixed ahead of upstream
 
-Mac packaging and iOS tooling still require an older major version of plist. The v0.49 import includes the upstream fixes for node-forge and tar. The dependency check also requires ws 7.5.15 and js-yaml 3.15.3 and 4.3.3. Pin those patch releases within each major until upstream includes them.
+Mac packaging and iOS tooling still require an older major version of plist. The v0.49 import includes the upstream fixes for node-forge and tar. The dependency check also requires ws 8.23.4 and 7.5.16, and js-yaml 3.15.3 and 4.3.3. Pin those patch releases within each major until upstream includes them.
 
 **Activation.** Workspace installation. **Migrations.** None.
 
