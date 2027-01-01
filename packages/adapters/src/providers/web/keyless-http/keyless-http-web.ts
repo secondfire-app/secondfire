@@ -235,6 +235,7 @@ const FEED_ROOTS = new Set(["rss", "feed", "RDF"]);
 const RSS_HTML_FIELDS = new Set(["description", "encoded"]);
 // JSDOM's XML parser is superlinear in element depth: about 1.3s at 4,000 nested elements and
 // 6.5s at 8,000 on a quiet machine. The linear-time case sits on that curve (2.4s to 3.4s in CI).
+// Past this depth a feed is read in one pass, which still keeps entries, fields, CDATA and links.
 const MAX_FEED_ELEMENT_DEPTH = 256; // SECONDFIRE: feed-depth
 
 /** Nesting of real elements. Comments, CDATA and the document type do not count. */
@@ -336,6 +337,17 @@ function feedRootLocalName(xml: string): string | undefined {
 }
 
 /**
+ * A deep or broken feed, read in one pass. The reader loads only here, so a search does not pull
+ * it in.
+ */
+async function readDeepFeed(xml: string): Promise<{ title: string; text: string } | undefined> {
+  const root = feedRootLocalName(xml);
+  if (root === undefined || !FEED_ROOTS.has(root)) return undefined;
+  const { readBoundedFeed } = await import("./secondfire-bounded-feed.js"); // SECONDFIRE: feed-depth
+  return readBoundedFeed(xml);
+}
+
+/**
  * An RSS or Atom feed with each field on its own line, or undefined for other XML. As a web page
  * it would lose its CDATA text, which HTML takes for comments, and all but one long entry. Each
  * field is read alone, so broken HTML in one cannot swallow the next.
@@ -344,19 +356,16 @@ async function readFeed(xml: string): Promise<{ title: string; text: string } | 
   // An entity defined by the document can expand far past the download limit.
   if (xml.includes("<!ENTITY")) return undefined;
   // SECONDFIRE: feed-depth
-  if (feedElementDepth(xml) > MAX_FEED_ELEMENT_DEPTH) {
-    const root = feedRootLocalName(xml);
-    return root !== undefined && FEED_ROOTS.has(root) ? stripHtmlFallback(xml) : undefined;
-  }
+  if (feedElementDepth(xml) > MAX_FEED_ELEMENT_DEPTH) return readDeepFeed(xml);
   const { JSDOM } = await import("jsdom");
   let feed: Element;
   try {
     feed = new JSDOM(xml.trimStart(), { contentType: "text/xml" }).window.document.documentElement;
   } catch {
-    // Not well-formed XML.
-    return undefined;
+    // Not well-formed XML. A feed can still be read without building a document.
+    return readDeepFeed(xml); // SECONDFIRE: feed-depth
   }
-  if (!FEED_ROOTS.has(feed.localName)) return undefined;
+  if (!FEED_ROOTS.has(feed.localName)) return readDeepFeed(xml); // SECONDFIRE: feed-depth
   const isAtom = feed.localName === "feed";
   const { document } = new JSDOM("").window;
   const htmlText = (html: Element) => {

@@ -3799,17 +3799,22 @@ A file that belongs to a Telegram Business reply does not leave toward the conta
 - `apps/web/src/components/messages/OutgoingDraftCard.tsx` — The web card lists each file.
 - `apps/mobile/components/cards/OutgoingDraftCard.tsx` — The phone card lists each file.
 
-## `feed-depth` — Deep feeds stay on the linear scan
+## `feed-depth` — Deep feeds keep their entries
 
-JSDOM's XML parser is superlinear in element depth. On a quiet machine, 4,000 nested elements took about 1.3 seconds and 8,000 took about 6.5 seconds. The same fixture passed once on GitHub in 2,368 ms and then failed twice, at 3,030 ms and 3,421 ms, against a 3 second budget. A feed deeper than 256 elements is read with the existing linear tag scan, which still returns its text. Shallower feeds, including a wide HTML field, keep the structured reader. The fixture stays at 2,000 repetitions: the word the test looks for would fall past the 8,000 character read window if the tags were turned into spaces at a larger size.
+JSDOM's XML parser is superlinear in element depth. On a quiet machine, 4,000 nested elements took about 1.3 seconds and 8,000 took about 6.5 seconds. The same fixture passed once on GitHub in 2,368 ms and then failed twice, at 3,030 ms and 3,421 ms, against a 3 second budget. A feed deeper than 256 elements, and a feed JSDOM cannot parse, is read in one forward pass. The pass keeps each entry on its own lines, each field, CDATA text and links. Nested wrappers only change a counter, so the text is not copied once per level. Shallower feeds, including a wide HTML field, keep the structured reader. The 3 second budget is unchanged.
 
 **Activation.** Always on. **Migrations.** None.
 
-**Tests.** `pnpm exec vitest run packages/adapters/src/providers/web/keyless-http/keyless-http-web.test.ts`
+**Tests.** `pnpm exec vitest run packages/adapters/src/providers/web/keyless-http/keyless-http-web.test.ts packages/adapters/src/providers/web/keyless-http/secondfire-bounded-feed.test.ts`
+
+### Secondfire files
+
+- `packages/adapters/src/providers/web/keyless-http/secondfire-bounded-feed.ts`
+- `packages/adapters/src/providers/web/keyless-http/secondfire-bounded-feed.test.ts`
 
 ### Upstream hooks
 
-- `packages/adapters/src/providers/web/keyless-http/keyless-http-web.ts` — Skip JSDOM when a feed is nested past the depth limit.
+- `packages/adapters/src/providers/web/keyless-http/keyless-http-web.ts` — Read a deep or broken feed in one pass, keeping entries, fields, CDATA and links.
 
 ## `dependency-audit` — Dependency versions fixed ahead of upstream
 
