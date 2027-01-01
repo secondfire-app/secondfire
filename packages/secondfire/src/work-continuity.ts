@@ -98,8 +98,12 @@ function readItem(item: WorkContinuationItem, threadId: string) {
   const parsed = parseWorkMarker((item.notes ?? "").split("\n")[0] ?? "");
   if (!parsed) return null;
   if (parsed.threadId && parsed.threadId !== threadId) return null;
-  if (item.status === "done") return { ...parsed, phase: "done" as const };
-  return parsed;
+  return {
+    ...parsed,
+    id: item.id,
+    status: item.status,
+    phase: item.status === "done" ? ("done" as const) : parsed.phase,
+  };
 }
 
 type WorkContinuationInput = {
@@ -155,27 +159,25 @@ export function evaluateWorkContinuation(input: WorkContinuationInput): WorkCont
   const maxSpent = progress.reduce((max, marker) => Math.max(max, marker.spent), 0);
   const handedOff = tools.some((name) => HANDOFF_TOOLS.has(name));
   if (input.questionSeries) {
-    // A card can satisfy only the wait it explicitly names. Never reopen or spend a note.
     const { itemId } = input.questionSeries;
-    const wait = itemId && input.items.find((item) => item.id === itemId);
-    const marker = wait && readItem(wait, input.threadId);
-    const matches =
-      itemId === undefined
-        ? markers.length === 0
-        : markers.length === 1 &&
-          wait &&
-          wait.status === "parked" &&
-          marker &&
-          marker.phase === "waiting_user" &&
-          marker.threadId === input.threadId;
-    if (
-      matches &&
-      input.trigger === "user" &&
-      input.continuations === 0 &&
-      input.toolNames.length === 0
-    )
-      return { action: "check-questions" };
-    return { action: "stop", openItemCount, maxSpent };
+    const only = markers.length === 1 ? markers[0] : undefined;
+    const scoped =
+      only && only.threadId === input.threadId && (itemId === undefined || itemId === only.id);
+    // A series answer must not suppress ordinary work or select among competing notes.
+    const active = scoped && only.status === "open" && only.phase === "in_progress";
+    if (!active) {
+      const linkedWait =
+        scoped && itemId !== undefined && only.status === "parked" && only.phase === "waiting_user";
+      const untracked = itemId === undefined && markers.length === 0;
+      if (
+        (linkedWait || untracked) &&
+        input.trigger === "user" &&
+        input.continuations === 0 &&
+        input.toolNames.length === 0
+      )
+        return { action: "check-questions" };
+      return { action: "stop", openItemCount, maxSpent };
+    }
   }
   if (progress.length > 0) {
     if (progress.every((marker) => marker.spent >= MAX_WORK_CONTINUATIONS_PER_ITEM)) {

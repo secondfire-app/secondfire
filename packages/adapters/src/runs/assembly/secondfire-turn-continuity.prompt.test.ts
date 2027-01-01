@@ -21,6 +21,8 @@ it("gives a direct chat a continuity instruction and skips the other turns", () 
   const text = workContinuityInstruction(direct);
   expect(text).toContain("Writing a reply with no tool call ends the turn");
   expect(text).toContain('work-continuity: phase=in_progress thread="thread-1"');
+  expect(text).toContain("parked status with phase=waiting_user");
+  expect(text).toContain("then pass its ID as series_item_id");
   expect(text).toContain("Do not reset it");
   expect(workContinuityInstruction({ ...direct, trigger: "routine" })).toBeUndefined();
   expect(workContinuityInstruction({ ...direct, trigger: "reaction" })).toBeUndefined();

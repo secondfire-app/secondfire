@@ -225,6 +225,52 @@ describe.skipIf(!process.env.DATABASE_URL || process.env.VERIFY_DATABASE !== "1"
       60000,
     );
 
+    it.each([true, false])(
+      "continues a single active task after an answer (linked %s)",
+      async (linked) => {
+        const steps: ModelEmulatorStep[] = [];
+        await turns.withBot("never", steps, async (bot) => {
+          const item = await parkSeries(bot);
+          const notes = item.notes.replace("phase=waiting_user", "phase=in_progress");
+          await turns.db.scratchpadItem.update({
+            where: { id: item.id },
+            data: { status: "open", notes },
+          });
+          steps.push(
+            ask("pareti", true, linked ? item.id : undefined),
+            reply("Registrato."),
+            {
+              expect(request) {
+                expect(said(request).join("\n")).toContain("The work is still open");
+              },
+              response: {
+                type: "tool",
+                id: "park",
+                name: "scratchpad_update",
+                arguments: {
+                  itemId: item.id,
+                  status: "parked",
+                  notes: item.notes.replace("spent=2", "spent=3"),
+                },
+              },
+            },
+            ask("sedie", true, item.id),
+          );
+          const id = await bot.send(prompt);
+          await bot.answer(id, (await bot.card(id)).id, "Glicine");
+          await bot.status(id, "waiting_input");
+          const chat = await bot.rpc<Chat>("threads/get", { botId: bot.id });
+          expect(
+            chat.messages.flatMap((m) => m.blocks).filter((b) => b.kind === "ask"),
+          ).toMatchObject([
+            { status: "answered", text: question("pareti") },
+            { status: "pending", text: question("sedie") },
+          ]);
+          await bot.rpc("threads/stop", { botId: bot.id });
+        });
+      },
+    );
+
     it("leaves an ordinary question alone", async () => {
       await turns.withBot("never", [ask("pareti", false), reply("Ho preso nota.")], async (bot) => {
         const id = await bot.send("Chiedimi solo il colore delle pareti.");

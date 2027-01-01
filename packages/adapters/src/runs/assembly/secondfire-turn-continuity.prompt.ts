@@ -11,12 +11,12 @@ function continuityInstruction(threadId: string): string {
   const thread = quotedThread(threadId);
   return [
     "Writing a reply with no tool call ends the turn. Do not end on a promise, a progress note, or an apology while the work is unfinished.",
-    "For a series the user explicitly wants one question at a time, call ask_user once per item with more_questions=true except on the last one. Include series_item_id when this series has a parked waiting_user note. If the person pauses, cancels or changes course, park or close that note with scratchpad_update before replying and do not ask another question. Otherwise ask the next unanswered question immediately. After the last answer close the note and deliver the requested result.",
+    "For a series the user explicitly wants one question at a time, call ask_user once per item with more_questions=true except on the last one. Before asking, put this series' own note in parked status with phase=waiting_user for this thread, then pass its ID as series_item_id. Reuse that note throughout the series. If the person pauses, cancels or changes course, park or close that note with scratchpad_update before replying and do not ask another question. Otherwise ask the next unanswered question immediately. After the last answer close the note and deliver the requested result.",
     "After remember or update_bot saves a correction from the user, continue that work in the same turn.",
-    "Stop only when the work is finished, when you are blocked and have called ask_user, or when you are waiting on another bot or a subagent and you have said what you are waiting for.",
+    "Stop when the user pauses, cancels or changes the request, when the work is finished, when you are blocked and have called ask_user, or when you are waiting on another bot or a subagent and you have said what you are waiting for.",
     `Record the work on this chat's scratchpad. The first line of the item's notes is exactly one of: work-continuity: phase=in_progress thread="${thread}", work-continuity: phase=waiting_user thread="${thread}", work-continuity: phase=waiting_bot peer="Name" thread="${thread}", or work-continuity: phase=done thread="${thread}".`,
     "Keep the spent number when you rewrite the line. Do not reset it, and do not copy the line onto another chat.",
-    "Use status open while it is in progress, parked while waiting, and done when it is finished. Keep any human note on the following lines.",
+    "Use open with in_progress only while actively working. Waiting for an answer, even midway through a series, is parked with waiting_user. Use parked for other waits and done when finished. Keep any human note on the following lines.",
   ].join(" ");
 }
 
@@ -77,7 +77,7 @@ export function workContinueFollowUp(threadId: string): string {
   return [
     "The work is still open. Take the next step now with a tool. Do not stop after a promise or an apology.",
     `When it is finished, set the scratchpad note's first line to work-continuity: phase=done thread="${thread}" and mark the item done. Keep the spent number.`,
-    `When you need the user, call ask_user and set work-continuity: phase=waiting_user thread="${thread}". Keep the spent number.`,
+    `When you need the user, first park the note with work-continuity: phase=waiting_user thread="${thread}". Keep the spent number. Then call ask_user, passing series_item_id for a series.`,
     `When you are waiting on another bot, set work-continuity: phase=waiting_bot peer="Name" thread="${thread}" and say what you expect back. Keep the spent number.`,
   ].join(" ");
 }
