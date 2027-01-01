@@ -591,7 +591,7 @@ async function commitAnswerRunInput(
       ? {
           ...block,
           status: "answered" as const,
-          answer: recordedAnswer,
+          answer: grant.work ? "Allowed for this job" : recordedAnswer, // SECONDFIRE: browser-work
           ...(otherAnswer ? { otherAnswer } : {}),
           ...(selected ? { selectedIds: selected.map((action) => action.id) } : {}),
           ...(!secretAsk && input.answerMessageId
@@ -633,7 +633,8 @@ async function commitAnswerRunInput(
       ? {
           approval: {
             // The audit tells an every-site grant from one site's.
-            decision: input.answer === ALLOW_ANY_SITE_ANSWER ? input.answer : approvalAnswer,
+            decision:
+              grant.work || input.answer === ALLOW_ANY_SITE_ANSWER ? input.answer : approvalAnswer, // SECONDFIRE: browser-work
             effectKind: approvalEffect.kind,
             effectId: approvalEffect.id,
           },

@@ -24,6 +24,9 @@ export function formatApprovalAnswer(
   computerProposal?: boolean, // SECONDFIRE: command-lab
 ): string {
   if (!answer) return t`Answered`;
+  // SECONDFIRE: browser-work
+  if (approval && (answer === "browser_work" || answer === "Allowed for this job"))
+    return t`Allowed for this job`;
   const selectedAction = actions?.find((action) => action.id === answer);
   const outcome = selectedAction?.outcome;
   if (approval && outcome === "created") return t`Created`;

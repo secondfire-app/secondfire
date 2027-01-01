@@ -89,7 +89,12 @@ describe("SecondfireFreefallRules", () => {
       createdAt: new Date(now).toISOString(),
     };
     rpcMock.freefallRules.list.mockResolvedValue([
-      { ...rule, grantId: "grant-1", expiresAt: new Date(now + 540000).toISOString() },
+      {
+        ...rule,
+        browserWork: "title and headings",
+        grantId: "grant-1",
+        expiresAt: new Date(now + 540000).toISOString(),
+      },
       { ...rule, grantId: "expired", expiresAt: new Date(now - 1).toISOString() },
       rule,
     ]);
@@ -107,6 +112,7 @@ describe("SecondfireFreefallRules", () => {
       await vi.waitFor(() => expect(rpcMock.freefallRules.list).toHaveBeenCalled());
     });
     await vi.waitFor(() => expect(container.querySelectorAll("button")).toHaveLength(2));
+    expect(container.textContent).toContain("title and headings");
     expect(container.textContent).toMatch(/9:00|8:5[0-9]/);
     await act(async () => container.querySelector("button")!.click());
     expect(rpcMock.freefallRules.remove).toHaveBeenCalledWith(

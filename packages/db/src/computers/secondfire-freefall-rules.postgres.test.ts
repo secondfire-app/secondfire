@@ -14,6 +14,7 @@ import { runAsSystem, runAsTenant } from "../database/row-security.js";
 import { IsolationError } from "../database/scope.js";
 import { Prisma } from "../generated/prisma/client.js";
 import { answerRunInput } from "../threads/thread-ask.js";
+import { browserWorkCases } from "./secondfire-browser-work.test-support.js"; // SECONDFIRE: browser-work
 import {
   isPrivateComputer,
   lockPilot,
@@ -441,6 +442,8 @@ describe.skipIf(!enabled)("Secondfire Freefall allow rules (Postgres RLS)", () =
       );
     return { scope, answer, card, close };
   }
+
+  browserWorkCases(() => db.prisma, ordinaryCard); // SECONDFIRE: browser-work
 
   it("accepts a local blanket shell grant despite a narrower grant from another bot", async () => {
     const { scope } = await ordinaryCard("shell");

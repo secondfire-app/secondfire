@@ -143,6 +143,9 @@ function formatAnsweredState(
   computerProposal?: boolean, // SECONDFIRE: command-lab
 ): string {
   if (!answer) return t`Answered`;
+  // SECONDFIRE: browser-work
+  if (approval && (answer === "browser_work" || answer === "Allowed for this job"))
+    return t`Allowed for this job`;
   if (!approval) return answer === "approved" ? t`Sent` : selectedAskActionLabel(answer, actions);
   if (outcome === "created") return t`Created`;
   if (outcome === "cancelled") return t`Cancelled`;
@@ -250,7 +253,8 @@ function PromptAskCard({
 }: AskCardProps) {
   // SECONDFIRE: freefall-engine
   const summary = cardSummary(readableMarkdownAsk(rawBlock)); // SECONDFIRE: reversing-marks
-  const block = readableMarkdownAsk(freefallPreview(rawBlock)); // SECONDFIRE: reversing-marks
+  const preview = freefallPreview(rawBlock, canAnswer); // SECONDFIRE: browser-work
+  const block = readableMarkdownAsk(preview); // SECONDFIRE: reversing-marks
   const { t } = useLingui();
   const [expanded, setExpanded] = useState(false);
   const [editing, setEditing] = useState(false);
@@ -260,7 +264,7 @@ function PromptAskCard({
     () => block.instructionUpdate?.after ?? "",
   );
   // SECONDFIRE: reversing-marks
-  const marked = markdownAskHasMarks(freefallPreview(rawBlock)) || hasReversingMarks(answer);
+  const marked = markdownAskHasMarks(preview) || hasReversingMarks(answer);
   // A warned card hides none of its text behind a button.
   // SECONDFIRE: reversing-marks
   const email = block.emailEnvelope
@@ -284,7 +288,12 @@ function PromptAskCard({
   // The import option opens the importer instead of answering, so it has no place once answered
   // or inside a multi-select checkbox card.
   // SECONDFIRE: command-lab
-  const askActions = temporaryActions(block.actions, block.temporaryTarget)?.filter(
+  // SECONDFIRE: browser-work
+  const askActions = temporaryActions(
+    block.actions,
+    block.temporaryTarget,
+    block.browserWork,
+  )?.filter(
     (action) =>
       action.id !== AGENT_IMPORT_ASK_ACTION_ID ||
       (!block.multiple && onOpenAgentImport && block.status !== "answered"),

@@ -10,7 +10,9 @@ import {
   cardSummary,
   freefallMessages,
   freefallPreview,
+  freefallRuleLabel,
   loginSummary,
+  temporaryActions,
 } from "@secondfire/i18n/secondfire-freefall-actions";
 import { pilotHistoryLine, pilotUnsent } from "@secondfire/i18n/secondfire-pilot-history";
 import {
@@ -18,6 +20,7 @@ import {
   pilotTurnCard,
   pilotTurnLine,
 } from "@secondfire/i18n/secondfire-pilot-turn";
+import { errorText } from "@secondfire/i18n/user-error";
 import { afterEach, beforeAll, expect, it } from "vitest";
 
 let messages: Messages;
@@ -461,4 +464,44 @@ it("localizes the script warning without changing the saved question", () => {
   );
   english();
   expect(freefallPreview(block).text).toBe(block.text);
+});
+
+// SECONDFIRE: browser-work
+it("explains the scope only while the matching job action is available", () => {
+  const block = {
+    text: "Read the title on https://pages.example.test?",
+    status: "pending",
+    browserWork: true,
+    actions: [{ id: "allow" }, { id: "deny" }],
+  };
+  italian();
+  expect(
+    temporaryActions(
+      [
+        { id: "allow", label: "Allow once" },
+        { id: "deny", label: "Deny" },
+      ],
+      undefined,
+      true,
+    )?.[1]?.label,
+  ).toBe("Consenti per questo lavoro");
+  expect(
+    freefallRuleLabel({ actionKind: "browser_act", browserWork: "title and headings" }),
+  ).toContain("titolo e intestazioni");
+  expect(errorText(new Error("This temporary permission is no longer available."))).toContain(
+    "permesso temporaneo",
+  );
+  const question = "Leggere il titolo su https://pages.example.test?";
+  expect(freefallPreview(block).text).toContain(question);
+  expect(freefallPreview(block).text).toContain("il titolo e le intestazioni");
+  expect(
+    freefallPreview({ ...block, text: "Read the visible text on https://pages.example.test?" })
+      .text,
+  ).toContain("rileggere il testo visibile");
+  expect(freefallPreview(block, false).text).toBe(question);
+  expect(freefallPreview({ ...block, status: "answered" }).text).toBe(question);
+  expect(freefallPreview({ ...block, browserWork: false }).text).toBe(question);
+  expect(freefallPreview({ ...block, actions: [] }).text).toBe(question);
+  english();
+  expect(freefallPreview(block).text).toContain("30 minutes");
 });

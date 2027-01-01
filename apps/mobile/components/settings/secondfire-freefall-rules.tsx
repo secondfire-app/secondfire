@@ -21,7 +21,10 @@ import { SettingsGroup, SettingsRow } from "./settings-group";
 export function SecondfireFreefallRules() {
   const { t } = useLingui();
   const colorScheme = useResolvedAppearance();
-  const listRead = rpcQuery("freefallRules/list", { includeTemporary: true });
+  const listRead = rpcQuery("freefallRules/list", {
+    includeTemporary: true,
+    includeBrowserWork: true,
+  });
   const rulesQuery = useQuery(listRead, queryClient);
   const { rules, now } = useCurrentFreefallRules(rulesQuery.data ?? []);
   const { refetch } = rulesQuery;

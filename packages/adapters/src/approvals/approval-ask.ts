@@ -80,6 +80,7 @@ function redactReceipt(receipt: AskReceipt, secrets: string[]): AskReceipt {
 export type ApprovalCardOptions = {
   ownCard?: (effectId: string) => Extract<MessageBlock, { kind: "ask" }>; // SECONDFIRE: gmail-send
   emailPreview?: { blocked: string[]; to: string[]; cc: string[]; subject: string; text: string };
+  browserWork?: { title: string; offer?: true }; // SECONDFIRE: browser-work
   browserRunConsequential?: boolean; // SECONDFIRE: browser-consent
   reviewReason?: string;
   summary?: FleetCardSummary;
@@ -332,11 +333,12 @@ function approvalAskBlock(
   return {
     kind: "ask",
     approvalEffectId: effectId,
+    ...(options?.browserWork?.offer && { browserWork: true as const }), // SECONDFIRE: browser-work
     text: truncate(
       redactSecrets(
         // SECONDFIRE: browser-consent
         options?.browserRunConsequential
-          ? browserConsentTitle
+          ? (options.browserWork?.title ?? browserConsentTitle) // SECONDFIRE: browser-work
           : toolName === "create_space" || (SITE_SENDING_TOOLS.has(toolName) && fetchSite)
             ? `${summary}?`
             : `Allow ${summary}?`,
