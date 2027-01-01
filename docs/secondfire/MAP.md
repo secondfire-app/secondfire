@@ -2544,7 +2544,7 @@ The chat routes supply Stop to the socket handler on the same app. The bridge ch
 
 OpenAI file and committed-turn recognition use GPT Transcribe with language lists and measured seconds at 75 microdollars per second. The March 2025 mini snapshot migrates with its rate. New OpenAI voice choices keep calls and dictation only and start with a call voice. The existing speech override records this without changing the credential. Previously selected read-aloud ends January 6, 2027 UTC, including compatible connections to the direct speech endpoint. Meeting readiness checks the same speech target before a reply. The unnamed bot voice list excludes ending services. Named lists still offer call voices. Voice settings and playback offer a change without redirecting text. No schema migration. Run `pnpm exec vitest run secondfire-read-aloud.test.ts secondfire-voice.test.ts openai-voice.test.ts openai-realtime.test.ts deployment-config.test.ts`.
 
-Whoever uses the microphone, calls or read-aloud keeps recognition on the device in Reserved chats and in chats of unknown level. The availability check and the listening session use the same recognizer and the same language, on the web, the desktop app and the phone. An engine is used only after it proves that language on the device. If the selected engine cannot, another proven on-device engine may hear the chat. Otherwise dictation stays refused and no audio leaves.
+Whoever uses the microphone, calls or read-aloud keeps recognition on the device in Reserved chats and in chats of unknown level. The availability check and the listening session use the same recognizer and the same language, on the web, the desktop app and the phone. An engine is used only after it proves that language on the device. If the selected engine cannot, another proven on-device engine may hear the chat. Otherwise dictation stays refused and no audio leaves. A person who chose on-device dictation never falls through to the server. A missing language, a failed download, or an engine that does not start stops with a clear error, including calls that detect the language automatically. Stored voice consent is not a switch to the server.
 
 The voice test covers the Reserved memory marker in a thread without document candidates and rereads the levels of quoted attachments.
 
@@ -2643,7 +2643,7 @@ The upstream live voice bridge now calls the same thread resolver before deliver
 - `apps/mobile/lib/calls/call-deps.ts` — Passes the local requirement to dictation and the speech queue.
 - `apps/mobile/lib/calls/call-session.ts` — Applies the local requirement and reports when the call microphone is unavailable.
 - `apps/mobile/lib/calls/incoming-calls.ts` — Classifies the thread before answering from the system screen. Reserved and unclassified calls skip provider setup and live audio.
-- `apps/mobile/lib/calls/voice-call-entry.ts` — Passes the thread requirement the server declared into the call plan.
+- `apps/mobile/lib/calls/voice-call-entry.ts` — Passes the thread requirement the server declared into the call plan. Automatic language with the chosen on-device engine stays on the device.
 - `apps/mobile/lib/composer/composer-dictation.ts` — Checks the thread level before starting mobile dictation.
 - `apps/mobile/lib/thread/thread-voice.ts` — Delegates on-device call startup and call thread selection to the Koala hook.
 - `apps/mobile/lib/voice/dictation.ts` — Checks on-phone recognition for the language and requires it on every resume. The phone system comes from a replaceable seam so a test can choose the engine without mocking the native runtime.
@@ -2652,7 +2652,7 @@ The upstream live voice bridge now calls the same thread resolver before deliver
 - `apps/web/src/lib/calls/call-session.test.ts` — Checks that the thread is passed to call replies.
 - `apps/web/src/lib/calls/call-session.ts` — Blocks the remote microphone on calls bound to local recognition.
 - `apps/web/src/lib/calls/desktop-speech.ts` — Uses Electron's local IPC in the web recognizer when needed.
-- `apps/web/src/lib/calls/dictation.ts` — Checks the thread and local support before dictating on web or desktop.
+- `apps/web/src/lib/calls/dictation.ts` — Checks the thread and local support before dictating on web or desktop. A chosen on-device engine stays on the device, including calls with automatic language.
 - `apps/web/src/lib/calls/tts.ts` — Passes the thread and the language to web prepare and read requests.
 - `apps/web/src/pages/Shell.tsx` — Connects browser reading and the thread to the chat; also passes the menu and the space to the panels, and tells Point and Ask whether Live control needs a bot chat.
 - `apps/web/src/pages/shell/chat/use-read-aloud.ts` — Connects browser reading and the local constraint to the read command.

@@ -3,11 +3,34 @@ import {
   localDictationLanguageDownloadable,
   localDictationLanguageDownloading,
   localDictationUnavailable,
+  onDeviceDictationDownloadStopped,
+  onDeviceDictationEngineStopped,
+  onDeviceDictationLanguageStopped,
 } from "@secondfire/secondfire-brand/voice";
 import { desktopBridge } from "../platform/desktop.js";
 import { DesktopSpeechRecognition } from "./desktop-speech.js";
 import type { DictationMode } from "./dictation.js";
+import { defaultLocalTranscriptionEngine, localTranscriptionModel } from "./tinyasr-preference.js";
 import { TinyAsrSpeechRecognition, tinyAsrSupported } from "./tinyasr-speech.js";
+
+/** The person chose the on-device engine, even when that engine cannot start. */
+export function choseOnDeviceDictation(): boolean {
+  return localTranscriptionModel.get() === defaultLocalTranscriptionEngine.id;
+}
+
+/** Why an on-device session stopped. A stored server consent is not one of these. */
+export function onDeviceStopReason(code: string | undefined): "language" | "download" | "start" {
+  if (code === "language-not-supported") return "language";
+  if (code === "service-not-allowed" || code === "network") return "download";
+  return "start";
+}
+
+/** A clear stop. Switching to the server is a new choice, not this error. */
+export function onDeviceDictationStopped(reason: "language" | "download" | "start"): string {
+  if (reason === "language") return onDeviceDictationLanguageStopped;
+  if (reason === "download") return onDeviceDictationDownloadStopped;
+  return onDeviceDictationEngineStopped;
+}
 
 export type LocalDictationOptions = {
   threadId?: string;

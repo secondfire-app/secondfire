@@ -201,6 +201,35 @@ it("prefers on-device TinyASR for dictation and calls even when a cloud transcri
   });
 });
 
+// SECONDFIRE: local-voice
+it("keeps automatic language on the device when on-device dictation was chosen", async () => {
+  const fakes = {
+    ...deps({
+      deviceVoice: false,
+      dictation: true,
+      status: { ready: true, transcribe: true },
+    }),
+    autoLanguage: true,
+    loadTinyAsrEnabled: async () => true,
+  };
+  await expect(resolveVoiceCallPlan(fakes, "call")).resolves.toEqual({
+    kind: "device",
+    transcribe: false,
+  });
+  await expect(
+    resolveVoiceCallPlan({ ...fakes, dictationAvailable: async () => false }, "call"),
+  ).resolves.toEqual({ kind: "dictation" });
+  await expect(
+    resolveVoiceCallPlan(
+      {
+        ...fakes,
+        loadVoiceStatus: async () => ({ ready: true, transcribe: true, realtime: true }),
+      },
+      "call",
+    ),
+  ).resolves.toMatchObject({ kind: "provider", realtime: true });
+});
+
 describe("probeProviderTranscribe", () => {
   it("is true only when the provider is ready to transcribe", async () => {
     const loadVoiceStatus = vi.fn(async () => ({ ready: true, transcribe: true }));

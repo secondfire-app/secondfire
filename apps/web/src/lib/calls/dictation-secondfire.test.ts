@@ -118,6 +118,92 @@ it("starts the selected on-device engine for a private chat and a normal one", a
   dictation.stop();
 });
 
+it("keeps a chosen on-device engine off the server when a call detects the language", async () => {
+  stubHost("en-US");
+  vi.stubGlobal("window", {});
+  localTranscriptionModel.set("tinyasr");
+  const recorderStart = vi.fn();
+  vi.stubGlobal(
+    "MediaRecorder",
+    class {
+      state = "inactive";
+      start = recorderStart;
+      stop() {}
+    },
+  );
+  const start = vi.spyOn(TinyAsrSpeechRecognition.prototype, "start").mockImplementation(() => {});
+  const dictation = new Dictation();
+  await dictation.listen({
+    mode: "hold",
+    transcribe: true,
+    autoLanguage: true,
+    onFinal: vi.fn(),
+  });
+  expect(start).toHaveBeenCalledOnce();
+  expect(recorderStart).not.toHaveBeenCalled();
+  expect(fetch).not.toHaveBeenCalled();
+  expect(navigator.mediaDevices.getUserMedia).not.toHaveBeenCalled();
+  dictation.stop();
+});
+
+it("stops when the on-device language is missing instead of sending the recording", async () => {
+  stubHost("eo");
+  vi.stubGlobal("window", {});
+  localTranscriptionModel.set("tinyasr");
+  const dictation = new Dictation();
+  await dictation.listen({ mode: "hold", transcribe: true, onFinal: vi.fn() });
+  await vi.waitFor(() => expect(dictation.state.status).toBe("idle"));
+  expect(dictation.state.error).toContain("non include questa lingua");
+  expect(fetch).not.toHaveBeenCalled();
+  expect(navigator.mediaDevices.getUserMedia).not.toHaveBeenCalled();
+});
+
+it("stops when the on-device model fails to download instead of using stored consent", async () => {
+  stubHost("en-US");
+  vi.stubGlobal("window", {});
+  localTranscriptionModel.set("tinyasr");
+  vi.spyOn(TinyAsrSpeechRecognition.prototype, "start").mockImplementation(function (
+    this: TinyAsrSpeechRecognition,
+  ) {
+    queueMicrotask(() => {
+      this.onerror?.({ error: "service-not-allowed" });
+      this.onend?.();
+    });
+  });
+  const dictation = new Dictation();
+  await dictation.listen({
+    mode: "hold",
+    transcribe: true,
+    autoLanguage: true,
+    onFinal: vi.fn(),
+  });
+  await vi.waitFor(() => expect(dictation.state.error).toContain("non è partito"));
+  expect(dictation.state.status).toBe("idle");
+  expect(fetch).not.toHaveBeenCalled();
+  expect(navigator.mediaDevices.getUserMedia).not.toHaveBeenCalled();
+});
+
+it("stops before the microphone when the chosen on-device engine cannot start", async () => {
+  vi.stubGlobal("navigator", {
+    language: "en-US",
+    mediaDevices: { getUserMedia: vi.fn() },
+  });
+  vi.stubGlobal("fetch", vi.fn());
+  vi.stubGlobal("window", {});
+  localTranscriptionModel.set("tinyasr");
+  const dictation = new Dictation();
+  await dictation.listen({
+    mode: "hold",
+    transcribe: true,
+    autoLanguage: true,
+    onFinal: vi.fn(),
+  });
+  expect(dictation.state.status).toBe("idle");
+  expect(dictation.state.error).toContain("non è partita");
+  expect(fetch).not.toHaveBeenCalled();
+  expect(navigator.mediaDevices.getUserMedia).not.toHaveBeenCalled();
+});
+
 it("uses a verified desktop engine when the selected one cannot hear the language", async () => {
   stubHost("eo");
   const started: boolean[] = [];

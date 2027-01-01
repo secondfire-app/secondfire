@@ -16,7 +16,13 @@ import { errorText } from "../query/user-error.js";
 import { DesktopSpeechRecognition } from "./desktop-speech.js";
 // SECONDFIRE: local-voice
 import type { DictationOptions, LocalRecognitionConstructor } from "./dictation-secondfire.js";
-import { localDictation, localRecognitionError } from "./dictation-secondfire.js";
+import {
+  choseOnDeviceDictation,
+  localDictation,
+  localRecognitionError,
+  onDeviceDictationStopped,
+  onDeviceStopReason,
+} from "./dictation-secondfire.js";
 import { claimVoiceMicrophone } from "./meeting-microphone.js";
 import { defaultLocalTranscriptionEngine, localTranscriptionModel } from "./tinyasr-preference.js";
 import { TinyAsrSpeechRecognition } from "./tinyasr-speech.js";
@@ -302,7 +308,8 @@ export class Dictation {
     const mine = this.token;
     const spaceId = opts.spaceId === undefined ? selectedSpaceId() : opts.spaceId;
     // SECONDFIRE: local-voice
-    if (!opts.localOnly && opts.autoLanguage && opts.transcribe === false) {
+    const onDevice = choseOnDeviceDictation();
+    if (!onDevice && !opts.localOnly && opts.autoLanguage && opts.transcribe === false) {
       this.set({
         ...IDLE,
         error: t`Connect a voice provider that transcribes, or turn off automatic language detection in Voice settings.`,
@@ -317,6 +324,11 @@ export class Dictation {
     if (local === null || (local !== undefined && this.token !== mine)) return;
     if (typeof local === "string") return this.set({ ...IDLE, error: local });
     if (local) return this.listenWebSpeech(opts.mode, endpointMs, mine, false, spaceId, local);
+    // SECONDFIRE: local-voice
+    if (onDevice && !usesTinyAsrDictation()) {
+      this.set({ ...IDLE, error: onDeviceDictationStopped("start") });
+      return;
+    }
     // Calls already hold a lock for their entire session, including gaps between turns.
     if (this === dictation) {
       const microphone = new AbortController();
@@ -331,7 +343,7 @@ export class Dictation {
       if (mine !== this.token) return;
     }
     const transcribe = Boolean(opts.transcribe);
-    if (opts.localOnly && opts.autoLanguage && opts.transcribe === false) {
+    if (!onDevice && opts.localOnly && opts.autoLanguage && opts.transcribe === false) {
       // SECONDFIRE: local-voice
       const error = t`Connect a voice provider that transcribes, or turn off automatic language detection in Voice settings.`;
       return this.set({ ...IDLE, error });
@@ -339,12 +351,20 @@ export class Dictation {
     // Desktop system speech is a fallback for an unconfigured transcription provider.
     // An unknown capability is not a refusal: a device whose browser cannot hold the
     // microphone open goes to the server even before the voice status has loaded.
-    if (opts.autoLanguage || usesServerDictation(opts.transcribe)) {
+    if (!onDevice && (opts.autoLanguage || usesServerDictation(opts.transcribe))) {
       await this.listenRecorder(mine, opts.mode, endpointMs, spaceId, opts.autoLanguage); // SECONDFIRE: local-voice
       return;
     }
-    if (webSpeechAvailable()) {
-      this.listenWebSpeech(opts.mode, endpointMs, mine, transcribe, spaceId); // SECONDFIRE: local-voice
+    if (onDevice || webSpeechAvailable()) {
+      this.listenWebSpeech(
+        opts.mode,
+        endpointMs, // SECONDFIRE: local-voice
+        mine,
+        onDevice ? false : transcribe, // SECONDFIRE: local-voice
+        spaceId,
+        undefined,
+        onDevice,
+      ); // SECONDFIRE: local-voice
       return;
     }
     this.set({
@@ -361,6 +381,7 @@ export class Dictation {
     spaceId: string | null,
     // SECONDFIRE: local-voice
     localRecognition?: SpeechRecognitionLike,
+    stayOnDevice = false, // SECONDFIRE: local-voice
   ) {
     const Ctor = speechRecognitionCtor();
     // SECONDFIRE: local-voice
@@ -404,6 +425,17 @@ export class Dictation {
     rec.onerror = (event) => {
       if (!live || this.token !== mine) return;
       if (event.error === "aborted" || event.error === "no-speech") return;
+      // SECONDFIRE: local-voice
+      if (stayOnDevice) {
+        live = false;
+        this.releaseRecognition(rec);
+        if (event.error === "not-allowed") {
+          this.permissionDenied();
+          return;
+        }
+        this.set({ ...IDLE, error: onDeviceDictationStopped(onDeviceStopReason(event.error)) });
+        return;
+      }
       if (webSpeechNeedsServerFallback(event.error, transcribe)) {
         live = false;
         this.fallbackToServer(rec, mine, mode, endpointMs, spaceId);
@@ -442,6 +474,12 @@ export class Dictation {
           : 0;
       if (shortSessions >= RESTART_GIVE_UP_AFTER) {
         live = false;
+        // SECONDFIRE: local-voice
+        if (stayOnDevice) {
+          this.releaseRecognition(rec);
+          this.set({ ...IDLE, error: onDeviceDictationStopped("start") });
+          return;
+        }
         if (transcribe) {
           this.fallbackToServer(rec, mine, mode, endpointMs, spaceId);
           return;
@@ -461,7 +499,13 @@ export class Dictation {
           sessionHeardSpeech = false;
           rec.start();
         } catch {
-          this.set({ ...IDLE, error: t`Dictation ended unexpectedly.` });
+          // SECONDFIRE: local-voice
+          this.set({
+            ...IDLE,
+            error: stayOnDevice
+              ? onDeviceDictationStopped("start")
+              : t`Dictation ended unexpectedly.`,
+          });
         }
       };
       if (shortSessions >= RESTART_BACKOFF_AFTER) {
@@ -476,6 +520,13 @@ export class Dictation {
       rec.start();
     } catch {
       if (!live || this.token !== mine) return;
+      // SECONDFIRE: local-voice
+      if (stayOnDevice) {
+        live = false;
+        this.releaseRecognition(rec);
+        this.set({ ...IDLE, error: onDeviceDictationStopped("start") });
+        return;
+      }
       if (transcribe) {
         live = false;
         this.fallbackToServer(rec, mine, mode, endpointMs, spaceId);

@@ -69,6 +69,12 @@ export async function resolveVoiceCallPlan(
       ? { kind: "device", transcribe: false }
       : { kind: "dictation" };
   }
+  // SECONDFIRE: local-voice
+  if (tinyAsrEnabled && autoLanguage && !status.realtime) {
+    return (await deps.dictationAvailable())
+      ? { kind: "device", transcribe: false, ...threadScope }
+      : { kind: "dictation" };
+  }
   if (deviceVoiceEnabled) {
     return status.transcribe
       ? { kind: "device", transcribe: true, ...threadScope } // SECONDFIRE: local-voice
