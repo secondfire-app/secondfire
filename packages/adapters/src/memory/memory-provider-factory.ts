@@ -314,6 +314,7 @@ async function recordAccountRefusal(
         where: {
           id: secretId,
           kind: {
+            // SECONDFIRE: memory
             in: ["memory-provider", ACCOUNT_MEMORY_PROVIDER_KIND, organizationMemorySecretKind],
           },
           accountRefusedAt: null,

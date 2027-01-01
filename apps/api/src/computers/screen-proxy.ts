@@ -25,7 +25,7 @@ export function mountScreenTarget(
     c.header("cache-control", "no-store");
     if (!secret || !secretEquals(c.req.header("authorization"), `Bearer ${secret}`))
       return c.body(null, 403);
-    const body: unknown = await c.req.json().catch(() => null);
+    const body: unknown = await c.req.json().catch(() => null); // SECONDFIRE: freefall-engine
     const parsed =
       typeof body === "object" && body !== null && !Array.isArray(body)
         ? (body as Record<string, unknown>)
