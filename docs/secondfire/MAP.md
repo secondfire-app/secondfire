@@ -77,7 +77,7 @@ The v0.44 command gate uses the upstream command classifier, site rules and away
 ## Features
 
 - Access and data: [MCP refusals](#mcp-refusal--mcp-refusals), [Gmail permissions](#gmail-scopes--gmail-permissions), [Gmail confirmation](#gmail-send--one-confirmation-per-gmail-send), [Gmail screening](#gmail-screen--gmail-safety-screening), [guests](#guests--guests-and-internal-members), [data-levels](#data-levels--data-levels-and-approvals), [mac-reads](#mac-reads--one-question-before-reading-messages-and-mail), [program-keys](#program-keys--keys-for-other-programs), [web-alias-access](#web-alias-access--restricted-web-alias-access), [change-email](#change-email--account-email-change), [reversing-marks](#reversing-marks--invisible-characters-that-reverse-text), [approval-recipients](#approval-recipients--every-recipient-on-the-phones-dashboard).
-- Agents and work: [model-grants](#model-grants--company-models-and-usage), [model-catalog](#model-catalog--saved-models-and-provider-metadata), [auto-models](#auto-models--automatic-subscription-model-updates), [chatgpt-app-access](#chatgpt-app-access--chatgpt-plans-through-openais-access-for-apps), [claude-5-6](#claude-5-6--claude-opus-56-and-sonnet-56-defaults), [bot-computer-defaults](#bot-computer-defaults--private-or-team-computer), [practices](#practices--practices-and-invites), [projects](#projects--projects-and-documents), [teams](#teams--teams-and-roles), [memory](#memory--notes-and-memory), [johnny](#johnny--johnny-and-the-workshop), [work-continuity](#work-continuity--open-work-keeps-going), [single-turn-chat](#single-turn-chat--single-active-turn-per-private-chat), [interrupted-actions](#interrupted-actions--no-second-send-after-a-crash).
+- Agents and work: [model-grants](#model-grants--company-models-and-usage), [model-backup](#model-backup--backup-only-when-the-selector-is-off), [model-catalog](#model-catalog--saved-models-and-provider-metadata), [auto-models](#auto-models--automatic-subscription-model-updates), [chatgpt-app-access](#chatgpt-app-access--chatgpt-plans-through-openais-access-for-apps), [claude-5-6](#claude-5-6--claude-opus-56-and-sonnet-56-defaults), [bot-computer-defaults](#bot-computer-defaults--private-or-team-computer), [practices](#practices--practices-and-invites), [projects](#projects--projects-and-documents), [teams](#teams--teams-and-roles), [memory](#memory--notes-and-memory), [johnny](#johnny--johnny-and-the-workshop), [work-continuity](#work-continuity--open-work-keeps-going), [single-turn-chat](#single-turn-chat--single-active-turn-per-private-chat), [interrupted-actions](#interrupted-actions--no-second-send-after-a-crash).
 - Interface: [website](#website--secondfire-website), [agent-desktop](#agent-desktop--linux-agent-desktop), [command-lab](#command-lab--computer-command-preview), [local-voice](#local-voice--voice-and-dictation), [own-window-watch](#own-window-watch--watch-a-shared-mac-window), [brand](#brand--brand-and-appearance), [look](#look--new-look-and-home), [flames](#flames--secondfire-avatars), [translations](#translations--italian), [guide-news](#guide-news--guide-and-news), [pages](#pages--opening-panels), [chat-send-queue](#chat-send-queue--queued-chat-messages), [group-mentions](#group-mentions--people-picked-in-a-group), [work-files](#work-files--work-attachments), [upload-quota](#upload-quota--chunked-upload-limits), [space-inbox-scope](#space-inbox-scope--organization-scoped-inbox-filter), [ask-card-full-text](#ask-card-full-text--unclipped-question-card-text), [routine-menu](#routine-menu--steady-trigger-menu).
 - Upkeep: [install](#install--install-and-services), [transfer](#transfer--moving-spaces-between-installs), [distribution](#distribution--phone-and-computer-packages), [tests](#tests--product-tests), [nightly-database](#nightly-database--every-database-suite-at-night), [map](#map--map-and-check), [exceptions](#exceptions).
 
@@ -1543,6 +1543,25 @@ The company grants models to people and to agents and can block personal connect
 - `packages/contracts/src/billing/usage.ts` — Exposes the company label in usage.
 - `packages/core/src/billing/usage-model-labels.test.ts` — Checks the company usage label.
 - `packages/core/src/billing/usage-model-labels.ts` — Uses the company model name in summaries.
+
+## `model-backup` — Backup only when the selector is off
+
+In a direct chat the backup starts only when the person's preference was read and explicitly turns the model selector off. A failed read, a missing person, or an unset preference does not start a backup.
+
+**Activation.** Direct chats. No flag.
+
+**Migrations.** None.
+
+**Tests.** `pnpm exec vitest run packages/adapters/src/runs/assembly/secondfire-model-backup.test.ts`.
+
+### Secondfire files
+
+- `packages/adapters/src/runs/assembly/secondfire-model-backup.ts`
+- `packages/adapters/src/runs/assembly/secondfire-model-backup.test.ts`
+
+### Upstream hooks
+
+- `packages/adapters/src/runs/assembly/run-assembly-records.ts` — Treats a failed or unset selector read as the selector being on.
 
 ## `bot-computer-defaults` — Private or team computer
 

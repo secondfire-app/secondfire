@@ -98,6 +98,7 @@ import type { HistoryReach } from "./run-instructions.prompt.js";
 import { BOT_DIRECTORY_LIMIT } from "./run-instructions.prompt.js";
 import { turnSemanticMemory } from "./secondfire-guest-memory.js"; // SECONDFIRE: guests
 import type { OrganizationMemoryTurn } from "./secondfire-memory-turn.js"; // SECONDFIRE: memory
+import { selectorBlocksBackup } from "./secondfire-model-backup.js"; // SECONDFIRE: model-backup
 import { waitingQuestionCount } from "./secondfire-open-question-context.js"; // SECONDFIRE: single-turn-chat
 
 // A user run cannot have recorded turn state before its first fenced lease.
@@ -601,9 +602,7 @@ export async function loadRunRecords(
     modelChoice,
     policy,
     modelLocked: Boolean(policy.model),
-    composerModelPicker: Boolean(
-      runUser.ok && runUser.value && runUser.value.composerModelPicker !== false,
-    ),
+    composerModelPicker: selectorBlocksBackup(runUser), // SECONDFIRE: model-backup
     // A saved turn can't switch models midway, so a lock set since it started ends it.
     lockedTurnError:
       policy.model &&
