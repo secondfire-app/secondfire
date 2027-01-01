@@ -7914,6 +7914,138 @@
     "BTe2ee": {
       "message": "Check which workspace files the backup cannot read. Report only file types and ownership, without showing private data. Suggest a safe fix. Ask before changing files, permissions or services.",
       "translation": "Controlla quali file dello spazio di lavoro il backup non riesce a leggere. Indica solo i tipi di file e i proprietari, senza mostrare dati privati. Suggerisci una correzione sicura. Chiedi prima di cambiare file, permessi o servizi."
+    },
+    "DcLaew": {
+      "message": "Custom theme",
+      "translation": "Tema personalizzato"
+    },
+    "GtJbUa": {
+      "message": "Background",
+      "translation": "Sfondo"
+    },
+    "qiN9NB": {
+      "message": "Surface",
+      "translation": "Superficie"
+    },
+    "Eax_et": {
+      "message": "Accent",
+      "translation": "Accento"
+    },
+    "gWhtwS": {
+      "message": "Paper",
+      "translation": "Carta"
+    },
+    "Utp0Ef": {
+      "message": "Nord",
+      "translation": "Nord"
+    },
+    "kFLJqR": {
+      "message": "Forest",
+      "translation": "Foresta"
+    },
+    "us39LV": {
+      "message": "Dusk",
+      "translation": "Crepuscolo"
+    },
+    "MnUrtL": {
+      "message": "Sharp",
+      "translation": "Netto"
+    },
+    "MbHby_": {
+      "message": "Offline dictation",
+      "translation": "Dettatura non in linea"
+    },
+    "6hzXIo": {
+      "message": "Offline speech model",
+      "translation": "Modello di dettatura non in linea"
+    },
+    "zKa0jR": {
+      "message": "Remove downloaded model",
+      "translation": "Rimuovi il modello scaricato"
+    },
+    "Y2I6O9": {
+      "message": "Use system speech",
+      "translation": "Usa il riconoscimento del sistema"
+    },
+    "NO9dCh": {
+      "message": "Close offline dictation setup",
+      "translation": "Chiudi la preparazione della dettatura non in linea"
+    },
+    "MC8Tu8": {
+      "message": "Downloading model…",
+      "translation": "Scaricamento del modello…"
+    },
+    "MQSYft": {
+      "message": "Downloading offline speech model…",
+      "translation": "Scaricamento del modello di dettatura non in linea…"
+    },
+    "viVDOV": {
+      "message": "Downloading model ({0} / {1})…",
+      "translation": "Scaricamento del modello ({0} / {1})…"
+    },
+    "4mcJLB": {
+      "message": "Downloading offline speech model ({0} / {1})…",
+      "translation": "Scaricamento del modello di dettatura non in linea ({0} / {1})…"
+    },
+    "MyVDS3": {
+      "message": "This language is not supported by the offline speech model yet.",
+      "translation": "Questa lingua non è ancora supportata dal modello di dettatura non in linea."
+    },
+    "JdujGq": {
+      "message": "Could not download the offline speech model.",
+      "translation": "Non è stato possibile scaricare il modello di dettatura non in linea."
+    },
+    "SZtC-N": {
+      "message": "Could not download the offline speech model",
+      "translation": "Non è stato possibile scaricare il modello di dettatura non in linea"
+    },
+    "j_dtEn": {
+      "message": "Download an offline speech model (~{sizeMb} MB) to transcribe on this device without Apple or Google speech. You can change this anytime in Voice settings.",
+      "translation": "Scarica un modello di dettatura non in linea (circa {sizeMb} MB) per trascrivere su questo dispositivo senza il riconoscimento di Apple o Google. Puoi cambiarlo quando vuoi nelle impostazioni Voce."
+    },
+    "wJda6O": {
+      "message": "Download an offline speech model (~{sizeMb} MB) to transcribe on this device without Apple, Windows, or a remote server. You can change this anytime in Voice settings.",
+      "translation": "Scarica un modello di dettatura non in linea (circa {sizeMb} MB) per trascrivere su questo dispositivo senza Apple, Windows o un server remoto. Puoi cambiarlo quando vuoi nelle impostazioni Voce."
+    },
+    "4v5JTJ": {
+      "message": "Nothing waiting on you. Bot approvals and questions will land here.",
+      "translation": "Non c’è nulla in attesa. Le approvazioni e le domande dei bot compariranno qui."
+    },
+    "i8p6P8": {
+      "message": "Cards you approve, answer, or dismiss will show up here.",
+      "translation": "Le schede che approvi, a cui rispondi o che scarti compariranno qui."
+    },
+    "MVM4Lj": {
+      "message": "No pending cards from this bot.",
+      "translation": "Nessuna scheda in attesa da questo bot."
+    },
+    "76MrQb": {
+      "message": "No resolved cards from this bot yet.",
+      "translation": "Nessuna scheda risolta da questo bot per ora."
+    },
+    "ou-b70": {
+      "message": "Show all bots",
+      "translation": "Mostra tutti i bot"
+    },
+    "nijBe2": {
+      "message": "Check your email for the deletion code",
+      "translation": "Controlla la tua email per il codice di eliminazione"
+    },
+    "oZyG4C": {
+      "message": "Continue with Google",
+      "translation": "Continua con Google"
+    },
+    "mdeIOH": {
+      "message": "Resend code",
+      "translation": "Invia di nuovo il codice"
+    },
+    "gPWxAr": {
+      "message": "You're out of Rakazo credits, which pay for computer time.",
+      "translation": "Hai esaurito i crediti di Secondfire, che pagano il tempo al computer."
+    },
+    "NoNn3a": {
+      "message": "You're out of this month's included usage, which pays for computer time.",
+      "translation": "Hai esaurito l’uso incluso di questo mese, che paga il tempo al computer."
     }
   },
   "ja": {

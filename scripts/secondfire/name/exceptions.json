@@ -1982,7 +1982,7 @@
   "packages/i18n/locales/zh-CN/messages.po": "120 99f3f2370a0d5b7c60d8a863885666503860ef64f405fe78ef22697619008b72 lookup key or build-time brand substitution, original service or distribution link",
   "packages/i18n/locales/zh-TW/messages.po": "120 9e12ab45452d1d8dd3f107d642781451f711ff94e2ab121146b49ec99a2ffb79 lookup key or build-time brand substitution, original service or distribution link",
   "packages/i18n/secondfire/compile-catalog.ts": "2 fab701bbf56d1d25e8f27ad486dbe834c64e6e8c88ae680485c8d624d39c8296 lookup key or build-time brand substitution, original service or distribution link",
-  "packages/i18n/secondfire/messages.json": "122 9c38ce9b80dfca9f25caf617acc4693d0a69c1859a8b1adc8d9de02cef4fd5c1 lookup key or build-time brand substitution, original service or distribution link",
+  "packages/i18n/secondfire/messages.json": "123 17c7bfa8b03575e0a4f3d9d175e2cc04e913cd6aaa1a60b06610edb075e1679e lookup key or build-time brand substitution, original service or distribution link",
   "packages/i18n/secondfire/upstream-translations.json": "122 ee5488db982379a7c956d317888af4f10c7b22d825e3aa3f10d351632ab85327 lookup key or build-time brand substitution, original service or distribution link",
   "packages/i18n/src/account/server-admin.ts": "1 d2a20b3d5dd024e07ae165c2124a6f9e7532d0508889716b8523ae5f83270794 lookup key or build-time brand substitution",
   "packages/i18n/src/avatar-messages.ts": "1 52f9114cd07605792c00cdb5c17bfeacb18ba589112278b7ca91d01e76f5651c installed app, origin or deep link",
