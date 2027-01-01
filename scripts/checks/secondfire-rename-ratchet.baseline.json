@@ -166,7 +166,6 @@
   "apps/web/src/pages/shell/chat/use-read-aloud-secondfire.test.tsx": 1,
   "apps/web/src/pages/shell/chat/use-read-aloud.ts": 1,
   "apps/web/src/pages/shell/composer/chat-composer-area.tsx": 2,
-  "apps/web/src/pages/shell/composer/github-star-prompt.tsx": 1,
   "apps/web/src/pages/shell/composer/secondfire-chat-queue.integration.test.tsx": 5,
   "apps/web/src/pages/shell/composer/secondfire-chat-queue.tsx": 2,
   "apps/web/src/pages/shell/computers/computer-panel.tsx": 1,

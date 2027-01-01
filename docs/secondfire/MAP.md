@@ -1905,6 +1905,7 @@ The bot identity is shared by the main run instructions, fallback and pilot chat
 - `apps/web/src/main.tsx` — Applies the Koala name, favicon and renderer variant at web bootstrap.
 - `apps/api/src/integrations/plugin-submissions.ts` — Shows the product name on link previews and preserves the original technical registry in plugin IDs.
 - `apps/web/src/pages/auth/Auth.tsx` — Shows the wordmark once. The sign-in heading remains available to screen readers and stays visible when the button alone does not identify the action.
+- `apps/web/src/pages/shell/composer/github-star-prompt.tsx` — Never asks for a star, even when the pilot flag is unset. `apps/web/src/pages/shell/composer/github-star-prompt.test.tsx` sends six messages and expects no prompt.
 - `apps/web/src/pages/auth/FirstAccountSetup.tsx` — Links the first-account setup guide through the shared setup-guide address.
 - `apps/web/src/pages/settings/ServerAdminRow.tsx` — Links the server admin guide through the shared setup-guide address.
 - `apps/web/src/pages/settings/messaging/DeploymentMessagingSection.tsx` — Links self-hosted messaging setup through the shared setup-guide address.
