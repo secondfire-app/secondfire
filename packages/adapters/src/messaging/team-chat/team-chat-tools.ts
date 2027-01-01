@@ -603,8 +603,12 @@ async function replyBusinessChat(ctx: RunContext, call: ToolCall) {
   const ready = await readApprovedBusinessFiles(ctx.deps, {
     // SECONDFIRE: business-files
     spaceId: ctx.run.spaceId,
+    threadId,
+    sourceMessageId,
     files,
     context,
+    approvedRequest:
+      call.applied?.effect.status === "approved" ? call.applied.effect.request : undefined,
   });
   if (!ready.ok) return call.finish({ error: ready.error });
   const parts = splitOutboundBody(scope.outbound, message);

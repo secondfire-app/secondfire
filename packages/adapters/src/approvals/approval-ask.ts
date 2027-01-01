@@ -725,11 +725,15 @@ export function outgoingDraftForApproval(
   args: Record<string, unknown>,
   secrets: string[],
 ) {
+  // SECONDFIRE: business-files
+  if (toolName === REPLY_BUSINESS_CHAT)
+    return previewOutgoingDraft(REPLY_BUSINESS_CHAT_DRAFT, args, secrets, {
+      businessFiles: true,
+    });
+  // SECONDFIRE: business-files
   if (options.outgoingDraft) return previewOutgoingDraft(options.outgoingDraft, args, secrets);
   if (toolName === "send_email")
     return previewOutgoingDraft(SEND_EMAIL_OUTGOING_DRAFT, args, secrets);
-  if (toolName === REPLY_BUSINESS_CHAT)
-    return previewOutgoingDraft(REPLY_BUSINESS_CHAT_DRAFT, args, secrets);
   const batch = options.batch;
   if (!batch?.outgoingDrafts) return undefined;
   const { items, action, arguments: argumentKey } = batch;
@@ -776,19 +780,19 @@ function previewOutgoingDraft(
   descriptor: NonNullable<ConnectorTool["outgoingDraft"]>,
   args: Record<string, unknown>,
   secrets: string[],
-  extra?: { subjectFallback?: string },
+  extra?: { subjectFallback?: string; businessFiles?: true }, // SECONDFIRE: business-files
 ) {
   const { kind, source, defaults = {} } = descriptor;
   const keys = draftKeys(descriptor, args);
   const editable = new Set(Object.values(keys));
   const preserved = new Set(descriptor.preservedKeys ?? []);
-  const draftFiles = Object.hasOwn(args, "files") ? parseOutgoingDraftFiles(args.files) : []; // SECONDFIRE: business-files
+  const draftFiles = extra?.businessFiles ? parseOutgoingDraftFiles(args.files) : []; // SECONDFIRE: business-files
   if (draftFiles === undefined) return undefined;
   // Attachments, HTML bodies and other options stay on the full approval card.
   if (
     Object.entries(args).some(([key, value]) => {
       if (editable.has(key)) return false;
-      if (key === "files") return false; // SECONDFIRE: business-files
+      if (extra?.businessFiles && key === "files") return false; // SECONDFIRE: business-files
       if (Object.hasOwn(defaults, key) && matchesDefault(defaults[key]!, value)) return false;
       if (preserved.has(key)) {
         if (typeof value === "boolean") return false;

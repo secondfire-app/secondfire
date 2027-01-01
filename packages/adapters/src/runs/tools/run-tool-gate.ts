@@ -1,5 +1,4 @@
 import type { AgentToolExecutionObserver, ConnectorCall } from "@secondfire/adapter-kit";
-import { parseOutgoingDraftFiles } from "@secondfire/contracts"; // SECONDFIRE: business-files
 import {
   approvalEffectStatusSources,
   approvalRuleLabel,
@@ -50,7 +49,7 @@ import { PHONE_APP_USAGE_TOOL } from "../../devices/tools/phone-app-usage.tool-d
 import { macReadGate, macReadKinds } from "../../mac-messages/secondfire-mac-reads.js"; // SECONDFIRE: mac-reads
 import { confirmSend, gmailReview, needsGmailReview } from "../../mcp/secondfire-gmail-send.js"; // SECONDFIRE: gmail-send
 import { reportBotMessageWait } from "../../messaging/bot-messages.js";
-import { businessChatRecipient } from "../../messaging/team-chat/team-chat-messaging.js";
+import { prepareBusinessReply } from "../../messaging/team-chat/secondfire-business-files.js"; // SECONDFIRE: business-files
 import { REPLY_BUSINESS_CHAT } from "../../messaging/team-chat/team-chat-tools.tool-definition.js";
 import { findConnectedModelCredential } from "../../models/model-selection.js";
 import { paidRequestEffect } from "../../payments/paid-request.js";
@@ -246,37 +245,14 @@ export async function gateToolCall(
     args = urlWatch ? { ...args, watch: { ...watch, url: fetchUrl } } : { ...args, url: fetchUrl };
     effectRequest = name === "paid_request" ? paidRequestEffect(args) : args;
   }
-  if (name === REPLY_BUSINESS_CHAT) {
-    const conversation = ctx.thread.externalConversationId
-      ? await deps.prisma.externalConversation?.findFirst({
-          where: {
-            id: ctx.thread.externalConversationId,
-            spaceId: run.spaceId,
-            botId: ctx.bot.id,
-          },
-          select: { externalKey: true, displayName: true },
-        })
-      : null;
-    if (!conversation) {
-      return {
-        result: refusal(
-          "business_chat_required",
-          "Only a Telegram Business conversation can be answered here.",
-        ),
-      };
-    }
-    const trustedTo = businessChatRecipient(conversation);
-    const listedFiles = parseOutgoingDraftFiles(args.files); // SECONDFIRE: business-files
-    if (listedFiles === undefined) {
-      return {
-        result: refusal("business_files_invalid", "Each file needs its name, type, and size."),
-      };
-    }
-    const patch: Record<string, unknown> = {};
-    if (args.to !== trustedTo) patch.to = trustedTo;
-    if (listedFiles.length > 0 && typeof args.message !== "string") patch.message = "";
-    if (Object.keys(patch).length > 0) effectRequest = args = { ...args, ...patch };
-    // SECONDFIRE: business-files
+  // SECONDFIRE: business-files
+  const business =
+    name === REPLY_BUSINESS_CHAT
+      ? await prepareBusinessReply(ctx, args, Boolean(approvedEffectKey))
+      : undefined;
+  if (business) {
+    if ("result" in business) return { result: business.result };
+    ({ args, effectRequest } = business);
   }
 
   const mode = await approvalModeForRunContext(ctx);
@@ -374,7 +350,7 @@ export async function gateToolCall(
   if (macRead) ({ args, effectRequest } = macRead); // SECONDFIRE: mac-reads
   // SECONDFIRE: command-lab
   const mandatoryActions = mandatory.mandatoryActions(name, connectorTool, args);
-  const freefallOnce = mandatoryActions.length > 0;
+  const freefallOnce = mandatoryActions.length > 0 || business?.hasFiles === true; // SECONDFIRE: business-files
   const freefallState = await freefallGate.forRequest(
     ctx,
     request,

@@ -3941,7 +3941,11 @@ describe("computer execution leases", () => {
         .mockResolvedValueOnce([{ id: "run-1" }])
         .mockResolvedValueOnce([{ id: "bot-1" }])
         .mockResolvedValueOnce([{ id: "computer-1" }])
-        .mockResolvedValueOnce([]),
+        // SECONDFIRE: dedicated-screen-lock
+        .mockResolvedValueOnce([{ id: "run-1" }])
+        .mockResolvedValueOnce([{ id: "run-1" }])
+        .mockResolvedValueOnce([])
+        .mockResolvedValueOnce([{ id: "computer-1" }]),
       bot: { findFirst: vi.fn().mockResolvedValue({ id: "bot-1" }) },
       computer: { findUnique: vi.fn().mockResolvedValue({ scope: "dedicated" }) },
       computerExecutionLease: {
@@ -3969,10 +3973,14 @@ describe("computer execution leases", () => {
     });
     expect($transaction).toHaveBeenCalledTimes(2);
 
+    // SECONDFIRE: dedicated-screen-lock
+    tx.$queryRaw.mockClear();
     await expect(acquireDedicatedScreenLeaseFence(prisma, input)).rejects.toBeInstanceOf(
       ComputerBusyError,
     );
     expect($transaction).toHaveBeenCalledTimes(3);
+    // A worker that skipped the bot row must leave the computer for the worker holding the bot.
+    expect(tx.$queryRaw).toHaveBeenCalledTimes(3); // SECONDFIRE: dedicated-screen-lock
   });
 
   it.each([false, true])("admits only a stale Team boot for recovery (stale=%s)", async (stale) => {

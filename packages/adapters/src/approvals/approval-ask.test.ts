@@ -324,6 +324,21 @@ describe("buildApprovalAskBlock", () => {
         buildApprovalAskBlock("effect", "mcp__gmail__send_message", extra, [], options),
       ).not.toHaveProperty("outgoingDraft");
     }
+    // SECONDFIRE: business-files
+    const withFile = buildApprovalAskBlock(
+      "effect",
+      "mcp__gmail__send_message",
+      {
+        to: ["a@example.test"],
+        subject: "Hi",
+        body: "Hello",
+        files: [{ id: "file-1", name: "report.pdf", type: "application/pdf", size: 12 }],
+      },
+      [],
+      options,
+    );
+    expect(withFile).not.toHaveProperty("outgoingDraft");
+    expect(withFile).toMatchObject({ kind: "ask", detail: expect.stringContaining("report.pdf") });
   });
 
   it("drafts a public post or reply with no recipient and keeps other post options on the full card", () => {
