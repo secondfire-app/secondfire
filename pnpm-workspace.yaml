@@ -48,6 +48,7 @@ overrides:
   proxy-addr@<2.0.8: 2.0.8
   dompurify@<3.5.0: 3.5.0
   ws@>=8 <8.23.4: 8.23.4
+  # SECONDFIRE: dependency-audit
   ws@>=7 <7.5.16: 7.5.16
   "@grpc/grpc-js@<1.14.5": 1.14.7
   "@opentelemetry/core@>=2 <2.8.0": 2.12.0
