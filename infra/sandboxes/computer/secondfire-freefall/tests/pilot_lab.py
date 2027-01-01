@@ -28,6 +28,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 COMPUTER = HERE.parent.parent
 BROWSER_START_S = 20
+BROWSER_START_TOTAL_S = 60
 sys.path[:0] = [str(HERE.parent), str(COMPUTER)]
 
 # The managed browser starts with these: no page is kept for the Back button, and none leaves a request behind.
@@ -314,11 +315,11 @@ class Lab(Held):
             # The same server under another name is another site, for Chromium too.
             self.other = self.site.replace("localhost", "127.0.0.1")
             self.sites = [self.site]
-            end = time.monotonic() + BROWSER_START_S
-            while time.monotonic() < end:
-                if self.starts(headless, flags, end):
+            total_end = time.monotonic() + BROWSER_START_TOTAL_S
+            while (now := time.monotonic()) < total_end:
+                if self.starts(headless, flags, min(now + BROWSER_START_S, total_end)):
                     break
-                time.sleep(min(0.05, max(0, end - time.monotonic())))
+                time.sleep(min(0.05, max(0, total_end - time.monotonic())))
             else:
                 raise RuntimeError("Browser not ready")
             lifetime.enter_context(self.browser_resources)
@@ -362,10 +363,10 @@ class Lab(Held):
                 time.sleep(min(0.05, max(0, end - time.monotonic())))
             else:
                 return False
+            if time.monotonic() >= end:
+                return False
             try:
-                with urllib.request.urlopen(f"{address}/json/version", timeout=startup_timeout(end, 5)) as version:
-                    url = page_secrets.local_ws_url(self.port, json.load(version).get("webSocketDebuggerUrl"))
-                client = page_secrets.CdpClient(url)
+                client = page_secrets.CdpClient(page_secrets.discover_ws_url(self.port))
                 attempt.callback(client.close)
                 client.connect(timeout_s=startup_timeout(end, 10))
                 info = client.call("SystemInfo.getInfo", timeout_s=startup_timeout(end, 10))
