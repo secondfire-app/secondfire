@@ -1,18 +1,18 @@
 import { isRecord } from "../primitives/records.js";
 
 const reads = {
-  title: { label: "il titolo", group: "outline", expression: "document.title" },
+  title: { label: "the title", group: "outline", expression: "document.title" },
   headings: {
-    label: "le intestazioni",
+    label: "the headings",
     group: "outline",
     expression: "Array.from(document.querySelectorAll('h1,h2,h3,h4,h5,h6'), h => h.innerText)",
   },
-  text: { label: "il testo visibile", group: "text", expression: "document.body.innerText" },
+  text: { label: "the visible text", group: "text", expression: "document.body.innerText" },
 } as const;
 
 export const browserWorkLabels = {
-  outline: "titolo e intestazioni",
-  text: "testo visibile",
+  outline: "title and headings",
+  text: "visible text",
 } as const;
 
 // A closed command language. Never pass the submitted expression to Python or JavaScript.
@@ -36,13 +36,8 @@ export function browserRead(kind: string, args: unknown) {
   if (URL.parse(site)?.origin !== site) return;
   const read = reads[match[1] as keyof typeof reads];
   const target = site + "#browser-work-v1-" + read.group;
-  const title = "Leggere " + read.label + " su " + site + "?";
-  const text =
-    title +
-    " Per questo lavoro puoi autorizzare più letture di " +
-    browserWorkLabels[read.group] +
-    " sullo stesso sito, fino alla fine del lavoro o per 30 minuti al massimo.";
-  return { site, target, title, text, expression: read.expression };
+  const text = "Read " + read.label + " on " + site + "?";
+  return { site, target, text, expression: read.expression };
 }
 
 export type BrowserRead = NonNullable<ReturnType<typeof browserRead>>;

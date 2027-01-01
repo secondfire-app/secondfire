@@ -30,7 +30,7 @@ export async function planBrowserWork(
     redactSecrets(read.text, ctx.secrets) !== read.text ||
     !(await browserWorkEligible(ctx.deps.prisma, ctx.run))
   )
-    return { title: read.title };
+    return { title: read.text };
   const grant =
     applied?.effect.status === "intended" && !applied.duplicate
       ? await browserWorkGrant(ctx.deps.prisma, ctx.run, read, ctx)
@@ -44,7 +44,7 @@ function browserReadCode(read: BrowserRead) {
   const expression =
     "() => { if (location.protocol !== 'https:' || location.origin !== " +
     JSON.stringify(read.site) +
-    ") throw new Error('Il sito è cambiato. Lettura annullata.'); return " +
+    ") throw new Error('The site changed. Read cancelled.'); return " +
     read.expression +
     "; }";
   return "print(page.evaluate(" + JSON.stringify(expression) + "))";
@@ -60,7 +60,7 @@ export function scopedBrowserResult(call: ToolCall, result: BrowserRunResult): B
       ok: false,
       title: "",
       url: "",
-      error: "Lettura interrotta. Verifica il sito prima di riprovare.",
+      error: "Read stopped. Check the site before retrying.",
     };
   return { ok: true, title: "", url: read.site, output: result.output };
 }
@@ -80,7 +80,7 @@ export async function browserDispatch(ctx: RunContext, call: ToolCall) {
       ctx.context.signal.aborted
     ) {
       return {
-        error: "Il permesso per questo lavoro non è più valido. Chiedi una nuova conferma.",
+        error: "Permission for this job has ended. Ask again.",
       };
     }
   }

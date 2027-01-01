@@ -91,7 +91,7 @@ describe("SecondfireFreefallRules", () => {
     rpcMock.freefallRules.list.mockResolvedValue([
       {
         ...rule,
-        browserWork: "titolo e intestazioni",
+        browserWork: "title and headings",
         grantId: "grant-1",
         expiresAt: new Date(now + 540000).toISOString(),
       },
@@ -112,7 +112,7 @@ describe("SecondfireFreefallRules", () => {
       await vi.waitFor(() => expect(rpcMock.freefallRules.list).toHaveBeenCalled());
     });
     await vi.waitFor(() => expect(container.querySelectorAll("button")).toHaveLength(2));
-    expect(container.textContent).toContain("titolo e intestazioni");
+    expect(container.textContent).toContain("title and headings");
     expect(container.textContent).toMatch(/9:00|8:5[0-9]/);
     await act(async () => container.querySelector("button")!.click());
     expect(rpcMock.freefallRules.remove).toHaveBeenCalledWith(

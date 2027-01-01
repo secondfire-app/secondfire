@@ -94,7 +94,7 @@ it("offers Always allow only when the approval card does", async () => {
   expect(labels()).toEqual(["Allow once", "Deny"]);
   // SECONDFIRE: browser-work
   await show(temporaryActions([actions[0]!, actions[2]!], undefined, true)!);
-  expect(labels()).toEqual(["Allow once", "Consenti per questo lavoro", "Deny"]);
+  expect(labels()).toEqual(["Allow once", "Allow for this job", "Deny"]);
 });
 
 it("lists a question's options as rows and marks the chosen one", async () => {

@@ -16,6 +16,7 @@ import {
   MODEL_IMAGE_INPUT_UNVERIFIED, // SECONDFIRE: auto-models
   userErrorMessage,
 } from "@secondfire/core";
+import { browserRefusal } from "./secondfire/browser-work.js"; // SECONDFIRE: browser-work
 // SECONDFIRE: chat-send-queue
 import { chatQueueErrorText } from "./secondfire/chat-send-queue.js";
 // SECONDFIRE: bot-computer-defaults
@@ -57,6 +58,7 @@ export function errorText(error: unknown, fallback = t`Something went wrong. Try
     // SECONDFIRE: bot-computer-defaults
     computerChoiceErrorText(error) ??
     chatQueueErrorText(error) ?? // SECONDFIRE: chat-send-queue
+    browserRefusal(message) ?? // SECONDFIRE: browser-work
     dashboardRefusalText(message) ?? // SECONDFIRE: translations
     dataLevelErrorText(error) ?? // SECONDFIRE: data-levels
     modelSignInErrorText(message) ?? // SECONDFIRE: chatgpt-app-access

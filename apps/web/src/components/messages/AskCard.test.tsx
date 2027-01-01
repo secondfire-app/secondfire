@@ -649,7 +649,7 @@ it("offers Always allow only when the approval card does", async () => {
   const answer = vi.fn(async () => undefined);
   const once = card.actions!.filter((action) => action.id !== "always");
   await render({ ...card, browserWork: true, actions: once }, undefined, answer);
-  await act(async () => button("Consenti per questo lavoro")!.click());
+  await act(async () => button("Allow for this job")!.click());
   expect(answer.mock.calls[0]?.at(0)).toBe("browser_work");
 });
 

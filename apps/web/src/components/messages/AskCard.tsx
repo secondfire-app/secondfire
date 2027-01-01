@@ -143,7 +143,9 @@ function formatAnsweredState(
   computerProposal?: boolean, // SECONDFIRE: command-lab
 ): string {
   if (!answer) return t`Answered`;
-  if (approval && answer === "browser_work") return "Consentito per questo lavoro"; // SECONDFIRE: browser-work
+  // SECONDFIRE: browser-work
+  if (approval && (answer === "browser_work" || answer === "Allowed for this job"))
+    return t`Allowed for this job`;
   if (!approval) return answer === "approved" ? t`Sent` : selectedAskActionLabel(answer, actions);
   if (outcome === "created") return t`Created`;
   if (outcome === "cancelled") return t`Cancelled`;
@@ -251,7 +253,8 @@ function PromptAskCard({
 }: AskCardProps) {
   // SECONDFIRE: freefall-engine
   const summary = cardSummary(readableMarkdownAsk(rawBlock)); // SECONDFIRE: reversing-marks
-  const block = readableMarkdownAsk(freefallPreview(rawBlock)); // SECONDFIRE: reversing-marks
+  const preview = freefallPreview(rawBlock, canAnswer); // SECONDFIRE: browser-work
+  const block = readableMarkdownAsk(preview); // SECONDFIRE: reversing-marks
   const { t } = useLingui();
   const [expanded, setExpanded] = useState(false);
   const [editing, setEditing] = useState(false);
@@ -261,7 +264,7 @@ function PromptAskCard({
     () => block.instructionUpdate?.after ?? "",
   );
   // SECONDFIRE: reversing-marks
-  const marked = markdownAskHasMarks(freefallPreview(rawBlock)) || hasReversingMarks(answer);
+  const marked = markdownAskHasMarks(preview) || hasReversingMarks(answer);
   // A warned card hides none of its text behind a button.
   // SECONDFIRE: reversing-marks
   const email = block.emailEnvelope

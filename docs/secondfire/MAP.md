@@ -4107,6 +4107,7 @@ Run `pnpm exec vitest run packages/adapters/src/runs/executor/executor-readonly-
 
 ### Secondfire files
 
+- `packages/i18n/src/secondfire/browser-work.ts`
 - `packages/core/src/computers/secondfire-browser-work.ts`
 - `packages/adapters/src/runs/browser-work/secondfire-browser-work.ts`
 - `packages/adapters/src/runs/browser-work/secondfire-browser-work.tool-definition.ts`
@@ -4120,3 +4121,4 @@ Run `pnpm exec vitest run packages/adapters/src/runs/executor/executor-readonly-
 - `packages/adapters/src/tools/builtin-computer.tool-definition.ts`, `packages/adapters/src/runs/tools/run-tool-gate.ts`, `packages/adapters/src/approvals/approval-ask.ts` and `packages/adapters/src/runs/tools/run-tools-computer.ts` describe, check, display and execute the reads. `packages/adapters/src/runs/executor/executor-readonly-approval.test.ts` supplies the executor fixture.
 - `packages/db/src/threads/thread-ask.ts` records the answer. The existing Secondfire standing approval, settings, grant list and revocation modules share the new scope.
 - `apps/web/src/components/messages/AskCard.tsx` (also Electron), `apps/mobile/components/thread/message-bubble.tsx` and `apps/mobile/components/cards/SettledApprovalRow.tsx` show the choice and its outcome. `apps/web/src/components/messages/AskCard.test.tsx` and `apps/mobile/components/cards/ask-actions.test.tsx` exercise the controls.
+- `packages/i18n/src/user-error.ts` translates a withdrawn permission. The shared preview adds scope only on pending offers the viewer can answer. Stored questions and answers remain readable on previous clients.

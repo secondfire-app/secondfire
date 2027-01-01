@@ -64,6 +64,8 @@ export function browserWorkCases(client: () => PrismaClient, prepare: Prepare) {
     );
     const run = await start();
     await runAsTenant(scope, async () => {
+      const message = await db.message.findUniqueOrThrow({ where: { id: card.messageId } });
+      expect(message.blocks).toMatchObject([{ answer: "Allowed for this job" }]);
       const current = () => browserWorkGrant(db, run, read, worker);
       expect(await current()).toBe(card.approvalEffectId);
       expect(await browserWorkList(db, scope)).toMatchObject([

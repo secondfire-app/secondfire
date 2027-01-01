@@ -2,6 +2,7 @@ import type { ActionApprovalRule } from "@secondfire/core";
 import { browserRead } from "@secondfire/core";
 import { describe, expect, it, vi } from "vitest";
 import { FakeBrowserProvider } from "../../browser/fake-browser.js";
+import { computerTools } from "../../tools/builtin-computer.tool-definition.js";
 
 type Fixture = (options: {
   builtin: true;
@@ -28,6 +29,15 @@ export function browserWorkTests(fixture: Fixture) {
       executionId,
       args: { code: `page.read_${action}("${origin}")` },
     });
+    it("accepts each read example advertised in the code parameter", () => {
+      const tool = computerTools.find((tool) => tool.name === "browser_run")!;
+      const schema = tool.inputSchema as { properties: { code: { description: string } } };
+      const examples = schema.properties.code.description.match(/page\.read_\w+\("[^"]+"\)/g) ?? [];
+      expect(examples).toHaveLength(3);
+      for (const code of examples)
+        expect(browserRead("browser_run", { code })?.site).toBe("https://example.test");
+    });
+
     function setup(rules: ActionApprovalRule[] = []) {
       const browser = new FakeBrowserProvider();
       const run = vi

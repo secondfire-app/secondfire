@@ -556,8 +556,9 @@ const MessageBubbleContent = memo(function MessageBubbleContent({
     const hideAnswerStatus =
       separateAnswers?.has(askBlock) || (answeredQuestion && Boolean(askBlock.answer?.trim()));
     const summary = cardSummary(readableMarkdownAsk(askBlock)); // SECONDFIRE: reversing-marks
-    const marked = markdownAskHasMarks(freefallPreview(askBlock)); // SECONDFIRE: reversing-marks
-    askBlock = readableMarkdownAsk(freefallPreview(askBlock)); // SECONDFIRE: reversing-marks
+    const preview = freefallPreview(askBlock, Boolean(canAnswer && onAnswer)); // SECONDFIRE: browser-work
+    const marked = markdownAskHasMarks(preview); // SECONDFIRE: reversing-marks
+    askBlock = readableMarkdownAsk(preview); // SECONDFIRE: reversing-marks
     return (
       <View style={{ gap: 8, width: "100%" }}>
         {isSettledApproval(askBlock) ? (

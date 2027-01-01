@@ -581,7 +581,7 @@ async function commitAnswerRunInput(
       ? {
           ...block,
           status: "answered" as const,
-          answer: grant.work ? input.answer : recordedAnswer, // SECONDFIRE: browser-work
+          answer: grant.work ? "Allowed for this job" : recordedAnswer, // SECONDFIRE: browser-work
           ...(otherAnswer ? { otherAnswer } : {}),
           ...(selected ? { selectedIds: selected.map((action) => action.id) } : {}),
           ...(!secretAsk && input.answerMessageId

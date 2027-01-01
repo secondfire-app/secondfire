@@ -1,6 +1,7 @@
 import { ph, t } from "@lingui/core/macro";
 import type { SecondfireFreefallActionKind } from "@secondfire/contracts";
 import { freefallLoginTitles } from "@secondfire/contracts";
+import { browserQuestion, browserRule, offersBrowserWork } from "./secondfire/browser-work.js";
 import { pilotCardView } from "./secondfire/pilot-card.js";
 import { pilotSendSummary } from "./secondfire/pilot-send.js";
 
@@ -33,7 +34,7 @@ export function freefallRuleLabel(rule: {
   browserWork?: string; // SECONDFIRE: browser-work
   login?: boolean;
 }): string {
-  if (rule.browserWork) return "Letture per questo lavoro · " + rule.browserWork; // SECONDFIRE: browser-work
+  if (rule.browserWork) return browserRule(rule.browserWork); // SECONDFIRE: browser-work
   if (rule.login)
     return t({ message: "Sign in with the saved login", context: "computer command preview" });
   return rule.grantId && rule.actionKind === "launch_app"
@@ -62,14 +63,8 @@ export function temporaryActions(
   browserWork?: boolean,
 ) {
   // SECONDFIRE: browser-work
-  if (
-    browserWork &&
-    !target &&
-    actions?.length === 2 &&
-    actions[0]?.id === "allow" &&
-    actions[1]?.id === "deny"
-  )
-    return [actions[0], { id: "browser_work", label: "Consenti per questo lavoro" }, actions[1]];
+  if (offersBrowserWork(actions, target, browserWork))
+    return [actions[0], { id: "browser_work", label: t`Allow for this job` }, actions[1]];
   if (!target || !actions) return actions;
   return actions.flatMap((a) =>
     a.id === "always" ? [{ id: "ten_minutes", label: temporaryLabel(target) }, a] : [a],
@@ -171,7 +166,7 @@ export type { PilotSendSummary } from "./secondfire/pilot-send.js";
 export const cardSummary = (block?: Preview) => loginSummary(block) ?? pilotSendSummary(block);
 
 // Localize the view only. Keep the approved wire data unchanged.
-export function freefallPreview<T extends Preview>(block: T): T {
+export function freefallPreview<T extends Preview>(block: T, canAnswer = true): T {
   // SECONDFIRE: browser-consent
   if (
     block.text ===
@@ -181,6 +176,9 @@ export function freefallPreview<T extends Preview>(block: T): T {
       ...block,
       text: t`Run this browser script? You can only allow it once because permanent permission would also cover other scripts.`,
     };
+  // SECONDFIRE: browser-work
+  const read = browserQuestion(block, canAnswer);
+  if (read) return { ...block, text: read };
   const pilot = pilotCardView(block);
   if (pilot) return { ...block, ...pilot };
   if (!block.engineExpiresAt || !block.detail) return block;

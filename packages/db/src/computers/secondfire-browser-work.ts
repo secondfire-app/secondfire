@@ -40,7 +40,7 @@ export function browserWorkAnswer(card: Card, effect: Effect) {
 export async function saveBrowserWork(tx: Tx, run: WorkRun, effect: Effect, card: Card) {
   const read = browserWorkAnswer(card, effect);
   if (!read || !(await browserWorkEligible(tx, run))) {
-    throw new ClientError("CONFLICT", "Questo permesso non è più disponibile.");
+    throw new ClientError("CONFLICT", "This temporary permission is no longer available.");
   }
   await tx.$executeRaw`
     INSERT INTO secondfire_freefall_temporary(space_id,user_id,bot_id,run_id,grant_id,target)

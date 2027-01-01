@@ -2374,6 +2374,58 @@
     "IIgh6m": {
       "message": "Run this browser script? You can only allow it once because permanent permission would also cover other scripts.",
       "translation": "Run this browser script? You can only allow it once because permanent permission would also cover other scripts."
+    },
+    "f0iKlf": {
+      "message": "Allow for this job",
+      "translation": "Allow for this job"
+    },
+    "lF2gwQ": {
+      "message": "Allowed for this job",
+      "translation": "Allowed for this job"
+    },
+    "02ORKm": {
+      "message": "Read the visible text on {site}?",
+      "translation": "Read the visible text on {site}?"
+    },
+    "HaXMrN": {
+      "message": "Read the title on {site}?",
+      "translation": "Read the title on {site}?"
+    },
+    "LOUGob": {
+      "message": "Read the headings on {site}?",
+      "translation": "Read the headings on {site}?"
+    },
+    "VAAvBj": {
+      "message": "Job permission covers repeated reads of visible text on this site until the job ends, for up to 30 minutes.",
+      "translation": "Job permission covers repeated reads of visible text on this site until the job ends, for up to 30 minutes."
+    },
+    "arwtir": {
+      "message": "Job permission covers repeated reads of the title and headings on this site until the job ends, for up to 30 minutes.",
+      "translation": "Job permission covers repeated reads of the title and headings on this site until the job ends, for up to 30 minutes."
+    },
+    "frJALP": {
+      "message": "Reads for this job · title and headings",
+      "translation": "Reads for this job · title and headings"
+    },
+    "OEqPsZ": {
+      "message": "Reads for this job · visible text",
+      "translation": "Reads for this job · visible text"
+    },
+    "tqQRjx": {
+      "message": "Reads for this job",
+      "translation": "Reads for this job"
+    },
+    "oU53PD": {
+      "message": "This temporary permission is no longer available.",
+      "translation": "This temporary permission is no longer available."
+    },
+    "-V4X0H": {
+      "message": "Read stopped. Check the site before retrying.",
+      "translation": "Read stopped. Check the site before retrying."
+    },
+    "UGckzy": {
+      "message": "Permission for this job has ended. Ask again.",
+      "translation": "Permission for this job has ended. Ask again."
     }
   },
   "es": {
@@ -7830,6 +7882,58 @@
     "IIgh6m": {
       "message": "Run this browser script? You can only allow it once because permanent permission would also cover other scripts.",
       "translation": "Eseguire questo script nel browser? Puoi consentirlo solo una volta perché un permesso permanente varrebbe anche per altri script."
+    },
+    "f0iKlf": {
+      "message": "Allow for this job",
+      "translation": "Consenti per questo lavoro"
+    },
+    "lF2gwQ": {
+      "message": "Allowed for this job",
+      "translation": "Consentito per questo lavoro"
+    },
+    "02ORKm": {
+      "message": "Read the visible text on {site}?",
+      "translation": "Leggere il testo visibile su {site}?"
+    },
+    "HaXMrN": {
+      "message": "Read the title on {site}?",
+      "translation": "Leggere il titolo su {site}?"
+    },
+    "LOUGob": {
+      "message": "Read the headings on {site}?",
+      "translation": "Leggere le intestazioni su {site}?"
+    },
+    "VAAvBj": {
+      "message": "Job permission covers repeated reads of visible text on this site until the job ends, for up to 30 minutes.",
+      "translation": "Il permesso per questo lavoro consente di rileggere il testo visibile su questo sito fino alla fine del lavoro, per un massimo di 30 minuti."
+    },
+    "arwtir": {
+      "message": "Job permission covers repeated reads of the title and headings on this site until the job ends, for up to 30 minutes.",
+      "translation": "Il permesso per questo lavoro consente di rileggere il titolo e le intestazioni su questo sito fino alla fine del lavoro, per un massimo di 30 minuti."
+    },
+    "frJALP": {
+      "message": "Reads for this job · title and headings",
+      "translation": "Letture per questo lavoro · titolo e intestazioni"
+    },
+    "OEqPsZ": {
+      "message": "Reads for this job · visible text",
+      "translation": "Letture per questo lavoro · testo visibile"
+    },
+    "tqQRjx": {
+      "message": "Reads for this job",
+      "translation": "Letture per questo lavoro"
+    },
+    "oU53PD": {
+      "message": "This temporary permission is no longer available.",
+      "translation": "Questo permesso temporaneo non è più disponibile."
+    },
+    "-V4X0H": {
+      "message": "Read stopped. Check the site before retrying.",
+      "translation": "Lettura interrotta. Verifica il sito prima di riprovare."
+    },
+    "UGckzy": {
+      "message": "Permission for this job has ended. Ask again.",
+      "translation": "Il permesso per questo lavoro non è più valido. Chiedi una nuova conferma."
     }
   },
   "ja": {
