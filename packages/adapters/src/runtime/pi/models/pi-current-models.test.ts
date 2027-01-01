@@ -6,12 +6,15 @@ import { listPiCatalog } from "./pi-models.js";
 
 describe("current model compatibility", () => {
   it.each([
-    ["openai", "openai-responses", 272_000, ["low", "medium", "high", "xhigh", "max"]],
+    // SECONDFIRE: model-catalog
+    // Pi records the 272,000 long-context threshold as the window. The catalog
+    // correction publishes OpenAI's 1,050,000 window, and Codex drops "minimal".
+    ["openai", "openai-responses", 1_050_000, ["low", "medium", "high", "xhigh", "max"]],
     [
       "openai-codex",
       "openai-codex-responses",
       272_000,
-      ["minimal", "low", "medium", "high", "xhigh", "max"],
+      ["low", "medium", "high", "xhigh", "max"],
     ],
   ] as const)("offers GPT-6.3 Astra through %s", (provider, api, contextWindow, thinkingLevels) => {
     const id = "gpt-6.3-astra";

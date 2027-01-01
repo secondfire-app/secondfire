@@ -136,6 +136,11 @@ describe.skipIf(
       done,
     ];
     await turns.withBot("never", steps, async (bot) => {
+      // The picker stays on for a direct chat and then does not take a backup.
+      await turns!.db.user.updateMany({
+        where: { deactivatedAt: null },
+        data: { composerModelPicker: false },
+      });
       const { modelProvider: provider, modelId } = bot.modelChoice;
       const runId = await resume(bot, () => moveTo(bot, [{ provider, modelId }]));
       await bot.status(runId, "completed");

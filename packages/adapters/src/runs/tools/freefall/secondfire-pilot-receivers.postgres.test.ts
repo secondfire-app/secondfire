@@ -172,10 +172,15 @@ describePostgres("Who receives a Pilot bot's screen, on PostgreSQL", () => {
       await system.bot.update({ where: { id: botId }, data: { computerId } });
     });
   });
-  beforeEach(() => {
+  beforeEach(async () => {
     vi.stubEnv("SECONDFIRE_PILOT", "1");
     vi.stubEnv("SECONDFIRE_COMPUTER_LAB", "1");
     vi.stubEnv("SECONDFIRE_FREEFALL_BOTS", "[]");
+    // The picker is on unless turned off, and then a direct chat does not take a backup.
+    await system.user.update({
+      where: { id: identity.userId },
+      data: { composerModelPicker: false },
+    });
     calls.length = 0;
     notifications.length = 0;
   });
