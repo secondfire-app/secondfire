@@ -3812,6 +3812,7 @@ JSDOM's XML parser is superlinear in element depth. On a quiet machine, 4,000 ne
 ### Secondfire files
 
 - `packages/adapters/src/providers/web/keyless-http/secondfire-bounded-feed.ts`
+- `packages/adapters/src/providers/web/keyless-http/secondfire-feed-markup.ts`
 - `packages/adapters/src/providers/web/keyless-http/secondfire-bounded-feed.test.ts`
 
 ### Upstream hooks

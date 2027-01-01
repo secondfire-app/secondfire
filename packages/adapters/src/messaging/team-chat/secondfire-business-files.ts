@@ -7,7 +7,7 @@ import { isTelegramBusinessConversation } from "./team-chat-messaging.js";
 const NOT_THE_FILE = "That file is no longer the one that was confirmed.";
 const CANCELLED = "The run was cancelled.";
 
-export type ApprovedBusinessFile = { file: OutgoingDraftFile; data: Uint8Array };
+type ApprovedBusinessFile = { file: OutgoingDraftFile; data: Uint8Array };
 
 /**
  * Reads each file the person confirmed and refuses the whole set when any byte, name, type, or

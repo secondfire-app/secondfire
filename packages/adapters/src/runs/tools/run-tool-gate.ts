@@ -275,10 +275,8 @@ export async function gateToolCall(
     const patch: Record<string, unknown> = {};
     if (args.to !== trustedTo) patch.to = trustedTo;
     if (listedFiles.length > 0 && typeof args.message !== "string") patch.message = "";
-    if (Object.keys(patch).length > 0) {
-      args = { ...args, ...patch };
-      effectRequest = args;
-    }
+    if (Object.keys(patch).length > 0) effectRequest = args = { ...args, ...patch };
+    // SECONDFIRE: business-files
   }
 
   const mode = await approvalModeForRunContext(ctx);

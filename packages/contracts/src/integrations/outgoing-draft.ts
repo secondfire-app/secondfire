@@ -6,7 +6,7 @@ const MAX_EMAIL_RECIPIENTS = 50;
 // SECONDFIRE: business-files
 /** A Telegram Business reply lists at most this many files, each within Telegram's own byte cap. */
 export const OUTGOING_DRAFT_FILES_MAX = 10;
-export const OUTGOING_DRAFT_FILE_BYTES = 50_000_000;
+const OUTGOING_DRAFT_FILE_BYTES = 50_000_000;
 
 /** One file on a message draft. The yes covers this id together with the name, type, and size shown. */
 export const OutgoingDraftFile = z.strictObject({

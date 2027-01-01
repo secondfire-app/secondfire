@@ -1,3 +1,5 @@
+import { skipFeedDecoration } from "./secondfire-feed-markup.js";
+
 const FEED_ROOTS = new Set(["rss", "feed", "RDF"]);
 
 const HTML_ENTITIES: Record<string, string> = {
@@ -157,20 +159,10 @@ export function readBoundedFeed(xml: string): { title: string; text: string } | 
       break;
     }
     if (start > index) pushText(xml.slice(index, start));
-    if (xml.startsWith("<!--", start)) {
-      const end = xml.indexOf("-->", start + 4);
-      index = end === -1 ? xml.length : end + 3;
-      continue;
-    }
-    if (xml.startsWith("<![CDATA[", start)) {
-      const end = xml.indexOf("]]>", start + 9);
-      pushText(xml.slice(start + 9, end === -1 ? xml.length : end), true);
-      index = end === -1 ? xml.length : end + 3;
-      continue;
-    }
-    if (xml.startsWith("<!", start) || xml.startsWith("<?", start)) {
-      const end = xml.indexOf(">", start + 2);
-      index = end === -1 ? xml.length : end + 1;
+    const skipped = skipFeedDecoration(xml, start);
+    if (skipped) {
+      if (skipped.cdata !== undefined) pushText(skipped.cdata, true);
+      index = skipped.end;
       continue;
     }
     const tag = readFeedTag(xml, start);

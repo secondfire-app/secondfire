@@ -19,6 +19,7 @@ import {
 } from "../../../web/web-limits.js";
 import type { ResolveHostname } from "../../../web/web-ssrf.js";
 import { decodeWebText, fetchSafeWebBytes, fetchSafeWebText } from "../../../web/web-ssrf.js";
+import { skipFeedDecoration } from "./secondfire-feed-markup.js"; // SECONDFIRE: feed-depth
 
 export {
   clampMaxChars,
@@ -246,19 +247,9 @@ function feedElementDepth(xml: string): number {
   while (index < xml.length) {
     const start = xml.indexOf("<", index);
     if (start === -1) break;
-    if (xml.startsWith("<!--", start)) {
-      const end = xml.indexOf("-->", start + 4);
-      index = end === -1 ? xml.length : end + 3;
-      continue;
-    }
-    if (xml.startsWith("<![CDATA[", start)) {
-      const end = xml.indexOf("]]>", start + 9);
-      index = end === -1 ? xml.length : end + 3;
-      continue;
-    }
-    if (xml.startsWith("<!", start) || xml.startsWith("<?", start)) {
-      const end = xml.indexOf(">", start + 2);
-      index = end === -1 ? xml.length : end + 1;
+    const skipped = skipFeedDecoration(xml, start); // SECONDFIRE: feed-depth
+    if (skipped) {
+      index = skipped.end;
       continue;
     }
     const closing = xml.startsWith("</", start);
