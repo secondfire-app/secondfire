@@ -236,8 +236,7 @@ done`;
   }
   take();
   const missing = names.filter((item) => sql[item] === undefined);
-  if (missing.length)
-    throw new Error(`The migrations inside the image ${image} cannot be read.`);
+  if (missing.length) throw new Error(`The migrations inside the image ${image} cannot be read.`);
   return sql;
 }
 

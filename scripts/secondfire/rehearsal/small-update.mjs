@@ -4,9 +4,9 @@
 import assert from "node:assert/strict";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
+import { KEPT_WAITING } from "../update/update-lib-kept.mjs";
 import { migrationFiles } from "./migration-files.mjs";
 import { releaseMigrations } from "./pending-drops.mjs";
-import { KEPT_WAITING } from "../update/update-lib-kept.mjs";
 import {
   database,
   dir,
@@ -54,7 +54,10 @@ const part = process.argv[2];
 const drops = part === "drops" || part === "kept" || part === "kept-six";
 function releases() {
   const { folders, install } = migrationFiles();
-  const { known, done } = releaseMigrations(folders, part === "kept-six" ? KEPT_WAITING : undefined);
+  const { known, done } = releaseMigrations(
+    folders,
+    part === "kept-six" ? KEPT_WAITING : undefined,
+  );
   const migrations = (names) =>
     Object.fromEntries(names.map((name) => [name, readFileSync(folders.get(name), "utf8")]));
   const release = migrations(known);

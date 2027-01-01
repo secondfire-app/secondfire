@@ -2194,7 +2194,7 @@
   "scripts/secondfire/check-map.mjs": "1 bcb6fcf4fe0e9172eb8469f57e38340098561de058be16d990258cd2bd57aad7 original service or distribution link",
   "scripts/secondfire/check-secrets.mjs": "3 a274d9ae524ec9f637c04ef6a90d0018b770c032ecc6cd4fd1933f2a621612ff existing configuration or constant",
   "scripts/secondfire/check-server-boot.mjs": "2 c5cac7e2b217af45379d669b6e334648d61a43d3ec9f29104c0f94aaa55cf29b existing configuration or constant",
-  "scripts/secondfire/check-update.mjs": "9 4ac6f1e5f339ed76479d19516772127f2ad5fb4264a15c64078c9ac9c8026f35 database grants and policies, existing configuration or constant, installed service, image or host path",
+  "scripts/secondfire/check-update.mjs": "9 d723c82aefa904702edd382c487d19f6b392cae7c06cbe569ed5289ad226aa94 database grants and policies, existing configuration or constant, installed service, image or host path",
   "scripts/secondfire/cutover-lib-database.mjs": "1 cf26180024b7b6571b2395a206146fc1ac9fd1b45bbe5d76145a224e7bae3af5 database grants and policies",
   "scripts/secondfire/cutover-lib.mjs": "1 8b66bd9fa6ae5fe17e24babfc7090d7adfb19ffedae690c1c1c11593e45a196c installed service, image or host path",
   "scripts/secondfire/cutover-preflight.mjs": "2 731bd6bd8e212150e3d59f24e3f3b0c66c51cac31033518013de8ee9ee414f46 existing configuration or constant",

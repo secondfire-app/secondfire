@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 // Opens the site on the new version, once it was tested.
 import { listed, loadStack, requireTested, servicesToStart, startOpen } from "./cutover-lib.mjs";
-import { keptReturnLines, keptWaiting, stillWaiting } from "./update/update-lib-kept.mjs";
 import { requireDatabase } from "./cutover-lib-database.mjs";
 import { loadFrontDoor } from "./cutover-lib-door.mjs";
+import { keptReturnLines, keptWaiting, stillWaiting } from "./update/update-lib-kept.mjs";
 import {
   closedFor,
   databaseNow,

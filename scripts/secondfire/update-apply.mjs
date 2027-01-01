@@ -5,8 +5,8 @@ import { mkdirSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { closedState, docker, listed, startClosed } from "./cutover-lib.mjs";
-import { keptReturnLines, keptWaiting, stillWaiting } from "./update/update-lib-kept.mjs";
 import { pendingDrops, protectDrops, returnToClose } from "./update/update-lib-drops.mjs";
+import { keptReturnLines, keptWaiting, stillWaiting } from "./update/update-lib-kept.mjs";
 import {
   changedFiles,
   closedFor,

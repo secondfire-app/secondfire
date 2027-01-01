@@ -49,9 +49,9 @@ The two that wait on a full list are `20270329000000_drop_billing_entry_service_
 
 The list that leaves the six removals waiting runs five migrations and no removal:
 
-| Already applied                          | Run now | Wait |
-| ---------------------------------------- | ------- | ---- |
-| 582, the six left out                    | 5       | 8    |
+| Already applied                           | Run now | Wait |
+| ----------------------------------------- | ------- | ---- |
+| 582, the six left out                     | 5       | 8    |
 | 586, only the two March 25 names left out | 5       | 4    |
 
 The five that run are `20270328000000_zero_price_live_speech`, `20270328000001_validate_zero_price_live_speech`, `20270329000000_secondfire_home_send`, `20270330000000_bot_skill_scope` and `20270330010000_secondfire_result_audience`. From 582 the eight that wait are those six plus the two later drops. From 586 the four that wait are the two March 25 names plus those two later drops.

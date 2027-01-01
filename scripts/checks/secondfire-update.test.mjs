@@ -13,8 +13,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import test from "node:test";
 import { readBlocks } from "../secondfire/rehearsal/guide.mjs";
-import { judgeFilesTouched, parseUpdate } from "../secondfire/update-lib.mjs";
-import { lastLines, losses, planMigrations } from "../secondfire/update-lib-database.mjs";
+import { GRANT_DROP, PROOF_DROP } from "../secondfire/update/update-lib-drops.mjs";
 import {
   CALLBACK_RULE,
   dependsOnWaiting,
@@ -23,7 +22,8 @@ import {
   RETIRE_TASKS,
   splitTaskPair,
 } from "../secondfire/update/update-lib-kept.mjs";
-import { GRANT_DROP, PROOF_DROP } from "../secondfire/update/update-lib-drops.mjs";
+import { judgeFilesTouched, parseUpdate } from "../secondfire/update-lib.mjs";
+import { lastLines, losses, planMigrations } from "../secondfire/update-lib-database.mjs";
 import { inventedInstall, root, writeCheckout } from "./secondfire-guide-shell.mjs";
 
 const blocks = readBlocks("docs/secondfire/update-and-return.md");
@@ -251,17 +251,20 @@ test("the 0.50 list removes only the two March 25 names", () => {
     writeFileSync(env, `KEPT=yes\nRAKAZO_DEPLOYED_MIGRATIONS=${list}\n`, { mode: 0o600 });
     return spawnSync(
       "bash",
-      ["-c", `set -euo pipefail\nmigrations="$1"\nNEW_ENV="$2"\n${blocks.get("march25")}`, "bash", list, env],
+      [
+        "-c",
+        `set -euo pipefail\nmigrations="$1"\nNEW_ENV="$2"\n${blocks.get("march25")}`,
+        "bash",
+        list,
+        env,
+      ],
       { encoding: "utf8" },
     );
   };
   try {
-    const both = [
-      "0001_first",
-      GRANT_DROP,
-      "20270326000000_pilot_key_change",
-      PROOF_DROP,
-    ].join(",");
+    const both = ["0001_first", GRANT_DROP, "20270326000000_pilot_key_change", PROOF_DROP].join(
+      ",",
+    );
     const ok = write(both);
     assert.equal(ok.status, 0, ok.stderr);
     assert.equal(
@@ -303,7 +306,13 @@ test("the 0.50 list can remove all six waiting names", () => {
   const run = (migrations) =>
     spawnSync(
       "bash",
-      ["-c", `set -euo pipefail\nmigrations="$1"\nNEW_ENV="$2"\n${blocks.get("six")}`, "bash", migrations, env],
+      [
+        "-c",
+        `set -euo pipefail\nmigrations="$1"\nNEW_ENV="$2"\n${blocks.get("six")}`,
+        "bash",
+        migrations,
+        env,
+      ],
       { encoding: "utf8" },
     );
   try {
@@ -330,10 +339,9 @@ test("the six recorded removals may stay waiting while other migrations run", ()
   const waiting = [...KEPT_WAITING];
   assert.deepEqual(dependsOnWaiting("-- computer_allowance_grants\nSELECT 1;", waiting), []);
   assert.deepEqual(dependsOnWaiting("/* pilot_logins.proof */\nSELECT 1;", waiting), []);
-  assert.deepEqual(
-    dependsOnWaiting("SELECT 'computer_allowance_grants'", [GRANT_DROP]),
-    [GRANT_DROP],
-  );
+  assert.deepEqual(dependsOnWaiting("SELECT 'computer_allowance_grants'", [GRANT_DROP]), [
+    GRANT_DROP,
+  ]);
   assert.deepEqual(
     dependsOnWaiting(
       "SELECT '-- still sql' FROM computer_allowance_grants WHERE id = 'x'",
@@ -341,23 +349,27 @@ test("the six recorded removals may stay waiting while other migrations run", ()
     ),
     [GRANT_DROP],
   );
-  assert.deepEqual(
-    dependsOnWaiting("ALTER TABLE pilot_logins DROP COLUMN proof;", waiting),
-    [PROOF_DROP],
-  );
+  assert.deepEqual(dependsOnWaiting("ALTER TABLE pilot_logins DROP COLUMN proof;", waiting), [
+    PROOF_DROP,
+  ]);
   assert.deepEqual(dependsOnWaiting("ALTER TABLE pilot_logins ADD note text;", waiting), []);
   assert.deepEqual(dependsOnWaiting("SELECT proof FROM other_table;", waiting), []);
   assert.deepEqual(dependsOnWaiting("ALTER TABLE runs ADD COLUMN note text;", waiting), []);
   assert.deepEqual(
-    dependsOnWaiting("CREATE TRIGGER keep BEFORE DELETE ON routines FOR EACH ROW EXECUTE FUNCTION keep();", waiting),
+    dependsOnWaiting(
+      "CREATE TRIGGER keep BEFORE DELETE ON routines FOR EACH ROW EXECUTE FUNCTION keep();",
+      waiting,
+    ),
     [],
   );
+  assert.deepEqual(dependsOnWaiting("$fn$ computer_allowance_grants $fn$", [GRANT_DROP]), [
+    GRANT_DROP,
+  ]);
   assert.deepEqual(
-    dependsOnWaiting("$fn$ computer_allowance_grants $fn$", [GRANT_DROP]),
-    [GRANT_DROP],
-  );
-  assert.deepEqual(
-    dependsOnWaiting("CREATE OR REPLACE FUNCTION pilot_new_yes() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RETURN NEW; END $$;", [PROOF_DROP]),
+    dependsOnWaiting(
+      "CREATE OR REPLACE FUNCTION pilot_new_yes() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RETURN NEW; END $$;",
+      [PROOF_DROP],
+    ),
     [PROOF_DROP],
   );
   assert.deepEqual(dependsOnWaiting("DROP TABLE tasks;", [RETIRE_TASKS]), [RETIRE_TASKS]);

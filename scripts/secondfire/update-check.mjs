@@ -3,6 +3,7 @@
 import { lines, listed, runDocker } from "./cutover-lib.mjs";
 import { attachedFiles } from "./cutover-lib-files.mjs";
 import { migrationsOfImage } from "./cutover-lib-version.mjs";
+import { pendingDrops, returnToClose } from "./update/update-lib-drops.mjs";
 import {
   dependsOnWaiting,
   keptReturnLines,
@@ -10,7 +11,6 @@ import {
   requireRegistry,
   sqlOfImage,
 } from "./update/update-lib-kept.mjs";
-import { pendingDrops, returnToClose } from "./update/update-lib-drops.mjs";
 import {
   earlierUpdate,
   inspect,
@@ -112,7 +112,8 @@ settings or the migrations change.`,
         `Note: the update changes what is already written in ${listed(result.changes)}. Going back keeps the new values.`,
       );
     const { needs, reasons, checkedDrops, earlierReasons } = result;
-    const earlierPossible = Boolean(earlier) && Array.isArray(earlierReasons) && !earlierReasons.length;
+    const earlierPossible =
+      Boolean(earlier) && Array.isArray(earlierReasons) && !earlierReasons.length;
     if (keptRuns && !reasons.length)
       for (const line of keptReturnLines(earlier, earlierPossible)) console.log(line);
     writeCheck(opts, {
