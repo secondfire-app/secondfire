@@ -1,6 +1,5 @@
 import { randomUUID } from "node:crypto";
-import type { ArtifactStore } from "@secondfire/adapter-kit";
-import { createAdapterContext } from "@secondfire/adapter-kit";
+import { createAdapterContext } from "@secondfire/adapter-kit"; // SECONDFIRE: upload-quota
 import type { Actor } from "@secondfire/contracts";
 import {
   ARTIFACT_NAME_MAX_LENGTH,
@@ -17,15 +16,13 @@ import {
   ATTACHMENT_UPLOAD_RECEIPT_INVALID,
   ATTACHMENT_UPLOAD_SESSION_INVALID,
   ATTACHMENT_UPLOAD_SIZE_MISMATCH,
-  ATTACHMENT_UPLOAD_TOO_LARGE,
   ATTACHMENT_UPLOAD_TOO_MANY_PARTS,
   AttachmentValidationError,
+  attachmentUploadTooLarge,
   ClientError,
 } from "@secondfire/core"; // SECONDFIRE: translations
 import { deriveKey, signedToken } from "@secondfire/core/node/signed-token";
-import type { PrismaClient } from "@secondfire/db";
-import { IsolationError, runAsSystem, runAsTenant } from "@secondfire/db";
-import { bestEffort, getLogger } from "@secondfire/logging";
+import { IsolationError, runAsTenant } from "@secondfire/db"; // SECONDFIRE: upload-quota
 import type { Context, Hono } from "hono";
 import { z } from "zod";
 import { allowSharedRate } from "../auth/shared-rate-limit.js";
@@ -37,17 +34,17 @@ import type { RouterDeps } from "../router.js";
 import { assertPointUpload } from "../threads/point-chat.js";
 import { createOwnedArtifactStream, resolveOwnedAttachmentMimeType } from "./artifacts.js";
 import {
-  clearReplacedUploadPointers,
-  MAX_CHUNKED_PARTS,
-  storeAgreedUploadPart,
-  uploadPartCleanupKeys,
-} from "./secondfire-upload-quota.js"; // SECONDFIRE: upload-quota
+  cleanupUploadParts,
+  sweepExpiredArtifactUploadParts,
+} from "./secondfire-upload-cleanup.js"; // SECONDFIRE: upload-quota
+import { MAX_CHUNKED_PARTS, storeAgreedUploadPart } from "./secondfire-upload-quota.js"; // SECONDFIRE: upload-quota
+
+export { sweepExpiredArtifactUploadParts }; // SECONDFIRE: upload-quota
 
 const UPLOAD_TTL_MS = 2 * 60 * 60 * 1000;
 const UPLOAD_TOKEN_HEADER = "x-rakazo-upload-token";
 const MAX_PARTS = MAX_CHUNKED_PARTS; // SECONDFIRE: upload-quota
 const MAX_UPLOAD_CONTROL_JSON_BYTES = 256 * 1024;
-const EXPIRED_PART_SWEEP_BATCH_SIZE = 200;
 
 export const CHUNKED_UPLOAD_INIT_RATE_LIMIT = {
   maxRequests: 60,
@@ -114,13 +111,8 @@ const CompleteUploadSchema = z
   })
   .strict();
 
-const AbortUploadSchema = z
-  .object({
-    receipts: z.array(z.string().min(1)).max(MAX_PARTS).default([]),
-  })
-  .strict();
-
 async function readJsonBody(c: Context): Promise<unknown> {
+  // SECONDFIRE: upload-quota
   try {
     return await c.req.json();
   } catch {
@@ -142,72 +134,7 @@ function isTerminalCompleteError(error: unknown): boolean {
   );
 }
 
-/**
- * Removes expired staged upload part blobs and their tracking rows.
- * Leaves rows in place if blob removal fails transiently so a later sweep retries them.
- */
-export function sweepExpiredArtifactUploadParts(deps: {
-  prisma: PrismaClient;
-  artifacts: ArtifactStore;
-}): (signal?: AbortSignal) => Promise<number> {
-  return async (signal?: AbortSignal) => {
-    let removedCount = 0;
-    await clearReplacedUploadPointers(deps, signal); // SECONDFIRE: upload-quota
-    while (!signal?.aborted) {
-      const now = new Date();
-      const expired = await runAsSystem("list expired artifact upload parts", () =>
-        deps.prisma.artifactUploadPart.findMany({
-          where: { expiresAt: { lt: now } },
-          select: {
-            id: true,
-            spaceId: true,
-            userId: true,
-            storageKey: true,
-            replacedStorageKey: true, // SECONDFIRE: upload-quota
-          },
-          orderBy: { expiresAt: "asc" },
-          take: EXPIRED_PART_SWEEP_BATCH_SIZE,
-        }),
-      );
-      if (expired.length === 0) break;
-
-      const removableIds: string[] = [];
-      for (const part of expired) {
-        if (signal?.aborted) break;
-        const context = createAdapterContext(
-          { spaceId: part.spaceId, userId: part.userId },
-          "artifact-upload-sweep",
-          `artifact-upload-sweep:${part.id}`,
-        );
-        try {
-          for (const key of uploadPartCleanupKeys(part)) {
-            await deps.artifacts.remove(key, context); // SECONDFIRE: upload-quota
-          }
-          removableIds.push(part.id);
-        } catch (error) {
-          if ((error as NodeJS.ErrnoException)?.code === "ENOENT") {
-            removableIds.push(part.id);
-          } else {
-            getLogger().error("expired artifact upload part cleanup failed", error);
-          }
-        }
-      }
-
-      if (removableIds.length > 0) {
-        await runAsSystem("delete expired artifact upload parts", () =>
-          deps.prisma.artifactUploadPart.deleteMany({
-            where: { id: { in: removableIds } },
-          }),
-        );
-        removedCount += removableIds.length;
-      }
-
-      if (removableIds.length < expired.length) break;
-    }
-    return removedCount;
-  };
-}
-
+// SECONDFIRE: upload-quota
 /**
  * Chunked resumable uploads under `/api/artifacts/uploads`. Each part streams through the API as
  * a bounded binary body (<= 32 MiB, under 100 MB proxy limits) and is Space-key encrypted in the
@@ -279,50 +206,7 @@ export function mountChunkedArtifactUploadRoutes(
     }
   }
 
-  async function cleanupUploadParts(
-    auth: Actor,
-    uploadId: string,
-    context: ReturnType<typeof createAdapterContext>,
-    extraStorageKeys: readonly string[] = [],
-  ): Promise<void> {
-    const tracked = await bestEffort(
-      "list staged upload parts for cleanup",
-      runAsTenant(auth, () =>
-        deps.prisma.artifactUploadPart.findMany({
-          where: { uploadId, spaceId: auth.spaceId, userId: auth.userId },
-          select: { storageKey: true },
-        }),
-      ),
-    );
-    const keys = new Set<string>(extraStorageKeys);
-    for (const row of tracked ?? []) keys.add(row.storageKey);
-    const failedKeys = new Set<string>();
-    for (const storageKey of keys) {
-      try {
-        await deps.artifacts.remove(storageKey, context);
-      } catch (error) {
-        if ((error as NodeJS.ErrnoException)?.code !== "ENOENT") {
-          failedKeys.add(storageKey);
-          getLogger().error("remove staged upload part failed", error);
-        }
-      }
-    }
-    await bestEffort(
-      "delete staged upload part rows",
-      runAsTenant(auth, () =>
-        deps.prisma.artifactUploadPart.deleteMany({
-          where: {
-            uploadId,
-            spaceId: auth.spaceId,
-            userId: auth.userId,
-            ...(failedKeys.size > 0 ? { storageKey: { notIn: [...failedKeys] } } : {}),
-          },
-        }),
-      ),
-    );
-  }
-
-  const jsonLimit = requestBodyLimit(MAX_UPLOAD_CONTROL_JSON_BYTES);
+  const jsonLimit = requestBodyLimit(MAX_UPLOAD_CONTROL_JSON_BYTES); // SECONDFIRE: upload-quota
 
   app.post(uploadsPath, jsonLimit, async (c) => {
     try {
@@ -342,7 +226,7 @@ export function mountChunkedArtifactUploadRoutes(
       }
       if (input.size > maxBytes) {
         return c.json(
-          { error: ATTACHMENT_UPLOAD_TOO_LARGE }, // SECONDFIRE: translations
+          { error: attachmentUploadTooLarge(maxBytes) }, // SECONDFIRE: translations
           413,
         );
       }
@@ -467,9 +351,9 @@ export function mountChunkedArtifactUploadRoutes(
         });
       }
       verifiedParts.sort((a, b) => a.partNumber - b.partNumber);
+      if (totalSize > maxBytes) return c.json({ error: attachmentUploadTooLarge(maxBytes) }, 413); // SECONDFIRE: translations
       if (
         totalSize !== session.size ||
-        totalSize > maxBytes ||
         verifiedParts.some((part, index) => part.partNumber !== index + 1)
       ) {
         return c.json({ error: ATTACHMENT_UPLOAD_SIZE_MISMATCH }, 400); // SECONDFIRE: translations
@@ -482,6 +366,19 @@ export function mountChunkedArtifactUploadRoutes(
       );
       const readContext = { ...cleanupContext, signal: request.signal };
       const combined = async function* () {
+        // SECONDFIRE: upload-quota
+        const ready = await deps.prisma.artifactUploadPart.count({
+          where: {
+            uploadId,
+            userId: auth.userId,
+            spaceId: auth.spaceId,
+            writingUntil: null,
+            expiresAt: { gt: new Date() },
+            storageKey: { in: verifiedParts.map((part) => part.storageKey) },
+          },
+        });
+        if (ready !== verifiedParts.length)
+          throw new AttachmentValidationError(ATTACHMENT_UPLOAD_PART_INVALID);
         for (const part of verifiedParts) {
           yield* deps.artifacts.getStream(part.storageKey, readContext);
         }
@@ -504,6 +401,7 @@ export function mountChunkedArtifactUploadRoutes(
       });
       await deps.events?.publishSpaceChange?.(auth.spaceId, "artifacts");
       await cleanupUploadParts(
+        deps, // SECONDFIRE: upload-quota
         auth,
         uploadId,
         cleanupContext,
@@ -513,6 +411,7 @@ export function mountChunkedArtifactUploadRoutes(
     } catch (error) {
       if (authActor && activeUploadId && cleanupContext && isTerminalCompleteError(error)) {
         await cleanupUploadParts(
+          deps, // SECONDFIRE: upload-quota
           authActor,
           activeUploadId,
           cleanupContext,
@@ -530,27 +429,13 @@ export function mountChunkedArtifactUploadRoutes(
       const uploadId = c.req.param("uploadId");
       const session = verifySession(c, auth, uploadId);
       if (!session) return c.json({ ok: true }, 200);
-      const parsed = AbortUploadSchema.safeParse((await readJsonBody(c)) ?? {});
-      const receiptStorageKeys: string[] = [];
-      if (parsed.success) {
-        for (const receipt of parsed.data.receipts) {
-          const verified = partReceipts.verify(receipt);
-          if (
-            verified &&
-            verified.uploadId === uploadId &&
-            verified.spaceId === auth.spaceId &&
-            verified.userId === auth.userId
-          ) {
-            receiptStorageKeys.push(verified.storageKey);
-          }
-        }
-      }
       const context = createAdapterContext(
+        // SECONDFIRE: upload-quota
         auth,
         session.botId,
         `artifact-upload-abort:${uploadId}`,
       );
-      await cleanupUploadParts(auth, uploadId, context, receiptStorageKeys);
+      await cleanupUploadParts(deps, auth, uploadId, context); // SECONDFIRE: upload-quota
       return c.json({ ok: true }, 200);
     } catch (error) {
       return helpers.failure(c, error, "upload");

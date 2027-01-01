@@ -1038,7 +1038,7 @@ Whoever installs Secondfire can limit sign-up, workspace apps and upstream servi
 
 **Database image.** Keep the PostgreSQL image in use on both sides of the return window. The update preflight compares image IDs before the first copy. Both rehearsals carry the previous pin into the new environment file. A downgrade from 18.7 to 18.6 after a schema change can break the next restore.
 
-**Ordinary updates.** [update-and-return.md](update-and-return.md) updates an install in place, on the same project, volumes and database, and says until when it can go back. `update-check.mjs` runs the real migrations of the new image twice on a trial copy of the database with the site open, compares what the version in use needs with what is left, new rules and removed rights included (`update-lib-database.mjs`), and stops when going back would lose data. `update-apply.mjs` closes the site, saves the database and the settings, proves the backup with `cutover-check-backup.mjs`, migrates, starts the new version closed, and lists each file from before that changed, was replaced or is gone, from the names it wrote down before the migrations; on any error it goes back and opens again. `update-open.mjs` starts the worker, off until then, and opens. `update-return.mjs` is the one way out from every point, and never deletes a database. While one of them works, a second one is refused: `update-lib-lock.mjs` holds a container that ends with the script. A service that depends on the worker stays off with it while the site is closed. They share `update-lib.mjs` and reuse the helpers of the cutover. The environment file of the new version must hold `RAKAZO_DEPLOYED_MIGRATIONS`, the migrations of the version in use, or a later start would apply a `-- deferred` migration that the version before still needs. Progress is in `update.json` in the volume `<project>-cutover`. `scripts/checks/secondfire-update.test.mjs` covers the decisions without Docker. `.github/workflows/secondfire-update.yml` runs `check-update.mjs`, which tries what goes wrong on a small install and kills the scripts at every change, and `rehearsal/update.mjs`, which follows the guide with the real images of two versions on 424,000 files and measures the closed time; run the workflow by hand before an update of the server, with the commit in use.
+**Ordinary updates.** [update-and-return.md](update-and-return.md) updates an install in place, on the same project, volumes and database, and says until when it can go back. `update-check.mjs` runs the real migrations of the new image twice on a trial copy of the database with the site open, compares what the version in use needs with what is left, new rules and removed rights included (`update-lib-database.mjs`), and stops when going back would lose data. `update-apply.mjs` closes the site, saves the database and the settings, proves the backup with `cutover-check-backup.mjs`, migrates, starts the new version closed, and lists each file from before that changed, was replaced or is gone, from the names it wrote down before the migrations; on any error it goes back and opens again. `update-open.mjs` starts the worker, off until then, and opens. `update-return.mjs` is the way out and never deletes a database. `update/credit-guard.mjs` blocks a return if unexpired, restricted credit lots still have a balance. While one of them works, a second one is refused: `update-lib-lock.mjs` holds a container that ends with the script. A service that depends on the worker stays off with it while the site is closed. They share `update-lib.mjs` and reuse the helpers of the cutover. The environment file of the new version must hold `RAKAZO_DEPLOYED_MIGRATIONS`, the migrations of the version in use, or a later start would apply a `-- deferred` migration that the version before still needs. Progress is in `update.json` in the volume `<project>-cutover`. `scripts/checks/secondfire-update.test.mjs` covers the decisions without Docker. `.github/workflows/secondfire-update.yml` runs `check-update.mjs`, which tries what goes wrong on a small install and kills the scripts at every change, and `rehearsal/update.mjs`, which follows the guide with the real images of two versions on 424,000 files and measures the closed time; run the workflow by hand before an update of the server, with the commit in use.
 
 **Front door.** `infra/secondfire-app/` holds the Caddy that answers for `secondfire.app` and `doctorbed.secondfire.app`. On `secondfire.app` it serves the public site and passes only the app paths (`@app`, including the one OAuth return the owner approved, `/mcp/oauth/callback`, `/invite/*`, `/computer-screen/*`, and `/novnc/*`) to the stack's Caddy; on `doctorbed.secondfire.app` it passes the full app (including `/invite/*`) to the stack's Caddy with `Host`, `X-Forwarded-Host`, and `X-Forwarded-Proto` set and `Forwarded` stripped. The app files outside `/assets/` are listed one by one in `@appFiles`, by exact name and for GET and HEAD only: theme, web manifest, build id, the two viewer shells, the web alert worker, the avatar samples and onboarding. Other methods get 405 there and 404 on the redirects; API and RPC pass every method, because the app decides. The viewers answer with the same body and headers on both hosts, and the app frames them in a sandbox with an opaque origin. `/login`, `/signin` and `/setup` go to `/sign-in` without their query. Keep `/sw.js` closed: its scope is the whole host, so it would control the public pages and take `/` for the app. Sign-up, administration, public links (`/p/*`), page apps (`/page/*`), `/review`, `/redeem/*`, `/integrations/setup` and the account export and import pages stay closed too. It joins `secondfire_edge` and reaches the stack's Caddy as `stack-caddy`, a network alias that `apps/secondfire/docker-compose.stack-caddy.yml` adds, so recreate the stack's Caddy with that overlay before the front door. On the server, recreate it from that folder with `docker compose -p secondfire-app --env-file <environment file> up -d --force-recreate`, where the environment file sets `SECONDFIRE_SITE_DIR` to the public site folder. The cutover scripts read the folder from there too, and stop when it is missing or empty. `apps/secondfire/docker-compose.pilot.yml` sets the default Compose project name to `secondfire`; it does not change the optional `updater` sidecar.
 
@@ -1141,6 +1141,8 @@ Whoever installs Secondfire can limit sign-up, workspace apps and upstream servi
 - `scripts/secondfire/update-lib-lock.mjs`
 - `scripts/secondfire/update-open.mjs`
 - `scripts/secondfire/update-return.mjs`
+- `scripts/secondfire/update/credit-guard.mjs`
+- `scripts/checks/secondfire-return-credits.test.mjs`
 - `packages/adapters/src/server/messaging-startup.test.ts`
 - `packages/core/src/deployment/secondfire-env.test.ts`
 - `packages/core/src/deployment/secondfire-env.ts`
@@ -1573,30 +1575,30 @@ The company grants models to people and to agents and can block personal connect
 - `packages/core/src/billing/usage-model-labels.test.ts` — Checks the company usage label.
 - `packages/core/src/billing/usage-model-labels.ts` — Uses the company model name in summaries.
 
-## `blocked-trial` — One blocked trial
+## `blocked-trial` — Hold ineligible trials for review
 
-Blocking a trial card cancels only that unpaid trial. Other plans and open checkouts stay. A provider that cannot cancel one subscription leaves the trial in place. The proof uses the offline billing stand-in and the in-memory Stripe wire.
+An unpaid trial with a blocked card loses local billing access and keeps its provider subscription reference. An operator can see the review hold in the billing cancellation preview and the server warning. The product never asks the provider to cancel the trial automatically. Replacing the card alone does not release an unpaid trial that is already on hold.
 
 **Activation.** `BILLING_BLOCKED_TRIAL_CARDS`. No new flag.
 
 **Migrations.** None.
 
-**Tests.** `pnpm exec vitest run apps/api/src/billing/blocked-trial-cards.test.ts packages/adapters/src/providers/billing/stripe/stripe-billing.test.ts`.
+**Tests.** `pnpm exec vitest run apps/api/src/billing/blocked-trial-cards.test.ts`. The PostgreSQL billing suite checks the persisted hold and its release.
 
 ### Secondfire files
 
-- `packages/adapters/src/providers/billing/stripe/secondfire-stripe-trial.ts`
+- `apps/api/src/billing/secondfire-trial-review.ts`
+- `packages/db/src/billing/secondfire-trial-review.ts`
 
 ### Upstream hooks
 
-- `apps/api/src/billing/blocked-trial-cards.ts` — Cancels the one unpaid trial, and leaves it when the provider cannot.
-- `apps/api/src/billing/blocked-trial-cards.test.ts` — Keeps a paid plan and an open checkout, and does not cancel every plan.
-- `packages/adapter-kit/src/interfaces.ts` — Adds the single-trial cancel.
-- `packages/adapters/src/billing/billing-emulator.ts` — Cancels that trial on the offline provider.
-- `packages/adapters/src/index.ts` — Loads the single-trial cancel with the Stripe provider.
-- `packages/adapters/src/providers/billing/stripe/stripe-billing.ts` — Exposes the read and the ended check the single-trial cancel uses.
-- `packages/adapters/src/providers/billing/stripe/stripe-emulator.ts` — Serves one subscription so the re-read can run in the fake.
-- `packages/adapters/src/providers/billing/stripe/stripe-billing.test.ts` — Checks the fake wire cancels one trial.
+- `apps/api/src/billing/blocked-trial-cards.ts` — Places the ineligible, unpaid trial on hold.
+- `apps/api/src/billing/blocked-trial-cards.test.ts` and `apps/api/src/billing/billing.postgres.test.ts` — Check the provider and local subscription states.
+- `packages/adapter-kit/src/interfaces.ts` — Keeps the administrator’s explicit cancellation action.
+- `packages/i18n/src/billing.ts` — Explains why a trial is on hold.
+- `apps/api/src/cli/admin/billing-commands.ts` — Shows the local hold in the operator's preview.
+- `packages/db/src/billing/billing.ts` — Keeps the hold and snapshot together during synchronization.
+- `apps/web/src/pages/auth/Paywall.tsx`, `apps/web/src/components/billing/CreditChoice.tsx` and `apps/mobile/app/paywall.tsx` — Explain the review hold on the paywall.
 
 ## `model-backup` — Backup only when the selector is off
 
@@ -2632,7 +2634,7 @@ The chat routes supply Stop to the socket handler on the same app. The bridge ch
 
 OpenAI file and committed-turn recognition use GPT Transcribe with language lists and measured seconds at 75 microdollars per second. The March 2025 mini snapshot migrates with its rate. New OpenAI voice choices keep calls and dictation only and start with a call voice. The existing speech override records this without changing the credential. Previously selected read-aloud ends January 6, 2027 UTC, including compatible connections to the direct speech endpoint. Meeting readiness checks the same speech target before a reply. The unnamed bot voice list excludes ending services. Named lists still offer call voices. Voice settings and playback offer a change without redirecting text. No schema migration. Run `pnpm exec vitest run secondfire-read-aloud.test.ts secondfire-voice.test.ts openai-voice.test.ts openai-realtime.test.ts deployment-config.test.ts`.
 
-Whoever uses the microphone, calls or read-aloud keeps recognition on the device in Reserved chats and in chats of unknown level. The availability check and the listening session use the same recognizer and the same language, on the web, the desktop app and the phone. An engine is used only after it proves that language on the device. If the selected engine cannot, another proven on-device engine may hear the chat. Otherwise dictation stays refused and no audio leaves. A person who chose on-device dictation never falls through to the server. A missing language, a failed download, or an engine that does not start stops with a clear error, including calls that detect the language automatically. Stored voice consent is not a switch to the server.
+Reserved chats, including chats whose level is unknown, keep voice on the device. When no offline engine was chosen, another proven local recognizer can serve a Reserved chat. An explicit offline-engine choice binds the composer and every turn of incoming and outgoing calls across web, desktop and phone. A failed preference read, unsupported language, unavailable model or microphone refusal stops the input path. Calls use a supported local recognition language for the session, even with automatic language on, and keep the output voice separate. A regular chat can use a real-time microphone only after a separate choice for that call. Reserved chats never offer server audio.
 
 The voice test covers the Reserved memory marker in a thread without document candidates and rereads the levels of quoted attachments.
 
@@ -2650,6 +2652,8 @@ ChatGPT voice errors use the app language for live calls and settings. Known liv
 
 ### Secondfire files
 
+- `apps/mobile/lib/voice/secondfire-dictation-choice.ts`
+- `packages/i18n/src/secondfire/offline-dictation.ts`
 - `apps/api/src/calls/secondfire-voice-rejection.ts`
 - `apps/web/src/lib/calls/secondfire-voice-errors.test.ts`
 - `apps/mobile/lib/calls/secondfire-voice-errors.test.ts`
@@ -2696,6 +2700,12 @@ ChatGPT voice errors use the app language for live calls and settings. Known liv
 - `patches/expo-speech-recognition@58.0.1.patch`
 
 ### Upstream hooks
+
+- `apps/web/src/lib/calls/device-voice.ts` — Allows an automatic-language call to validate the selected local microphone with either output voice.
+- `apps/mobile/lib/voice/tinyasr-preference.ts`, `apps/web/src/lib/preferences/stored-preference.ts` — Read the offline choice strictly at session entry.
+- `apps/mobile/lib/voice/tinyasr-recognizer.ts` and `apps/web/src/lib/calls/tinyasr-speech.ts` — Separate model download and startup failures.
+- `apps/mobile/lib/calls/call-session.test.ts` and `apps/mobile/lib/calls/voice-call-entry.test.ts` — Check that an offline call keeps its local language and independent output voice even after a late provider check.
+- `packages/i18n/package.json` — Exposes the offline voice messages.
 
 - `apps/api/src/calls/voice.ts` and `apps/api/src/calls/voice-model-connection.test.ts` — Handle and test linked voice rejections during verification and use.
 - `packages/i18n/src/user-error.ts` — Translate voice errors before generic key advice.
@@ -3043,26 +3053,32 @@ The Mac package includes both the speech and Point and Ask helpers. The bundle r
 
 ## `upload-quota` — Chunked upload limits
 
-Every staged piece is exactly the size agreed at the start, including the last piece. Open bytes for one person and one space are counted before the file is written, and they cannot grow past the attachment limit. Two sends of the same piece leave one file. The largest part count is the one whose close body still fits. A piece whose row is saved is removed when it expires, even if the receipt never arrived. A crash after the bytes are stored and before that row records their key can still leave one file.
+Every piece is exactly the agreed size. The reservation transaction checks one person's total across Spaces and the total for this Space. Each attempt records its actual storage key before writing. Retrying a committed part replays its receipt. A write lease bounds when an in-flight attempt can commit. Cleanup checks the attempt identity so an old writer cannot remove a newer part. The manifest limit allows the longest storage key. Total quota and individual file size have separate messages.
 
 **Activation.** Chunked attachment upload. No flag.
 
-**Migration.** `20270404000000_artifact_upload_replaced_key`.
+**Migrations.** `20270404000000_artifact_upload_replaced_key`, `20270405000000_secondfire_upload_reservations`, `20270405000001_secondfire_upload_person_index`. The nullable lease field leaves the previous client working. The person index is built concurrently and the total function returns one number for the authenticated person.
 
-**Tests.** `pnpm exec vitest run apps/api/src/content/secondfire-upload-quota.test.ts apps/api/src/content/artifact-routes.test.ts`.
+**Tests.** `secondfire-upload-quota.test.ts`, `artifact-routes.test.ts` and `secondfire-upload-reservations.postgres.test.ts` with two HTTP servers and separate PostgreSQL pools.
 
 ### Secondfire files
 
 - `apps/api/src/content/secondfire-upload-quota.ts`
+- `apps/api/src/content/secondfire-upload-cleanup.ts`
 - `apps/api/src/content/secondfire-upload-quota.test.ts`
+- `apps/api/src/content/secondfire-upload-reservations.postgres.test.ts`
+- `packages/db/src/spaces/secondfire-space-upload-parts.ts`
 - `packages/db/prisma/migrations/20270404000000_artifact_upload_replaced_key/migration.sql`
+- `packages/db/prisma/migrations/20270405000000_secondfire_upload_reservations/migration.sql`
+- `packages/db/prisma/migrations/20270405000001_secondfire_upload_person_index/migration.sql`
 
 ### Upstream hooks
 
-- `apps/api/src/content/artifact-chunked-uploads.ts` — Stores the agreed size, reserves the byte cap, and sweeps a replaced piece without its receipt.
-- `apps/api/src/content/artifact-routes.test.ts` — Checks the agreed size, the open-byte cap, and two sends of one piece.
-- `packages/db/prisma/schema.prisma` — Records the replaced piece so a crash can still delete it.
-- `packages/db/src/database/advisory-locks.ts` — Names the lock that caps open upload bytes.
+- `apps/api/src/content/artifact-chunked-uploads.ts` and `apps/api/src/content/artifact-routes.ts` — Reserve and finalize parts, check receipts and report the attachment limit.
+- `apps/api/src/content/artifact-routes.test.ts` — Checks the agreed size, quota messages, replay and cleanup.
+- `packages/adapter-kit/src/stores.ts`, `packages/adapters/src/storage/artifacts.ts` and `packages/adapters/src/storage/artifact-store-factory.ts` — Let the upload reserve the real storage key before writing.
+- `packages/db/prisma/schema.prisma` and `packages/db/src/database/advisory-locks.ts` — Record the lease and define the advisory locks for open bytes.
+- `packages/db/src/spaces/spaces.ts` and `apps/api/src/cli/space-transfer/transfer-delete.ts` — Respect active leases and clean the recorded keys when deleting a Space.
 
 ## `pages` — Opening panels
 

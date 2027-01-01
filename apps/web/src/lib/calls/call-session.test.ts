@@ -165,6 +165,7 @@ describe("call session", () => {
 
   // SECONDFIRE: continuous-voice
   it("leaves work running when the call loses its chat during a tap", async () => {
+    vi.stubGlobal("localStorage", { getItem: () => null });
     vi.stubGlobal("window", { addEventListener: () => undefined });
     try {
       syncCallIdentity("me");
@@ -981,6 +982,7 @@ describe("call session", () => {
   });
 
   it("speaks the reply to a pending approval tapped before the caller speaks", async () => {
+    vi.stubGlobal("localStorage", { getItem: () => null }); // SECONDFIRE: local-voice
     vi.stubGlobal("window", { addEventListener: () => undefined });
     try {
       syncCallIdentity("me");
@@ -1268,7 +1270,7 @@ describe("call session", () => {
       await Promise.resolve();
       expect(getSnapshot()?.phase).toBe("speaking");
       expect(listen).not.toHaveBeenCalled();
-      expect(usesServerDictation).toHaveBeenCalledWith(true);
+      expect(usesServerDictation).toHaveBeenCalledWith(true, false); // SECONDFIRE: local-voice
 
       speech?.({ status: "idle" });
       await vi.advanceTimersByTimeAsync(CALL_ECHO_GUARD_MS);

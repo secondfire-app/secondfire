@@ -1,18 +1,18 @@
-import { randomUUID } from "node:crypto";
 import type { ArtifactStore } from "@secondfire/adapter-kit";
 import { createAdapterContext } from "@secondfire/adapter-kit";
 import type { Actor } from "@secondfire/contracts";
 import {
   ATTACHMENT_UPLOAD_CHUNK_EMPTY,
   ATTACHMENT_UPLOAD_CHUNK_TOO_LARGE,
+  ATTACHMENT_UPLOAD_OPEN_QUOTA,
   ATTACHMENT_UPLOAD_PART_INVALID,
   ATTACHMENT_UPLOAD_SIZE_MISMATCH,
-  ATTACHMENT_UPLOAD_TOO_LARGE,
   AttachmentValidationError,
+  deadlineSignal,
 } from "@secondfire/core";
 import { deriveKey, signedToken } from "@secondfire/core/node/signed-token";
 import type { PrismaClient } from "@secondfire/db";
-import { advisoryLock, runAsSystem, runAsTenant, uploadInflightLock } from "@secondfire/db";
+import { advisoryLock, runAsTenant, spaceTakesWork, uploadInflightLock } from "@secondfire/db";
 import { bestEffort } from "@secondfire/logging";
 import type { Context } from "hono";
 
@@ -40,7 +40,7 @@ function worstReceipt(partNumber: number): string {
     spaceId: "0".repeat(36),
     userId: "0".repeat(36),
     partNumber,
-    storageKey: "0".repeat(36),
+    storageKey: `object:${"0".repeat(36)}`,
     size: 33_554_432,
     exp: 9_999_999_999_999,
   });
@@ -88,77 +88,19 @@ function declaredContentLength(header: string | null): number | null {
   return declared;
 }
 
-type LiveUploadPart = {
-  uploadId: string;
-  partNumber: number;
-  userId: string;
-  spaceId: string;
-  size: number;
-  expiresAt: Date;
-};
+const WRITE_MS = 5 * 60_000;
+// The filesystem and object store must have time to finish aborting before expiry.
+const WRITE_LEASE_MS = WRITE_MS + 60_000;
 
-export function inflightBytes(
-  parts: LiveUploadPart[],
-  scope: { userId: string } | { spaceId: string },
-  now: Date,
-  except?: { uploadId: string; partNumber: number },
-): number {
-  return parts.reduce((sum, part) => {
-    if (part.expiresAt <= now) return sum;
-    if ("userId" in scope && part.userId !== scope.userId) return sum;
-    if ("spaceId" in scope && part.spaceId !== scope.spaceId) return sum;
-    if (except && part.uploadId === except.uploadId && part.partNumber === except.partNumber) {
-      return sum;
-    }
-    return sum + part.size;
-  }, 0);
-}
-
-export function partFitsCap(
-  userBytes: number,
-  spaceBytes: number,
-  agreed: number,
-  cap: number,
-): boolean {
-  return userBytes + agreed <= cap && spaceBytes + agreed <= cap;
-}
-
-/** Real blob ids. A reservation key has no file, so expiry must not try to remove one. */
-export function uploadPartCleanupKeys(part: {
-  storageKey: string;
-  replacedStorageKey?: string | null;
-}): string[] {
-  const keys: string[] = [];
-  if (!part.storageKey.startsWith("pending:")) keys.push(part.storageKey);
-  if (part.replacedStorageKey && !part.replacedStorageKey.startsWith("pending:")) {
-    keys.push(part.replacedStorageKey);
+class PartRefusal extends Error {
+  constructor(readonly status: 409 | 413) {
+    super(status === 413 ? ATTACHMENT_UPLOAD_OPEN_QUOTA : ATTACHMENT_UPLOAD_PART_INVALID);
   }
-  return keys;
 }
 
-const tails = new Map<string, Promise<void>>();
-
-function hold(key: string): Promise<() => void> {
-  const previous = tails.get(key) ?? Promise.resolve();
-  let release!: () => void;
-  const current = new Promise<void>((resolve) => {
-    release = resolve;
-  });
-  const tail = previous.then(() => current);
-  tails.set(key, tail);
-  return previous.then(() => () => {
-    release();
-    if (tails.get(key) === tail) tails.delete(key);
-  });
-}
-
-async function withUploadLocks<T>(keys: string[], task: () => Promise<T>): Promise<T> {
-  const releases: Array<() => void> = [];
-  try {
-    for (const key of [...new Set(keys)].sort()) releases.push(await hold(key));
-    return await task();
-  } finally {
-    for (const release of releases.reverse()) release();
+class PartReplay extends Error {
+  constructor(readonly key: string) {
+    super("The part has already been stored.");
   }
 }
 
@@ -205,91 +147,101 @@ export async function storeAgreedUploadPart(
   }
   if (!request.body) return c.json({ error: ATTACHMENT_UPLOAD_PART_INVALID }, 400);
 
-  const locks = [`upload-user:${auth.userId}`, `upload-space:${auth.spaceId}`];
-  return withUploadLocks(locks, async () => {
-    const reserved = await reservePart(deps, auth, session, partNumber, agreed, maxBytes);
-    if (reserved === "over-cap") return c.json({ error: ATTACHMENT_UPLOAD_TOO_LARGE }, 413);
-
-    let size = 0;
-    const bounded = async function* () {
-      for await (const chunk of request.body!) {
-        size += chunk.byteLength;
-        if (size > agreed) throw new AttachmentValidationError(ATTACHMENT_UPLOAD_CHUNK_TOO_LARGE);
-        yield chunk;
-      }
-      if (size === 0) throw new AttachmentValidationError(ATTACHMENT_UPLOAD_CHUNK_EMPTY);
-      if (size !== agreed) throw new AttachmentValidationError(ATTACHMENT_UPLOAD_SIZE_MISMATCH);
-    };
-    const cleanupContext = createAdapterContext(
-      auth,
-      session.botId,
-      `artifact-upload-part:${session.uploadId}:${partNumber}`,
+  let reserved: { id: string; storageKey: string } | undefined;
+  let size = 0;
+  const bounded = async function* () {
+    for await (const chunk of request.body!) {
+      size += chunk.byteLength;
+      if (size > agreed) throw new AttachmentValidationError(ATTACHMENT_UPLOAD_CHUNK_TOO_LARGE);
+      yield chunk;
+    }
+    if (!size) throw new AttachmentValidationError(ATTACHMENT_UPLOAD_CHUNK_EMPTY);
+    if (size !== agreed) throw new AttachmentValidationError(ATTACHMENT_UPLOAD_SIZE_MISMATCH);
+  };
+  const cleanupContext = createAdapterContext(
+    auth,
+    session.botId,
+    `artifact-upload-part:${session.uploadId}:${partNumber}`,
+  );
+  const receipt = (storageKey: string) =>
+    c.json(
+      {
+        partNumber,
+        size: agreed,
+        receipt: signReceipt({
+          uploadId: session.uploadId,
+          spaceId: auth.spaceId,
+          userId: auth.userId,
+          partNumber,
+          storageKey,
+          size: agreed,
+          exp: session.exp,
+        }),
+      },
+      200,
+      { "cache-control": "no-store" },
     );
-    let storedId: string | null = null;
-    try {
-      const stored = await deps.artifacts.putStream(
-        {
-          name: `upload-part-${session.uploadId}-${partNumber}.bin`,
-          mimeType: "application/octet-stream",
-          bytes: bounded(),
+
+  try {
+    await deps.artifacts.putStream(
+      {
+        name: `upload-part-${session.uploadId}-${partNumber}.bin`,
+        mimeType: "application/octet-stream",
+        bytes: bounded(),
+        beforeWrite: async (storageKey) => {
+          reserved = await reservePart(
+            deps,
+            auth,
+            session,
+            partNumber,
+            agreed,
+            maxBytes,
+            storageKey,
+          );
         },
-        { ...cleanupContext, signal: request.signal },
-      );
-      storedId = stored.id;
-      await runAsTenant(auth, () =>
-        deps.prisma.artifactUploadPart.update({
-          where: { uploadId_partNumber: { uploadId: session.uploadId, partNumber } },
-          data: { storageKey: stored.id, size: agreed },
+      },
+      { ...cleanupContext, signal: deadlineSignal(WRITE_MS, request.signal) },
+    );
+    if (!reserved) throw new Error("Artifact storage did not reserve the part");
+    const reservation = reserved;
+    const committed = await runAsTenant(auth, () =>
+      deps.prisma.artifactUploadPart.updateMany({
+        where: { ...reservation, writingUntil: { gt: new Date() }, expiresAt: { gt: new Date() } },
+        data: { writingUntil: null },
+      }),
+    );
+    if (!committed.count) throw new PartRefusal(409);
+    return receipt(reservation.storageKey);
+  } catch (error) {
+    if (error instanceof PartReplay) return receipt(error.key);
+    if (reserved) {
+      const row = reserved;
+      await bestEffort(
+        "remove failed upload part",
+        runAsTenant(auth, async () => {
+          // A commit with a lost response may have succeeded. Leave that receipt available to retry.
+          const current = await deps.prisma.artifactUploadPart.findFirst({
+            where: row,
+          });
+          if (current?.writingUntil === null) return;
+          await deps.artifacts.remove(row.storageKey, cleanupContext);
+          if (current)
+            await deps.prisma.artifactUploadPart.deleteMany({
+              where: { ...row, writingUntil: current.writingUntil },
+            });
         }),
       );
-    } catch (error) {
-      if (storedId) {
-        await bestEffort(
-          "remove untracked upload part",
-          deps.artifacts.remove(storedId, cleanupContext),
-        );
-      }
-      await restorePart(deps, auth, session, partNumber, reserved);
-      if (error instanceof AttachmentValidationError) {
-        const tooBig = error.message === ATTACHMENT_UPLOAD_CHUNK_TOO_LARGE;
-        return c.json({ error: error.message }, tooBig ? 413 : 400);
-      }
-      throw error;
     }
-
-    if (reserved.previousKey && reserved.previousKey !== storedId) {
-      await bestEffort(
-        "remove superseded upload part",
-        deps.artifacts.remove(reserved.previousKey, cleanupContext),
-      );
-      await bestEffort(
-        "clear superseded upload pointer",
-        runAsTenant(auth, () =>
-          deps.prisma.artifactUploadPart.update({
-            where: { uploadId_partNumber: { uploadId: session.uploadId, partNumber } },
-            data: { replacedStorageKey: null },
-          }),
-        ),
+    if (error instanceof PartRefusal) return c.json({ error: error.message }, error.status);
+    if (error instanceof AttachmentValidationError) {
+      return c.json(
+        { error: error.message },
+        error.message === ATTACHMENT_UPLOAD_CHUNK_TOO_LARGE ? 413 : 400,
       );
     }
-
-    const receipt = signReceipt({
-      uploadId: session.uploadId,
-      spaceId: auth.spaceId,
-      userId: auth.userId,
-      partNumber,
-      storageKey: storedId,
-      size: agreed,
-      exp: session.exp,
-    });
-    return c.json({ partNumber, size: agreed, receipt }, 200, { "cache-control": "no-store" });
-  });
+    throw error;
+  }
 }
-
-type Reservation = {
-  previousKey: string | null;
-  previousSize: number | null;
-};
 
 async function reservePart(
   deps: StoreDeps,
@@ -298,132 +250,57 @@ async function reservePart(
   partNumber: number,
   agreed: number,
   maxBytes: number,
-): Promise<Reservation | "over-cap"> {
+  storageKey: string,
+) {
   return runAsTenant(auth, () =>
     deps.prisma.$transaction(async (tx) => {
-      for (const scope of [`space:${auth.spaceId}`, `user:${auth.userId}`].sort()) {
-        await advisoryLock(tx, uploadInflightLock(scope));
-      }
+      if (!(await spaceTakesWork(tx, auth.spaceId))) throw new PartRefusal(409);
+      await advisoryLock(tx, uploadInflightLock(`space:${auth.spaceId}`));
+      await advisoryLock(tx, uploadInflightLock(`user:${auth.userId}`));
       const now = new Date();
-      const live = await tx.artifactUploadPart.findMany({
-        where: {
-          OR: [{ userId: auth.userId }, { spaceId: auth.spaceId }],
-          expiresAt: { gt: now },
-        },
-        select: {
-          uploadId: true,
-          partNumber: true,
-          userId: true,
-          spaceId: true,
-          size: true,
-          expiresAt: true,
-        },
-      });
-      const except = { uploadId: session.uploadId, partNumber };
-      const userBytes = inflightBytes(live, { userId: auth.userId }, now, except);
-      const spaceBytes = inflightBytes(live, { spaceId: auth.spaceId }, now, except);
-      if (!partFitsCap(userBytes, spaceBytes, agreed, maxBytes)) return "over-cap";
-
+      if (session.exp <= now.getTime()) throw new PartRefusal(409);
       const existing = await tx.artifactUploadPart.findUnique({
         where: { uploadId_partNumber: { uploadId: session.uploadId, partNumber } },
       });
-      if (existing && (existing.spaceId !== auth.spaceId || existing.userId !== auth.userId)) {
-        throw new AttachmentValidationError(ATTACHMENT_UPLOAD_PART_INVALID);
+      if (existing) {
+        if (
+          existing.userId === auth.userId &&
+          existing.spaceId === auth.spaceId &&
+          !existing.writingUntil &&
+          !existing.storageKey.startsWith("pending:") &&
+          existing.expiresAt > now &&
+          existing.size === agreed
+        )
+          throw new PartReplay(existing.storageKey);
+        throw new PartRefusal(409);
       }
-      const previousKey =
-        existing && !existing.storageKey.startsWith("pending:")
-          ? existing.storageKey
-          : (existing?.replacedStorageKey ?? null);
-      await tx.artifactUploadPart.upsert({
-        where: { uploadId_partNumber: { uploadId: session.uploadId, partNumber } },
-        create: {
+      const [person] = await tx.$queryRaw<[{ bytes: bigint }]>`
+      SELECT public.secondfire_open_upload_bytes() AS bytes`;
+      const space = await tx.artifactUploadPart.aggregate({
+        where: {
+          spaceId: auth.spaceId,
+          OR: [{ expiresAt: { gt: now } }, { writingUntil: { gt: now } }],
+        },
+        _sum: { size: true },
+      });
+      if (
+        person.bytes + BigInt(agreed) > BigInt(maxBytes) ||
+        (space._sum.size ?? 0) + agreed > maxBytes
+      )
+        throw new PartRefusal(413);
+      return tx.artifactUploadPart.create({
+        data: {
           uploadId: session.uploadId,
           spaceId: auth.spaceId,
           userId: auth.userId,
           partNumber,
-          storageKey: `pending:${randomUUID()}`,
-          replacedStorageKey: previousKey,
+          storageKey,
           size: agreed,
           expiresAt: new Date(session.exp),
+          writingUntil: new Date(now.getTime() + WRITE_LEASE_MS),
         },
-        update: {
-          storageKey: `pending:${randomUUID()}`,
-          replacedStorageKey: previousKey,
-          size: agreed,
-          expiresAt: new Date(session.exp),
-        },
-      });
-      return { previousKey, previousSize: existing?.size ?? null };
-    }),
-  );
-}
-
-async function restorePart(
-  deps: StoreDeps,
-  auth: Actor,
-  session: SessionPlan,
-  partNumber: number,
-  reserved: Reservation,
-): Promise<void> {
-  await bestEffort(
-    "restore upload part reservation",
-    runAsTenant(auth, async () => {
-      if (!reserved.previousKey) {
-        await deps.prisma.artifactUploadPart.deleteMany({
-          where: { uploadId: session.uploadId, partNumber },
-        });
-        return;
-      }
-      await deps.prisma.artifactUploadPart.update({
-        where: { uploadId_partNumber: { uploadId: session.uploadId, partNumber } },
-        data: {
-          storageKey: reserved.previousKey,
-          replacedStorageKey: null,
-          size: reserved.previousSize ?? agreedPartSize(session, partNumber),
-        },
+        select: { id: true, storageKey: true },
       });
     }),
   );
-}
-
-/** Deletes a replaced blob even when the part itself has not expired. */
-export async function clearReplacedUploadPointers(
-  deps: StoreDeps,
-  signal?: AbortSignal,
-): Promise<void> {
-  const carrying = await runAsSystem("list replaced artifact upload parts", () =>
-    deps.prisma.artifactUploadPart.findMany({
-      where: { replacedStorageKey: { not: null } },
-      select: { id: true, spaceId: true, userId: true, replacedStorageKey: true },
-      take: 200,
-    }),
-  );
-  for (const part of carrying) {
-    if (signal?.aborted || !part.replacedStorageKey) continue;
-    if (part.replacedStorageKey.startsWith("pending:")) {
-      await runAsSystem("clear replaced artifact upload pointer", () =>
-        deps.prisma.artifactUploadPart.update({
-          where: { id: part.id },
-          data: { replacedStorageKey: null },
-        }),
-      );
-      continue;
-    }
-    const context = createAdapterContext(
-      { spaceId: part.spaceId, userId: part.userId },
-      "artifact-upload-sweep",
-      `artifact-upload-replaced:${part.id}`,
-    );
-    try {
-      await deps.artifacts.remove(part.replacedStorageKey, context);
-    } catch (error) {
-      if ((error as NodeJS.ErrnoException)?.code !== "ENOENT") continue;
-    }
-    await runAsSystem("clear replaced artifact upload pointer", () =>
-      deps.prisma.artifactUploadPart.update({
-        where: { id: part.id },
-        data: { replacedStorageKey: null },
-      }),
-    );
-  }
 }

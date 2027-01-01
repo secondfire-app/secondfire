@@ -201,7 +201,15 @@ export class TinyAsrSpeechRecognition {
     try {
       const client = getOrCreateWorker();
       if (!client.initialized || !client.loadedFiles.has(file)) {
-        const { vad, model } = await downloadTinyAsrPack(file, undefined, signal);
+        // SECONDFIRE: local-voice
+        let pack: Awaited<ReturnType<typeof downloadTinyAsrPack>>;
+        try {
+          pack = await downloadTinyAsrPack(file, undefined, signal);
+        } catch {
+          if (!signal.aborted && this.active) this.fail("model-download");
+          return;
+        }
+        const { vad, model } = pack;
         if (signal.aborted || !this.active) return;
         if (!client.initialized) {
           await sendAndWait(

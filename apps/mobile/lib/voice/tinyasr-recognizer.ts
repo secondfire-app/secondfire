@@ -165,8 +165,10 @@ function createTinyAsrRecognizer(): SpeechRecognizer {
       ];
 
       void (async () => {
+        let loaded = false; // SECONDFIRE: local-voice
         try {
           const { asrPath, vadPath } = await ensureTinyAsrPackDownloaded(target.pack.file);
+          loaded = true;
           if (mine !== runToken) return;
           await native.loadModel(asrPath, vadPath);
           if (mine !== runToken) return;
@@ -174,7 +176,7 @@ function createTinyAsrRecognizer(): SpeechRecognizer {
         } catch {
           if (mine !== runToken) return;
           detachNative();
-          emit("error", { error: "service-not-allowed" });
+          emit("error", { error: loaded ? "service-not-allowed" : "model-download" }); // SECONDFIRE: local-voice
           emit("end", null);
         }
       })();

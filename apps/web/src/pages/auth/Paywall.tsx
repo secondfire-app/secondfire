@@ -1,7 +1,7 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import type { BillingStatus, ByokInterval, ByokTier } from "@secondfire/contracts";
 import { billingPortalOffered, paymentOverdue } from "@secondfire/contracts";
-import { formatBillingPrice } from "@secondfire/i18n/billing";
+import { formatBillingPrice, trialReviewPending } from "@secondfire/i18n/billing"; // SECONDFIRE: blocked-trial
 import { bestEffort } from "@secondfire/logging/best-effort";
 import { Button, Input } from "@secondfire/ui-web";
 import { Check } from "lucide-react";
@@ -208,10 +208,8 @@ function LegacyPaywallPage({
       <div data-testid="billing-paywall" className="flex w-full flex-col items-center">
         {status.trialCardBlocked ? (
           <Notice tone="warning" className="mb-4 w-full">
-            <Trans>
-              That card isn’t eligible for a free trial, so your trial was cancelled at $0. Choose a
-              plan below to subscribe immediately.
-            </Trans>
+            {/* SECONDFIRE: blocked-trial */}
+            {i18n._(trialReviewPending)}
           </Notice>
         ) : null}
         {error ? (

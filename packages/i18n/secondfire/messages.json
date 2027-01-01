@@ -8142,6 +8142,42 @@
     "oy2YmK": {
       "message": "The offline speech model is unavailable on this device.",
       "translation": "Il modello di dettatura non in linea non è disponibile su questo dispositivo."
+    },
+    "J_nKjC": {
+      "message": "Could not read the dictation setting. Check Voice settings and try again.",
+      "translation": "Impossibile leggere l’impostazione della dettatura. Controlla le impostazioni Voce e riprova."
+    },
+    "yCF9Tt": {
+      "message": "The offline speech model could not start. Check the model in Voice settings.",
+      "translation": "Impossibile avviare il modello vocale offline. Controlla il modello nelle impostazioni Voce."
+    },
+    "HcRpVT": {
+      "message": "The offline speech model does not support this language. Choose a supported language in Voice settings.",
+      "translation": "Il modello vocale offline non supporta questa lingua. Scegli una lingua supportata nelle impostazioni Voce."
+    },
+    "DUZ-Gp": {
+      "message": "Could not download the offline speech model. Check your connection and try again.",
+      "translation": "Impossibile scaricare il modello vocale offline. Controlla la connessione e riprova."
+    },
+    "cZthwO": {
+      "message": "A live call sends microphone audio to the voice provider. Start a live call?",
+      "translation": "Una chiamata in tempo reale invia l’audio del microfono al fornitore della voce. Avviare la chiamata?"
+    },
+    "BG_euU": {
+      "message": "Start live call",
+      "translation": "Avvia chiamata in tempo reale"
+    },
+    "vNsJti": {
+      "message": "Your card is not eligible for a free trial. The trial is on hold for manual review.",
+      "translation": "La tua carta non è valida per la prova gratuita. La prova è sospesa in attesa di una verifica manuale."
+    },
+    "9Pe6Nn": {
+      "message": "The attachment exceeds the {limit} limit.",
+      "translation": "L’allegato supera il limite di {limit}."
+    },
+    "3FpLjH": {
+      "message": "The open uploads limit has been reached. Finish or cancel other uploads and try again.",
+      "translation": "Hai raggiunto il limite per i caricamenti in corso. Completa o annulla gli altri invii, poi riprova."
     }
   },
   "ja": {

@@ -1,3 +1,4 @@
+import { offlineDictationError } from "./secondfire-dictation-choice"; // SECONDFIRE: local-voice
 /**
  * On-device dictation for calls and the composer, mirroring the web store's endpoint mode: the recognizer
  * reports words, and only a quiet gap measured here ends a turn. The recognizer's own
@@ -46,6 +47,7 @@ const FATAL_ERRORS = new Set([
   "audio-capture",
   "language-not-supported",
   "bad-grammar",
+  "model-download", // SECONDFIRE: local-voice
 ]);
 /** Recoverable errors that indicate failure if the last empty attempt still has one. */
 const TRANSIENT_ERRORS = new Set(["client", "busy", "network", "unknown", "too-many-requests"]);
@@ -95,6 +97,7 @@ type Session = {
   lang: string;
   // SECONDFIRE: local-voice
   localOnly?: boolean;
+  onLocalError?: (message: string) => void;
   call: boolean;
   onInterim?: (text: string) => void;
   onFinal: (text: string) => void;
@@ -138,9 +141,13 @@ export function setSpeechRecognizer(recognizer: SpeechRecognizer | null): void {
   supported = null;
 }
 
-async function load(lang?: string): Promise<SpeechRecognizer> {
+async function load(lang?: string, offline?: boolean): Promise<SpeechRecognizer> {
+  // SECONDFIRE: local-voice
   if (injected) return injected;
-  if (isTinyAsrNativeAvailable() && (await loadTinyAsrEnabled())) {
+  if (
+    offline ||
+    (offline === undefined && isTinyAsrNativeAvailable() && (await loadTinyAsrEnabled()))
+  ) {
     return getTinyAsrRecognizer();
   }
   // SECONDFIRE: local-voice
@@ -178,9 +185,10 @@ let token = 0;
 let active: Session | null = null;
 
 /** True when the device can recognise speech itself and the caller allowed it. */
-export async function available(): Promise<boolean> {
+export async function available(offline?: boolean): Promise<boolean> {
+  // SECONDFIRE: local-voice
   try {
-    const recognizer = await load();
+    const recognizer = await load(undefined, offline);
     if (!recognizer.isRecognitionAvailable()) return false;
     return (await recognizer.requestPermissionsAsync()).granted;
   } catch {
@@ -229,11 +237,25 @@ export async function listen(opts: DictationOptions): Promise<void> {
   if (opts.signal?.aborted) return;
   stop();
   const mine = token;
-  const recognizer = await load(opts.lang || "en-US");
+  const recognizer = await load(opts.lang || "en-US", opts.offline); // SECONDFIRE: local-voice
   // SECONDFIRE: local-voice
   const tag = supportedSpeechTag(opts.lang || "en-US", await supportedLocales(recognizer));
   const current = () => token === mine && !opts.signal?.aborted;
-  const lang = opts.localOnly ? await prepareLocalRecognition(recognizer, tag, current, opts) : tag;
+  if (opts.offline && current() && !recognizer.isRecognitionAvailable()) {
+    opts.onLocalError?.(offlineDictationError("service-not-allowed"));
+    return;
+  }
+  const lang =
+    opts.localOnly || opts.offline
+      ? await prepareLocalRecognition(recognizer, tag, current, {
+          ...opts,
+          ...(opts.offline &&
+            opts.onLocalError && {
+              onLocalUnavailable: () =>
+                opts.onLocalError?.(offlineDictationError("language-not-supported")),
+            }),
+        })
+      : tag;
   if (lang === undefined) return;
   // A hang-up or a newer session landed while the native module was loading.
   if (token !== mine) return;
@@ -243,7 +265,8 @@ export async function listen(opts: DictationOptions): Promise<void> {
     recognizer,
     lang,
     // SECONDFIRE: local-voice
-    localOnly: opts.localOnly,
+    localOnly: opts.localOnly || opts.offline,
+    onLocalError: opts.onLocalError,
     call: opts.call ?? false,
     onInterim: opts.onInterim,
     onFinal: opts.onFinal,
@@ -443,7 +466,11 @@ function giveUp(session: Session, reason: DictationGiveUp, code: string): void {
       source: "dictation",
     });
   }
-  finish(session, reason);
+  if (session.localOnly && session.onLocalError && reason === "failed") {
+    // SECONDFIRE: local-voice
+    stop();
+    session.onLocalError(offlineDictationError(code));
+  } else finish(session, reason);
 }
 
 function finish(session: Session, reason?: DictationGiveUp): void {

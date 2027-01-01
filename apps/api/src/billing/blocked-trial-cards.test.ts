@@ -47,7 +47,7 @@ describe("blocked trial cards", () => {
   });
 
   // SECONDFIRE: blocked-trial
-  it("cancels only the unpaid trial and leaves the paid plan and the open checkout", async () => {
+  it("holds only local trial access and leaves the provider subscriptions and checkout", async () => {
     const emulator = new BillingEmulator();
     const { customerId } = await emulator.createCustomer({
       email: "owner@example.com",
@@ -83,13 +83,13 @@ describe("blocked trial cards", () => {
     );
 
     expect(result.trialCardBlocked).toBe(true);
-    expect(result.snapshot).toMatchObject({ subscriptionId: paidId, status: "active" });
-    expect(emulator.subscriptions.map((item) => item.status)).toEqual(["active", "canceled"]);
+    expect(result.snapshot).toMatchObject({ subscriptionId: "sub_trial", status: "paused" });
+    expect(emulator.subscriptions.map((item) => item.status)).toEqual(["active", "trialing"]);
     expect(emulator.checkouts.has(customerId)).toBe(true);
   });
 
   // SECONDFIRE: blocked-trial
-  it("leaves the trial when the provider cannot cancel that one plan", async () => {
+  it("keeps the subscription reference without asking the provider to cancel", async () => {
     const live: BillingSubscriptionSnapshot = {
       subscriptionId: "sub_trial",
       subscriptionItemId: "si_trial",
@@ -119,7 +119,7 @@ describe("blocked trial cards", () => {
       parseBlockedTrialCards("prepaid"),
     );
 
-    expect(result).toEqual({ snapshot: live, trialCardBlocked: false });
+    expect(result).toEqual({ snapshot: { ...live, status: "paused" }, trialCardBlocked: true });
     expect(calls).toEqual([]);
   });
 });

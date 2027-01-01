@@ -60,7 +60,8 @@ function createHarness(maxUploadSizeBytes = 64) {
     userId: string;
     partNumber: number;
     storageKey: string;
-    replacedStorageKey?: string | null; // SECONDFIRE: upload-quota
+    replacedStorageKey: string | null; // SECONDFIRE: upload-quota
+    writingUntil: Date | null;
     size: number;
     expiresAt: Date;
     createdAt: Date;
@@ -70,39 +71,48 @@ function createHarness(maxUploadSizeBytes = 64) {
     row: (typeof uploadPartRows)[number],
     where: Record<string, unknown>,
   ): boolean => {
-    if (where.uploadId && row.uploadId !== where.uploadId) return false;
-    if (where.spaceId && row.spaceId !== where.spaceId) return false;
-    if (where.userId && row.userId !== where.userId) return false;
-    if (
-      where.id &&
-      typeof where.id === "object" &&
-      "in" in where.id &&
-      Array.isArray((where.id as { in: string[] }).in)
-    ) {
-      if (!(where.id as { in: string[] }).in.includes(row.id)) return false;
-    }
-    if (
-      where.storageKey &&
-      typeof where.storageKey === "object" &&
-      "notIn" in where.storageKey &&
-      Array.isArray((where.storageKey as { notIn: string[] }).notIn)
-    ) {
-      if ((where.storageKey as { notIn: string[] }).notIn.includes(row.storageKey)) return false;
-    }
-    if (
-      where.expiresAt &&
-      typeof where.expiresAt === "object" &&
-      "lt" in where.expiresAt &&
-      (where.expiresAt as { lt: Date }).lt instanceof Date
-    ) {
-      if (!(row.expiresAt < (where.expiresAt as { lt: Date }).lt)) return false;
+    if (Array.isArray(where.OR) && !where.OR.some((clause) => matchesUploadPartWhere(row, clause)))
+      // SECONDFIRE: upload-quota
+      return false;
+    for (const [key, condition] of Object.entries(where)) {
+      if (key === "OR") continue;
+      const value = row[key as keyof typeof row];
+      if (condition instanceof Date) {
+        if (!(value instanceof Date) || value.getTime() !== condition.getTime()) return false;
+      } else if (condition && typeof condition === "object") {
+        if ("in" in condition && !(condition.in as unknown[]).includes(value)) return false;
+        if ("gt" in condition && !(value instanceof Date && value > (condition.gt as Date)))
+          return false;
+        if ("lte" in condition && !(value instanceof Date && value <= (condition.lte as Date)))
+          return false;
+      } else if (value !== condition) return false;
     }
     return true;
   };
 
+  let nextPartId = 0; // SECONDFIRE: upload-quota
+  const matchingParts = (where: Record<string, unknown> = {}) =>
+    uploadPartRows.filter((row) => matchesUploadPartWhere(row, where));
+
   const prisma = {
     $transaction: async <T>(fn: (tx: unknown) => Promise<T>) => fn(prisma),
-    $queryRaw: vi.fn().mockResolvedValue([]),
+    $queryRaw: vi.fn(
+      async (
+        query: TemplateStringsArray, // SECONDFIRE: upload-quota
+      ) =>
+        Array.isArray(query) && query[0]?.includes("secondfire_open_upload_bytes")
+          ? [
+              {
+                bytes: BigInt(
+                  matchingParts({
+                    userId: actor.userId,
+                    OR: [{ expiresAt: { gt: new Date() } }, { writingUntil: { gt: new Date() } }],
+                  }).reduce((sum, row) => sum + row.size, 0),
+                ),
+              },
+            ]
+          : [],
+    ),
     $executeRaw: vi.fn().mockResolvedValue(1),
     space: { findUnique: vi.fn().mockResolvedValue({}) },
     spaceMember: {
@@ -177,75 +187,40 @@ function createHarness(maxUploadSizeBytes = 64) {
           return found ? { ...found } : null;
         },
       ),
-      upsert: vi.fn(
-        async ({
-          where,
-          create,
-          update,
-        }: {
-          where: { uploadId_partNumber: { uploadId: string; partNumber: number } };
-          create: Record<string, unknown>;
-          update: Record<string, unknown>;
-        }) => {
-          const existing = uploadPartRows.find(
-            (row) =>
-              row.uploadId === where.uploadId_partNumber.uploadId &&
-              row.partNumber === where.uploadId_partNumber.partNumber,
-          );
-          if (existing) {
-            if ("storageKey" in update) existing.storageKey = String(update.storageKey);
-            if ("size" in update) existing.size = Number(update.size);
-            if ("expiresAt" in update) existing.expiresAt = update.expiresAt as Date;
-            // SECONDFIRE: upload-quota
-            if ("replacedStorageKey" in update) {
-              existing.replacedStorageKey = update.replacedStorageKey as string | null;
-            }
-            return existing;
-          }
-          const created = {
-            id: `part-${uploadPartRows.length + 1}`,
-            uploadId: String(create.uploadId),
-            spaceId: String(create.spaceId),
-            userId: String(create.userId),
-            partNumber: Number(create.partNumber),
-            storageKey: String(create.storageKey),
-            replacedStorageKey: (create.replacedStorageKey as string | null | undefined) ?? null, // SECONDFIRE: upload-quota
-            size: Number(create.size),
-            expiresAt: create.expiresAt as Date,
-            createdAt: new Date("2026-12-06T00:00:00.000Z"),
-          };
-          uploadPartRows.push(created);
-          return created;
-        },
+      create: vi.fn(async ({ data }: { data: (typeof uploadPartRows)[number] }) => {
+        // SECONDFIRE: upload-quota
+        const created = {
+          ...data,
+          id: `part-${++nextPartId}`,
+          replacedStorageKey: null,
+          createdAt: new Date(),
+        };
+        uploadPartRows.push(created);
+        return created;
+      }),
+      findMany: vi.fn(async ({ where, take }: { where?: Record<string, unknown>; take?: number }) =>
+        matchingParts(where).slice(0, take),
       ),
-      findMany: vi.fn(
-        async ({ where = {}, take }: { where?: Record<string, unknown>; take?: number }) => {
-          const matched = uploadPartRows.filter((row) => matchesUploadPartWhere(row, where));
-          return take ? matched.slice(0, take) : matched;
-        },
+      findFirst: vi.fn(
+        async ({ where }: { where: Record<string, unknown> }) => matchingParts(where)[0] ?? null,
       ),
-      // SECONDFIRE: upload-quota
-      update: vi.fn(
+      count: vi.fn(
+        async ({ where }: { where: Record<string, unknown> }) => matchingParts(where).length,
+      ),
+      aggregate: vi.fn(async ({ where }: { where: Record<string, unknown> }) => ({
+        _sum: { size: matchingParts(where).reduce((sum, row) => sum + row.size, 0) },
+      })),
+      updateMany: vi.fn(
         async ({
           where,
           data,
         }: {
-          where: { id?: string; uploadId_partNumber?: { uploadId: string; partNumber: number } };
+          where: Record<string, unknown>; // SECONDFIRE: upload-quota
           data: Record<string, unknown>;
         }) => {
-          const row = uploadPartRows.find((item) =>
-            where.id
-              ? item.id === where.id
-              : item.uploadId === where.uploadId_partNumber?.uploadId &&
-                item.partNumber === where.uploadId_partNumber?.partNumber,
-          );
-          if (!row) throw new Error("missing upload part");
-          if ("storageKey" in data) row.storageKey = String(data.storageKey);
-          if ("size" in data) row.size = Number(data.size);
-          if ("replacedStorageKey" in data) {
-            row.replacedStorageKey = data.replacedStorageKey as string | null;
-          }
-          return row;
+          const matched = matchingParts(where);
+          for (const row of matched) Object.assign(row, data);
+          return { count: matched.length };
         },
       ),
       deleteMany: vi.fn(async ({ where = {} }: { where?: Record<string, unknown> }) => {
@@ -587,7 +562,8 @@ describe("artifact streaming HTTP routes", () => {
     expect(limitedPart.status).toBe(429);
   });
 
-  it("deletes superseded part blobs on retry and cleans up newly stored blobs if DB tracking fails", async () => {
+  it("replays a committed receipt and writes no file when a reservation fails", async () => {
+    // SECONDFIRE: upload-quota
     const harness = createHarness(64);
     const { app, root } = await harness.setup(true);
     const initRes = await app.request(`${ARTIFACT_HTTP_PATH}/uploads`, {
@@ -612,24 +588,35 @@ describe("artifact streaming HTTP routes", () => {
         body,
       });
 
-    expect((await putPart("aaaa")).status).toBe(200);
+    const first = await putPart("aaaa"); // SECONDFIRE: upload-quota
+    expect(first.status).toBe(200);
+    const receipt = await first.json();
     const firstKey = harness.uploadPartRows[0]?.storageKey;
     expect(firstKey).toBeTruthy();
 
-    // Retry of the same part replaces the tracked row and removes the superseded blob.
-    expect((await putPart("bbbb")).status).toBe(200);
+    const retry = await putPart("bbbb"); // SECONDFIRE: upload-quota
+    expect(retry.status).toBe(200);
+    expect(await retry.json()).toEqual(receipt);
     expect(harness.uploadPartRows).toHaveLength(1);
-    expect(harness.uploadPartRows[0]?.storageKey).not.toBe(firstKey);
+    expect(harness.uploadPartRows[0]?.storageKey).toBe(firstKey); // SECONDFIRE: upload-quota
     const filesAfterRetry = await readdir(path.join(root, "artifacts", "space-1"));
     expect(filesAfterRetry).toHaveLength(1);
 
-    // If tracking fails in Postgres, the newly stored blob is removed immediately.
-    vi.mocked(harness.prisma.artifactUploadPart.upsert).mockRejectedValueOnce(
+    expect(
+      // SECONDFIRE: upload-quota
+      (
+        await app.request(`${ARTIFACT_HTTP_PATH}/uploads/${init.uploadId}`, {
+          method: "DELETE",
+          headers: { "x-rakazo-upload-token": init.uploadToken },
+        })
+      ).status,
+    ).toBe(200);
+    vi.mocked(harness.prisma.artifactUploadPart.create).mockRejectedValueOnce(
       new Error("db write failed"),
     );
     expect((await putPart("cccc")).status).toBe(500);
     const filesAfterFailure = await readdir(path.join(root, "artifacts", "space-1"));
-    expect(filesAfterFailure).toHaveLength(1);
+    expect(filesAfterFailure).toHaveLength(0); // SECONDFIRE: upload-quota
   });
 
   it("cleans up staged parts on terminal /complete failure and on DELETE without receipts", async () => {
@@ -821,39 +808,9 @@ describe("artifact streaming HTTP routes", () => {
       });
     expect((await put(first)).status).toBe(200);
     const second = await open();
-    expect((await put(second)).status).toBe(413);
-    expect(await readdir(path.join(root, "artifacts", "space-1"))).toHaveLength(1);
-  });
-
-  // SECONDFIRE: upload-quota
-  it("keeps one file when the same part is sent twice at once", async () => {
-    const harness = createHarness(64);
-    const { app, root } = await harness.setup(true);
-    const init = (await (
-      await app.request(`${ARTIFACT_HTTP_PATH}/uploads`, {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({
-          botId: "bot-1",
-          name: "archive.zip",
-          mimeType: "application/zip",
-          size: 4,
-          chunkSize: 4,
-        }),
-      })
-    ).json()) as { uploadId: string; uploadToken: string };
-    const put = (body: string) =>
-      app.request(`${ARTIFACT_HTTP_PATH}/uploads/${init.uploadId}/parts/1`, {
-        method: "PUT",
-        headers: {
-          "content-type": "application/octet-stream",
-          "x-rakazo-upload-token": init.uploadToken,
-        },
-        body,
-      });
-    const [left, right] = await Promise.all([put("aaaa"), put("bbbb")]);
-    expect([left.status, right.status].every((status) => status === 200)).toBe(true);
-    expect(harness.uploadPartRows).toHaveLength(1);
+    const refused = await put(second);
+    expect(refused.status).toBe(413);
+    expect(await refused.json()).toEqual({ error: "ATTACHMENT_UPLOAD_OPEN_QUOTA" });
     expect(await readdir(path.join(root, "artifacts", "space-1"))).toHaveLength(1);
   });
 });

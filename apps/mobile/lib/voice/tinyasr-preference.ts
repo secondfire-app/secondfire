@@ -4,10 +4,15 @@ import {
 } from "@secondfire/core";
 import * as SecureStore from "expo-secure-store";
 
-export async function loadTinyAsrEnabled(): Promise<boolean> {
+// SECONDFIRE: local-voice
+export async function readTinyAsrEnabled(): Promise<boolean> {
   const { key, parse } = localTranscriptionPreference;
+  return parse(await SecureStore.getItemAsync(key)) === "tinyasr";
+}
+
+export async function loadTinyAsrEnabled(): Promise<boolean> {
   try {
-    return parse(await SecureStore.getItemAsync(key)) === "tinyasr";
+    return await readTinyAsrEnabled(); // SECONDFIRE: local-voice
   } catch {
     return false;
   }

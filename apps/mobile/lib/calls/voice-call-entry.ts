@@ -22,7 +22,7 @@ export type VoiceCallPlan =
 export type VoiceCallPlanDeps = {
   autoLanguage?: boolean;
   loadDeviceVoiceEnabled: () => Promise<boolean>;
-  loadTinyAsrEnabled?: () => Promise<boolean>;
+  offlineDictation?: boolean; // SECONDFIRE: local-voice
   dictationAvailable: () => Promise<boolean>;
   loadVoiceStatus: () => Promise<VoiceCallStatus>;
 };
@@ -44,17 +44,10 @@ export async function resolveVoiceCallPlan(
   }
 
   const autoLanguage = purpose === "call" && deps.autoLanguage;
-  let tinyAsrEnabled = false;
-  if (deps.loadTinyAsrEnabled) {
-    try {
-      tinyAsrEnabled = await deps.loadTinyAsrEnabled();
-    } catch {
-      tinyAsrEnabled = false;
-    }
-  }
   if (
-    (deviceVoiceEnabled || (purpose === "dictation" && tinyAsrEnabled)) &&
+    deviceVoiceEnabled && // SECONDFIRE: local-voice
     !autoLanguage &&
+    !deps.offlineDictation &&
     (await deps.dictationAvailable())
   ) {
     return { kind: "device", transcribe: false };
@@ -70,10 +63,15 @@ export async function resolveVoiceCallPlan(
       : { kind: "dictation" };
   }
   // SECONDFIRE: local-voice
-  if (tinyAsrEnabled && autoLanguage && !status.realtime) {
-    return (await deps.dictationAvailable())
-      ? { kind: "device", transcribe: false, ...threadScope }
-      : { kind: "dictation" };
+  if (deps.offlineDictation) {
+    if (deviceVoiceEnabled) return { kind: "device", transcribe: false, ...threadScope };
+    if (!status.ready) return { kind: "settings" };
+    return {
+      kind: "provider",
+      transcribe: false,
+      ...threadScope,
+      ...(status.realtime ? { realtime: true, realtimeOnly: status.realtimeOnly } : {}),
+    };
   }
   if (deviceVoiceEnabled) {
     return status.transcribe
@@ -85,11 +83,9 @@ export async function resolveVoiceCallPlan(
   if (!status.transcribe && !status.realtime && !(await deps.dictationAvailable()))
     return { kind: "dictation" };
 
-  const useTinyAsrForCall =
-    tinyAsrEnabled && !autoLanguage && !status.realtime && (await deps.dictationAvailable());
   return {
     kind: "provider",
-    transcribe: useTinyAsrForCall ? false : status.transcribe,
+    transcribe: status.transcribe,
     ...threadScope, // SECONDFIRE: local-voice
     ...(status.realtime ? { realtime: true, realtimeOnly: status.realtimeOnly } : {}),
   };

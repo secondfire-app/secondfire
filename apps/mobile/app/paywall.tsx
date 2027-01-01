@@ -5,7 +5,7 @@ import type { BillingStatus, ByokInterval } from "@secondfire/contracts";
 import { AI_PRIVACY_URL, paymentOverdue, SELF_HOST_URL } from "@secondfire/contracts";
 import { canDeleteOrganization } from "@secondfire/core";
 import { writeSaved } from "@secondfire/core/query";
-import { formatBillingAmount } from "@secondfire/i18n/billing";
+import { formatBillingAmount, trialReviewPending } from "@secondfire/i18n/billing"; // SECONDFIRE: blocked-trial
 import { botColors, botEyeColor, typeScale } from "@secondfire/ui-tokens";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import type { ComponentProps, ReactNode } from "react";
@@ -81,7 +81,7 @@ const CREW = [
  */
 export default function Paywall() {
   const sideInsets = useSideInsets();
-  const { t } = useLingui();
+  const { t, i18n } = useLingui(); // SECONDFIRE: blocked-trial
   const dateLocale = useDateLocale();
   const tokens = useMobileTokens();
   const insets = useSafeAreaInsets();
@@ -390,7 +390,7 @@ export default function Paywall() {
       status.storeManaged && !paymentOverdue(status)
         ? t`Your subscription or API key`
         : t`Payment failed`,
-      null,
+      status.trialCardBlocked ? i18n._(trialReviewPending) : null, // SECONDFIRE: blocked-trial
       status.canManage ? (
         <View style={styles.footer}>
           <NativeActionButton
@@ -494,11 +494,8 @@ export default function Paywall() {
           <Text accessibilityRole="header" style={[styles.title, { color: tokens.foreground }]}>
             {t`Put your bots to work`}
           </Text>
-          {status.trialCardBlocked ? (
-            <Text style={[styles.lead, { color: tokens.mutedForeground }]}>
-              {t`That card isn’t eligible for a free trial, so your trial was cancelled at $0. Choose a plan below to subscribe immediately.`}
-            </Text>
-          ) : status.freePeriodEnded ? (
+          {/* SECONDFIRE: blocked-trial */}
+          {status.freePeriodEnded ? (
             <>
               <Text style={[styles.lead, { color: tokens.mutedForeground }]}>
                 {t`Thanks for being an early user. Running Rakazo in the cloud has real costs, so it's now paid. It's still free if you self-host.`}

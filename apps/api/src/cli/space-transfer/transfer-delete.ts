@@ -109,9 +109,20 @@ export async function deleteSource(input: {
       for await (const texts of tableRows(client, table, leaves, params, true)) {
         if (name === "artifact_upload_parts") {
           for (const text of texts) {
-            const row = JSON.parse(text) as { spaceId?: unknown; storageKey?: unknown };
-            if (typeof row.spaceId === "string" && typeof row.storageKey === "string") {
-              const key = artifactObjectKey(row.spaceId, row.storageKey);
+            const row = JSON.parse(text) as {
+              spaceId?: unknown;
+              storageKey?: unknown;
+              replacedStorageKey?: unknown;
+              writingUntil?: unknown;
+            }; // SECONDFIRE: upload-quota
+            if (typeof row.writingUntil === "string" && Date.parse(row.writingUntil) > Date.now())
+              throw new TransferError(
+                "An attachment piece is still being written. Wait for it to finish.",
+              );
+            if (typeof row.spaceId !== "string") continue;
+            for (const storageKey of [row.storageKey, row.replacedStorageKey]) {
+              if (typeof storageKey !== "string" || storageKey.startsWith("pending:")) continue;
+              const key = artifactObjectKey(row.spaceId, storageKey);
               if (key) leavingFiles.add(key);
             }
           }

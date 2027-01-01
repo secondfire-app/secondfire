@@ -6,6 +6,7 @@
   "type": "module",
   "exports": {
     "./web-push": "./src/secondfire-web-push.ts",
+    "./secondfire-offline-dictation": "./src/secondfire/offline-dictation.ts",
     "./secondfire-home": "./src/secondfire/home.ts",
     "./blocked-numbers": "./src/phone/secondfire-blocked-numbers.ts",
     "./agent-import-errors": "./src/bots/agent-import-errors.ts",

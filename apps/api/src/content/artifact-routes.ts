@@ -2,8 +2,8 @@ import type { Actor } from "@secondfire/contracts";
 import { ARTIFACT_NAME_MAX_LENGTH, attachmentMaxBytes, hasNoNulByte } from "@secondfire/contracts"; // SECONDFIRE: translations
 import {
   ATTACHMENT_UPLOAD_INVALID,
-  ATTACHMENT_UPLOAD_TOO_LARGE,
   AttachmentValidationError,
+  attachmentUploadTooLarge,
   ClientError,
 } from "@secondfire/core"; // SECONDFIRE: translations
 import { createGroupRepos, createRepos, IsolationError, runAsTenant } from "@secondfire/db";
@@ -120,7 +120,7 @@ export function mountArtifactHttpRoutes(
         return c.json({ error: ATTACHMENT_UPLOAD_INVALID }, 400); // SECONDFIRE: translations
       if (Number(request.headers.get("content-length") ?? 0) > maxBytes)
         return c.json(
-          { error: ATTACHMENT_UPLOAD_TOO_LARGE }, // SECONDFIRE: translations
+          { error: attachmentUploadTooLarge(maxBytes) }, // SECONDFIRE: translations
           413,
         );
       const artifact = await runAsTenant(actor, async () => {

@@ -39,6 +39,7 @@ import {
 import { loadFrontDoor, readFrontDoor } from "./cutover-lib-door.mjs";
 import { requireStore } from "./cutover-lib-files.mjs";
 import { migrationsOfImage } from "./cutover-lib-version.mjs";
+import { RestrictedCreditsError, requireNoRestrictedCredits } from "./update/credit-guard.mjs";
 import { judge, plain, restoreBackup, unfinished } from "./update-lib-database.mjs";
 import { lock } from "./update-lib-lock.mjs";
 
@@ -430,6 +431,19 @@ export function goBack(opts, update, { fromBackup = false } = {}) {
   // With its own settings, before the others need it.
   up(stacks.inUse, "postgres", "-d", "--wait");
   const database = databaseNow(opts, update.database);
+  try {
+    requireNoRestrictedCredits(database);
+  } catch (error) {
+    // A credit may have been issued while the services drained after preflight.
+    if (error instanceof RestrictedCreditsError && update.opened && !update.restored) {
+      const nextDoor = loadFrontDoor(opts.next, stacks.next);
+      requireList(opts.next, stacks.next, update.from);
+      startOpen(stacks.next, servicesToStart(opts.next, stacks.next));
+      if (nextDoor) startOpen(nextDoor);
+      writeUpdate(opts, { ...update, phase: "open", fromBackup: false });
+    }
+    throw error;
+  }
   if (update.phase === "closing")
     query(
       { ...database, name: "postgres" },

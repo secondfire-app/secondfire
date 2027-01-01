@@ -1,8 +1,12 @@
-import { afterEach, expect, it, vi } from "vitest";
+import { i18n } from "@lingui/core";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { DesktopSpeechRecognition } from "./desktop-speech.js";
-import { Dictation } from "./dictation.js";
+import { callInputAvailable, Dictation } from "./dictation.js";
+import { onDeviceDictationStopped } from "./dictation-secondfire.js";
 import { localTranscriptionModel } from "./tinyasr-preference.js";
 import { TinyAsrSpeechRecognition } from "./tinyasr-speech.js";
+
+beforeEach(() => i18n.loadAndActivate({ locale: "en", messages: {} }));
 
 afterEach(() => {
   localTranscriptionModel.set("system");
@@ -20,14 +24,20 @@ function stubHost(language: string) {
   vi.stubGlobal("WebAssembly", { validate: () => true });
   vi.stubGlobal("Worker", class Worker {});
   vi.stubGlobal("DecompressionStream", class DecompressionStream {});
+  let stored: string | null = null;
   vi.stubGlobal("localStorage", {
-    getItem: () => null,
-    setItem: () => undefined,
-    removeItem: () => undefined,
+    getItem: () => stored,
+    setItem: (_key: string, value: string) => {
+      stored = value;
+    },
+    removeItem: () => {
+      stored = null;
+    },
   });
 }
 
 function stubRecorderFallback(fetchMock: ReturnType<typeof vi.fn>) {
+  vi.stubGlobal("localStorage", { getItem: () => null });
   const track = { stop: vi.fn() };
   vi.stubGlobal("navigator", {
     mediaDevices: {
@@ -153,7 +163,7 @@ it("stops when the on-device language is missing instead of sending the recordin
   const dictation = new Dictation();
   await dictation.listen({ mode: "hold", transcribe: true, onFinal: vi.fn() });
   await vi.waitFor(() => expect(dictation.state.status).toBe("idle"));
-  expect(dictation.state.error).toContain("non include questa lingua");
+  expect(dictation.state.error).toBe(onDeviceDictationStopped("language"));
   expect(fetch).not.toHaveBeenCalled();
   expect(navigator.mediaDevices.getUserMedia).not.toHaveBeenCalled();
 });
@@ -166,7 +176,7 @@ it("stops when the on-device model fails to download instead of using stored con
     this: TinyAsrSpeechRecognition,
   ) {
     queueMicrotask(() => {
-      this.onerror?.({ error: "service-not-allowed" });
+      this.onerror?.({ error: "model-download" });
       this.onend?.();
     });
   });
@@ -177,7 +187,7 @@ it("stops when the on-device model fails to download instead of using stored con
     autoLanguage: true,
     onFinal: vi.fn(),
   });
-  await vi.waitFor(() => expect(dictation.state.error).toContain("non è partito"));
+  await vi.waitFor(() => expect(dictation.state.error).toBe(onDeviceDictationStopped("download")));
   expect(dictation.state.status).toBe("idle");
   expect(fetch).not.toHaveBeenCalled();
   expect(navigator.mediaDevices.getUserMedia).not.toHaveBeenCalled();
@@ -190,6 +200,7 @@ it("stops before the microphone when the chosen on-device engine cannot start", 
   });
   vi.stubGlobal("fetch", vi.fn());
   vi.stubGlobal("window", {});
+  vi.stubGlobal("localStorage", { getItem: () => "tinyasr" });
   localTranscriptionModel.set("tinyasr");
   const dictation = new Dictation();
   await dictation.listen({
@@ -199,12 +210,12 @@ it("stops before the microphone when the chosen on-device engine cannot start", 
     onFinal: vi.fn(),
   });
   expect(dictation.state.status).toBe("idle");
-  expect(dictation.state.error).toContain("non è partita");
+  expect(dictation.state.error).toBe(onDeviceDictationStopped("start"));
   expect(fetch).not.toHaveBeenCalled();
   expect(navigator.mediaDevices.getUserMedia).not.toHaveBeenCalled();
 });
 
-it("uses a verified desktop engine when the selected one cannot hear the language", async () => {
+it("keeps the selected engine binding even where another desktop engine is available", async () => {
   stubHost("eo");
   const started: boolean[] = [];
   vi.stubGlobal("window", {
@@ -226,10 +237,10 @@ it("uses a verified desktop engine when the selected one cannot hear the languag
   const dictation = new Dictation();
   await dictation.listen({ mode: "hold", localOnly: async () => true, onFinal: vi.fn() });
   expect(tiny).not.toHaveBeenCalled();
-  expect(desktop).toHaveBeenCalledOnce();
-  expect(started).toEqual([true]);
+  expect(desktop).not.toHaveBeenCalled();
+  expect(started).toEqual([]);
   expect(fetch).not.toHaveBeenCalled();
-  expect(dictation.state.error).toBeUndefined();
+  expect(dictation.state.error).toBe(onDeviceDictationStopped("language"));
   dictation.stop();
 });
 
@@ -239,8 +250,31 @@ it("refuses a private chat when no local engine is proven", async () => {
   localTranscriptionModel.set("tinyasr");
   const dictation = new Dictation();
   await dictation.listen({ mode: "hold", localOnly: async () => true, onFinal: vi.fn() });
-  expect(dictation.state.error).toContain("solo sul dispositivo");
+  expect(dictation.state.error).toBe(onDeviceDictationStopped("language"));
   expect(navigator.mediaDevices.getUserMedia).not.toHaveBeenCalled();
   expect(fetch).not.toHaveBeenCalled();
   dictation.stop();
+});
+
+it("stops before opening the microphone when it cannot read the preference", async () => {
+  stubHost("en-US");
+  vi.stubGlobal("window", {});
+  vi.stubGlobal("localStorage", {
+    getItem: () => {
+      throw new Error("storage blocked");
+    },
+  });
+  const dictation = new Dictation();
+  await dictation.listen({ mode: "hold", transcribe: true, onFinal: vi.fn() });
+  expect(dictation.state).toMatchObject({
+    status: "idle",
+    error: expect.stringMatching(/dictation setting|impostazione/i),
+  });
+  expect(navigator.mediaDevices.getUserMedia).not.toHaveBeenCalled();
+  expect(fetch).not.toHaveBeenCalled();
+});
+
+it("lets an automatic-language call check its chosen offline input without provider transcription", () => {
+  expect(callInputAvailable(false, true, true)).toBe(true);
+  expect(callInputAvailable(false, true, false)).toBe(false);
 });

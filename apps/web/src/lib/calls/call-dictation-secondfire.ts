@@ -6,6 +6,7 @@ import {
 } from "@secondfire/secondfire-brand/voice";
 import { rpc } from "../query/rpc.js";
 import type { LocalDictationOptions } from "./dictation-secondfire.js";
+import { onDeviceDictationStopped } from "./dictation-secondfire.js";
 
 export function callDictationOptions(
   threadId: string | undefined,
@@ -22,6 +23,9 @@ export function callDictationOptions(
 
 export function localDictationBlocksMic(error: string) {
   return (
+    error === onDeviceDictationStopped("start") ||
+    error === onDeviceDictationStopped("download") ||
+    error === onDeviceDictationStopped("language") ||
     error === localDictationUnavailable ||
     error === localDictationLanguageDownloadable ||
     error === localDictationLanguageDownloading

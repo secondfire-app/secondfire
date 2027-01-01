@@ -56,6 +56,7 @@ import {
   recognitionLanguage,
   usesServerDictation,
 } from "./dictation.js";
+import { prepareCallDictation } from "./dictation-secondfire.js"; // SECONDFIRE: local-voice
 import type { LiveVoiceClient } from "./live-voice-client.js";
 import { claimVoiceMicrophone } from "./meeting-microphone.js";
 import { createCallLifecycle } from "./secondfire-call-lifecycle.js"; // SECONDFIRE: look
@@ -188,9 +189,22 @@ function syncLiveSecretPrompt(): void {
   }
 }
 
+let offlineDictation = false; // SECONDFIRE: local-voice
 export function startCall(call: StartCallOptions): void {
   if (isLeavingSession()) return; // SECONDFIRE: look
+  // SECONDFIRE: local-voice
+  let offline: boolean | undefined;
+  try {
+    offline = prepareCallDictation(call.realtime, recognitionLanguage);
+  } catch (error) {
+    toast.error(errorText(error, t`Microphone failed`));
+  }
+  if (offline === undefined) {
+    call.answered?.settle?.(false);
+    return;
+  }
   endCall();
+  offlineDictation = offline; // SECONDFIRE: local-voice
   if (composerDictation.state.status === "listening") composerDictation.stop("cancel");
   prepareCallAudio();
   callSpaceId = call.spaceId === undefined ? selectedSpaceId() : call.spaceId;
@@ -209,7 +223,7 @@ export function startCall(call: StartCallOptions): void {
   transcribe = call.transcribe;
   deviceVoice = call.deviceVoice;
   // A fallback playback voice can have a different region or script from the caller.
-  deviceLanguage = deviceVoice ? recognitionLanguage() : undefined;
+  deviceLanguage = deviceVoice || offlineDictation ? recognitionLanguage() : undefined; // SECONDFIRE: local-voice
   autoLanguage = transcribe !== false && (call.autoLanguage ?? callAutoLanguage.get());
   chosenAutoLanguage = autoLanguage;
   spokenMemory.clear();
@@ -675,9 +689,11 @@ async function openMic() {
   if (!state || micOpen || state.muted || pendingCallSecretAsk(thread)) return;
   // A choice made mid-call applies from the next turn: a recording under way keeps its mode.
   autoLanguage = chosenAutoLanguage;
-  if (autoLanguage) {
+  if (autoLanguage && !offlineDictation) {
+    // SECONDFIRE: local-voice
     if (state.phase === "speaking" || replyStillWritten()) return;
-  } else if (state.phase === "speaking" && usesServerDictation(transcribe)) return;
+  } else if (state.phase === "speaking" && usesServerDictation(transcribe, offlineDictation))
+    return;
   micOpen = true;
   try {
     await dictation.listen({
@@ -688,6 +704,7 @@ async function openMic() {
       transcribe,
       // SECONDFIRE: local-voice
       ...callDictationOptions(callThread.threadId, state.botId, feed?.controller.signal),
+      offlineDictation,
       ...(autoLanguage ? { autoLanguage } : {}),
       onFinal: (text) => void handleTranscript(text),
     });

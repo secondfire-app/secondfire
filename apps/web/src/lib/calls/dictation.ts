@@ -20,6 +20,7 @@ import {
   choseOnDeviceDictation,
   localDictation,
   localRecognitionError,
+  offlineRecognitionProblem,
   onDeviceDictationStopped,
   onDeviceStopReason,
 } from "./dictation-secondfire.js";
@@ -121,16 +122,27 @@ function usesTinyAsrDictation(): boolean {
   );
 }
 
-export function usesServerDictation(transcribe: boolean | undefined): boolean {
-  if (usesTinyAsrDictation()) return false;
+export function usesServerDictation(
+  // SECONDFIRE: local-voice
+  transcribe: boolean | undefined,
+  offline = usesTinyAsrDictation(),
+): boolean {
+  if (offline) return false;
   return (
     (prefersServerDictation() && transcribe !== false) ||
     Boolean(desktopBridge()?.speech && transcribe) ||
-    (!webSpeechAvailable() && Boolean(transcribe))
+    (!speechRecognitionCtor(offline) && Boolean(transcribe)) // SECONDFIRE: local-voice
   );
 }
 
-export function callInputAvailable(transcribe: boolean, automatic: boolean): boolean {
+export function callInputAvailable(
+  transcribe: boolean,
+  automatic: boolean,
+  offline = false,
+): boolean {
+  // SECONDFIRE: local-voice
+  // Let the call entry validate the chosen engine and explain an unavailable model.
+  if (offline) return true;
   if (!automatic && !usesServerDictation(transcribe)) return webSpeechAvailable();
   return (
     transcribe &&
@@ -175,9 +187,12 @@ export function transcriptionLanguage(): string | undefined {
   return recognitionLanguage().split("-")[0] === language ? language : undefined;
 }
 
-function speechRecognitionCtor(): SpeechRecognitionCtor | undefined {
+function speechRecognitionCtor(
+  // SECONDFIRE: local-voice
+  offline = usesTinyAsrDictation(),
+): SpeechRecognitionCtor | undefined {
   if (typeof window === "undefined") return undefined;
-  if (usesTinyAsrDictation()) return TinyAsrSpeechRecognition;
+  if (offline) return TinyAsrSpeechRecognition; // SECONDFIRE: local-voice
   // The desktop app listens through the operating system's recognizer instead.
   if (desktopBridge()?.speech)
     return secureHttpOrigin(window.location?.href) ? DesktopSpeechRecognition : undefined;
@@ -189,7 +204,7 @@ function speechRecognitionCtor(): SpeechRecognitionCtor | undefined {
   return host.SpeechRecognition ?? host.webkitSpeechRecognition;
 }
 
-const tryLocal = localDictation(speechRecognitionCtor, recognitionLanguage); // SECONDFIRE: local-voice
+const tryLocal = localDictation(() => speechRecognitionCtor(false), recognitionLanguage); // SECONDFIRE: local-voice
 
 function audioContextCtor(): (new () => AudioContext) | undefined {
   if (typeof AudioContext === "function") return AudioContext;
@@ -308,7 +323,18 @@ export class Dictation {
     const mine = this.token;
     const spaceId = opts.spaceId === undefined ? selectedSpaceId() : opts.spaceId;
     // SECONDFIRE: local-voice
-    const onDevice = choseOnDeviceDictation();
+    let onDevice: boolean;
+    try {
+      onDevice = opts.offlineDictation ?? choseOnDeviceDictation();
+    } catch (error) {
+      this.set({ ...IDLE, error: errorText(error, t`Microphone failed`) });
+      return;
+    }
+    const lang = opts.deviceLanguage ?? recognitionLanguage();
+    if (onDevice) {
+      const problem = offlineRecognitionProblem(lang);
+      if (problem) return this.set({ ...IDLE, error: problem });
+    }
     if (!onDevice && !opts.localOnly && opts.autoLanguage && opts.transcribe === false) {
       this.set({
         ...IDLE,
@@ -320,15 +346,11 @@ export class Dictation {
     this.mode = opts.mode;
     this.set({ status: "listening", transcript: "" });
     const endpointMs = opts.endpointMs ?? ENDPOINT_SILENCE_MS; // SECONDFIRE: local-voice
-    const local = opts.localOnly && (await tryLocal(opts.localOnly, () => this.token === mine));
+    const local =
+      !onDevice && opts.localOnly && (await tryLocal(opts.localOnly, () => this.token === mine));
     if (local === null || (local !== undefined && this.token !== mine)) return;
     if (typeof local === "string") return this.set({ ...IDLE, error: local });
     if (local) return this.listenWebSpeech(opts.mode, endpointMs, mine, false, spaceId, local);
-    // SECONDFIRE: local-voice
-    if (onDevice && !usesTinyAsrDictation()) {
-      this.set({ ...IDLE, error: onDeviceDictationStopped("start") });
-      return;
-    }
     // Calls already hold a lock for their entire session, including gaps between turns.
     if (this === dictation) {
       const microphone = new AbortController();
@@ -351,11 +373,11 @@ export class Dictation {
     // Desktop system speech is a fallback for an unconfigured transcription provider.
     // An unknown capability is not a refusal: a device whose browser cannot hold the
     // microphone open goes to the server even before the voice status has loaded.
-    if (!onDevice && (opts.autoLanguage || usesServerDictation(opts.transcribe))) {
+    if (!onDevice && (opts.autoLanguage || usesServerDictation(opts.transcribe, false))) {
       await this.listenRecorder(mine, opts.mode, endpointMs, spaceId, opts.autoLanguage); // SECONDFIRE: local-voice
       return;
     }
-    if (onDevice || webSpeechAvailable()) {
+    if (onDevice || speechRecognitionCtor(false)) {
       this.listenWebSpeech(
         opts.mode,
         endpointMs, // SECONDFIRE: local-voice
@@ -383,7 +405,7 @@ export class Dictation {
     localRecognition?: SpeechRecognitionLike,
     stayOnDevice = false, // SECONDFIRE: local-voice
   ) {
-    const Ctor = speechRecognitionCtor();
+    const Ctor = speechRecognitionCtor(stayOnDevice);
     // SECONDFIRE: local-voice
     const rec = localRecognition ?? (Ctor ? new Ctor() : null);
     if (!rec) return;
@@ -475,7 +497,7 @@ export class Dictation {
       if (shortSessions >= RESTART_GIVE_UP_AFTER) {
         live = false;
         // SECONDFIRE: local-voice
-        if (stayOnDevice) {
+        if (stayOnDevice || localRecognition) {
           this.releaseRecognition(rec);
           this.set({ ...IDLE, error: onDeviceDictationStopped("start") });
           return;
@@ -502,9 +524,10 @@ export class Dictation {
           // SECONDFIRE: local-voice
           this.set({
             ...IDLE,
-            error: stayOnDevice
-              ? onDeviceDictationStopped("start")
-              : t`Dictation ended unexpectedly.`,
+            error:
+              stayOnDevice || localRecognition
+                ? onDeviceDictationStopped("start")
+                : t`Dictation ended unexpectedly.`,
           });
         }
       };

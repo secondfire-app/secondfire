@@ -250,3 +250,6 @@ export function timeLimitLine(countdown: number | null, availableSeconds?: numbe
   if (countdown !== null) return countdownLabel(countdown);
   return availableSeconds ? timeAvailableLabel(availableSeconds) : null;
 }
+
+// SECONDFIRE: blocked-trial
+export const trialReviewPending = msg`Your card is not eligible for a free trial. The trial is on hold for manual review.`;

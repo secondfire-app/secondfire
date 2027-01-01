@@ -1,9 +1,11 @@
 import { t } from "@lingui/core/macro";
+import { attachmentSizeLabel } from "@secondfire/contracts";
 import {
   ATTACHMENT_UPLOAD_CHUNK_EMPTY,
   ATTACHMENT_UPLOAD_CHUNK_TOO_LARGE,
   ATTACHMENT_UPLOAD_COMPLETION_INVALID,
   ATTACHMENT_UPLOAD_INVALID,
+  ATTACHMENT_UPLOAD_OPEN_QUOTA,
   ATTACHMENT_UPLOAD_PART_INVALID,
   ATTACHMENT_UPLOAD_RATE_LIMITED,
   ATTACHMENT_UPLOAD_RECEIPT_INVALID,
@@ -33,7 +35,16 @@ export function codedErrorText(error: unknown): string | undefined {
         ? error.message
         : ""
   ).trim();
+  if (message.startsWith(`${ATTACHMENT_UPLOAD_TOO_LARGE}:`)) {
+    const bytes = Number(message.slice(ATTACHMENT_UPLOAD_TOO_LARGE.length + 1));
+    if (Number.isSafeInteger(bytes) && bytes > 0) {
+      const limit = attachmentSizeLabel(bytes);
+      return t`The attachment exceeds the ${limit} limit.`;
+    }
+  }
   switch (message) {
+    case ATTACHMENT_UPLOAD_OPEN_QUOTA:
+      return t`The open uploads limit has been reached. Finish or cancel other uploads and try again.`;
     case ATTACHMENT_UPLOAD_RATE_LIMITED:
       return t`Too many attachment uploads. Wait a few minutes and try again.`;
     case ATTACHMENT_UPLOAD_INVALID:

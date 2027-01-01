@@ -336,19 +336,6 @@ export class StripeEmulator {
       return Response.json(found);
     }
     const subscription = /^\/v1\/subscriptions\/([^/]+)$/.exec(path);
-    // SECONDFIRE: blocked-trial
-    if (method === "GET" && subscription) {
-      const found = this.subscriptions.find((s) => s.id === decodeURIComponent(subscription[1]!));
-      if (!found) return stripeError({ status: 404, message: "No such subscription" });
-      const expandInvoice = Object.entries(form).some(
-        ([key, value]) => key.startsWith("expand[") && value === "latest_invoice",
-      );
-      const { cardFingerprint: _fingerprint, card: _card, latestInvoice, ...rest } = found;
-      return Response.json({
-        ...rest,
-        latest_invoice: expandInvoice ? latestInvoice : latestInvoice.id,
-      });
-    }
     if (method === "POST" && subscription && form.trial_end === "now") {
       const found = this.subscriptions.find((s) => s.id === decodeURIComponent(subscription[1]!));
       if (!found) return stripeError({ status: 404, message: "No such subscription" });

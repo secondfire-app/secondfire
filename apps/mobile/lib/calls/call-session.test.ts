@@ -14,6 +14,7 @@ import { deferred, flush } from "@secondfire/core/test-async";
 import * as SecureStore from "expo-secure-store";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { hapticImpact, hapticSuccess } from "../native/haptics";
+import { resolveVoiceCallPlan } from "./voice-call-entry"; // SECONDFIRE: local-voice
 
 vi.mock("../native/haptics", () => ({ hapticImpact: vi.fn(), hapticSuccess: vi.fn() }));
 
@@ -1771,6 +1772,74 @@ describe("mobile call session", () => {
     expect(fake.recordings).toHaveLength(0);
   });
 
+  it.each([false, true])(
+    // SECONDFIRE: local-voice
+    "keeps local speech through the first and later turns (answered=%s)",
+    async (answered) => {
+      const fake = fakes({ onDevice: true });
+      const incoming = answered
+        ? {
+            callId: "incoming-offline",
+            settle: vi.fn(),
+            audioReady: async () => {},
+          }
+        : undefined;
+      const plan = await resolveVoiceCallPlan({
+        autoLanguage: true,
+        offlineDictation: true,
+        loadDeviceVoiceEnabled: async () => false,
+        dictationAvailable: async () => false,
+        loadVoiceStatus: async () => ({ ready: true, transcribe: false }),
+      });
+      expect(plan.kind).toBe("provider");
+      const start = vi.spyOn(fake.deps, "dictate");
+      const started = startCall(
+        {
+          botId: "bot-1",
+          botName: "Ada",
+          autoLanguage: true,
+          transcribe: false,
+          offlineLanguage: "it-IT",
+          answered: incoming,
+        },
+        fake.deps,
+      );
+      setCallProviderTranscribe(false, started);
+      await flush();
+      expect(start).toHaveBeenCalledWith(expect.anything(), expect.any(AbortSignal), true, "it-IT");
+      await saveCallAutoLanguage(false);
+      setCallProviderTranscribe(true, started);
+      toggleMute();
+      toggleMute();
+      await flush();
+      expect(start).toHaveBeenCalledTimes(2);
+      expect(start).toHaveBeenLastCalledWith(
+        expect.anything(),
+        expect.any(AbortSignal),
+        true,
+        "it-IT",
+      );
+      expect(fake.recordings).toHaveLength(0);
+    },
+  );
+
+  it("does not start a live microphone from an offline call without an explicit decision", () => {
+    const fake = fakes();
+    expect(
+      startCall(
+        {
+          botId: "bot-1",
+          botName: "Ada",
+          offlineLanguage: "it-IT",
+          realtime: true,
+        },
+        fake.deps,
+      ),
+    ).toBeUndefined();
+    expect(getSnapshot()).toBeNull();
+    expect(fake.recordings).toHaveLength(0);
+  });
+
   it("uses provider transcription after it is enabled during an active call", async () => {
     const gate = deferred<void>();
     const fake = fakes();
@@ -2018,7 +2087,8 @@ describe("mobile call recognition recovery", () => {
     vi.useRealTimers();
   });
 
-  async function greetedCall(transcribe = false, startThrows = false) {
+  async function greetedCall(transcribe = false, startThrows = false, offlineLanguage?: string) {
+    // SECONDFIRE: local-voice
     const listeners = new Map<string, (payload: never) => void>();
     const start = vi.fn();
     if (startThrows)
@@ -2032,6 +2102,7 @@ describe("mobile call recognition recovery", () => {
       isRecognitionAvailable: () => true,
       requestPermissionsAsync: async () => ({ granted: true }),
       getSupportedLocales: async () => ({ locales: [] }),
+      proveLocalLanguage: async (lang) => lang, // SECONDFIRE: local-voice
       getAudioSessionCategoryAndOptionsIOS: () => CALL_SESSION,
       addListener: (event, listener) => {
         listeners.set(event, listener as (payload: never) => void);
@@ -2040,7 +2111,18 @@ describe("mobile call recognition recovery", () => {
     });
     const fake = fakes();
     const { dictate: _dictate, ...deps } = fake.deps;
-    startCall({ botId: "bot-1", botName: "Bot", greeting: "Hello there.", transcribe }, deps);
+    const callId = startCall(
+      // SECONDFIRE: local-voice
+      {
+        botId: "bot-1",
+        botName: "Bot",
+        greeting: "Hello there.",
+        transcribe,
+        offlineLanguage,
+        autoLanguage: Boolean(offlineLanguage),
+      },
+      deps,
+    );
     await vi.advanceTimersByTimeAsync(0);
     expect(start).not.toHaveBeenCalled();
     fake.speeches[0]?.resolve();
@@ -2053,10 +2135,24 @@ describe("mobile call recognition recovery", () => {
     );
     return {
       ...fake,
+      callId, // SECONDFIRE: local-voice
       start,
       emit: (event: string, payload: unknown = null) => listeners.get(event)?.(payload as never),
     };
   }
+
+  it("starts the native listener in the pinned language after the greeting", async () => {
+    // SECONDFIRE: local-voice
+    const fake = await greetedCall(false, false, "it-IT");
+    expect(fake.start).toHaveBeenCalledWith(
+      expect.objectContaining({ lang: "it-IT", requiresOnDeviceRecognition: true }),
+    );
+    setCallProviderTranscribe(true, fake.callId);
+    fake.emit("error", { error: "model-download" });
+    await vi.advanceTimersByTimeAsync(CALL_ECHO_GUARD_MS);
+    expect(fake.recordings).toHaveLength(0);
+    expect(getSnapshot()?.muted).toBe(true);
+  });
 
   it("re-arms after empty sessions following the greeting, then sends speech", async () => {
     const fake = await greetedCall();

@@ -290,19 +290,6 @@ export class BillingEmulator implements BillingProvider {
     this.cancelAll(customerId);
   }
 
-  async cancelUnpaidTrial(customerId: string, subscriptionId: string) {
-    // SECONDFIRE: blocked-trial
-    const subscription = this.forCustomer(customerId).find(
-      (item) => item.subscriptionId === subscriptionId,
-    );
-    const unpaidTrial =
-      subscription?.status === "trialing" && !subscription.paidAt ? subscription : null;
-    if (!unpaidTrial) return false;
-    unpaidTrial.status = "canceled";
-    unpaidTrial.endedAt = new Date(this.now());
-    return true;
-  }
-
   async expireCheckout(id: string) {
     const session = this.sessions.get(id);
     this.sessions.delete(id);

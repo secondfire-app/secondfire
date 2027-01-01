@@ -2,7 +2,12 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import { ORPCError } from "@orpc/client";
 import type { BillingStatus, ByokInterval, ByokTier } from "@secondfire/contracts";
 import { billingPortalOffered, SELF_HOST_URL } from "@secondfire/contracts";
-import { formatBillingAmount, tierAiUsageLabel } from "@secondfire/i18n/billing";
+import {
+  // SECONDFIRE: blocked-trial
+  formatBillingAmount,
+  tierAiUsageLabel,
+  trialReviewPending,
+} from "@secondfire/i18n/billing";
 import { tierComputerLabel, tierComputerSummary } from "@secondfire/i18n/computer-usage";
 import { bestEffort } from "@secondfire/logging/best-effort";
 import {
@@ -293,10 +298,8 @@ export function CreditChoice({
 
       {status.trialCardBlocked ? (
         <Notice tone="warning">
-          <Trans>
-            That card isn’t eligible for a free trial, so your trial was cancelled at $0. Choose a
-            plan below to subscribe immediately.
-          </Trans>
+          {/* SECONDFIRE: blocked-trial */}
+          {i18n._(trialReviewPending)}
         </Notice>
       ) : null}
 

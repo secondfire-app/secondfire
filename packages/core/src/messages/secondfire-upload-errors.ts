@@ -1,7 +1,11 @@
 /** Stable codes for attachment uploads. The apps translate them; the person never sees the code. */
 export const ATTACHMENT_UPLOAD_RATE_LIMITED = "ATTACHMENT_UPLOAD_RATE_LIMITED";
 export const ATTACHMENT_UPLOAD_INVALID = "ATTACHMENT_UPLOAD_INVALID";
+export const ATTACHMENT_UPLOAD_OPEN_QUOTA = "ATTACHMENT_UPLOAD_OPEN_QUOTA";
 export const ATTACHMENT_UPLOAD_TOO_LARGE = "ATTACHMENT_UPLOAD_TOO_LARGE";
+export function attachmentUploadTooLarge(maxBytes: number): string {
+  return `${ATTACHMENT_UPLOAD_TOO_LARGE}:${maxBytes}`;
+}
 export const ATTACHMENT_UPLOAD_TOO_MANY_PARTS = "ATTACHMENT_UPLOAD_TOO_MANY_PARTS";
 export const ATTACHMENT_UPLOAD_PART_INVALID = "ATTACHMENT_UPLOAD_PART_INVALID";
 export const ATTACHMENT_UPLOAD_CHUNK_TOO_LARGE = "ATTACHMENT_UPLOAD_CHUNK_TOO_LARGE";

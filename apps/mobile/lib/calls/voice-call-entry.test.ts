@@ -182,52 +182,25 @@ it.each([false, true])(
   },
 );
 
-it("prefers on-device TinyASR for dictation and calls even when a cloud transcriber is configured", async () => {
+// SECONDFIRE: local-voice
+it("keeps the chosen voice output while the on-device engine owns input", async () => {
   const fakes = {
-    ...deps({
-      deviceVoice: false,
-      dictation: true,
-      status: { ready: true, transcribe: true },
-    }),
-    loadTinyAsrEnabled: async () => true,
+    ...deps({ deviceVoice: false, dictation: true, status: { ready: true, transcribe: true } }),
+    autoLanguage: true,
+    offlineDictation: true,
+    dictationAvailable: async () => {
+      throw new Error("The system recognizer must not be probed");
+    },
   };
-  await expect(resolveVoiceCallPlan(fakes, "dictation")).resolves.toEqual({
-    kind: "device",
-    transcribe: false,
-  });
-  await expect(resolveVoiceCallPlan(fakes, "call")).resolves.toEqual({
+  await expect(resolveVoiceCallPlan(fakes)).resolves.toEqual({
+    // SECONDFIRE: local-voice
     kind: "provider",
     transcribe: false,
   });
-});
-
-// SECONDFIRE: local-voice
-it("keeps automatic language on the device when on-device dictation was chosen", async () => {
-  const fakes = {
-    ...deps({
-      deviceVoice: false,
-      dictation: true,
-      status: { ready: true, transcribe: true },
-    }),
-    autoLanguage: true,
-    loadTinyAsrEnabled: async () => true,
-  };
-  await expect(resolveVoiceCallPlan(fakes, "call")).resolves.toEqual({
-    kind: "device",
-    transcribe: false,
-  });
   await expect(
-    resolveVoiceCallPlan({ ...fakes, dictationAvailable: async () => false }, "call"),
-  ).resolves.toEqual({ kind: "dictation" });
-  await expect(
-    resolveVoiceCallPlan(
-      {
-        ...fakes,
-        loadVoiceStatus: async () => ({ ready: true, transcribe: true, realtime: true }),
-      },
-      "call",
-    ),
-  ).resolves.toMatchObject({ kind: "provider", realtime: true });
+    // SECONDFIRE: local-voice
+    resolveVoiceCallPlan({ ...fakes, loadDeviceVoiceEnabled: async () => true }),
+  ).resolves.toEqual({ kind: "device", transcribe: false });
 });
 
 describe("probeProviderTranscribe", () => {

@@ -59,6 +59,7 @@ it.each([
     onEvent: () => () => undefined,
     abort: vi.fn(),
   };
+  vi.stubGlobal("localStorage", { getItem: () => null });
   vi.stubGlobal("window", {
     location: { href: "http://127.0.0.1:4173" },
     SpeechRecognition: Recognition,
@@ -104,6 +105,7 @@ it("falls back before opening live audio when the bot moved to another thread", 
   const socket = vi.fn();
   vi.stubGlobal("WebSocket", socket);
   vi.stubGlobal("navigator", { language: "en-US" });
+  vi.stubGlobal("localStorage", { getItem: () => null });
   vi.stubGlobal("window", { location: { href: "http://127.0.0.1:4173" } });
   vi.mocked(rpc.threads.get).mockResolvedValue({
     threadId: "other",

@@ -19,15 +19,6 @@ export const localCallRecognitionUnavailable =
 export const localCallLanguageMissing =
   "In questa chat le chiamate funzionano solo sul dispositivo. Scarica la lingua del riconoscimento vocale offline nelle impostazioni del dispositivo (Impostazioni > Sistema > Lingue > Riconoscimento vocale) e riprova.";
 
-export const onDeviceDictationLanguageStopped =
-  "La dettatura sul dispositivo non include questa lingua. La registrazione non è stata inviata al server. Per usare il server, sceglilo adesso nelle impostazioni vocali e riprova.";
-
-export const onDeviceDictationDownloadStopped =
-  "Il modello di dettatura sul dispositivo non è partito. La registrazione non è stata inviata al server. Per usare il server, sceglilo adesso nelle impostazioni vocali e riprova.";
-
-export const onDeviceDictationEngineStopped =
-  "La dettatura sul dispositivo non è partita. La registrazione non è stata inviata al server. Per usare il server, sceglilo adesso nelle impostazioni vocali e riprova.";
-
 type ThreadVoice = { threadId: string; voiceLocalOnly?: boolean };
 
 /** Unavailable or mismatched classification may never enable a remote voice path. */

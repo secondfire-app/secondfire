@@ -899,8 +899,8 @@ export class StripeBillingProvider implements BillingProvider {
     }
   }
 
-  // Nothing left to do when the subscription already ended. // SECONDFIRE: blocked-trial
-  async rethrowUnlessEnded(error: unknown, customerId: string, subscriptionId: string) {
+  /** A write Stripe refused because the subscription ended since it was read has nothing left to do. */
+  private async rethrowUnlessEnded(error: unknown, customerId: string, subscriptionId: string) {
     if (!(error instanceof StripeRequestError && error.type === "invalid_request_error"))
       throw error;
     const fresh = (await this.listLiveSubscriptions(customerId)).find(
@@ -938,8 +938,8 @@ export class StripeBillingProvider implements BillingProvider {
     }
   }
 
-  async request(
-    method: "GET" | "POST" | "DELETE", // SECONDFIRE: blocked-trial
+  private async request(
+    method: "GET" | "POST" | "DELETE",
     path: string,
     params?: Record<string, unknown> | string,
     options?: { idempotencyKey?: string; beforeWrite?: () => Promise<void> },

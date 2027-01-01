@@ -8,6 +8,8 @@ export type LocalDictationOptions = {
   localOnly?: boolean;
   beforeLocalStart?: () => Promise<boolean>;
   onLocalUnavailable?: () => void;
+  onLocalError?: (message: string) => void;
+  offline?: boolean;
 };
 
 export type DictationOptions = LocalDictationOptions & {

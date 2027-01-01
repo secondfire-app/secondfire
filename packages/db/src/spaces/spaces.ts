@@ -26,6 +26,7 @@ import { IsolationError } from "../database/scope.js";
 import { transaction } from "../database/transaction-retry.js";
 import { pageImageStorageKeys } from "../pages/page-images.js";
 // SECONDFIRE: memory
+import { spaceUploadPartKeys } from "./secondfire-space-upload-parts.js"; // SECONDFIRE: upload-quota
 import { newSpaceMemoryContent } from "./space-memory-copy.js";
 
 /** Per member, per organization: one person cannot fan out unbounded boundaries. */
@@ -596,12 +597,13 @@ async function spaceArtifactStorageKeys(
 ): Promise<string[]> {
   const [artifacts, uploadParts, pageImageKeys] = await Promise.all([
     tx.artifact.findMany({ where: { spaceId }, select: { storageKey: true } }),
-    tx.artifactUploadPart.findMany({ where: { spaceId }, select: { storageKey: true } }),
+    spaceUploadPartKeys(tx, spaceId), // SECONDFIRE: upload-quota
     pageImageStorageKeys(tx, { spaceId }),
   ]);
+  if (!uploadParts) throw new SpaceDeletionInProgressError(); // SECONDFIRE: upload-quota
   return [
     ...artifacts.map((artifact) => artifact.storageKey),
-    ...uploadParts.map((part) => part.storageKey),
+    ...uploadParts, // SECONDFIRE: upload-quota
     ...pageImageKeys,
   ];
 }

@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
+import { UI_THEME_PRESETS, webTokensForTheme } from "@secondfire/ui-tokens";
 import { describe, expect, it } from "vitest";
 import type { LookColors } from "./look.js";
 import { lookFor, lookTokens } from "./look.js";
@@ -11,7 +12,10 @@ function layer(color: string, under: Rgb): Rgb {
   const channels = color.startsWith("#")
     ? [1, 3, 5].map((at) => Number.parseInt(color.slice(at, at + 2), 16))
     : (color.match(/[\d.]+/g) ?? []).map(Number);
-  const [r = 0, g = 0, b = 0, alpha = 1] = channels;
+  const [r = 0, g = 0, b = 0, numAlpha = 1] = channels;
+  const alpha = /^#[0-9a-f]{8}$/i.test(color)
+    ? Number.parseInt(color.slice(7, 9), 16) / 255
+    : numAlpha;
   const mix = (over: number, base: number) => over * alpha + base * (1 - alpha);
   return [mix(r, under[0]), mix(g, under[1]), mix(b, under[2])];
 }
@@ -113,3 +117,34 @@ it("keeps the Secondfire palette and radius on the default theme only", () => {
   expect(chosen).not.toContain("--background:");
   expect(chosen).not.toContain("--radius:");
 });
+
+it.each(UI_THEME_PRESETS.filter(({ id }) => id !== "default"))(
+  "keeps chat titles and request text readable on the $id frame",
+  ({ id }) => {
+    const css = renderLookCss();
+    const lightFrame = css
+      .split(
+        'html[data-look="new"][data-ui-theme]:not([data-ui-theme="custom"])[data-theme="light"] {',
+      )[1]
+      ?.split("}")[0];
+    const headingAlpha =
+      Number(lightFrame?.match(/--look-frame-heading: .*foreground\) (\d+)%/)?.[1]) / 100;
+    const warningMix =
+      Number(lightFrame?.match(/--look-frame-request: .*warning\) (\d+)%/)?.[1]) / 100;
+    for (const mode of ["light", "dark"] as const) {
+      const tokens = webTokensForTheme(id, mode);
+      const frame = layer(tokens.sidebar, [0, 0, 0]);
+      const page = layer(tokens.background, frame);
+      const warning = layer(tokens.warning, frame);
+      const fg = layer(tokens.foreground, frame);
+      const mix = (left: Rgb, right: Rgb, alpha: number) =>
+        left.map((channel, i) => channel * alpha + (right[i] ?? 0) * (1 - alpha)).join(", ");
+      const title =
+        mode === "light" ? `rgba(${fg.join(", ")}, ${headingAlpha})` : tokens.faintForeground;
+      const requestFill = `rgb(${mix(warning, page, 0.15)})`;
+      const request = mode === "light" ? `rgb(${mix(warning, fg, warningMix)})` : tokens.warning;
+      expect(contrast(title, tokens.sidebar)).toBeGreaterThanOrEqual(4.5);
+      expect(contrast(request, tokens.sidebar, requestFill)).toBeGreaterThanOrEqual(4.5);
+    }
+  },
+);

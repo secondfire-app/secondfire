@@ -76,6 +76,10 @@ ${[
   block(`${preset}[data-theme="dark"]`, colors(lookDark, "dark")),
   block(`${preset}[data-theme="light"]`, colors(lookLight, "light")),
   block(`${look}[data-ui-theme]`, themeFrame()),
+  block(`${look}[data-ui-theme]:not([data-ui-theme="custom"])[data-theme="light"]`, [
+    "--look-frame-heading: color-mix(in srgb, var(--foreground) 75%, transparent);",
+    "--look-frame-request: color-mix(in srgb, var(--warning) 55%, var(--foreground));",
+  ]),
 ].join("\n\n")}
 }
 `;

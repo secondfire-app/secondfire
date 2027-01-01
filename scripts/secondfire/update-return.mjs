@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { requireNoRestrictedCredits } from "./update/credit-guard.mjs";
 // Goes back to the version in use before the update, from any point of it, and opens the site.
 import { closedFor, databaseNow, goBack, readUpdate, runUpdate, tooLate } from "./update-lib.mjs";
 import { judge } from "./update-lib-database.mjs";
@@ -19,8 +20,11 @@ cannot use is replaced with the backup: by itself while the site was never open,
       throw new Error("There is no update to go back from. Nothing was changed.");
     const { opened, phase } = update;
     if (opts.fromBackup && !update.backup) throw new Error("This update has no backup.");
-    // Before anything stops: with the site open, a refusal must leave it open.
+    // Before anything stops: a refused return leaves the current site as it was.
     const database = databaseNow(opts, update.database);
+    if (database) requireNoRestrictedCredits(database);
+    else if (opened && phase !== "returning")
+      throw new Error("Start PostgreSQL before checking whether you can return.");
     if (database && opened && !opts.fromBackup && phase !== "returning") {
       const reasons = judge(database, update.needs);
       if (reasons.length) throw new Error(tooLate(reasons, update));

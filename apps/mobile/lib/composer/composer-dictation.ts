@@ -19,9 +19,9 @@ import { resolveVoiceCallPlan } from "../calls/voice-call-entry";
 import { deviceLanguage, getActiveUiLocale } from "../i18n/i18n";
 import { loadDeviceVoiceEnabled } from "../voice/device-voice";
 import * as dictation from "../voice/dictation";
+import { readOfflineDictation } from "../voice/secondfire-dictation-choice"; // SECONDFIRE: local-voice
 import { ensureTinyAsrPackDownloaded, isTinyAsrNativeAvailable } from "../voice/tinyasr-models";
 import {
-  loadTinyAsrEnabled,
   loadTinyAsrPrompted,
   saveTinyAsrEnabled,
   saveTinyAsrPrompted,
@@ -206,13 +206,13 @@ export function useComposerDictation({
     const localOnly =
       (process.env.EXPO_PUBLIC_SECONDFIRE_PILOT || process.env.EXPO_PUBLIC_KOALA_PILOT) === "1" &&
       (await composerNeedsLocalDictation(voiceThread, mine.cancel.signal));
+    const offline = await readOfflineDictation(); // SECONDFIRE: local-voice
     if (session.current !== mine) return;
-    if (localOnly) return listenOnDevice(mine, true);
+    if (localOnly || offline) return listenOnDevice(mine, true, offline);
     const plan = await resolveVoiceCallPlan(
       {
         loadDeviceVoiceEnabled,
-        loadTinyAsrEnabled: async () => isTinyAsrNativeAvailable() && (await loadTinyAsrEnabled()),
-        dictationAvailable: dictation.available,
+        dictationAvailable: dictation.available, // SECONDFIRE: local-voice
         loadVoiceStatus: () => rpc("voice/status"),
       },
       "dictation",
@@ -305,17 +305,13 @@ export function useComposerDictation({
     await listenOnDevice(mine, false);
   }
 
-  async function listenOnDevice(mine: Session, localOnly: boolean) {
+  async function listenOnDevice(mine: Session, localOnly: boolean, offline = false) {
     const lang = recognitionLocaleTag(getActiveUiLocale(), await deviceLanguage());
     // SECONDFIRE: local-voice
     const reportLocalError = (message: string) => {
       if (end(mine)) Alert.alert(t`Could not dictate`, message);
     };
-    if (
-      isTinyAsrNativeAvailable() &&
-      !(await loadTinyAsrEnabled()) &&
-      !(await loadTinyAsrPrompted())
-    ) {
+    if (!offline && isTinyAsrNativeAvailable() && !(await loadTinyAsrPrompted())) {
       const target = resolveTinyAsrTarget(lang);
       if (target) {
         const sizeMb = Math.round(target.pack.mb);
@@ -342,6 +338,7 @@ export function useComposerDictation({
           try {
             await ensureTinyAsrPackDownloaded(target.pack.file);
             await saveTinyAsrEnabled(true);
+            offline = true; // SECONDFIRE: local-voice
             await saveTinyAsrPrompted(true);
             if (session.current !== mine) return;
             mine.transcribing = false;
@@ -369,6 +366,8 @@ export function useComposerDictation({
     };
     await dictation.listen({
       lang,
+      offline, // SECONDFIRE: local-voice
+      onLocalError: reportLocalError,
       // SECONDFIRE: local-voice
       ...localComposerDictationOptions(localOnly, () => goLive(mine), reportLocalError),
       endpointMs: DICTATION_PAUSE_MS,

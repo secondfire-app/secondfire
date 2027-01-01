@@ -1,11 +1,17 @@
+import type { MessageDescriptor } from "@lingui/core";
+import { i18n } from "@lingui/core";
 import { resolveTinyAsrTarget } from "@secondfire/core";
+import {
+  dictationPreferenceUnavailable,
+  offlineDownloadFailed,
+  offlineLanguageUnavailable,
+  offlineRecognitionUnavailable,
+  realtimeMicrophoneConsent,
+} from "@secondfire/i18n/secondfire-offline-dictation";
 import {
   localDictationLanguageDownloadable,
   localDictationLanguageDownloading,
   localDictationUnavailable,
-  onDeviceDictationDownloadStopped,
-  onDeviceDictationEngineStopped,
-  onDeviceDictationLanguageStopped,
 } from "@secondfire/secondfire-brand/voice";
 import { desktopBridge } from "../platform/desktop.js";
 import { DesktopSpeechRecognition } from "./desktop-speech.js";
@@ -15,21 +21,43 @@ import { TinyAsrSpeechRecognition, tinyAsrSupported } from "./tinyasr-speech.js"
 
 /** The person chose the on-device engine, even when that engine cannot start. */
 export function choseOnDeviceDictation(): boolean {
-  return localTranscriptionModel.get() === defaultLocalTranscriptionEngine.id;
+  try {
+    return localTranscriptionModel.getVerified() === defaultLocalTranscriptionEngine.id;
+  } catch {
+    throw new Error(localVoiceMessage(dictationPreferenceUnavailable));
+  }
 }
 
 /** Why an on-device session stopped. A stored server consent is not one of these. */
 export function onDeviceStopReason(code: string | undefined): "language" | "download" | "start" {
   if (code === "language-not-supported") return "language";
-  if (code === "service-not-allowed" || code === "network") return "download";
+  if (code === "model-download") return "download";
   return "start";
 }
 
 /** A clear stop. Switching to the server is a new choice, not this error. */
 export function onDeviceDictationStopped(reason: "language" | "download" | "start"): string {
-  if (reason === "language") return onDeviceDictationLanguageStopped;
-  if (reason === "download") return onDeviceDictationDownloadStopped;
-  return onDeviceDictationEngineStopped;
+  if (reason === "language") return localVoiceMessage(offlineLanguageUnavailable);
+  if (reason === "download") return localVoiceMessage(offlineDownloadFailed);
+  return localVoiceMessage(offlineRecognitionUnavailable);
+}
+
+function localVoiceMessage(descriptor: MessageDescriptor): string {
+  return i18n.locale ? i18n._(descriptor) : (descriptor.message ?? "");
+}
+
+export function offlineRecognitionProblem(lang: string): string | undefined {
+  if (!tinyAsrSupported()) return onDeviceDictationStopped("start");
+  if (!resolveTinyAsrTarget(lang)) return onDeviceDictationStopped("language");
+}
+
+export function prepareCallDictation(realtime: boolean | undefined, language: () => string) {
+  if (!choseOnDeviceDictation()) return false;
+  const problem = offlineRecognitionProblem(language());
+  if (problem) throw new Error(problem);
+  return !realtime || window.confirm(localVoiceMessage(realtimeMicrophoneConsent))
+    ? true
+    : undefined;
 }
 
 export type LocalDictationOptions = {
@@ -43,6 +71,7 @@ export type DictationOptions = LocalDictationOptions & {
   /** The Space whose voice provider transcribes; unset takes the one selected now. */
   spaceId?: string | null;
   deviceLanguage?: string;
+  offlineDictation?: boolean;
   transcribe?: boolean;
   autoLanguage?: boolean;
   endpointMs?: number;

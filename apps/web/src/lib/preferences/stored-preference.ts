@@ -20,18 +20,21 @@ export function readStoredString(key: string): string | null {
 }
 
 /** Saves a string, or removes the key for `null`. Storage failures are ignored. */
-export function writeStoredString(key: string, value: string | null): void {
+export function writeStoredString(key: string, value: string | null): boolean {
   try {
-    if (typeof localStorage === "undefined") return;
+    if (typeof localStorage === "undefined") return false; // SECONDFIRE: local-voice
     if (value === null) localStorage.removeItem(key);
     else localStorage.setItem(key, value);
+    return true;
   } catch {
     // Private mode / quota: the in-memory value still applies.
+    return false; // SECONDFIRE: local-voice
   }
 }
 
 export type StoredPreference<T> = {
   get(): T;
+  getVerified(): T; // SECONDFIRE: local-voice
   set(value: T): T;
   subscribe(listener: () => void): () => void;
   use(): T;
@@ -54,6 +57,7 @@ export function createStoredPreference<T>({
 }): StoredPreference<T> {
   const listeners = createListeners();
   let loaded = false;
+  let unsaved = false; // SECONDFIRE: local-voice
   let current: T;
 
   function get(): T {
@@ -67,7 +71,7 @@ export function createStoredPreference<T>({
   function set(value: T): T {
     current = value;
     loaded = true;
-    writeStoredString(key, serialize(value));
+    unsaved = !writeStoredString(key, serialize(value)); // SECONDFIRE: local-voice
     listeners.emit();
     return value;
   }
@@ -81,12 +85,19 @@ export function createStoredPreference<T>({
       // Read the saved value now: a queued event can be older than a write made since.
       current = parse(readStoredString(key));
       loaded = true;
+      unsaved = false; // SECONDFIRE: local-voice
       listeners.emit();
     });
   }
 
   return {
     get,
+    getVerified() {
+      // SECONDFIRE: local-voice
+      if (typeof window === "undefined") return get();
+      const stored = parse(localStorage.getItem(key));
+      return unsaved ? current : stored;
+    },
     set,
     subscribe: listeners.subscribe,
     use: () => useSyncExternalStore(listeners.subscribe, get, get),

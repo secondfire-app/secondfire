@@ -248,4 +248,9 @@
     --look-shadow: 0 24px 70px color-mix(in srgb, var(--foreground) 25%, transparent);
     --look-focus: var(--ring);
   }
+
+  html[data-look="new"][data-ui-theme]:not([data-ui-theme="custom"])[data-theme="light"] {
+    --look-frame-heading: color-mix(in srgb, var(--foreground) 75%, transparent);
+    --look-frame-request: color-mix(in srgb, var(--warning) 55%, var(--foreground));
+  }
 }

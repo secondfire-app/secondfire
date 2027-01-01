@@ -2844,6 +2844,7 @@ model ArtifactUploadPart {
   storageKey String
   // SECONDFIRE: upload-quota
   replacedStorageKey String?
+  writingUntil      DateTime?
   size       Int
   expiresAt  DateTime
   createdAt  DateTime @default(now())
@@ -2852,6 +2853,7 @@ model ArtifactUploadPart {
   @@index([expiresAt])
   @@index([spaceId])
   @@index([replacedStorageKey]) // SECONDFIRE: upload-quota
+  @@index([userId]) // SECONDFIRE: upload-quota
   @@map("artifact_upload_parts")
 }
 
