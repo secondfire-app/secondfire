@@ -65,78 +65,78 @@ function releases() {
 
 /** Every version: its migrations, and what its api does before it serves. */
 const examples = {
-      first: { migrations: FIRST },
-      second: { migrations: SECOND },
-      third: {
-        migrations: { ...SECOND, "20260401000000_size": "ALTER TABLE notes ADD size int;" },
-      },
-      // Has the migrations of the second one, and another program.
-      patch: { migrations: SECOND, api: "echo patch" },
-      // Each of these leaves something that the first version cannot work with.
-      gone: { migrations: after("gone", "ALTER TABLE notes DROP old_choice;") },
-      type: { migrations: after("type", "ALTER TABLE notes ALTER id TYPE bigint;") },
-      required: {
-        migrations: after(
-          "required",
-          "ALTER TABLE notes ADD size int NOT NULL DEFAULT 1; ALTER TABLE notes ALTER size DROP DEFAULT;",
-        ),
-      },
-      unique: { migrations: after("unique", "CREATE UNIQUE INDEX one_name ON notes (name);") },
-      // Rules on a new column too: the first version leaves it empty, or cannot know that it matters.
-      empty: {
-        migrations: after(
-          "empty",
-          `ALTER TABLE notes ADD extra text DEFAULT 'x' CHECK (extra IS NOT NULL);
+  first: { migrations: FIRST },
+  second: { migrations: SECOND },
+  third: {
+    migrations: { ...SECOND, "20260401000000_size": "ALTER TABLE notes ADD size int;" },
+  },
+  // Has the migrations of the second one, and another program.
+  patch: { migrations: SECOND, api: "echo patch" },
+  // Each of these leaves something that the first version cannot work with.
+  gone: { migrations: after("gone", "ALTER TABLE notes DROP old_choice;") },
+  type: { migrations: after("type", "ALTER TABLE notes ALTER id TYPE bigint;") },
+  required: {
+    migrations: after(
+      "required",
+      "ALTER TABLE notes ADD size int NOT NULL DEFAULT 1; ALTER TABLE notes ALTER size DROP DEFAULT;",
+    ),
+  },
+  unique: { migrations: after("unique", "CREATE UNIQUE INDEX one_name ON notes (name);") },
+  // Rules on a new column too: the first version leaves it empty, or cannot know that it matters.
+  empty: {
+    migrations: after(
+      "empty",
+      `ALTER TABLE notes ADD extra text DEFAULT 'x' CHECK (extra IS NOT NULL);
 ALTER TABLE notes ALTER extra DROP DEFAULT;`,
-        ),
-      },
-      pair: {
-        migrations: after("pair", "ALTER TABLE notes ADD extra text, ADD UNIQUE (name, extra);"),
-      },
-      right: { migrations: after("right", "REVOKE INSERT ON notes FROM rakazo_app;") },
-      harmless: {
-        migrations: after(
-          "harmless",
-          `ALTER TABLE notes ADD extra text UNIQUE, ADD above int REFERENCES notes ON DELETE CASCADE,
+    ),
+  },
+  pair: {
+    migrations: after("pair", "ALTER TABLE notes ADD extra text, ADD UNIQUE (name, extra);"),
+  },
+  right: { migrations: after("right", "REVOKE INSERT ON notes FROM rakazo_app;") },
+  harmless: {
+    migrations: after(
+      "harmless",
+      `ALTER TABLE notes ADD extra text UNIQUE, ADD above int REFERENCES notes ON DELETE CASCADE,
   ADD kind text NOT NULL DEFAULT 'a' CHECK (kind IN ('a', 'b'));`,
-        ),
-      },
-      // Its migrate forgets the list at the second start, with other migrations and without.
-      forgets: { migrations: SECOND, forgets: true },
-      "forgets-one": {
-        migrations: { ...FIRST, [DROP]: SECOND[DROP] },
-        forgets: true,
-      },
-      function: { migrations: after("function", "DROP FUNCTION shout(text);") },
-      value: {
-        migrations: after("value", `ALTER TYPE mood RENAME VALUE 'loud' TO 'noisy';`),
-      },
-      // Works for the first version, but what people wrote is not the same any more.
-      words: { migrations: after("words", "UPDATE notes SET name = name || '!';") },
-      broken: { migrations: after("broken", "SELECT 1 / 0;") },
-      // Goes well on the trial copy, and fails halfway on the real database.
-      late: {
-        migrations: after(
-          "late",
-          `ALTER TABLE notes DROP old_choice;
+    ),
+  },
+  // Its migrate forgets the list at the second start, with other migrations and without.
+  forgets: { migrations: SECOND, forgets: true },
+  "forgets-one": {
+    migrations: { ...FIRST, [DROP]: SECOND[DROP] },
+    forgets: true,
+  },
+  function: { migrations: after("function", "DROP FUNCTION shout(text);") },
+  value: {
+    migrations: after("value", `ALTER TYPE mood RENAME VALUE 'loud' TO 'noisy';`),
+  },
+  // Works for the first version, but what people wrote is not the same any more.
+  words: { migrations: after("words", "UPDATE notes SET name = name || '!';") },
+  broken: { migrations: after("broken", "SELECT 1 / 0;") },
+  // Goes well on the trial copy, and fails halfway on the real database.
+  late: {
+    migrations: after(
+      "late",
+      `ALTER TABLE notes DROP old_choice;
 DO $$ BEGIN IF current_database() = '${database}' THEN RAISE EXCEPTION 'only here'; END IF; END $$;`,
-        ),
-      },
-      slow: {
-        migrations: after(
-          "slow",
-          `ALTER TABLE notes DROP old_choice;
+    ),
+  },
+  slow: {
+    migrations: after(
+      "slow",
+      `ALTER TABLE notes DROP old_choice;
 SELECT pg_sleep(CASE WHEN current_database() = '${database}' THEN 60 ELSE 0 END);`,
-        ),
-      },
-      sick: { migrations: SECOND, api: "exit 7" },
-      files: { migrations: SECOND, api: "echo more >> /data/note; echo new > /data/later" },
-      // A file replaced as most programs do it, and one removed from a folder that gets a new one.
-      swap: {
-        migrations: SECOND,
-        api: "echo two > /data/new; mv /data/new /data/note; cd /data/artifacts/s1; rm f1; echo new > f2",
-      },
-    };
+    ),
+  },
+  sick: { migrations: SECOND, api: "exit 7" },
+  files: { migrations: SECOND, api: "echo more >> /data/note; echo new > /data/later" },
+  // A file replaced as most programs do it, and one removed from a folder that gets a new one.
+  swap: {
+    migrations: SECOND,
+    api: "echo two > /data/new; mv /data/new /data/note; cd /data/artifacts/s1; rm f1; echo new > f2",
+  },
+};
 
 export const VERSIONS = drops ? releases() : examples;
 

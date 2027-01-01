@@ -17,11 +17,11 @@ In the rehearsals the site was closed for about two minutes, without your test a
 
 ## Until when you can go back
 
-| When | What going back does to the data |
-| --- | --- |
-| While the new version waits for its test | The site is closed. An incompatible database can be restored from the backup. |
-| After opening with a way back | The immediate return keeps what people wrote in the database and files. |
-| After one more update | Undo the latest update first. A second return needs a saved earlier step and a compatible database. Older records may have no second step. |
+| When                                     | What going back does to the data                                                                                                           |
+| ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| While the new version waits for its test | The site is closed. An incompatible database can be restored from the backup.                                                              |
+| After opening with a way back            | The immediate return keeps what people wrote in the database and files.                                                                    |
+| After one more update                    | Undo the latest update first. A second return needs a saved earlier step and a compatible database. Older records may have no second step. |
 
 Going back does not undo everything. These stay as the new version left them:
 
@@ -39,11 +39,11 @@ The table holds when `update-check.mjs` prints `Way back: open`. When it prints 
 
 A 0.47.1 image knows 588 migrations. Read the actual plan in step 6. With the full list, the update runs the two live speech price changes, Home send and result audience, plus any migrations still waiting from 0.47.1. The billing service trigger removal and the Home send guard wait. The trigger keeps older paid services labeled correctly. Home reservations remain unavailable until their guard runs.
 
-| Already applied | Run now | Wait |
-| --- | --- | --- |
-| 582 (six waiting after the upgrade from 0.44.1) | 10 | 2 |
-| 586 (only the March 25 removals waiting) | 6 | 2 |
-| 588 | 4 | 2 |
+| Already applied                                 | Run now | Wait |
+| ----------------------------------------------- | ------- | ---- |
+| 582 (six waiting after the upgrade from 0.44.1) | 10      | 2    |
+| 586 (only the March 25 removals waiting)        | 6       | 2    |
+| 588                                             | 4       | 2    |
 
 From the active 0.44.1 line directly, 23 run and eight wait. From 0.47.0 also account for the function permissions migration if it has not run. Review the [earlier upgrade checks](#until-when-you-can-go-back) before releasing the six.
 
@@ -295,8 +295,8 @@ The command goes on without you, and no second one can start: `apply`, `open` an
    | ------------------------------------ | ------------------------------------------------------------------------------------------------ |
    | `Would go back from "started"`       | The new version waits for its test, with the site closed. Go on from step 2 of [Update](#update) |
    | `Would go back from "open"`          | The site is open on the new version                                                              |
-   | `There is no update to go back from` | No further step is recorded. Verify which version is running.                                      |
-   | `The last update was already undone` | The first return finished. Check the earlier pair with the same newest script     |
+   | `There is no update to go back from` | No further step is recorded. Verify which version is running.                                    |
+   | `The last update was already undone` | The first return finished. Check the earlier pair with the same newest script                    |
    | Another word after `from`            | It did not finish. [Go back](#go-back)                                                           |
 
 ## If something stops
