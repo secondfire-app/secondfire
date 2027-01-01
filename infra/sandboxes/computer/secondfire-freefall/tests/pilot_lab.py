@@ -4,12 +4,15 @@ import base64
 import contextlib
 import functools
 import hashlib
+import http.client
 import http.server
 import importlib.machinery
 import importlib.util
 import json
 import os
 import re
+import select
+import shutil
 import socket
 import struct
 import subprocess
@@ -19,10 +22,12 @@ import threading
 import time
 import traceback
 import urllib.request
+from concurrent.futures import Future
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 COMPUTER = HERE.parent.parent
+BROWSER_START_S = 20
 sys.path[:0] = [str(HERE.parent), str(COMPUTER)]
 
 # The managed browser starts with these: no page is kept for the Back button, and none leaves a request behind.
@@ -160,6 +165,13 @@ def free_port():
         return sock.getsockname()[1]
 
 
+def startup_timeout(end, cap):
+    remaining = end - time.monotonic()
+    if remaining <= 0:
+        raise TimeoutError("Browser not ready")
+    return min(remaining, cap)
+
+
 def saying_why(watched):
     """A step says only that some tab could not be watched. When a test meets that, its log says what was missing.
     One that nearly came to that is told as well, with how busy this computer was."""
@@ -191,7 +203,23 @@ class Way(pilot_passage.Passage):
     def __init__(self):
         super().__init__(socket.create_server(("127.0.0.1", 0), backlog=512), allows=lambda _address: True)
         self.port = self.listener.getsockname()[1]
-        threading.Thread(target=lambda: asyncio.run(self.run()), daemon=True).start()
+        self.finished = Future()
+        self.thread = threading.Thread(target=lambda: asyncio.run(self.until_closed()), daemon=True)
+        self.thread.start()
+
+    async def until_closed(self):
+        with contextlib.closing(self.listener):
+            serving = asyncio.create_task(self.run())
+            try:
+                await asyncio.wrap_future(self.finished)
+            finally:
+                serving.cancel()
+                with contextlib.suppress(asyncio.CancelledError):
+                    await serving
+
+    def close(self):
+        self.finished.set_result(None)
+        self.thread.join()
 
     def anew(self):
         """As on another computer: it stays shut for good once the one that held it is gone."""
@@ -277,56 +305,85 @@ class Lab(Held):
             said=self.said, lines=self.lines, waits=self.waits,
             pages=self.pages, posts=self.posts, gets=self.gets, cookies=self.cookies, slow=self.slow,
             says=self.says, errors=self.errors))
-        self.server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), handler)
-        threading.Thread(target=self.server.serve_forever, daemon=True).start()
-        self.site = f"http://localhost:{self.server.server_address[1]}"
-        # The same server under another name is another site, for Chromium too.
-        self.other = self.site.replace("localhost", "127.0.0.1")
-        self.sites = [self.site]
-        while not self.starts(headless, flags):
-            self.end_browser()
-        super().__init__(load_browser(), self.port)
-        self.interrupted = False
-        self.touched = None
-
-    def starts(self, headless, flags):
-        """Whether the browser that answers is this one: another test may have taken the same port a moment before."""
-        self.port, self.profile, self.way = free_port(), tempfile.mkdtemp(prefix="pilot-lab-"), Way()
-        self.process = subprocess.Popen(
-            [sys.executable, "-B", str(Path(__file__).with_name("browser_guard.py")), self.profile,
-             os.environ["SECONDFIRE_PILOT_CHROMIUM"], f"--remote-debugging-port={self.port}",
-             # Nobody signed the certificate of an invented site.
-             *["--headless"] * headless, "--no-sandbox", "--no-first-run", "--ignore-certificate-errors",
-             "--window-size=1000,700", *pilot_send.ONLY_WAY, f"{pilot_send.PASSAGE}{self.way.port}", flags, "--force-device-scale-factor=1", "--lang=it", "about:blank"],
-            stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, start_new_session=True)
-        self.browser_pid = int(self.process.stdout.readline())
-        end = time.monotonic() + 20
-        while True:
-            try:
-                with urllib.request.urlopen(f"http://localhost:{self.port}/json/list", timeout=1) as tabs:
-                    if json.load(tabs):
-                        break
-            except OSError:
-                pass
-            if time.monotonic() > end:
-                self.end_browser()
+        with contextlib.ExitStack() as lifetime:
+            self.server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), handler)
+            lifetime.callback(self.server.server_close)
+            threading.Thread(target=self.server.serve_forever, daemon=True).start()
+            lifetime.callback(self.server.shutdown)
+            self.site = f"http://localhost:{self.server.server_address[1]}"
+            # The same server under another name is another site, for Chromium too.
+            self.other = self.site.replace("localhost", "127.0.0.1")
+            self.sites = [self.site]
+            end = time.monotonic() + BROWSER_START_S
+            while time.monotonic() < end:
+                if self.starts(headless, flags, end):
+                    break
+                time.sleep(min(0.05, max(0, end - time.monotonic())))
+            else:
                 raise RuntimeError("Browser not ready")
-            time.sleep(0.05)
-        self.client = page_secrets.connect(self.port)
-        if self.profile in self.client.call("SystemInfo.getInfo")["commandLine"]:
+            lifetime.enter_context(self.browser_resources)
+            super().__init__(load_browser(), self.port)
+            self.interrupted = False
+            self.touched = None
+            self.resources = lifetime.pop_all()
+
+    def starts(self, headless, flags, end):
+        """Start one browser and keep it only after CDP confirms its profile."""
+        with contextlib.ExitStack() as attempt:
+            self.port, self.way = free_port(), Way()
+            attempt.callback(self.way.close)
+            self.profile = tempfile.mkdtemp(prefix="pilot-lab-")
+            try:
+                self.process = subprocess.Popen(
+                    [sys.executable, "-B", str(Path(__file__).with_name("browser_guard.py")), self.profile,
+                     os.environ["SECONDFIRE_PILOT_CHROMIUM"], f"--remote-debugging-port={self.port}",
+                     # Nobody signed the certificate of an invented site.
+                     *["--headless"] * headless, "--no-sandbox", "--no-first-run", "--ignore-certificate-errors",
+                     "--window-size=1000,700", *pilot_send.ONLY_WAY, f"{pilot_send.PASSAGE}{self.way.port}", flags,
+                     "--force-device-scale-factor=1", "--lang=it", "about:blank"],
+                    stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, start_new_session=True)
+            except BaseException:
+                shutil.rmtree(self.profile, ignore_errors=True)
+                raise
+            attempt.callback(self.end_browser)
+            if not select.select([self.process.stdout], [], [], max(0, end - time.monotonic()))[0]:
+                return False
+            if not (pid := self.process.stdout.readline()):
+                return False
+            self.browser_pid = int(pid)
+            address = f"http://127.0.0.1:{self.port}"
+            while time.monotonic() < end and self.process.poll() is None:
+                try:
+                    with urllib.request.urlopen(f"{address}/json/list", timeout=startup_timeout(end, 1)) as tabs:
+                        if json.load(tabs):
+                            break
+                except (OSError, ValueError, http.client.HTTPException):
+                    pass
+                time.sleep(min(0.05, max(0, end - time.monotonic())))
+            else:
+                return False
+            try:
+                with urllib.request.urlopen(f"{address}/json/version", timeout=startup_timeout(end, 5)) as version:
+                    url = page_secrets.local_ws_url(self.port, json.load(version).get("webSocketDebuggerUrl"))
+                client = page_secrets.CdpClient(url)
+                attempt.callback(client.close)
+                client.connect(timeout_s=startup_timeout(end, 10))
+                info = client.call("SystemInfo.getInfo", timeout_s=startup_timeout(end, 10))
+            except (OSError, RuntimeError, ValueError, http.client.HTTPException):
+                # The port may have belonged to a browser that closed after answering the first probe.
+                return False
+            if self.profile not in info.get("commandLine", ()) or time.monotonic() >= end:
+                return False
+            self.client = client
+            self.browser_resources = attempt.pop_all()
             return True
-        self.client.close()
-        return False
 
     def close(self):
-        self.end()
-        # A test may have ended it already.
-        with contextlib.suppress(Exception):
-            self.client.call("Browser.close")
-        self.client.close()
-        self.end_browser()
-        self.server.shutdown()
-        self.server.server_close()
+        with self.resources:
+            self.end()
+            # A test may have ended it already.
+            with contextlib.suppress(Exception):
+                self.client.call("Browser.close")
 
     def end_browser(self):
         self.process.stdin.close()

@@ -1,11 +1,20 @@
 """No browser outlives its test, however that ends."""
+import contextlib
 import os
 import signal
 import subprocess
 import sys
 import time
 import unittest
+import urllib.request
 from pathlib import Path
+from types import SimpleNamespace
+from unittest.mock import patch
+
+import pilot_lab
+from pilot_lab import Lab
+
+import page_secrets
 
 STARTS = "import os, sys; from pilot_lab import Lab; lab = Lab({}); print(lab.browser_pid, lab.profile, flush=True); "
 ENDS = {"exit": "os._exit(0)", "error": "raise SystemExit(1)", "term": "sys.stdin.read()", "kill": "sys.stdin.read()"}
@@ -24,6 +33,63 @@ def alive(group):
 
 @unittest.skipUnless(os.environ.get("SECONDFIRE_PILOT_CHROMIUM"), "needs a Chromium")
 class LabTest(unittest.TestCase):
+    def test_a_reset_after_the_browser_lists_its_tabs_restarts_only_startup(self):
+        launches = []
+        starts, urlopen = Lab.starts, urllib.request.urlopen
+
+        def start(lab, *args):
+            try:
+                return starts(lab, *args)
+            finally:
+                launches.append((lab.process, lab.profile, lab.way.listener))
+
+        def interrupted(url, *args, **kwargs):
+            if not launches and url.endswith("/json/version"):
+                raise ConnectionResetError("browser disappeared during discovery")
+            return urlopen(url, *args, **kwargs)
+
+        with patch.object(Lab, "starts", start), patch.object(urllib.request, "urlopen", interrupted):
+            with contextlib.closing(Lab({"/": "<title>Local test</title>"})) as lab:
+                self.assertEqual(len(launches), 2)
+                process, profile, listener = launches[0]
+                self.assertIsNotNone(process.poll())
+                self.assertFalse(Path(profile).exists())
+                self.assertEqual(listener.fileno(), -1)
+                lab.show("/")
+                self.assertEqual(lab.js("document.title"), "Local test")
+                self.assertEqual(lab.gets.count("/"), 1)
+
+    def test_a_reset_during_the_profile_check_closes_the_replaced_client(self):
+        clients = []
+        call = page_secrets.CdpClient.call
+
+        def interrupted(client, method, *args, **kwargs):
+            if not clients and method == "SystemInfo.getInfo":
+                clients.append(client)
+                raise ConnectionResetError("browser disappeared during the profile check")
+            return call(client, method, *args, **kwargs)
+
+        with patch.object(page_secrets.CdpClient, "call", interrupted):
+            with contextlib.closing(Lab({})) as lab:
+                self.assertEqual(len(clients), 1)
+                self.assertIsNone(clients[0]._sock)
+                self.assertIsNot(lab.client, clients[0])
+
+    def test_an_unavailable_browser_exhausts_one_startup_deadline(self):
+        now, deadlines = 0, []
+
+        def start(_lab, _headless, _flags, end):
+            nonlocal now
+            deadlines.append(end)
+            now += 10
+            return False
+
+        clock = SimpleNamespace(monotonic=lambda: now, sleep=lambda _delay: None)
+        with patch.object(pilot_lab, "time", clock), patch.object(Lab, "starts", start):
+            with self.assertRaisesRegex(RuntimeError, "^Browser not ready$"):
+                Lab({})
+        self.assertEqual(deadlines, [pilot_lab.BROWSER_START_S] * 2)
+
     def test_the_browser_and_its_profile_go_with_the_test(self):
         for name, end in ENDS.items():
             with self.subTest(name), subprocess.Popen(
