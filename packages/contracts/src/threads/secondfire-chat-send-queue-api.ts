@@ -26,7 +26,7 @@ export const ChatQueueSubmitInput = threadTarget
     mentions: send.mentions,
     artifactIds: send.artifactIds,
     clientNonce: z.string().min(1).max(200),
-    /** The chat the client shows; the send is refused when the bot's chat for this person moved. */
+    /** Refuse the queued send if the bot now uses a different chat for this person. */
     expectedThreadId: Id.optional(),
   })
   .refine(sendHasContent, { message: "Provide text or at least one attachment", path: ["text"] });

@@ -573,6 +573,7 @@ function createPrisma(world: World, jobs: ReturnType<typeof createJobs>) {
     },
     $queryRaw: vi.fn(async (strings: TemplateStringsArray, ...values: unknown[]) => {
       const sql = strings.join("?");
+      if (sql.includes("pg_advisory_xact_lock")) return [];
       // The previous release's relay marker; a run without the key models the dropped column.
       if (sql.includes("teamChatMirroredAt")) {
         const run = world.runs.find((candidate) => candidate.id === values[0]);
@@ -2129,7 +2130,7 @@ describe("deliverRun to a group", () => {
       ),
     });
     Object.assign(t.prisma, {
-      spaceMember: { findFirst: vi.fn(async () => ({ id: "member-row" })) },
+      spaceMember: { findUnique: vi.fn(async () => ({ id: "member-row", role: "member" })) },
     });
     // Mentioned or not: its answer would stay in that private chat, so nothing wakes.
     groupRun(t.world, [text("m-1", "@Helper found it")]);
@@ -2196,6 +2197,25 @@ describe("deliverRun to a group", () => {
     expect(t.events.sendUserMessage).toHaveBeenCalledWith(
       expect.objectContaining({ botId: "bot-2", clientNonce: "messaging-peer:m-1:bot-2" }),
     );
+  });
+
+  it.each(["Алиса", "Zoë", "小助手"])("wakes an @-mentioned peer named %s", async (name) => {
+    const t = setup();
+    t.world.bots.get("bot-2")!.name = name;
+    groupRun(t.world, [text("m-1", `Over to you, @${name}, please`)]);
+    await t.delivery.deliverRun("run-1");
+
+    expect(t.events.sendUserMessage).toHaveBeenCalledWith(
+      expect.objectContaining({ botId: "bot-2", clientNonce: "messaging-peer:m-1:bot-2" }),
+    );
+  });
+
+  it("does not wake a peer when a longer name is mentioned", async () => {
+    const t = setup();
+    groupRun(t.world, [text("m-1", "@Helper-2 ping")]);
+    await t.delivery.deliverRun("run-1");
+
+    expect(t.events.sendUserMessage).not.toHaveBeenCalled();
   });
 
   it("skips a mentioned peer whose Space is being deleted", async () => {
@@ -2403,6 +2423,81 @@ describe("deliverRun for team chat", () => {
     await t.delivery.deliverRun("run-1");
     expect(requests(t)).toHaveLength(1);
     expect(t.world.externalMessages[0]!.status).toBe("delivered");
+  });
+
+  // SECONDFIRE: business-files
+  function businessFiles(t: Setup, replies: Reply[]) {
+    teamChatRun(t.world, { replies });
+    const message = t.world.externalMessages[0]!;
+    message.replyThreadId = null;
+    message.externalConversation = {
+      id: "conv-biz-1",
+      provider: "telegram",
+      conversationId: "telegram:biz:conn-1:222",
+      botId: "bot-1",
+      userId: "user-1",
+    };
+  }
+
+  it.each([
+    [
+      "only a file",
+      [{ id: "m-1", blocks: [{ kind: "image" as const, artifactId: "art-1", name: "chart.png" }] }],
+    ],
+    [
+      "text and a file",
+      [
+        { id: "m-1", blocks: [{ kind: "image" as const, artifactId: "art-1", name: "chart.png" }] },
+        text("m-2", "Here is the chart."),
+      ],
+    ],
+    [
+      "more than one file",
+      [
+        {
+          id: "m-1",
+          blocks: [
+            { kind: "file" as const, artifactId: "art-1", name: "chart.png" },
+            { kind: "file" as const, artifactId: "art-2", name: "notes.txt" },
+          ],
+        },
+      ],
+    ],
+  ])("does not queue a Telegram Business reply that is %s", async (_label, replies) => {
+    const t = setup();
+    businessFiles(t, replies);
+    await t.delivery.deliverRun("run-1");
+    await t.delivery.deliverRun("run-1");
+    expect(t.world.outbound).toEqual([]);
+    expect(requests(t)).toEqual([]);
+    expect(t.world.externalMessages[0]!.status).toBe("delivered");
+  });
+
+  it("does not send a Telegram Business file when the queue repeats it", async () => {
+    const t = setup();
+    t.world.artifacts.push({
+      id: "art-1",
+      spaceId: "ws-1",
+      userId: "user-1",
+      name: "chart.png",
+      mimeType: "image/png",
+      storageKey: "key-1",
+    });
+    const threadId = "telegram:biz:conn-1:222";
+    const lane = threadLane(threadId);
+    await t.record(lane, [
+      {
+        idempotencyKey: "external-message:em-biz:file:art-1",
+        kind: "team",
+        threadId,
+        body: "",
+        sourceMessageId: "m-1",
+      },
+    ]);
+    await t.delivery.send([lane]);
+    expect(t.sendToThread).not.toHaveBeenCalled();
+    expect(t.artifacts.get).not.toHaveBeenCalled();
+    expect(statuses(t)).toEqual(["failed"]);
   });
 
   it("answers once, in the thread the message came from, and never in the bot's 1:1 chat", async () => {

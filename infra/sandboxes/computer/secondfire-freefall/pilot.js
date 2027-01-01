@@ -791,6 +791,7 @@ async function _pilot(operation, spec) {
       title: tidy(document.title).slice(0, 200),
       text: text.slice(0, 12000),
       ...(asks && { asks }),
+      ...(spec.cut && text.length > 12000 && { cut: true }),
     };
   }
 

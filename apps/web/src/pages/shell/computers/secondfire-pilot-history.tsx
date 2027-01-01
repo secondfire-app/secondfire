@@ -66,7 +66,6 @@ export function PilotHistory({ chat, runId }: { chat: Chat; runId: string }) {
   );
 }
 
-/** Adds the history of each finished Pilot work to what a chat shows under its messages. */
 export function usePilotHistories(
   chat: Chat,
   snapshot: Pick<ThreadSnapshot, "messages" | "run" | "activeRuns"> | null | undefined,

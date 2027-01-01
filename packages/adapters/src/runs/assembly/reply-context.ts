@@ -12,6 +12,7 @@ import { isPageCardMessage } from "@secondfire/core/message-quote";
 import type { PrismaClient } from "@secondfire/db";
 import { storedMessageBlocks, storedReplyQuotes } from "@secondfire/db";
 import { replyTargetNote } from "../../runtime/context/history-replay.prompt.js";
+import { stepsWithoutPilotWords } from "../tools/freefall/saved-results/pilot-result.js"; // SECONDFIRE: freefall-engine
 
 type QuotedMessage = {
   id: string;
@@ -114,7 +115,7 @@ export function messageReplay(message: ReplyMessage & { toolHistory?: string | n
   const blocks = ownBlocks(message, context?.quotes);
   const history = parsedToolHistory(message.toolHistory);
   const segments = blocks.some((block) => block.kind === "steps")
-    ? blocksToAgentHistorySegments(withToolHistory(blocks, history))
+    ? stepsWithoutPilotWords(blocksToAgentHistorySegments(withToolHistory(blocks, history))) // SECONDFIRE: freefall-engine
     : [];
   return {
     text: [context?.note, blocksToAgentHistoryText(blocks)].filter(Boolean).join("\n\n"),

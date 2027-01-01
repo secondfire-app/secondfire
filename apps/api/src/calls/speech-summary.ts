@@ -1,6 +1,7 @@
 import { createHash, randomUUID } from "node:crypto";
 import type { AgentRunRequest, AgentRuntime, AgentRuntimeEvent } from "@secondfire/adapter-kit";
 import type { Actor } from "@secondfire/contracts";
+import { deadlineSignal, errorMessage } from "@secondfire/core";
 import type { PrismaClient } from "@secondfire/db";
 import { recordUsage } from "@secondfire/db";
 import { getLogger } from "@secondfire/logging";
@@ -89,11 +90,7 @@ export function createSpeechSummarizer(deps: {
           operationId: id,
           traceId: id,
           ...scope,
-          signal: AbortSignal.any(
-            [signal, AbortSignal.timeout(SUMMARY_TIMEOUT_MS)].filter(
-              (value): value is AbortSignal => Boolean(value),
-            ),
-          ),
+          signal: deadlineSignal(SUMMARY_TIMEOUT_MS, signal),
         },
       )) {
         if (event.type === "usage" && !event.accounted) await record(event);
@@ -104,7 +101,7 @@ export function createSpeechSummarizer(deps: {
       return summary ? summary.slice(0, SUMMARY_MAX_CHARS) : null;
     } catch (error) {
       getLogger().warn("speech summary failed", {
-        reason: error instanceof Error ? error.message : String(error),
+        reason: errorMessage(error),
       });
       return null;
     }

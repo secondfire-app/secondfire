@@ -82,6 +82,40 @@ def asked_line(summary):
     return found[0].strip()
 
 
+def held_line(summary, pending):
+    """The line of a question. One about the whole task names no line, only the click it holds back."""
+    from freefall.brain.loop import TASK_COMMIT_ASK
+
+    if summary.startswith(TASK_COMMIT_ASK):
+        return "click {x} {y}".format(**pending["target"])
+    return asked_line(summary)
+
+
+# Why Freefall asks, in the words of its own question. The card says it in ours.
+PARTS = {"send a message": "message", "send a reply": "message", "forward a message": "message",
+         "submit a form": "form", "post it": "post", "make a booking": "booking"}
+BLIND = "this click may press Send, Submit or Pay"
+# Its general reasons: the score of the model, the name of the control, its own lists, or what has the keyboard.
+RISKS = re.compile(r"risk \d|target is |always asks: |deletes: |sends: |sends again: |the focused element is "
+                   r"|multiline text presses Return")
+
+
+def part_of(reason):
+    """Why Freefall asks: what the click may be part of, or a risk it sees. None when nobody can tell."""
+    from freefall.brain.loop import TASK_COMMIT_ASK
+
+    if reason.startswith(TASK_COMMIT_ASK):
+        return PARTS.get(reason.removeprefix(TASK_COMMIT_ASK).partition(". ")[0])
+    return "commit" if BLIND in reason else "risk" if RISKS.match(reason) else None
+
+
+def hides(line, wanted):
+    """Whether Freefall showed the model this text only as what kind of secret it is."""
+    from freefall.typed_text import scrub_secrets
+
+    return any(one["kind"] == "type" for one in wanted) and scrub_secrets(line) != line
+
+
 async def publish(ws, frame, controls):
     """The controls of this picture, and the one that has the keyboard."""
     view = controls.revisions[frame.seq]
@@ -95,8 +129,10 @@ async def publish(ws, frame, controls):
 
 
 async def drive(ws, session, controls):
-    active = pending = outcome = None
-    said, problem, question = [], None, None
+    from freefall.brain.say_turn import SAID_CONFIRM, act_kinds
+
+    active = pending = outcome = why = None
+    problem = question = None
     while True:
         event = json.loads(await ws.recv())
         require(event["session"] == session and not controls.failed)
@@ -111,11 +147,11 @@ async def drive(ws, session, controls):
                 # A turn that only speaks ends the task as done too: its words are then the last note.
                 asked = question is not None and data["notes"][-1:] == [question]
                 ending = problem or ("stopped" if data["state"] == "stopped" else "asked" if asked else "done")
-                return dict(ending=str(ending)[:40], said=" ".join(said)[-2000:])
+                return dict(ending=str(ending)[:40])
             continue
         if kind == "say":
+            # Freefall shows some lines only as the run ends, after they came as commands.
             question = data["text"]
-            said.append(question[:1000])
             continue
         if kind == "error":
             problem = data["code"]
@@ -124,20 +160,30 @@ async def drive(ws, session, controls):
         if kind == "computer.safety.started":
             pending, outcome = data, None
         elif kind == "computer.safety.finished":
+            if not pending and question and data["reason"] == SAID_CONFIRM + question:
+                # The model asks in its own words before any line: that is a question for the chat, not a gesture.
+                require(data["outcome"] == "confirm")
+                acts = act_kinds(question)
+                return dict(ending="asked", **(dict(act=min(acts)) if len(acts) == 1 else {}))
             require(pending and pending["cmd_id"] == data["cmd_id"])
             if not data.get("withdrawn"):
                 require(outcome is None)
-                outcome = data["outcome"]
+                outcome, why = data["outcome"], data["reason"]
         elif kind == "confirm.request":
             require(pending and outcome == "confirm" and data["cmd_id"] == pending["cmd_id"])
-            line = asked_line(data["summary"])
+            line = held_line(data["summary"], pending)
             view = controls.revisions[pending.get("frame_seq", controls.latest)]
             wanted = gestures(parse(line, view))
             require(isinstance(wanted, list))
+            if hides(line, wanted):
+                return dict(ending="person")
+            part = part_of(why)
+            if part is None:
+                return dict(ending="unclear")
             if "target" in pending:
                 require((pending["target"]["x"], pending["target"]["y"]) == (wanted[0]["x"], wanted[0]["y"]))
             await asyncio.to_thread(controls.request, status="ask", gestures=wanted, line=line,
-                                    revision=view["revision"])
+                                    revision=view["revision"], part=part)
             raise ValueError("The worker asks the person, never this session")
         elif kind == "computer.commands":
             require(pending and outcome == "allow")
@@ -148,14 +194,16 @@ async def drive(ws, session, controls):
             error = None
             if command.verb == "wait":
                 await asyncio.sleep(min(command.args["ms"], 3000) / 1000)
-            elif command.verb == "done":
-                question = None
-                if said[-1:] != [command.args["text"][:1000]]:
-                    said.append(command.args["text"][:1000])
+            elif command.verb in ("say", "done"):
+                # A turn that also acts tells its words only here. They end here: a page may have put them there.
+                question = command.args["text"] if command.verb == "say" else None
             elif command.verb not in LOCAL:
                 wanted = gestures(command)
                 if isinstance(wanted, str):
                     error = wanted
+                elif hides(item["line"], wanted):
+                    # The model said yes to a kind of text, not to this one. The person writes it.
+                    return dict(ending="person")
                 else:
                     reply = await asyncio.to_thread(
                         controls.request, status="gesture", gestures=wanted, line=item["line"],

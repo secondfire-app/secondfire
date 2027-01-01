@@ -7,6 +7,7 @@ import {
   AnalyticsPersonProperties,
   AnalyticsVisitorId,
 } from "@secondfire/contracts";
+import { cancelResponseBody } from "@secondfire/core";
 import { getLogContext, getLogger } from "@secondfire/logging";
 
 function clientProperties() {
@@ -71,7 +72,7 @@ export function createProductAnalytics(
           signal: AbortSignal.timeout(3_000),
           redirect: "error",
         });
-        await response.body?.cancel();
+        cancelResponseBody(response);
         if (!response.ok) getLogger().warn("Product analytics delivery failed.");
       } catch {
         // Never log collector responses, request bodies, or credentials.

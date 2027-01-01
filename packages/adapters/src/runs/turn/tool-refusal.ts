@@ -8,8 +8,8 @@ const codes = new WeakMap<object, string>();
  * A refusal the model reads, tagged with a fixed code for the logs. The sentence can name bots,
  * arguments or sites the run was given, so only the code is ever logged.
  */
-export function refusal(code: string, error: string): { error: string } {
-  const refused = { error };
+export function refusal(code: string, error: string, lead?: object): { error: string } {
+  const refused = { ...lead, error }; // SECONDFIRE: freefall-engine
   codes.set(refused, code);
   return refused;
 }

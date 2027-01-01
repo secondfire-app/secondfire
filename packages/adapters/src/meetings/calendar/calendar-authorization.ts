@@ -11,7 +11,13 @@ import {
 } from "@secondfire/contracts";
 import { ClientError, deadlineSignal } from "@secondfire/core";
 import type { Prisma } from "@secondfire/db";
-import { assertLeaseHeld, runAsSystem, runAsTenant, withLease } from "@secondfire/db";
+import {
+  assertLeaseHeld,
+  isSpaceMember,
+  runAsSystem,
+  runAsTenant,
+  withLease,
+} from "@secondfire/db";
 import { bestEffort } from "@secondfire/logging";
 import type { MeetingCalendarOptions } from "./calendar-service.js";
 
@@ -136,15 +142,7 @@ export class CalendarAuthorization {
           where: { id: auth.sessionId, userId: auth.userId, expiresAt: { gt: this.now() } },
           select: { id: true },
         }),
-        this.options.prisma.spaceMember.findFirst({
-          where: {
-            spaceId: auth.spaceId,
-            userId: auth.userId,
-            member: { user: { deactivatedAt: null } },
-            space: { deletionClaimId: null },
-          },
-          select: { id: true },
-        }),
+        isSpaceMember(this.options.prisma, auth, { activeAccount: true }),
       ]);
       return Boolean(session && member);
     });
@@ -160,13 +158,7 @@ export class CalendarAuthorization {
           select: { spaceId: true, userId: true, botId: true },
         });
         if (!authorization) return null;
-        const member = await this.options.prisma.spaceMember.findUnique({
-          where: {
-            spaceId_userId: { spaceId: authorization.spaceId, userId: authorization.userId },
-          },
-          select: { id: true },
-        });
-        return member ? authorization : null;
+        return (await isSpaceMember(this.options.prisma, authorization)) ? authorization : null;
       },
     );
     if (!authorization) throw new ClientError("BAD_REQUEST", "Start the calendar sign-in again.");

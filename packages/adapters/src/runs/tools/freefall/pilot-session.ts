@@ -14,10 +14,12 @@ import type {
 } from "@secondfire/contracts";
 import {
   PILOT_NAME_MAX,
+  PILOT_PAGE_TEXT_MAX,
   PILOT_SITES_MAX,
   PILOT_TURN_MS,
   PilotGestureSchema,
   PilotPageReplySchema,
+  PilotPart,
   pilotCard,
   pilotSite,
 } from "@secondfire/contracts";
@@ -25,6 +27,7 @@ import {
   containsSecret,
   deadlineSignal,
   hasCardNumber,
+  pilotNameReadable,
   pilotTargetName,
   pilotVerdict,
   pollUntil,
@@ -108,6 +111,8 @@ const STOPPED = {
 const ENDED = new Map<string, PilotEnding>([
   ["done", "done"],
   ["asked", "asked"],
+  ["person", "person"],
+  ["unclear", "unclear"],
   ["timeout", "time"],
 ]);
 
@@ -117,10 +122,16 @@ const PacketSchema = z.discriminatedUnion("status", [
     status: z.enum(["gesture", "ask"]),
     gestures: z.array(PilotGestureSchema).min(1).max(2),
     revision: z.string(),
+    part: PilotPart.optional(),
   }),
-  z.object({ status: z.literal("finished"), ending: z.string(), said: z.string() }),
+  z.object({
+    status: z.literal("finished"),
+    ending: z.string(),
+    act: z.enum(["delete", "send", "purchase", "payment"]).optional(),
+  }),
   z.object({ status: z.literal("stopped") }),
 ]);
+type PilotAct = Extract<z.infer<typeof PacketSchema>, { status: "finished" }>["act"];
 type Reply = Extract<PilotPageReply, { ok: true; clock: number }>;
 type Target = NonNullable<Reply["target"]>;
 type Pinned = Target & { pin: string };
@@ -147,7 +158,7 @@ export type PilotOutcome =
   | { ask: PilotStep; expiresAt: number }
   | { site: string; expiresAt: number }
   | { signIn: NonNullable<PilotPlan["signIn"]>; expiresAt: number }
-  | { ending: PilotEnding; said?: string; what?: string };
+  | { ending: PilotEnding; act?: PilotAct; what?: string };
 type Job = {
   ctx: RunContext;
   computer: ComputerRef;
@@ -182,6 +193,10 @@ const besides = ({ aside = [], kept }: Pick<Reply, "aside" | "kept">) =>
 const secretsOf = (ctx: RunContext) => [...ctx.secrets, ...(ctx.state.locationSecrets ?? [])];
 const nameOf = ({ ctx }: Job, facts: Target["facts"]) =>
   redactSecrets(pilotTargetName(facts), secretsOf(ctx));
+/** A click, with the mouse or with a key. In a field the keys write instead, or send what is there. */
+const clicks = (gesture: PilotGesture, { role }: Target["facts"]) =>
+  gesture.kind === "click" ||
+  (gesture.kind === "press" && ["enter", "space"].includes(gesture.key) && role !== "field");
 
 /** A moment as programs count it. By chance it can pass for the number of a card, and never is one. */
 const MOMENT = /^1\d{12}$/;
@@ -211,11 +226,14 @@ async function stepOf(
   gesture: PilotGesture,
   target: Pinned,
   reason: PilotStep["reason"],
-  { held, login }: { held?: string; login?: PilotStep["login"] } = {},
+  { held, login, part }: { held?: string } & Pick<PilotStep, "login" | "part"> = {},
 ): Promise<PilotStep> {
   const { ctx, work } = job;
   const { facts, seal, site, pin } = target;
   const name = nameOf(job, facts);
+  // Whoever stopped it, nobody can say yes to a click on they do not know what. A saved login says what it is.
+  if (!login && clicks(gesture, facts) && !pilotNameReadable(name))
+    throw new PilotStopped(reason === "sends" || reason === "line" ? "held" : "unclear");
   const leads = held && held !== site ? held : facts.leads;
   const sends = login ? { login } : draftOf(job, target);
   const step: PilotStep = {
@@ -224,6 +242,7 @@ async function stepOf(
     pin,
     site,
     reason,
+    ...(part && { part }),
     submits: reason === "sends" || inForm(gesture, facts),
     role: facts.role,
     // Longer only where nothing in it was a reason to ask: the judge refuses the others.
@@ -396,20 +415,24 @@ export async function pilotPage(job: Job) {
 }
 export type Page = Awaited<ReturnType<typeof pilotPage>>;
 
-type Told = Omit<NonNullable<Reply["page"]>, "asks">;
-/** `asks`: the site, when its page asks to sign in. */
-export type Seen = { page?: Told | { elsewhere: string }; asks?: string };
+type Told = Omit<NonNullable<Reply["page"]>, "asks" | "cut">;
+/** `asks`: the site, when its page asks to sign in. `cut`: its text was longer than what came of it. */
+export type Seen = { page?: Told | { elsewhere: string }; asks?: string; cut?: boolean };
 
 /** What an approved site says at the end, also once the ten minutes are over. Never another one. */
 export async function finalPage(page: Page, signal: AbortSignal): Promise<Seen> {
   try {
-    const found = (await page.send({ command, op: "report" }, signal))?.page;
+    const tells = page.knows("cut");
+    const report = { command, op: "report", ...(tells && { cut: true as const }) } as const;
+    const found = (await page.send(report, signal))?.page;
     if (!found) return {};
-    const { asks, ...told } = found;
-    if (!asks) return { page: told };
+    const { asks, cut: more, ...told } = found;
+    // A computer of a version before does not say it: there only the length tells.
+    const cut = tells ? more : told.text.length >= PILOT_PAGE_TEXT_MAX;
+    if (!asks) return { page: told, cut };
     const site = new URL(told.url).origin;
     await asksAgain(page.job, site);
-    return { page: told, asks: site };
+    return { page: told, asks: site, cut };
   } catch (error) {
     if (error instanceof PilotElsewhere) return { page: { elsewhere: pilotSite(error.site) } };
     if (error instanceof PilotStopped) return {};
@@ -788,7 +811,8 @@ async function session(job: Job, page: Page): Promise<PilotOutcome | undefined> 
       if (packet.status === "finished") {
         // What was taken back while it thought counts for this too.
         await page.live();
-        return { ending: ENDED.get(packet.ending) ?? "engine", said: packet.said };
+        const { ending, act } = packet;
+        return { ending: ENDED.get(ending) ?? "engine", act };
       }
       if (packet.status === "capture") {
         const view = await look();
@@ -796,8 +820,8 @@ async function session(job: Job, page: Page): Promise<PilotOutcome | undefined> 
         send({ view });
         continue;
       }
-      const { gestures, revision } = packet;
-      const outcome = await perform(gestures, revision, packet.status === "ask");
+      const { gestures, revision, part } = packet;
+      const outcome = await perform(gestures, revision, packet.status === "ask", part);
       if (outcome === "again") return;
       if (typeof outcome === "object") return outcome;
       send(outcome ? { error: outcome } : { verified: true });
@@ -830,7 +854,12 @@ async function session(job: Job, page: Page): Promise<PilotOutcome | undefined> 
    * One line of Freefall. Each gesture is judged on what is under it now, whatever Freefall says.
    * Undefined when all of it was done; a code Freefall understands when it was not.
    */
-  async function perform(gestures: PilotGesture[], revision: string, asked: boolean) {
+  async function perform(
+    gestures: PilotGesture[],
+    revision: string,
+    asked: boolean,
+    part?: PilotStep["part"],
+  ) {
     for (const [index, gesture] of gestures.entries()) {
       if (unwritable(ctx, gesture)) throw new PilotStopped("person");
       const reply = await page.send({ command, op: "check", gesture, revision }, signal);
@@ -855,7 +884,7 @@ async function session(job: Job, page: Page): Promise<PilotOutcome | undefined> 
         if (!target?.pin || target.seal !== seal) return asked ? "again" : "stale_target";
         const reason = verdict === "go" ? "engine" : verdict;
         return {
-          ask: await stepOf(job, gesture, { ...target, pin: target.pin }, reason),
+          ask: await stepOf(job, gesture, { ...target, pin: target.pin }, reason, { part }),
           expiresAt,
         };
       }

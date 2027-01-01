@@ -8,7 +8,7 @@ import type { Transport } from "@modelcontextprotocol/sdk/shared/transport.js";
 import type { CallToolResult, ListToolsResult } from "@modelcontextprotocol/sdk/types.js";
 import { ToolListChangedNotificationSchema } from "@modelcontextprotocol/sdk/types.js";
 import { isLocalhostOrLoopbackIp, MCP_APP_READ_TIMEOUT_MS } from "@secondfire/contracts";
-import { cancelResponseBody } from "@secondfire/core";
+import { cancelResponseBody, errorMessage } from "@secondfire/core";
 import { getLogger } from "@secondfire/logging";
 import { Agent } from "undici";
 import { combineSignals } from "../integrations/connector-safety.js";
@@ -115,7 +115,7 @@ export class McpStdioLaunchError extends Error {
     cause: unknown,
     readonly stderr: string,
   ) {
-    const message = cause instanceof Error ? cause.message : String(cause);
+    const message = errorMessage(cause);
     super(stderr ? `${message}\nstderr: ${stderr}` : message, { cause });
     this.name = "McpStdioLaunchError";
   }

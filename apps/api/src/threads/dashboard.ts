@@ -30,6 +30,7 @@ import {
   changeMessageBlocks,
   contentEncryptionOf,
   dashboardVisibility, // SECONDFIRE: look
+  lockRows,
   storedMessageBlocks,
   THREAD_LOCK_TRANSACTION_OPTIONS,
   ToolQuestionAnswerError,
@@ -466,7 +467,7 @@ export async function dismissDashboardCard(
 
   await contentEncryptionOf(deps.prisma)?.ring.all(actor.spaceId);
   const committed = await deps.prisma.$transaction(async (tx) => {
-    await tx.$queryRaw`SELECT id FROM threads WHERE id = ${message.threadId} FOR UPDATE`;
+    await lockRows(tx, { threads: message.threadId });
     const lockedMessage = await tx.message.findUnique({
       where: { id: message.id },
       select: { id: true, threadId: true, botId: true, runId: true, blocks: true },

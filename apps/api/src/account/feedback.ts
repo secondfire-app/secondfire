@@ -1,9 +1,8 @@
 import type { Actor } from "@secondfire/contracts";
-import { ClientError } from "@secondfire/core";
+import { ClientError, HOUR_MS } from "@secondfire/core";
 import type { PrismaClient } from "@secondfire/db";
 
 const FEEDBACK_REPORTS_PER_HOUR = 5;
-const HOUR_MS = 60 * 60 * 1000;
 
 export async function submitFeedback(
   prisma: PrismaClient,

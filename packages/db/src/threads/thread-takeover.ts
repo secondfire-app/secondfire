@@ -8,6 +8,7 @@ import {
 } from "@secondfire/core";
 import { draftRecordingsOfLeaseInTransaction } from "../bots/teaching-recordings.js";
 import type { Prisma, PrismaClient } from "../database/client.js";
+import { lockRows } from "../database/row-locks.js";
 import { THREAD_LOCK_TRANSACTION_OPTIONS } from "../database/transaction-retry.js";
 import { publishSpaceChange } from "../spaces/space-changes.js";
 import { notifyRealtime } from "./event-stream.js";
@@ -77,8 +78,7 @@ export async function pauseRunForTakeover(
   realtime?: RealtimeFanout,
 ): Promise<boolean | { continuationRunId: string; waiting?: true }> {
   const committed = await prisma.$transaction(async (tx: Prisma.TransactionClient) => {
-    // An answer and a pause both lock thread, then run.
-    await tx.$queryRaw`SELECT id FROM threads WHERE id = ${input.threadId} FOR UPDATE`;
+    await lockRows(tx, { threads: input.threadId });
     const run = await tx.run.findUnique({
       where: { id: input.runId },
       select: {
@@ -190,7 +190,7 @@ export async function answerTakeoverRequest(
       select: { threadId: true },
     });
     if (!run) return null;
-    await tx.$queryRaw`SELECT id FROM threads WHERE id = ${run.threadId} FOR UPDATE`;
+    await lockRows(tx, { threads: run.threadId });
     // Each request is answered once: its card is published before the run pauses and settled by
     // the answer, so a second Done or Skip finds nothing pending and never stamps a later request.
     if (!(await hasPendingTakeoverCard(tx, run.threadId, input.runId))) return null;
@@ -294,7 +294,7 @@ export async function settleReleasedTakeoverCards(
   notify?: (threadId: string, seq: number) => Promise<void>,
 ): Promise<void> {
   const seq = await prisma.$transaction(async (tx: Prisma.TransactionClient) => {
-    await tx.$queryRaw`SELECT id FROM threads WHERE id = ${input.threadId} FOR UPDATE`;
+    await lockRows(tx, { threads: input.threadId });
     return settleReleasedTakeoverCardsInTransaction(tx, input);
   }, THREAD_LOCK_TRANSACTION_OPTIONS);
   if (seq !== null) await notify?.(input.threadId, seq);

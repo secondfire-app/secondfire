@@ -7,12 +7,13 @@ import time
 
 import page_secrets
 import pilot_guard
-from pilot_client import EMPTY, Repeats, close_tabs, origin, tabs
+from pilot_client import EMPTY, Repeats, approved, close_tabs, family, origin, tabs
 from pilot_draft import Draft
 from pilot_hand import Hand
 from pilot_passage import FREE, KNOWN
 from pilot_send import Login
 
+READS = ("GET", "HEAD", "OPTIONS")
 # How long the browser may take to say what a site still wants to send later.
 TAGS_S = 2
 # How long what a page asked for may take to be on hold.
@@ -350,6 +351,32 @@ class Ends:
         if number in self.out:
             self.out = set()
             self.tell_way(KNOWN)
+
+    def ends(self, number):
+        """This page is not on its way any more. Whether it was."""
+        frames = [frame for frame, (coming, _) in self.coming.items() if coming == number]
+        for frame in frames:
+            del self.coming[frame]
+        return bool(frames)
+
+    def knows_site(self, site):
+        return approved(site, [*self.sites, *self.covered]) or family(site) == family(self.site)
+
+    def note_aborted_write(self, params, session):
+        """A swapped document's write may fail before its interception is reported."""
+        if (not self.during or not self.holding or self.yes or self.target is None
+                or self.root.get(session) != self.target or "redirectedRequestId" in params
+                or params["resourceType"] not in ("Fetch", "XHR")):
+            return
+        number = params.get("networkId")
+        outgoing = self.parts.get(number)
+        incoming = self.replacement_loaders.get((self.target, params["frameId"]))
+        request = params["request"]
+        site = self.seen.get(number)
+        if (outgoing and incoming and outgoing != incoming and request["method"] not in READS
+                and site and site == origin(request["url"]) and self.knows_site(site)):
+            (self.aside if self.hand else self.held).append(site)
+            self.stop(params, session)
 
     def broke(self, number):
         """It never goes on, however late the browser asks: it broke off, also before this, or nobody knows how it ended."""

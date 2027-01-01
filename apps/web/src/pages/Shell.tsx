@@ -1,13 +1,12 @@
 import type { Bot } from "@secondfire/contracts";
-import { shownBotThreadId } from "@secondfire/core";
+import { filterSkillsForBot, shownBotThreadId } from "@secondfire/core";
 import { bestEffort } from "@secondfire/logging/best-effort";
 import { useIsMobile } from "@secondfire/ui-web/hooks/use-mobile";
 // SECONDFIRE: guests
 import { Suspense, useCallback, useLayoutEffect, useRef, useState } from "react";
 import { useParams } from "react-router-dom";
-import { CallCard } from "../components/call/CallCard";
+import { LazyCallCard } from "../components/call/LazyCallCard";
 import { LazyIncomingCall } from "../components/call/LazyIncomingCall";
-import { ComputerUpdateProgress } from "../components/computers/ComputerUpdateProgress";
 import { PageLoading } from "../components/PageLoading";
 import { PageViewHost } from "../components/pages/PageViewHost";
 import { authClient } from "../lib/auth/auth";
@@ -33,9 +32,10 @@ import { ChatColumn } from "./shell/chat/chat-column";
 import { useChatMenu } from "./shell/chat/chat-context-menu";
 import { ChatHeader } from "./shell/chat/chat-header";
 import { HelperDetailsContext, useHelperDetails } from "./shell/chat/helper-details";
+import type { Transcript } from "./shell/chat/live-transcript";
+import { LiveTranscript } from "./shell/chat/live-transcript";
 import { OpenChatContent } from "./shell/chat/secondfire-chat-level"; // SECONDFIRE: data-levels
 import { SecondfireWorkStatus } from "./shell/chat/secondfire-work-status"; // SECONDFIRE: work-continuity
-import { Transcript } from "./shell/chat/transcript";
 import { useChatRead } from "./shell/chat/use-chat-read";
 import { useMessageActions } from "./shell/chat/use-message-actions";
 import { useMessageJump } from "./shell/chat/use-message-jump";
@@ -52,10 +52,10 @@ import { usePilotHistories } from "./shell/computers/secondfire-pilot-history"; 
 import { answerWebComputerProposal } from "./shell/computers/secondfire-proposal-panel"; // SECONDFIRE: command-lab
 import { useComputerControls, useComputerState } from "./shell/computers/use-computer";
 import { useComputerChat, usePanelBehindComputer } from "./shell/computers/use-computer-chat";
-import { HostComputerPrompt } from "./shell/host-computer-prompt";
 import { usePointAsk } from "./shell/point-ask/use-point-ask";
 import { KeyboardShortcuts, ShellDialogs, useShellDialogs } from "./shell/shell-dialogs";
 import { AppOverlays, ComputerOverlay, SettingsOverlays } from "./shell/shell-overlays";
+import { ShellPrompts } from "./shell/shell-prompts";
 import { isApplePlatform } from "./shell/shell-shortcuts";
 import { useSideChats } from "./shell/side-chat/use-side-chats";
 import { ShellSidePanel } from "./shell/side-panel";
@@ -79,7 +79,6 @@ import {
   useSpaceRosterSeed,
 } from "./shell/sidebar/use-space-roster";
 import { useSpaceEpoch } from "./shell/space-switch";
-import { TimezonePrompt, withSavedTimezone } from "./shell/timezone-prompt";
 import { useActiveChat } from "./shell/use-active-chat";
 import { useBotCall } from "./shell/use-bot-call";
 import { useBrowserNotifications } from "./shell/use-browser-notifications";
@@ -195,7 +194,12 @@ function SpaceShell({
     messagingIdentities,
     chatConnections,
     voiceStatus,
-  } = useShellStatus(queries, Boolean(session.data?.user), webAliasRestricted); // SECONDFIRE: web-alias-access
+  } = useShellStatus(queries, Boolean(session.data?.user), {
+    webAliasRestricted, // SECONDFIRE: web-alias-access
+    loadSkills: overlay?.kind === "skills",
+    loadMessaging:
+      panel === "settings" || panel === "routines" || panel === "routine" || overlay !== null,
+  });
   const { mobileSidebarOpen, setMobileSidebarOpen, swipeHandlers } = useMobileSidebar();
   const search = useSidebarSearch({ rpc, navigate, setMobileSidebarOpen });
   const isMobileSidebar = useIsMobile();
@@ -439,19 +443,21 @@ function SpaceShell({
   const sideChats = useSideChats(rpc, userId, view, setPanel);
   // SECONDFIRE: freefall-engine
   const underMessages = usePilotHistories(view.artifactTarget, activeSnapshot, sideChats.receipts);
-  const { composerMentionTargets, footerLogos, setFooterLogos } = useComposerMentions({
-    activeBot: active ?? undefined,
-    spaceId: openSpaceId,
-    userId,
-    rpc,
-    queries,
-    bots,
-    groups,
-    groupId,
-    integrationsOpen: overlay?.kind === "integrations",
-    initialBotsLoaded,
-    connectionsEnabled: !webAliasRestricted, // SECONDFIRE: web-alias-access
-  });
+  const { composerMentionTargets, footerLogos, setFooterLogos, onMentionOpen } =
+    useComposerMentions({
+      activeBot: active ?? undefined,
+      spaceId: openSpaceId,
+      userId,
+      rpc,
+      queries,
+      bots,
+      groups,
+      groupId,
+      integrationsOpen: overlay?.kind === "integrations",
+      initialBotsLoaded,
+      connectionsEnabled: !webAliasRestricted, // SECONDFIRE: web-alias-access
+      mentionsActive: false,
+    });
   // Hide the prompt while navigating to onboarding or reopening a group chat.
   const showNewBotPrompt =
     initialBotsLoaded &&
@@ -709,8 +715,9 @@ function SpaceShell({
     dictationTranscribe: voiceStatus ? Boolean(voiceStatus.transcribe) : undefined,
     artifactTarget: view.artifactTarget,
     mentionTargets: composerMentionTargets,
-    agentSkills,
+    agentSkills: inGroup ? agentSkills : filterSkillsForBot(agentSkills, active),
     onSlashOpen: refreshAgentSkills,
+    onMentionOpen,
     openSettings,
     openChatSettings,
     setPanel,
@@ -765,18 +772,7 @@ function SpaceShell({
       className="relative flex h-full min-h-0 min-w-0 overflow-hidden bg-background text-foreground/90 [&[data-resizing-sidebar]_*[data-slot=sidebar-gap]]:transition-none [&[data-resizing-sidebar]_*[data-slot=sidebar-container]]:transition-none"
       {...swipeHandlers}
     >
-      <ComputerUpdateProgress onCompleted={() => active && void refreshThread(active.id)} />
-      {bootstrapMe !== undefined && (
-        <HostComputerPrompt initialMe={bootstrapMe ?? undefined} onMeUpdated={setBootstrapMe} />
-      )}
-      {userId && bootstrapMe && (
-        <TimezonePrompt
-          key={userId}
-          userId={userId}
-          timezone={bootstrapMe.timezone}
-          onSaved={(me, adopted) => setBootstrapMe((prev) => withSavedTimezone(prev, me, adopted))}
-        />
-      )}
+      <ShellPrompts active={active} userId={userId} roster={roster} refreshThread={refreshThread} />
       <ShellSidebar
         scrollRef={inbox.scrollRef}
         isMobile={isMobileSidebar}
@@ -915,13 +911,20 @@ function SpaceShell({
           <HelperDetailsContext value={helper.context}>
             {/* SECONDFIRE: data-levels */}
             <OpenChatContent rpc={rpc} spaceId={openSpaceId} chat={activeSnapshot}>
-              <Transcript key={activeSnapshot?.threadId} {...transcriptProps} floatingHeader />
+              <LiveTranscript
+                key={activeSnapshot?.threadId}
+                thread={thread}
+                coarseSnapshot={activeSnapshot}
+                inChain={Boolean(view.back)}
+                {...transcriptProps}
+                floatingHeader
+              />
             </OpenChatContent>
           </HelperDetailsContext>
         )}
       </ChatColumn>
       <PageViewHost />
-      <CallCard onSettings={() => openSettings("voice")} />
+      <LazyCallCard onSettings={() => openSettings("voice")} />
       <LazyIncomingCall
         {...voice}
         bots={!pointAsk && bootstrapMe?.phoneCallsEnabled ? bots : []}
@@ -1000,9 +1003,6 @@ function SpaceShell({
           onConnectedAppsChange={setFooterLogos}
           onOpenBot={openAndRefreshBot}
         />
-      </Suspense>
-
-      <Suspense fallback={null}>
         <SettingsOverlays
           rpc={rpc}
           queries={queries}

@@ -7,6 +7,7 @@ import {
   draftBatchEntry,
   isValidOutgoingDraftValues,
   OutgoingDraft,
+  parseOutgoingDraftFiles, // SECONDFIRE: business-files
   TEAM_CHAT_RULES_MAX_LENGTH,
 } from "@secondfire/contracts";
 import {
@@ -14,6 +15,7 @@ import {
   CARD_TITLE_ESCAPED_CHARACTERS,
   connectionToolActionLabel,
   instructionUpdateDiff,
+  isSecondfirePilot, // SECONDFIRE: command-lab
   // SECONDFIRE: reversing-marks
   keepMarksSign,
   markHiddenCharacters,
@@ -113,8 +115,8 @@ export function buildApprovalAskBlock(...input: Parameters<typeof approvalAskBlo
 
 // SECONDFIRE: command-lab
 // `completeCard` shows a mandatory confirmation whole or refuses it.
-const cardText = (options?: ApprovalCardOptions) =>
-  options?.mandatoryActions?.length ? (value: string, _max: number) => value : truncate;
+const cardText = (options?: ApprovalCardOptions, fit = truncate) =>
+  options?.mandatoryActions?.length ? (value: string, _max: number) => value : fit;
 
 function approvalAskBlock(
   effectId: string,
@@ -125,6 +127,7 @@ function approvalAskBlock(
 ): Extract<MessageBlock, { kind: "ask" }> {
   if (options?.ownCard) return options.ownCard(effectId); // SECONDFIRE: gmail-send
   const truncate = cardText(options); // SECONDFIRE: command-lab
+  const cardDetail = cardText(options, fitDetail); // SECONDFIRE: command-lab
   const onceOnly = !toolAllowsStandingApproval(toolName) || Boolean(options?.onceOnly);
   if (toolName === "send_email" && options?.emailPreview) {
     const { blocked, to, cc, subject, text } = options.emailPreview;
@@ -213,8 +216,10 @@ function approvalAskBlock(
       routineUpdate && options.reviewReason?.trim()
         ? truncate(redactSecrets(options.reviewReason.trim(), secrets), MAX_APPROVAL_SUMMARY_LENGTH)
         : undefined;
-    const lines = truncate(
-      redactSecrets(options.summary.lines.join("\n"), secrets),
+    const allLines = redactSecrets(options.summary.lines.join("\n"), secrets);
+    const lines = cardDetail(
+      // SECONDFIRE: command-lab
+      allLines,
       reason
         ? Math.max(0, approvalDetailLength(toolName) - reason.length - 2)
         : approvalDetailLength(toolName),
@@ -234,7 +239,7 @@ function approvalAskBlock(
         : {}),
       status: "pending",
       actions:
-        onceOnly || options.summary.onceOnly
+        onceOnly || options.summary.onceOnly || lines !== allLines
           ? [
               // Approving a child bot's instruction replacement applies it at once, so the
               // button names the action instead of a generic allow.
@@ -316,10 +321,14 @@ function approvalAskBlock(
     secrets,
     scopePreview,
   );
-  const safeDetail = detail
-    ? truncate(redactSecrets(detail, secrets), approvalDetailLength(toolName)) // SECONDFIRE: data-levels
-    : undefined;
-  const fullScopeShown = !scopePreview || safeDetail?.startsWith(scopePreview);
+  const fullDetail = detail ? redactSecrets(detail, secrets) : undefined;
+  const safeDetail = fullDetail && cardDetail(fullDetail, approvalDetailLength(toolName)); // SECONDFIRE: data-levels
+  // Always allow needs the whole call on the card. A scoped rule covers only the actions named at
+  // the top, so it needs just those.
+  const canAlwaysAllow =
+    !onceOnly &&
+    (!isSecondfirePilot() || safeDetail === fullDetail) && // SECONDFIRE: command-lab
+    (scopePreview ? safeDetail?.startsWith(scopePreview) : safeDetail === fullDetail);
   return {
     kind: "ask",
     approvalEffectId: effectId,
@@ -339,9 +348,7 @@ function approvalAskBlock(
     ...(fetchSite ? { site: fetchSite } : {}),
     // Fetches can ask about many sites, so the owner can stop being asked about any of them. A
     // flag rather than an action, so apps that predate it keep showing the usual card.
-    ...(toolName === "web_fetch" && fetchSite && !onceOnly && fullScopeShown
-      ? { anySite: true as const }
-      : {}),
+    ...(toolName === "web_fetch" && fetchSite && canAlwaysAllow ? { anySite: true as const } : {}),
     status: "pending",
     actions:
       toolName === "create_space"
@@ -349,7 +356,7 @@ function approvalAskBlock(
             { id: "allow", label: "Create space", outcome: "created" },
             { id: "deny", label: "Cancel", outcome: "cancelled" },
           ]
-        : onceOnly || !fullScopeShown
+        : !canAlwaysAllow
           ? [
               { id: "allow", label: "Allow once" },
               { id: "deny", label: "Deny" },
@@ -690,6 +697,18 @@ export function truncate(value: string, maxLength: number): string {
   return `${keepMarksSign(value, sliceWellFormed(value, maxLength), maxLength)}…`;
 }
 
+/** A card's detail within its length budget. A cut one ends by saying how much is not shown. */
+function fitDetail(text: string, maxLength: number): string {
+  if (text.length <= maxLength) return text;
+  const count = (length: number) => length.toLocaleString("en-US");
+  const notice = (omitted: number) =>
+    `\n… ${count(omitted)} of ${count(text.length)} characters are not shown`;
+  // The notice fits the budget too; no count it carries is longer than the whole length.
+  const budget = maxLength - notice(text.length).length; // SECONDFIRE: reversing-marks
+  const shown = keepMarksSign(text, sliceWellFormed(text, budget), budget);
+  return `${shown}${notice(text.length - shown.length)}`;
+}
+
 const SEND_EMAIL_OUTGOING_DRAFT: OutgoingDraftDescriptor = {
   kind: "email",
   source: "Email",
@@ -715,11 +734,15 @@ export function outgoingDraftForApproval(
   args: Record<string, unknown>,
   secrets: string[],
 ) {
+  // SECONDFIRE: business-files
+  if (toolName === REPLY_BUSINESS_CHAT)
+    return previewOutgoingDraft(REPLY_BUSINESS_CHAT_OUTGOING_DRAFT, args, secrets, {
+      businessFiles: true,
+    });
+  // SECONDFIRE: business-files
   if (options.outgoingDraft) return previewOutgoingDraft(options.outgoingDraft, args, secrets);
   if (toolName === "send_email")
     return previewOutgoingDraft(SEND_EMAIL_OUTGOING_DRAFT, args, secrets);
-  if (toolName === REPLY_BUSINESS_CHAT)
-    return previewOutgoingDraft(REPLY_BUSINESS_CHAT_OUTGOING_DRAFT, args, secrets);
   const batch = options.batch;
   if (!batch?.outgoingDrafts) return undefined;
   const { items, action, arguments: argumentKey } = batch;
@@ -766,16 +789,19 @@ function previewOutgoingDraft(
   descriptor: NonNullable<ConnectorTool["outgoingDraft"]>,
   args: Record<string, unknown>,
   secrets: string[],
-  extra?: { subjectFallback?: string },
+  extra?: { subjectFallback?: string; businessFiles?: true }, // SECONDFIRE: business-files
 ) {
   const { kind, source, defaults = {} } = descriptor;
   const keys = draftKeys(descriptor, args);
   const editable = new Set(Object.values(keys));
   const preserved = new Set(descriptor.preservedKeys ?? []);
+  const draftFiles = extra?.businessFiles ? parseOutgoingDraftFiles(args.files) : []; // SECONDFIRE: business-files
+  if (draftFiles === undefined) return undefined;
   // Attachments, HTML bodies and other options stay on the full approval card.
   if (
     Object.entries(args).some(([key, value]) => {
       if (editable.has(key)) return false;
+      if (extra?.businessFiles && key === "files") return false; // SECONDFIRE: business-files
       if (Object.hasOwn(defaults, key) && matchesDefault(defaults[key]!, value)) return false;
       if (preserved.has(key)) {
         if (typeof value === "boolean") return false;
@@ -821,14 +847,24 @@ function previewOutgoingDraft(
     ...(keys.to ? { to } : {}),
     ...(cc !== undefined ? { cc } : {}),
     ...(bcc !== undefined ? { bcc } : {}),
-    body: kind === "email" && !Object.hasOwn(args, keys.body) ? "" : args[keys.body],
+    body:
+      kind === "email" && !Object.hasOwn(args, keys.body)
+        ? ""
+        : (args[keys.body] ?? (draftFiles.length > 0 ? "" : undefined)), // SECONDFIRE: business-files
     ...(keys.subject ? { subject } : {}),
     ...(keys.replyTo ? { replyTo: args[keys.replyTo] } : {}),
+    ...(kind === "message" && draftFiles.length > 0 ? { files: draftFiles } : {}), // SECONDFIRE: business-files
   };
   // A redacted preview must never stand in for the exact message the person reviews.
   if (
     Object.values(values).some(
       (value) => typeof value === "string" && value !== redactSecrets(value, secrets),
+    ) ||
+    draftFiles.some(
+      // SECONDFIRE: business-files
+      (file) =>
+        file.name !== redactSecrets(file.name, secrets) ||
+        file.type !== redactSecrets(file.type, secrets),
     )
   )
     return undefined;
