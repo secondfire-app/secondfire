@@ -107,6 +107,8 @@ describe("DaytonaSandboxProvider", () => {
         // SECONDFIRE: agent-desktop
         actual = actual.replaceAll("/tmp/secondfire-desktop/desktop-assignments", registry);
       }
+      // SECONDFIRE: agent-desktop
+      actual = actual.replaceAll("/tmp/secondfire-desktop", path.join(registry, "desktop"));
       const result = await run("bash", ["-c", `flock() { :; }\n${actual}`]);
       return { exitCode: 0, result: result.stdout };
     });
