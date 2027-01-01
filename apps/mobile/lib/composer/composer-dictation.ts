@@ -346,11 +346,12 @@ export function useComposerDictation({
             if (session.current !== mine) return;
             mine.transcribing = false;
             setStatus("listening");
-          } catch (error) {
+          } catch {
+            // SECONDFIRE: translations
             if (end(mine)) {
               Alert.alert(
                 t`Could not download the offline speech model`,
-                errorText(error, t`Try again later.`),
+                t`Try again later.`, // SECONDFIRE: translations
               );
             }
             return;

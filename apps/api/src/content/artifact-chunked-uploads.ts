@@ -7,10 +7,23 @@ import {
   ATTACHMENT_UPLOAD_CHUNK_BYTES,
   ATTACHMENT_UPLOAD_CHUNK_MAX_BYTES,
   attachmentMaxBytes,
-  attachmentSizeLabel,
   hasNoNulByte,
-} from "@secondfire/contracts";
-import { AttachmentValidationError, ClientError } from "@secondfire/core";
+} from "@secondfire/contracts"; // SECONDFIRE: translations
+import {
+  ATTACHMENT_UPLOAD_CHUNK_EMPTY,
+  ATTACHMENT_UPLOAD_CHUNK_TOO_LARGE,
+  ATTACHMENT_UPLOAD_COMPLETION_INVALID,
+  ATTACHMENT_UPLOAD_INVALID,
+  ATTACHMENT_UPLOAD_PART_INVALID,
+  ATTACHMENT_UPLOAD_RATE_LIMITED,
+  ATTACHMENT_UPLOAD_RECEIPT_INVALID,
+  ATTACHMENT_UPLOAD_SESSION_INVALID,
+  ATTACHMENT_UPLOAD_SIZE_MISMATCH,
+  ATTACHMENT_UPLOAD_TOO_LARGE,
+  ATTACHMENT_UPLOAD_TOO_MANY_PARTS,
+  AttachmentValidationError,
+  ClientError,
+} from "@secondfire/core"; // SECONDFIRE: translations
 import { deriveKey, signedToken } from "@secondfire/core/node/signed-token";
 import type { PrismaClient } from "@secondfire/db";
 import { IsolationError, runAsSystem, runAsTenant } from "@secondfire/db";
@@ -247,7 +260,7 @@ export function mountChunkedArtifactUploadRoutes(
     if (!allowed) {
       throw new ClientError(
         "TOO_MANY_REQUESTS",
-        "Too many attachment upload requests. Wait a few minutes and try again.",
+        ATTACHMENT_UPLOAD_RATE_LIMITED, // SECONDFIRE: translations
       );
     }
   }
@@ -303,7 +316,7 @@ export function mountChunkedArtifactUploadRoutes(
       if (auth instanceof Response) return auth;
       await enforceUploadRateLimit(auth.userId, "init", CHUNKED_UPLOAD_INIT_RATE_LIMIT);
       const parsed = InitUploadSchema.safeParse(await readJsonBody(c));
-      if (!parsed.success) return c.json({ error: "Invalid attachment upload." }, 400);
+      if (!parsed.success) return c.json({ error: ATTACHMENT_UPLOAD_INVALID }, 400); // SECONDFIRE: translations
       const input = parsed.data;
       if (
         Boolean(input.botId) === Boolean(input.groupId) ||
@@ -311,11 +324,11 @@ export function mountChunkedArtifactUploadRoutes(
         !hasNoNulByte(input.mimeType) ||
         (input.pointSource && input.mimeType !== "image/png")
       ) {
-        return c.json({ error: "Invalid attachment upload." }, 400);
+        return c.json({ error: ATTACHMENT_UPLOAD_INVALID }, 400); // SECONDFIRE: translations
       }
       if (input.size > maxBytes) {
         return c.json(
-          { error: `Attachment exceeds the ${attachmentSizeLabel(maxBytes)} limit` },
+          { error: ATTACHMENT_UPLOAD_TOO_LARGE }, // SECONDFIRE: translations
           413,
         );
       }
@@ -323,7 +336,7 @@ export function mountChunkedArtifactUploadRoutes(
       const chunkSize = Math.min(input.chunkSize ?? ATTACHMENT_UPLOAD_CHUNK_BYTES, maxBytes);
       const partCount = Math.ceil(input.size / chunkSize);
       if (partCount < 1 || partCount > MAX_PARTS) {
-        return c.json({ error: "Attachment requires too many parts." }, 400);
+        return c.json({ error: ATTACHMENT_UPLOAD_TOO_MANY_PARTS }, 400); // SECONDFIRE: translations
       }
       const botId = await runAsTenant(auth, async () => {
         const target = { botId: input.botId, groupId: input.groupId };
@@ -377,23 +390,23 @@ export function mountChunkedArtifactUploadRoutes(
         request.headers.get("content-type") !== "application/octet-stream" ||
         !request.body
       ) {
-        return c.json({ error: "Invalid attachment upload part." }, 400);
+        return c.json({ error: ATTACHMENT_UPLOAD_PART_INVALID }, 400); // SECONDFIRE: translations
       }
       await enforceUploadRateLimit(auth.userId, "part", CHUNKED_UPLOAD_PART_RATE_LIMIT);
       const chunkMax = Math.min(ATTACHMENT_UPLOAD_CHUNK_MAX_BYTES, maxBytes);
       if (Number(request.headers.get("content-length") ?? 0) > chunkMax) {
-        return c.json({ error: "Upload chunk is too large." }, 413);
+        return c.json({ error: ATTACHMENT_UPLOAD_CHUNK_TOO_LARGE }, 413); // SECONDFIRE: translations
       }
       let size = 0;
       const bounded = async function* () {
         for await (const chunk of request.body!) {
           size += chunk.byteLength;
           if (size > chunkMax) {
-            throw new AttachmentValidationError("Upload chunk is too large.");
+            throw new AttachmentValidationError(ATTACHMENT_UPLOAD_CHUNK_TOO_LARGE); // SECONDFIRE: translations
           }
           yield chunk;
         }
-        if (size === 0) throw new AttachmentValidationError("Upload chunk is empty.");
+        if (size === 0) throw new AttachmentValidationError(ATTACHMENT_UPLOAD_CHUNK_EMPTY); // SECONDFIRE: translations
       };
       const cleanupContext = createAdapterContext(
         auth,
@@ -421,7 +434,7 @@ export function mountChunkedArtifactUploadRoutes(
               existing &&
               (existing.spaceId !== auth.spaceId || existing.userId !== auth.userId)
             ) {
-              throw new AttachmentValidationError("Invalid attachment upload part.");
+              throw new AttachmentValidationError(ATTACHMENT_UPLOAD_PART_INVALID); // SECONDFIRE: translations
             }
             const priorStorageKey = existing?.storageKey ?? null;
             await tx.artifactUploadPart.upsert({
@@ -489,10 +502,10 @@ export function mountChunkedArtifactUploadRoutes(
       const uploadId = c.req.param("uploadId");
       activeUploadId = uploadId;
       const session = verifySession(c, auth, uploadId);
-      if (!session) return c.json({ error: "Invalid or expired upload session." }, 400);
+      if (!session) return c.json({ error: ATTACHMENT_UPLOAD_SESSION_INVALID }, 400); // SECONDFIRE: translations
       const parsed = CompleteUploadSchema.safeParse(await readJsonBody(c));
       if (!parsed.success || parsed.data.parts.length !== session.partCount) {
-        return c.json({ error: "Invalid attachment upload completion." }, 400);
+        return c.json({ error: ATTACHMENT_UPLOAD_COMPLETION_INVALID }, 400); // SECONDFIRE: translations
       }
       const seen = new Set<number>();
       let totalSize = 0;
@@ -506,7 +519,7 @@ export function mountChunkedArtifactUploadRoutes(
           verified.partNumber !== entry.partNumber ||
           seen.has(entry.partNumber)
         ) {
-          return c.json({ error: "Invalid attachment upload part receipt." }, 400);
+          return c.json({ error: ATTACHMENT_UPLOAD_RECEIPT_INVALID }, 400); // SECONDFIRE: translations
         }
         seen.add(entry.partNumber);
         totalSize += verified.size;
@@ -522,7 +535,7 @@ export function mountChunkedArtifactUploadRoutes(
         totalSize > maxBytes ||
         verifiedParts.some((part, index) => part.partNumber !== index + 1)
       ) {
-        return c.json({ error: "Uploaded parts do not match expected size." }, 400);
+        return c.json({ error: ATTACHMENT_UPLOAD_SIZE_MISMATCH }, 400); // SECONDFIRE: translations
       }
 
       cleanupContext = createAdapterContext(

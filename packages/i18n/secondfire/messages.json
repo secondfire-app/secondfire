@@ -8046,6 +8046,102 @@
     "NoNn3a": {
       "message": "You're out of this month's included usage, which pays for computer time.",
       "translation": "Hai esaurito l’uso incluso di questo mese, che paga il tempo al computer."
+    },
+    "6PXkS6": {
+      "message": "Prompt cache reset",
+      "translation": "Cache del prompt azzerata"
+    },
+    "Ni8k9m": {
+      "message": "Switching models means the next reply may take longer and use more tokens.",
+      "translation": "Cambiare modello può far durare di più la risposta successiva e usare più token."
+    },
+    "CPfur-": {
+      "message": "Try again later.",
+      "translation": "Riprova più tardi."
+    },
+    "jzYFVO": {
+      "message": "The provider rejected your credentials or quota. Check your key or billing, then save to reconnect.",
+      "translation": "Il fornitore ha rifiutato le credenziali o la quota. Controlla la chiave o la fatturazione, poi salva per riconnetterti."
+    },
+    "5Rf9e8": {
+      "message": "AI included. Bring your own AI anytime.",
+      "translation": "IA inclusa. Puoi usare una tua IA quando vuoi."
+    },
+    "EmLk7m": {
+      "message": "That card isn’t eligible for a free trial, so your trial was cancelled at $0. Choose a plan below to subscribe immediately.",
+      "translation": "Questa carta non può avere una prova gratuita, quindi la prova è stata annullata a 0 $. Scegli un piano qui sotto per abbonarti subito."
+    },
+    "nt3Dij": {
+      "message": "Too many attachment uploads. Wait a few minutes and try again.",
+      "translation": "Troppe richieste di caricamento degli allegati. Attendi qualche minuto e riprova."
+    },
+    "EUEQIc": {
+      "message": "The attachment upload is not valid.",
+      "translation": "Il caricamento dell'allegato non è valido."
+    },
+    "n66lDF": {
+      "message": "The attachment exceeds the size limit.",
+      "translation": "L'allegato supera il limite di dimensione."
+    },
+    "62778B": {
+      "message": "The attachment needs too many parts.",
+      "translation": "L'allegato ha bisogno di troppe parti."
+    },
+    "gYa8fg": {
+      "message": "The attachment part is not valid.",
+      "translation": "La parte dell'allegato non è valida."
+    },
+    "QGLkBw": {
+      "message": "The upload piece is too large.",
+      "translation": "Il pezzo caricato è troppo grande."
+    },
+    "SemrUQ": {
+      "message": "The upload piece is empty.",
+      "translation": "Il pezzo caricato è vuoto."
+    },
+    "yAq3JT": {
+      "message": "The upload session is not valid or has expired.",
+      "translation": "La sessione di caricamento non è valida o è scaduta."
+    },
+    "mjFUSy": {
+      "message": "The attachment upload could not be finished.",
+      "translation": "Non è stato possibile completare il caricamento dell'allegato."
+    },
+    "8ZIBgF": {
+      "message": "The attachment part receipt is not valid.",
+      "translation": "La ricevuta della parte dell'allegato non è valida."
+    },
+    "lPD6cs": {
+      "message": "The uploaded parts do not match the expected size.",
+      "translation": "Le parti caricate non corrispondono alla dimensione prevista."
+    },
+    "VrBkt2": {
+      "message": "This browser cannot verify the offline speech model.",
+      "translation": "Questo browser non può verificare il modello di dettatura non in linea."
+    },
+    "CUXJqZ": {
+      "message": "The offline speech model failed its integrity check.",
+      "translation": "Il controllo del modello di dettatura non in linea non è riuscito."
+    },
+    "iQzdIy": {
+      "message": "This browser cannot unpack the offline speech model.",
+      "translation": "Questo browser non può aprire il modello di dettatura non in linea."
+    },
+    "IvPN0D": {
+      "message": "The unpacked offline speech model exceeds the size limit.",
+      "translation": "Il modello di dettatura non in linea aperto supera il limite di dimensione."
+    },
+    "8m2U8m": {
+      "message": "The downloaded offline speech model exceeds the expected size.",
+      "translation": "Il modello di dettatura non in linea scaricato supera la dimensione prevista."
+    },
+    "tnEVCp": {
+      "message": "The offline speech model is not available.",
+      "translation": "Il modello di dettatura non in linea non è disponibile."
+    },
+    "oy2YmK": {
+      "message": "The offline speech model is unavailable on this device.",
+      "translation": "Il modello di dettatura non in linea non è disponibile su questo dispositivo."
     }
   },
   "ja": {

@@ -34,7 +34,7 @@ describe("verifyAndGunzipTinyAsr", () => {
         expectedSha256: "0".repeat(64),
         maxDecompressedBytes: 1024,
       }),
-    ).rejects.toThrow("TinyASR model integrity check failed for en-ru-uk.tzf.");
+    ).rejects.toThrow("SPEECH_MODEL_INTEGRITY"); // SECONDFIRE: translations
   });
 
   it("rejects gzip streams whose decompressed output exceeds maxDecompressedBytes", async () => {
@@ -49,6 +49,6 @@ describe("verifyAndGunzipTinyAsr", () => {
         expectedSha256,
         maxDecompressedBytes: 1024,
       }),
-    ).rejects.toThrow("Decompressed TinyASR model en-ru-uk.tzf exceeds size limit.");
+    ).rejects.toThrow("SPEECH_MODEL_UNPACK_TOO_LARGE"); // SECONDFIRE: translations
   });
 });

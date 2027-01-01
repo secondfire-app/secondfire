@@ -1,9 +1,16 @@
 import {
   readResponseWithin,
+  SPEECH_MODEL_DOWNLOAD, // SECONDFIRE: translations
+  SPEECH_MODEL_DOWNLOAD_TOO_LARGE,
+  SPEECH_MODEL_INTEGRITY,
+  SPEECH_MODEL_UNKNOWN,
+  SPEECH_MODEL_UNPACK,
+  SPEECH_MODEL_UNPACK_TOO_LARGE,
+  SPEECH_MODEL_UNVERIFIED,
   TINYASR_VAD_FILE,
   tinyAsrModelArtifact,
   tinyAsrModelUrl,
-} from "@secondfire/core";
+} from "@secondfire/core"; // SECONDFIRE: translations
 import { bestEffort } from "@secondfire/logging/best-effort";
 
 const CACHE_NAME = "rakazo-tinyasr-v1";
@@ -37,7 +44,7 @@ function toArrayBuffer(bytes: Uint8Array): ArrayBuffer {
 
 export async function sha256Hex(buffer: ArrayBuffer): Promise<string> {
   if (typeof crypto === "undefined" || !crypto.subtle) {
-    throw new Error("This browser cannot verify TinyASR model integrity.");
+    throw new Error(SPEECH_MODEL_UNVERIFIED); // SECONDFIRE: translations
   }
   const digest = await crypto.subtle.digest("SHA-256", buffer);
   return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
@@ -54,15 +61,15 @@ export async function verifyAndGunzipTinyAsr(
 ): Promise<ArrayBuffer> {
   const actualSha256 = await sha256Hex(compressed);
   if (actualSha256 !== options.expectedSha256.toLowerCase()) {
-    throw new Error(`TinyASR model integrity check failed for ${options.file}.`);
+    throw new Error(SPEECH_MODEL_INTEGRITY); // SECONDFIRE: translations
   }
   if (typeof DecompressionStream !== "function") {
-    throw new Error("This browser cannot decompress TinyASR models.");
+    throw new Error(SPEECH_MODEL_UNPACK); // SECONDFIRE: translations
   }
   const stream = new Blob([compressed]).stream().pipeThrough(new DecompressionStream("gzip"));
   const bytes = await readResponseWithin(new Response(stream), {
     maxBytes: options.maxDecompressedBytes,
-    tooLargeMessage: `Decompressed TinyASR model ${options.file} exceeds size limit.`,
+    tooLargeMessage: SPEECH_MODEL_UNPACK_TOO_LARGE, // SECONDFIRE: translations
     signal: options.signal,
   });
   return toArrayBuffer(bytes);
@@ -75,7 +82,7 @@ async function fetchModelBytes(
 ): Promise<ArrayBuffer> {
   const artifact = tinyAsrModelArtifact(file);
   if (!artifact) {
-    throw new Error(`Unknown TinyASR model artifact: ${file}`);
+    throw new Error(SPEECH_MODEL_UNKNOWN); // SECONDFIRE: translations
   }
   const url = tinyAsrModelUrl(artifact.file);
   const cache = await openCache();
@@ -101,13 +108,13 @@ async function fetchModelBytes(
   }
   const response = await fetch(url, { signal });
   if (!response.ok) {
-    throw new Error(`Could not download TinyASR model (${response.status}).`);
+    throw new Error(SPEECH_MODEL_DOWNLOAD); // SECONDFIRE: translations
   }
   const total = Number(response.headers.get("content-length")) || 0;
   onProgress?.(0, total);
   const bytes = await readResponseWithin(response, {
     maxBytes: artifact.gzipBytes,
-    tooLargeMessage: `Downloaded TinyASR model ${artifact.file} exceeds expected size.`,
+    tooLargeMessage: SPEECH_MODEL_DOWNLOAD_TOO_LARGE, // SECONDFIRE: translations
     signal,
   });
   const compressed = toArrayBuffer(bytes);

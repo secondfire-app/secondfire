@@ -9,7 +9,8 @@ import {
   localTranscriptionModel,
   localTranscriptionPrompted,
 } from "../../../lib/calls/tinyasr-preference";
-import { errorText } from "../../../lib/query/user-error";
+
+// SECONDFIRE: translations
 
 function formatMegabytes(bytes: number): string {
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
@@ -65,9 +66,9 @@ export function TinyAsrSetupDialog({
       localTranscriptionPrompted.set(true);
       onClose();
       onReady();
-    } catch (err) {
+    } catch {
       if (controller.signal.aborted) return;
-      setError(errorText(err, t`Could not download the offline speech model.`));
+      setError(t`Could not download the offline speech model.`); // SECONDFIRE: translations
     } finally {
       if (abortRef.current === controller) {
         abortRef.current = null;

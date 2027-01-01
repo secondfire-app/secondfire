@@ -2,7 +2,7 @@ import { useLingui } from "@lingui/react/macro";
 import { recognitionLocaleTag, resolveTinyAsrTarget } from "@secondfire/core";
 import { useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
-import { errorText } from "../../lib/api/user-error";
+// SECONDFIRE: translations
 import { deviceLanguage, getActiveUiLocale } from "../../lib/i18n/i18n";
 import {
   clearTinyAsrDownloads,
@@ -74,9 +74,9 @@ export function TinyAsrSettingsSection({
                 await saveTinyAsrEnabled(true);
                 setEnabled(true);
                 setCachedCount((await downloadedTinyAsrPackFiles()).length);
-              } catch (err) {
+              } catch {
                 setEnabled(false);
-                onError(errorText(err, t`Could not download the offline speech model.`));
+                onError(t`Could not download the offline speech model.`); // SECONDFIRE: translations
               } finally {
                 setDownloading(false);
               }

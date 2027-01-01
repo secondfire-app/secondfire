@@ -7,7 +7,8 @@ import {
   defaultLocalTranscriptionEngine,
   localTranscriptionModel,
 } from "../../lib/calls/tinyasr-preference";
-import { errorText } from "../../lib/query/user-error";
+
+// SECONDFIRE: translations
 
 function formatMegabytes(bytes: number): string {
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
@@ -69,10 +70,10 @@ export function TinyAsrSettingsRow() {
       );
       if (controller.signal.aborted) return;
       setCachedCount(await engine.cachedPackCount());
-    } catch (error) {
+    } catch {
       if (controller.signal.aborted) return;
       localTranscriptionModel.set("system");
-      toast.error(errorText(error, t`Could not download the offline speech model.`));
+      toast.error(t`Could not download the offline speech model.`); // SECONDFIRE: translations
     } finally {
       if (abortRef.current === controller) {
         abortRef.current = null;

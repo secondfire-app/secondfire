@@ -1,4 +1,11 @@
-import { TINYASR_VAD_FILE, tinyAsrModelArtifact, tinyAsrModelUrl } from "@secondfire/core";
+import {
+  SPEECH_MODEL_UNAVAILABLE,
+  SPEECH_MODEL_UNKNOWN,
+  speechModelFailure,
+  TINYASR_VAD_FILE,
+  tinyAsrModelArtifact,
+  tinyAsrModelUrl,
+} from "@secondfire/core"; // SECONDFIRE: translations
 import { bestEffort } from "@secondfire/logging/best-effort";
 
 type NativeTinyAsrModule = {
@@ -64,14 +71,14 @@ function ensureUncompressedFile(file: string): Promise<string> {
 
 async function downloadUncompressedFile(file: string): Promise<string> {
   const artifact = tinyAsrModelArtifact(file);
-  if (!artifact) throw new Error(`Unknown TinyASR model artifact: ${file}`);
+  if (!artifact) throw new Error(SPEECH_MODEL_UNKNOWN); // SECONDFIRE: translations
   const { Directory, File, Paths } = await loadFileSystem();
   const dir = new Directory(Paths.document, "tinyasr");
   if (!dir.exists) dir.create({ intermediates: true });
   const target = new File(dir, artifact.file);
   if (target.exists) return target.uri;
   const native = getNativeTinyAsrModule();
-  if (!native) throw new Error("TinyASR native module is unavailable.");
+  if (!native) throw new Error(SPEECH_MODEL_UNAVAILABLE); // SECONDFIRE: translations
   const gzFile = new File(dir, `${artifact.file}.gz`);
   if (gzFile.exists) gzFile.delete();
   try {
@@ -84,7 +91,7 @@ async function downloadUncompressedFile(file: string): Promise<string> {
     );
   } catch (error) {
     if (target.exists) target.delete();
-    throw error;
+    throw speechModelFailure(error); // SECONDFIRE: translations
   } finally {
     if (gzFile.exists) gzFile.delete();
   }
