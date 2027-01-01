@@ -57,12 +57,21 @@ class NoticeTest(unittest.TestCase):
 
 
 class SessionTest(unittest.IsolatedAsyncioTestCase):
+    async def test_private_session_rejects_alternate_planners_and_native_batches(self):
+        from freefall.config import Config
+
+        for options in (dict(escalate_model="openai-compatible:other"), dict(planner_tools="auto"),
+                        dict(planner_tools="on")):
+            with self.subTest(options=options), self.assertRaises(ValueError):
+                async with bridge.private_session(Config(provider="fake:demo", **options)):
+                    self.fail("An unapproved planner configuration opened a session")
+
     async def test_real_private_session_does_not_listen_or_post_during_preview(self):
         with tempfile.TemporaryDirectory() as home:
             for label, decision in (("Apri scheda D14", "allow"), ("Apri pagamento", "confirm"),
                                     ("Delete record", "confirm"), ("Sign document", "confirm"),
                                     ("Log in", "confirm"), ("Invia modulo", "confirm"),
-                                    ("Usuń", "confirm"), ("Empty Trash", "confirm")):
+                                    ("Usuń", "confirm"), ("Usun konto", "confirm"), ("Empty Trash", "confirm")):
                 image = Image.new("RGB", (240, 48), "white")
                 ImageDraw.Draw(image).text((40, 10), label, fill="black")
                 buffer = BytesIO()
