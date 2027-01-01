@@ -3,6 +3,55 @@ import { z } from "zod";
 const SingleEmail = z.email().max(254);
 const MAX_EMAIL_RECIPIENTS = 50;
 
+// SECONDFIRE: business-files
+/** A Telegram Business reply lists at most this many files, each within Telegram's own byte cap. */
+export const OUTGOING_DRAFT_FILES_MAX = 10;
+const OUTGOING_DRAFT_FILE_BYTES = 50_000_000;
+
+/** One file on a message draft. The yes covers this id together with the name, type, and size shown. */
+export const OutgoingDraftFile = z.strictObject({
+  id: z.string().trim().min(1).max(128),
+  name: z.string().trim().min(1).max(240),
+  type: z.string().trim().min(1).max(200),
+  size: z.number().int().nonnegative().max(OUTGOING_DRAFT_FILE_BYTES),
+});
+export type OutgoingDraftFile = z.infer<typeof OutgoingDraftFile>;
+
+const OutgoingDraftFiles = z.array(OutgoingDraftFile).max(OUTGOING_DRAFT_FILES_MAX);
+
+/** Files named on a tool call. A missing list is none. An unreadable list is refused. */
+export function parseOutgoingDraftFiles(value: unknown): OutgoingDraftFile[] | undefined {
+  if (value === undefined) return [];
+  const parsed = OutgoingDraftFiles.safeParse(value);
+  return parsed.success ? parsed.data : undefined;
+}
+
+/** The same files, in the same order, with the same name, type, and size. */
+export function sameOutgoingDraftFiles(
+  left: readonly OutgoingDraftFile[] | undefined,
+  right: readonly OutgoingDraftFile[] | undefined,
+): boolean {
+  const a = left ?? [];
+  const b = right ?? [];
+  return (
+    a.length === b.length &&
+    a.every(
+      (file, index) =>
+        file.id === b[index]?.id &&
+        file.name === b[index]?.name &&
+        file.type === b[index]?.type &&
+        file.size === b[index]?.size,
+    )
+  );
+}
+
+/** What the confirmer reads for one file: its name, type, and size, and nothing else. */
+export function outgoingDraftFileLine(
+  file: Pick<OutgoingDraftFile, "name" | "type" | "size">,
+): string {
+  return `${file.name} · ${file.type} · ${file.size}`;
+}
+
 export function parseEmailAddressList(value: string): string[] | undefined {
   const parts = value.split(",").map((part) => part.trim());
   if (parts.length === 0 || parts.length > MAX_EMAIL_RECIPIENTS) return undefined;
@@ -45,15 +94,16 @@ export const OutgoingDraftValues = z.discriminatedUnion("kind", [
       body: z.string().max(16_000),
     })
     .refine(({ subject, body }) => subject.trim().length > 0 || body.trim().length > 0),
-  z.strictObject({
-    kind: z.literal("message"),
-    // The connector owns its destination format. A review card takes one bounded, visible line.
-    to: z.string().min(1).max(254).regex(/^\S+$/),
-    body: z
-      .string()
-      .max(16_000)
-      .refine((body) => body.trim().length > 0),
-  }),
+  z
+    .strictObject({
+      kind: z.literal("message"),
+      // The connector owns its destination format. A review card takes one bounded, visible line.
+      to: z.string().min(1).max(254).regex(/^\S+$/),
+      body: z.string().max(16_000),
+      // A file-only Telegram reply has no text. The files are the rest of the same yes.
+      files: z.array(OutgoingDraftFile).max(OUTGOING_DRAFT_FILES_MAX).optional(), // SECONDFIRE: business-files
+    })
+    .refine((value) => value.body.trim().length > 0 || (value.files?.length ?? 0) > 0),
   z.strictObject({
     kind: z.literal("post"),
     // A public post has no recipient. A reply keeps the post it answers, which the card never edits.

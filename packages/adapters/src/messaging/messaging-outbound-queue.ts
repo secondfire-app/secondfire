@@ -31,6 +31,7 @@ import {
 } from "./messaging-delivery-status.js";
 import { attachmentLoader, fileArtifactId } from "./outbound-files.js";
 import { protectedOutboundSource } from "./secondfire-outbound-source.js"; // SECONDFIRE: data-levels
+import { businessQueueHoldsFile } from "./team-chat/secondfire-business-files.js"; // SECONDFIRE: business-files
 
 /**
  * Margin under vendor consecutive-outbound caps (sendblue enforces one hard):
@@ -578,7 +579,9 @@ export class MessagingOutboundQueue {
       await this.deps.jobs.cancelIn(tx, messagingSendJobKey(row.id));
       if (
         outcome.kind === "failed" &&
-        (attachmentName || (row.kind === "team" && fileArtifactId(row.idempotencyKey)))
+        (attachmentName || (row.kind === "team" && fileArtifactId(row.idempotencyKey))) &&
+        // A Business file that never left does not get a notice in the contact's chat.
+        !(row.threadId && businessQueueHoldsFile(row.threadId)) // SECONDFIRE: business-files
       ) {
         // The reply's text went out on its own rows; say the file did not follow instead of
         // dropping it silently. Keyed so it is recorded once, and given the file's place so the
@@ -788,6 +791,7 @@ export class MessagingOutboundQueue {
     if (!row.threadId) return { kind: "failed" };
     const provider = providerOfThreadId(row.threadId);
     const file = fileArtifactId(row.idempotencyKey) !== null;
+    if (file && businessQueueHoldsFile(row.threadId)) return { kind: "failed" }; // SECONDFIRE: business-files
     const group = row.kind === "group" || row.kind === "intro";
     const source =
       row.sourceMessageId && (group || file)

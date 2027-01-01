@@ -4,6 +4,7 @@ import type { MessageBlock } from "@secondfire/contracts";
 import {
   isValidOutgoingDraftValues,
   outgoingDraftAnswer,
+  outgoingDraftFileLine, // SECONDFIRE: business-files
   outgoingDraftPresentation,
 } from "@secondfire/contracts";
 import { askHasReversingMarks, hasReversingMarks, showReversingMarks } from "@secondfire/core"; // SECONDFIRE: reversing-marks
@@ -262,6 +263,14 @@ export function OutgoingDraftCard({
             ) : null}
           </div>
         )}
+        {/* SECONDFIRE: business-files */}
+        {values.kind === "message" && values.files && values.files.length > 0 ? (
+          <ul className="mt-2 space-y-1 text-body">
+            {values.files.map((file) => (
+              <li key={file.id}>{read(outgoingDraftFileLine(file))}</li>
+            ))}
+          </ul>
+        ) : null}
         <div className={isEmail ? "mt-3" : "mt-1"}>
           {open ? (
             // SECONDFIRE: reversing-marks

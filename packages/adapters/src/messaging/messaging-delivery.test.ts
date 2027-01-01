@@ -2425,6 +2425,81 @@ describe("deliverRun for team chat", () => {
     expect(t.world.externalMessages[0]!.status).toBe("delivered");
   });
 
+  // SECONDFIRE: business-files
+  function businessFiles(t: Setup, replies: Reply[]) {
+    teamChatRun(t.world, { replies });
+    const message = t.world.externalMessages[0]!;
+    message.replyThreadId = null;
+    message.externalConversation = {
+      id: "conv-biz-1",
+      provider: "telegram",
+      conversationId: "telegram:biz:conn-1:222",
+      botId: "bot-1",
+      userId: "user-1",
+    };
+  }
+
+  it.each([
+    [
+      "only a file",
+      [{ id: "m-1", blocks: [{ kind: "image" as const, artifactId: "art-1", name: "chart.png" }] }],
+    ],
+    [
+      "text and a file",
+      [
+        { id: "m-1", blocks: [{ kind: "image" as const, artifactId: "art-1", name: "chart.png" }] },
+        text("m-2", "Here is the chart."),
+      ],
+    ],
+    [
+      "more than one file",
+      [
+        {
+          id: "m-1",
+          blocks: [
+            { kind: "file" as const, artifactId: "art-1", name: "chart.png" },
+            { kind: "file" as const, artifactId: "art-2", name: "notes.txt" },
+          ],
+        },
+      ],
+    ],
+  ])("does not queue a Telegram Business reply that is %s", async (_label, replies) => {
+    const t = setup();
+    businessFiles(t, replies);
+    await t.delivery.deliverRun("run-1");
+    await t.delivery.deliverRun("run-1");
+    expect(t.world.outbound).toEqual([]);
+    expect(requests(t)).toEqual([]);
+    expect(t.world.externalMessages[0]!.status).toBe("delivered");
+  });
+
+  it("does not send a Telegram Business file when the queue repeats it", async () => {
+    const t = setup();
+    t.world.artifacts.push({
+      id: "art-1",
+      spaceId: "ws-1",
+      userId: "user-1",
+      name: "chart.png",
+      mimeType: "image/png",
+      storageKey: "key-1",
+    });
+    const threadId = "telegram:biz:conn-1:222";
+    const lane = threadLane(threadId);
+    await t.record(lane, [
+      {
+        idempotencyKey: "external-message:em-biz:file:art-1",
+        kind: "team",
+        threadId,
+        body: "",
+        sourceMessageId: "m-1",
+      },
+    ]);
+    await t.delivery.send([lane]);
+    expect(t.sendToThread).not.toHaveBeenCalled();
+    expect(t.artifacts.get).not.toHaveBeenCalled();
+    expect(statuses(t)).toEqual(["failed"]);
+  });
+
   it("answers once, in the thread the message came from, and never in the bot's 1:1 chat", async () => {
     const t = setup();
     teamChatRun(t.world, { replies: [text("m-1", "Here is the summary.")] });

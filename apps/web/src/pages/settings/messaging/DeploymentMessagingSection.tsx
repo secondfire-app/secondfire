@@ -33,6 +33,7 @@ import { SettingsGroup, SettingsRow } from "../../../components/settings/Setting
 import { useSave, useSpaceQueries } from "../../../lib/query/query";
 import { useSpaceRpc } from "../../../lib/query/space-rpc";
 import { errorText } from "../../../lib/query/user-error";
+import { setupGuide } from "../../auth/secondfire-setup-guides"; // SECONDFIRE: brand
 
 export function DeploymentMessagingSection({
   status,
@@ -61,7 +62,7 @@ export function DeploymentMessagingSection({
         <a
           className="underline underline-offset-2"
           // SECONDFIRE: brand
-          href="https://secondfire.app/docs/self-host-integrations/#messaging-apps"
+          href={setupGuide("self-host-integrations", "messaging-apps")}
           target="_blank"
           rel="noopener noreferrer"
         >

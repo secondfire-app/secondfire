@@ -1,4 +1,5 @@
 import type { AgentToolExecutionObserver, ConnectorCall } from "@secondfire/adapter-kit";
+import { parseOutgoingDraftFiles } from "@secondfire/contracts"; // SECONDFIRE: business-files
 import {
   approvalEffectStatusSources,
   approvalRuleLabel,
@@ -265,10 +266,17 @@ export async function gateToolCall(
       };
     }
     const trustedTo = businessChatRecipient(conversation);
-    if (args.to !== trustedTo) {
-      args = { ...args, to: trustedTo };
-      effectRequest = args;
+    const listedFiles = parseOutgoingDraftFiles(args.files); // SECONDFIRE: business-files
+    if (listedFiles === undefined) {
+      return {
+        result: refusal("business_files_invalid", "Each file needs its name, type, and size."),
+      };
     }
+    const patch: Record<string, unknown> = {};
+    if (args.to !== trustedTo) patch.to = trustedTo;
+    if (listedFiles.length > 0 && typeof args.message !== "string") patch.message = "";
+    if (Object.keys(patch).length > 0) effectRequest = args = { ...args, ...patch };
+    // SECONDFIRE: business-files
   }
 
   const mode = await approvalModeForRunContext(ctx);
