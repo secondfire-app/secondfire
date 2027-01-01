@@ -1822,7 +1822,7 @@ The Secondfire preset keeps theme preferences and reads old appearance settings.
 
 **Migration.** `20270130120000_koala_appearance`.
 
-**Tests.** `pnpm exec vitest run packages/secondfire-brand/src/auth-copy.test.ts apps/web/src/pages/auth/secondfire-auth-preset.test.ts apps/mobile/components/secondfire/workspace.test.tsx`. For the app icon, run `pnpm exec vitest run apps/web/src/pages/settings/secondfire-app-icon.test.tsx apps/web/src/pages/settings/AppIconPicker.test.tsx apps/desktop/src/main/system/app-icon.test.ts apps/mobile/lib/account/account-screen.test.tsx`. `node --test scripts/checks/secondfire-setup-doc-links.test.mjs` fails when the first-account, server-admin or messaging guide points at the original project.
+**Tests.** `pnpm exec vitest run packages/secondfire-brand/src/auth-copy.test.ts apps/web/src/pages/auth/secondfire-auth-preset.test.ts apps/mobile/components/secondfire/workspace.test.tsx`. For the app icon, run `pnpm exec vitest run apps/web/src/pages/settings/secondfire-app-icon.test.tsx apps/web/src/pages/settings/AppIconPicker.test.tsx apps/desktop/src/main/system/app-icon.test.ts apps/mobile/lib/account/account-screen.test.tsx`. `node --test scripts/checks/secondfire-setup-doc-links.test.mjs` fails when the first-account, server-admin or messaging guide leaves the one setup-guide address. That address opens the active-line pages until the site is published.
 
 **Decision.** On 16 December 2026 the owner chose Secondfire and `secondfire.app`. Keep package scopes, command names, identifiers, URL schemes, export formats, data paths and the installed Mac executable compatible. Keep upstream Lingui keys and apply the name to compiled values.
 
@@ -1860,6 +1860,7 @@ The bot identity is shared by the main run instructions, fallback and pilot chat
 - `apps/mobile/components/secondfire/preferences.tsx`
 - `apps/web/src/lib/preferences/secondfire-preferences.tsx`
 - `apps/web/src/pages/auth/secondfire-auth.tsx`
+- `apps/web/src/pages/auth/secondfire-setup-guides.ts` — The one address for the three setup guides. Change it here when the site is published.
 - `apps/web/src/pages/auth/secondfire-auth-preset.test.ts`
 - `apps/web/src/pages/settings/secondfire-app-icon.test.tsx`
 - `packages/secondfire-brand/`
@@ -1904,9 +1905,9 @@ The bot identity is shared by the main run instructions, fallback and pilot chat
 - `apps/web/src/main.tsx` — Applies the Koala name, favicon and renderer variant at web bootstrap.
 - `apps/api/src/integrations/plugin-submissions.ts` — Shows the product name on link previews and preserves the original technical registry in plugin IDs.
 - `apps/web/src/pages/auth/Auth.tsx` — Shows the wordmark once. The sign-in heading remains available to screen readers and stays visible when the button alone does not identify the action.
-- `apps/web/src/pages/auth/FirstAccountSetup.tsx` — Links the first-account setup guide to the published Secondfire page.
-- `apps/web/src/pages/settings/ServerAdminRow.tsx` — Links the server admin guide to the published Secondfire accounts page.
-- `apps/web/src/pages/settings/messaging/DeploymentMessagingSection.tsx` — Links self-hosted messaging setup to the published Secondfire integrations page.
+- `apps/web/src/pages/auth/FirstAccountSetup.tsx` — Links the first-account setup guide through the shared setup-guide address.
+- `apps/web/src/pages/settings/ServerAdminRow.tsx` — Links the server admin guide through the shared setup-guide address.
+- `apps/web/src/pages/settings/messaging/DeploymentMessagingSection.tsx` — Links self-hosted messaging setup through the shared setup-guide address.
 - `apps/web/src/components/integrations/skills-dialog.tsx` — Uses the optional plugin format link.
 - `apps/web/src/pages/plugins/github-import.tsx` — Uses the optional plugin format link.
 - `packages/core/src/integrations/mcp-source-presets.ts` — Suggests GitHub MCP as the name for new personal access tokens.

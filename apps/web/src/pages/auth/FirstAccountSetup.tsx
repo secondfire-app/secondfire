@@ -10,6 +10,7 @@ import {
   Input,
 } from "@secondfire/ui-web";
 import type { ReactNode } from "react";
+import { setupGuide } from "./secondfire-setup-guides"; // SECONDFIRE: brand
 
 export function FirstAccountSetupFields({
   setupToken,
@@ -45,7 +46,7 @@ export function FirstAccountSetupFields({
         <a
           className="text-body text-muted-foreground underline"
           // SECONDFIRE: brand
-          href="https://secondfire.app/docs/self-host-accounts/#first-account-setup-link"
+          href={setupGuide("self-host-accounts", "first-account-setup-link")}
         >
           <Trans>Get a setup link</Trans>
         </a>

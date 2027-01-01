@@ -5,6 +5,7 @@ import { Button, buttonVariants, useCopyText } from "@secondfire/ui-web";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { SettingsRow } from "../../components/settings/SettingsRows";
+import { setupGuide } from "../auth/secondfire-setup-guides"; // SECONDFIRE: brand
 
 export function ServerAdminRow({
   setup,
@@ -22,7 +23,7 @@ export function ServerAdminRow({
     <a
       className="text-body-sm underline underline-offset-2"
       // SECONDFIRE: brand
-      href="https://secondfire.app/docs/self-host-accounts/#server-admin-setup"
+      href={setupGuide("self-host-accounts", "server-admin-setup")}
       target="_blank"
       rel="noopener noreferrer"
     >
