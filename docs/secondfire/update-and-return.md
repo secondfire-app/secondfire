@@ -31,6 +31,8 @@ Going back does not undo everything. These stay as the new version left them:
 - **What was already sent out,** such as messages, mail and jobs of the worker.
 - **The tables that its migrations added.** `space-transfer`, which moves Spaces between installs, works only with the program of the same version as the tables of the database. The one from before refuses a table it does not know, so that nothing is left behind unnoticed. This is wanted, and it holds for every table a version adds. After going back, move a Space only once the newer version runs again.
 
+Before returning from 0.50.0 to the previous version, finish or cancel every open chunked upload, and do not leave any credit lot that is bound to a kind of spend. The previous version does not apply that bound and does not remove unfinished upload pieces.
+
 The table holds when `update-check.mjs` prints `Way back: open`. When it prints `Way back: ONLY UNTIL THE SITE OPENS`, the version of today cannot work with the new database. It lists why, and stops. After the site opens on such an update, only the backup is left: everything written after it is lost. Only the owner can accept that, with `--accept-no-return`.
 
 **The list of migrations.** A migration that removes something marks itself with `-- deferred` and waits for a later update, so that the version before it still works. Without `RAKAZO_DEPLOYED_MIGRATIONS` it waits only once, and every start of the api runs the migrations: the second start removes the data. In 0.42.0 it is `20270313000000_drop_trial_model_picker`, and 0.41.0 cannot sign anybody in without that column. So the list of the version in use goes in the new environment file, where every later start finds it. The scripts refuse an environment file without it.
