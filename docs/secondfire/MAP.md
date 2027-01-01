@@ -1807,7 +1807,7 @@ Every bot in the preset uses a soft shape with two short eyes in the picker, ros
 
 ## `startup-recovery` — Recover a missing web entry
 
-Web and Electron retry a failed entry module once per tab while online. A second failure or unavailable session storage leaves a manual retry. A slow download has no deadline. The first root change disarms recovery and clears its separate retry flag. Later chunks stay with the existing preload handler.
+Web and Electron retry a failed entry module once per tab while online. A second failure or unavailable session storage leaves a manual retry. The button shows when the browser is offline and becomes available again on reconnect. A slow download has no deadline. The first root change disarms recovery and clears its separate retry flag. Later chunks stay with the existing preload handler.
 
 ### Secondfire files
 

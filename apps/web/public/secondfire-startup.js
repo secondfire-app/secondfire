@@ -5,9 +5,11 @@
   if (!root || !entry) return;
 
   const key = "secondfire.startupRetry";
+  const connection = new AbortController();
   let notice;
   const rendered = new MutationObserver(() => {
     rendered.disconnect();
+    connection.abort();
     notice?.remove();
     entry.removeEventListener("error", recover);
     window.removeEventListener("online", recover);
@@ -36,7 +38,6 @@
       window.addEventListener("online", recover, { once: true });
     }
     notice ??= showRetry();
-    notice.querySelector("button").disabled = !navigator.onLine;
   }
 
   function showRetry() {
@@ -49,8 +50,17 @@
     panel.style.cssText = `position:fixed;inset:0;display:grid;place-content:center;justify-items:center;gap:16px;padding:24px;text-align:center;font:500 16px/1.5 system-ui;background:${background};color:${foreground}`;
     panel.textContent = italian ? "Impossibile caricare Secondfire." : "Secondfire couldn’t load.";
     const button = document.createElement("button");
-    button.style.cssText = `background:${foreground};color:${background};font:inherit;border:0;border-radius:8px;padding:10px 20px;cursor:pointer`;
-    button.textContent = italian ? "Riprova" : "Try again";
+    button.style.cssText = `background:${foreground};color:${background};font:inherit;border:0;border-radius:8px;padding:10px 20px`;
+    const retry = italian ? "Riprova" : "Try again";
+    const offline = italian ? "Senza rete" : "Offline";
+    function updateButton() {
+      button.disabled = !navigator.onLine;
+      button.style.cursor = button.disabled ? "default" : "pointer";
+      button.textContent = button.disabled ? offline : retry;
+    }
+    window.addEventListener("offline", updateButton, { signal: connection.signal });
+    window.addEventListener("online", updateButton, { signal: connection.signal });
+    updateButton();
     button.onclick = () => {
       if (!root.hasChildNodes() && navigator.onLine) location.reload();
     };

@@ -19,6 +19,11 @@ test("a missing entry reloads once and leaves the next try to the user", async (
   await expect(retry).toBeVisible();
   expect(navigations).toBe(2);
   await captureScreenshot(page, testInfo, "startup-retry");
+  await page.context().setOffline(true);
+  await expect(page.getByRole("button", { name: "Offline" })).toBeDisabled();
+  await page.context().setOffline(false);
+  await expect(retry).toBeEnabled();
+  expect(navigations).toBe(2);
   await retry.click();
   await expect(page.locator("#root > *").first()).toBeAttached();
   expect(navigations).toBe(3);
