@@ -1,3 +1,4 @@
+import { resolveTinyAsrTarget } from "@secondfire/core";
 import {
   localDictationLanguageDownloadable,
   localDictationLanguageDownloading,
@@ -6,6 +7,7 @@ import {
 import { desktopBridge } from "../platform/desktop.js";
 import { DesktopSpeechRecognition } from "./desktop-speech.js";
 import type { DictationMode } from "./dictation.js";
+import { TinyAsrSpeechRecognition, tinyAsrSupported } from "./tinyasr-speech.js";
 
 export type LocalDictationOptions = {
   threadId?: string;
@@ -39,16 +41,29 @@ export function localDictation<Recognition extends LocalRecognition>(
     const required = await localOnly();
     if (!current()) return null;
     if (!required) return false;
-    const recognition = await localSpeechRecognition(recognizer(), language());
-    return recognition ?? localDictationUnavailable;
+    const lang = language();
+    const selected = recognizer();
+    const proven = await proveLocalRecognition(selected, lang);
+    if (!current()) return null;
+    if (proven) return proven;
+    const fallback = await fallbackLocalRecognition(selected, lang);
+    if (!current()) return null;
+    return fallback ?? localDictationUnavailable;
   };
 }
 
-async function localSpeechRecognition<Recognition extends LocalRecognition>(
+/** A recognizer that has proved it can hear `lang` without sending audio away. */
+async function proveLocalRecognition<Recognition extends LocalRecognition>(
   Ctor: LocalRecognitionConstructor<Recognition> | undefined,
   lang: string,
-) {
+): Promise<Recognition | string | undefined> {
   if (!Ctor) return;
+  if (sameConstructor(Ctor, TinyAsrSpeechRecognition)) {
+    if (!tinyAsrSupported() || !resolveTinyAsrTarget(lang)) return;
+    const rec = new Ctor();
+    rec.lang = lang;
+    return rec;
+  }
   try {
     const rec = new Ctor();
     if (!("processLocally" in rec)) return;
@@ -66,6 +81,47 @@ async function localSpeechRecognition<Recognition extends LocalRecognition>(
   } catch {
     return undefined;
   }
+}
+
+/**
+ * The selected engine could not prove itself. Another engine may hear this chat only when
+ * that engine is local too. A cloud recognizer is never the fallback.
+ */
+async function fallbackLocalRecognition<Recognition extends LocalRecognition>(
+  selected: LocalRecognitionConstructor<Recognition> | undefined,
+  lang: string,
+): Promise<Recognition | string | undefined> {
+  if (
+    !sameConstructor(selected, DesktopSpeechRecognition) &&
+    desktopBridge()?.speech?.startOnDevice &&
+    isRecognitionConstructor<Recognition>(DesktopSpeechRecognition)
+  ) {
+    const desktop = await proveLocalRecognition(DesktopSpeechRecognition, lang);
+    if (desktop) return desktop;
+  }
+  const browser = browserSpeechCtor<Recognition>();
+  if (browser && !sameConstructor(selected, browser)) return proveLocalRecognition(browser, lang);
+}
+
+function isRecognitionConstructor<Recognition extends LocalRecognition>(
+  ctor: unknown,
+): ctor is LocalRecognitionConstructor<Recognition> {
+  return typeof ctor === "function";
+}
+
+function sameConstructor(left: object | undefined, right: object): boolean {
+  return left === right;
+}
+
+function browserSpeechCtor<Recognition extends LocalRecognition>():
+  | LocalRecognitionConstructor<Recognition>
+  | undefined {
+  if (typeof window === "undefined") return;
+  const host = window as Window & {
+    SpeechRecognition?: LocalRecognitionConstructor<Recognition>;
+    webkitSpeechRecognition?: LocalRecognitionConstructor<Recognition>;
+  };
+  return host.SpeechRecognition ?? host.webkitSpeechRecognition;
 }
 
 export function localRecognitionError(local: boolean, code?: string) {

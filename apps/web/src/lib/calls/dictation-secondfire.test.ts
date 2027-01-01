@@ -1,11 +1,31 @@
 import { afterEach, expect, it, vi } from "vitest";
+import { DesktopSpeechRecognition } from "./desktop-speech.js";
 import { Dictation } from "./dictation.js";
+import { localTranscriptionModel } from "./tinyasr-preference.js";
+import { TinyAsrSpeechRecognition } from "./tinyasr-speech.js";
 
 afterEach(() => {
+  localTranscriptionModel.set("system");
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
   vi.useRealTimers();
 });
+
+function stubHost(language: string) {
+  vi.stubGlobal("navigator", {
+    language,
+    mediaDevices: { getUserMedia: vi.fn(async () => ({ getTracks: () => [{ stop: vi.fn() }] })) },
+  });
+  vi.stubGlobal("fetch", vi.fn());
+  vi.stubGlobal("WebAssembly", { validate: () => true });
+  vi.stubGlobal("Worker", class Worker {});
+  vi.stubGlobal("DecompressionStream", class DecompressionStream {});
+  vi.stubGlobal("localStorage", {
+    getItem: () => null,
+    setItem: () => undefined,
+    removeItem: () => undefined,
+  });
+}
 
 function stubRecorderFallback(fetchMock: ReturnType<typeof vi.fn>) {
   const track = { stop: vi.fn() };
@@ -70,3 +90,68 @@ it.each([true, false, undefined])(
     dictation.stop();
   },
 );
+
+it("starts the selected on-device engine for a private chat and a normal one", async () => {
+  stubHost("en-US");
+  vi.stubGlobal("window", {});
+  localTranscriptionModel.set("tinyasr");
+  const start = vi
+    .spyOn(TinyAsrSpeechRecognition.prototype, "start")
+    .mockImplementation(() => undefined);
+  const dictation = new Dictation();
+  await dictation.listen({ mode: "hold", localOnly: async () => true, onFinal: vi.fn() });
+  expect(start).toHaveBeenCalledOnce();
+  expect(start.mock.instances[0]?.lang.toLowerCase()).toContain("en");
+  expect(fetch).not.toHaveBeenCalled();
+  expect(navigator.mediaDevices.getUserMedia).not.toHaveBeenCalled();
+  expect(dictation.state.error).toBeUndefined();
+  dictation.stop();
+
+  await dictation.listen({ mode: "hold", localOnly: async () => false, onFinal: vi.fn() });
+  expect(start).toHaveBeenCalledTimes(2);
+  expect(start.mock.instances[1]?.lang.toLowerCase()).toContain("en");
+  expect(fetch).not.toHaveBeenCalled();
+  expect(dictation.state.error).toBeUndefined();
+  dictation.stop();
+});
+
+it("uses a verified desktop engine when the selected one cannot hear the language", async () => {
+  stubHost("eo");
+  const started: boolean[] = [];
+  vi.stubGlobal("window", {
+    rakazoDesktop: {
+      speech: {
+        startOnDevice: vi.fn(async () => {
+          started.push(true);
+          return true;
+        }),
+        onEvent: () => () => undefined,
+        stop: async () => undefined,
+        abort: async () => undefined,
+      },
+    },
+  });
+  localTranscriptionModel.set("tinyasr");
+  const tiny = vi.spyOn(TinyAsrSpeechRecognition.prototype, "start");
+  const desktop = vi.spyOn(DesktopSpeechRecognition.prototype, "start");
+  const dictation = new Dictation();
+  await dictation.listen({ mode: "hold", localOnly: async () => true, onFinal: vi.fn() });
+  expect(tiny).not.toHaveBeenCalled();
+  expect(desktop).toHaveBeenCalledOnce();
+  expect(started).toEqual([true]);
+  expect(fetch).not.toHaveBeenCalled();
+  expect(dictation.state.error).toBeUndefined();
+  dictation.stop();
+});
+
+it("refuses a private chat when no local engine is proven", async () => {
+  stubHost("eo");
+  vi.stubGlobal("window", {});
+  localTranscriptionModel.set("tinyasr");
+  const dictation = new Dictation();
+  await dictation.listen({ mode: "hold", localOnly: async () => true, onFinal: vi.fn() });
+  expect(dictation.state.error).toContain("solo sul dispositivo");
+  expect(navigator.mediaDevices.getUserMedia).not.toHaveBeenCalled();
+  expect(fetch).not.toHaveBeenCalled();
+  dictation.stop();
+});

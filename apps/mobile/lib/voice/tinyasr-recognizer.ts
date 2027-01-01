@@ -61,6 +61,12 @@ function createTinyAsrRecognizer(): SpeechRecognizer {
       return isTinyAsrNativeAvailable();
     },
 
+    // SECONDFIRE: local-voice
+    async proveLocalLanguage(lang: string) {
+      if (!isTinyAsrNativeAvailable() || !resolveTinyAsrTarget(lang)) return;
+      return lang;
+    },
+
     async requestPermissionsAsync() {
       const { AudioModule } = await import("expo-audio");
       const result = await AudioModule.requestRecordingPermissionsAsync();

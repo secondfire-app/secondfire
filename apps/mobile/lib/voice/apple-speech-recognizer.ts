@@ -78,6 +78,11 @@ export function getAppleSpeechRecognizer(): SpeechRecognizer {
       return Boolean(getNativeAppleSpeech());
     },
 
+    // SECONDFIRE: local-voice
+    async proveLocalLanguage(lang: string) {
+      return (await isAppleSpeechAnalyzerAvailable(lang)) ? lang : undefined;
+    },
+
     async requestPermissionsAsync() {
       const { AudioModule } = await import("expo-audio");
       const result = await AudioModule.requestRecordingPermissionsAsync();
