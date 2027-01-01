@@ -44,7 +44,8 @@ export function FirstAccountSetupFields({
         )}
         <a
           className="text-body text-muted-foreground underline"
-          href="https://github.com/elie222/rakazo/blob/main/docs/self-host-accounts.md#first-account-setup-link"
+          // SECONDFIRE: brand
+          href="https://secondfire.app/docs/self-host-accounts/#first-account-setup-link"
         >
           <Trans>Get a setup link</Trans>
         </a>

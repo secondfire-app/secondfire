@@ -60,7 +60,8 @@ export function DeploymentMessagingSection({
         ) : null}{" "}
         <a
           className="underline underline-offset-2"
-          href="https://github.com/elie222/rakazo/blob/main/docs/self-host-integrations.md#messaging-apps"
+          // SECONDFIRE: brand
+          href="https://secondfire.app/docs/self-host-integrations/#messaging-apps"
           target="_blank"
           rel="noopener noreferrer"
         >

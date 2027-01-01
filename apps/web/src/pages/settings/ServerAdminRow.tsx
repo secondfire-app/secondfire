@@ -21,7 +21,8 @@ export function ServerAdminRow({
   const guide = (
     <a
       className="text-body-sm underline underline-offset-2"
-      href="https://github.com/elie222/rakazo/blob/main/docs/self-host-accounts.md#server-admin-setup"
+      // SECONDFIRE: brand
+      href="https://secondfire.app/docs/self-host-accounts/#server-admin-setup"
       target="_blank"
       rel="noopener noreferrer"
     >
