@@ -1,6 +1,6 @@
-import { Text } from "./email-elements.js";
 import { emailText, greeting, message } from "./email.js";
 import { emailCopy } from "./email-copy/deployment-copy.js";
+import { Text } from "./email-elements.js";
 
 /** The deployment supplies the copy. Do not send people to another product's apps or channels. */
 export function secondfireWelcome(

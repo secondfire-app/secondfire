@@ -29,12 +29,12 @@ import {
   modelProviderAllowlist,
 } from "../../../models/model-provider-allowlist.js";
 import { modelProviderDefinition } from "../../../models/model-provider-registry.js";
+import { CLAUDE_CODE_PROVIDER_ID } from "../../../providers/cli-model/claude-code/provider-id.js";
 // SECONDFIRE: chatgpt-app-access
 import {
   modelProviderConfigured,
   OPENAI_CHATGPT_PROVIDER_ID,
 } from "../../../providers/model/openai-chatgpt/provider-id.js";
-import { CLAUDE_CODE_PROVIDER_ID } from "../../../providers/cli-model/claude-code/provider-id.js";
 import { MODEL_CONNECT_TIMEOUT_MS } from "../pi-runtime-limits.js";
 import { maximumModelCallCost } from "../usage/pi-usage.js";
 import { piBuiltinModels } from "./pi-builtin-models.js";

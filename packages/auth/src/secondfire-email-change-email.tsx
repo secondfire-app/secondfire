@@ -1,7 +1,7 @@
 /** @jsxRuntime automatic */
 import type { TransactionalEmail } from "@secondfire/adapter-kit";
-import { Text } from "./email-elements.js";
 import { Button, FinePrint, message } from "./email.js";
+import { Text } from "./email-elements.js";
 import { secondfireDisplayCopy } from "./secondfire-copy.js";
 
 const IT_COPY: Readonly<Record<string, string>> = {

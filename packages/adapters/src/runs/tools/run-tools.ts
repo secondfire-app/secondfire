@@ -44,13 +44,13 @@ import { recordOutsideText } from "../assembly/run-context.js";
 import { noteComputerTaskStep } from "../lifecycle/run-progress.js";
 import { logToolRefusal } from "../turn/tool-completion-audit.js";
 import { locationInputRefusal, refusal, refusalCode } from "../turn/tool-refusal.js";
+import { toolResultError } from "../turn/tool-result-error.js";
 import { gateToolCall } from "./freefall/approval.js"; // SECONDFIRE: freefall-engine
 import { computerRefusal } from "./freefall/computer-access.js"; // SECONDFIRE: freefall-engine
 import { navigationRoute } from "./freefall/navigation.js"; // SECONDFIRE: freefall-engine
 import { pilotCardStep, pilotRoute, pilotWork } from "./freefall/pilot-work.js"; // SECONDFIRE: freefall-engine
 import type { EngineRequest } from "./freefall/secondfire-engine.js"; // SECONDFIRE: freefall-engine
 import { navigationStep } from "./freefall/secondfire-engine.js"; // SECONDFIRE: freefall-engine
-import { toolResultError } from "../turn/tool-result-error.js";
 import { auditToolCall } from "./run-tool-audit.js";
 import type { ToolHandler } from "./run-tool-gate.js";
 import { prepareToolRequest, resolveToolRequest } from "./run-tool-request.js";

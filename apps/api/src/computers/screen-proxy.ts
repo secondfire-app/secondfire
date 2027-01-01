@@ -4,10 +4,8 @@ import {
   SCREEN_TARGET_ENDPOINT,
   SCREEN_VISITOR_HEADER, // SECONDFIRE: freefall-engine
 } from "@secondfire/core/node/screen-capability";
-import {
-  type PilotScreenUse,
-  SCREEN_KEY_HEADER,
-} from "@secondfire/core/node/secondfire-pilot-screen"; // SECONDFIRE: freefall-engine
+import type { PilotScreenUse } from "@secondfire/core/node/secondfire-pilot-screen"; // SECONDFIRE: freefall-engine
+import { SCREEN_KEY_HEADER } from "@secondfire/core/node/secondfire-pilot-screen"; // SECONDFIRE: freefall-engine
 import { secretEquals } from "@secondfire/core/node/secret-equals";
 import type { PrismaClient } from "@secondfire/db";
 import { computerServesBot, runAsSystem } from "@secondfire/db";

@@ -14,13 +14,13 @@ import {
 import { Platform } from "react-native";
 import { stopCallDictation } from "../calls/microphone-handoff-secondfire"; // SECONDFIRE: call-interrupt
 import { reportMobileError } from "../platform/monitoring";
-// SECONDFIRE: local-voice
-import type { DictationOptions, OnDeviceRecognizer } from "./on-device-language";
-import { localRecognitionStatusFor, prepareLocalRecognition } from "./on-device-language";
 import {
   getAppleSpeechRecognizer,
   isAppleSpeechAnalyzerAvailable,
 } from "./apple-speech-recognizer";
+// SECONDFIRE: local-voice
+import type { DictationOptions, OnDeviceRecognizer } from "./on-device-language";
+import { localRecognitionStatusFor, prepareLocalRecognition } from "./on-device-language";
 import { isTinyAsrNativeAvailable } from "./tinyasr-models";
 import { loadTinyAsrEnabled } from "./tinyasr-preference";
 import { getTinyAsrRecognizer } from "./tinyasr-recognizer";

@@ -10,8 +10,8 @@ import {
 } from "../api/session";
 import { authErrorText, authResponseErrorText, sessionSaveErrorText } from "../api/user-error";
 import { openInAppAuthSession } from "../platform/browser-auth";
-import { mobileReturns } from "../platform/secondfire-auth-returns"; // SECONDFIRE: distribution
 import { reportMobileError } from "../platform/monitoring";
+import { mobileReturns } from "../platform/secondfire-auth-returns"; // SECONDFIRE: distribution
 
 let inFlight = false;
 

@@ -15,8 +15,8 @@ import {
   modelConnectionNames,
   normalizeOpenAiCompatibleBaseUrl,
   OPENAI_COMPATIBLE_PROVIDER_ID,
-  retiringOpenAIModel, // SECONDFIRE: model-catalog
   providerDisplayName,
+  retiringOpenAIModel, // SECONDFIRE: model-catalog
   selectCompatibleModelCredential,
   visibleModelLabel,
   withConnectionName,
