@@ -95,13 +95,16 @@ it("starts the selected on-device engine for a private chat and a normal one", a
   stubHost("en-US");
   vi.stubGlobal("window", {});
   localTranscriptionModel.set("tinyasr");
-  const start = vi
-    .spyOn(TinyAsrSpeechRecognition.prototype, "start")
-    .mockImplementation(() => undefined);
+  const heard: string[] = [];
+  const start = vi.spyOn(TinyAsrSpeechRecognition.prototype, "start").mockImplementation(function (
+    this: TinyAsrSpeechRecognition,
+  ) {
+    heard.push(this.lang.toLowerCase());
+  });
   const dictation = new Dictation();
   await dictation.listen({ mode: "hold", localOnly: async () => true, onFinal: vi.fn() });
   expect(start).toHaveBeenCalledOnce();
-  expect(start.mock.instances[0]?.lang.toLowerCase()).toContain("en");
+  expect(heard[0]).toContain("en");
   expect(fetch).not.toHaveBeenCalled();
   expect(navigator.mediaDevices.getUserMedia).not.toHaveBeenCalled();
   expect(dictation.state.error).toBeUndefined();
@@ -109,7 +112,7 @@ it("starts the selected on-device engine for a private chat and a normal one", a
 
   await dictation.listen({ mode: "hold", localOnly: async () => false, onFinal: vi.fn() });
   expect(start).toHaveBeenCalledTimes(2);
-  expect(start.mock.instances[1]?.lang.toLowerCase()).toContain("en");
+  expect(heard[1]).toContain("en");
   expect(fetch).not.toHaveBeenCalled();
   expect(dictation.state.error).toBeUndefined();
   dictation.stop();
