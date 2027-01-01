@@ -3,8 +3,12 @@ import { listen, localRecognitionStatus, stop } from "./dictation";
 
 const secure = vi.hoisted(() => ({ value: null as string | null }));
 const expoStart = vi.hoisted(() => vi.fn());
+const platform = vi.hoisted(() => ({
+  OS: "ios" as "ios" | "android",
+  Version: "26" as string | number,
+}));
 
-vi.mock("react-native", () => ({ Platform: { OS: "ios", Version: "26" } }));
+vi.mock("react-native", () => ({ Platform: platform }));
 vi.mock("expo-secure-store", () => ({
   getItemAsync: async () => secure.value,
 }));
@@ -82,12 +86,13 @@ afterEach(() => {
   stop();
   secure.value = null;
   expoStart.mockClear();
+  platform.OS = "ios";
+  platform.Version = "26";
   delete (globalThis as { expo?: unknown }).expo;
 });
 
 it("uses Apple for both the check and the private listen on the same language", async () => {
-  const { Platform } = await import("react-native");
-  Platform.OS = "ios";
+  platform.OS = "ios";
   const start = installNative("apple");
   await expect(localRecognitionStatus("en-US")).resolves.toBe("ready");
   const onLocalUnavailable = vi.fn();
@@ -103,12 +108,11 @@ it("uses Apple for both the check and the private listen on the same language", 
 });
 
 it("uses TinyASR for a private chat and a normal one on iOS and Android", async () => {
-  const { Platform } = await import("react-native");
   secure.value = "tinyasr";
   for (const os of ["ios", "android"] as const) {
     stop();
-    Platform.OS = os;
-    Platform.Version = os === "android" ? 34 : "26";
+    platform.OS = os;
+    platform.Version = os === "android" ? 34 : "26";
     const start = installNative("tinyasr");
     const onLocalUnavailable = vi.fn();
     await listen({
