@@ -6,7 +6,7 @@ import { spawnSync } from "node:child_process";
 import { closeSync, openSync } from "node:fs";
 import { docker, duration, lines, listed, runDocker } from "./cutover-lib.mjs";
 import { query } from "./cutover-lib-database.mjs";
-import { pendingDrops, protectDrops } from "./update-lib-drops.mjs";
+import { pendingDrops, protectDrops } from "./update/update-lib-drops.mjs";
 
 const TRIAL = "update_trial";
 /** Written on the databases that these scripts make, so that they never drop another one. */

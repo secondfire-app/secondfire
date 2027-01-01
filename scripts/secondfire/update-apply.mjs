@@ -5,6 +5,7 @@ import { mkdirSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { closedState, docker, listed, startClosed } from "./cutover-lib.mjs";
+import { pendingDrops, protectDrops, returnToClose } from "./update/update-lib-drops.mjs";
 import {
   changedFiles,
   closedFor,
@@ -29,7 +30,6 @@ import {
   writeUpdate,
 } from "./update-lib.mjs";
 import { applied, judge, lastLines, saveDatabase } from "./update-lib-database.mjs";
-import { pendingDrops, protectDrops, returnToClose } from "./update-lib-drops.mjs";
 
 /** Restores the backup on trial and compares it with the database, as in the move. */
 function checkBackup({ project, expectDocker, inUse }, file) {

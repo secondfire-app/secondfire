@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
+import { pendingDrops, protectDrops } from "../update/update-lib-drops.mjs";
 import { applied, judge, readShape } from "../update-lib-database.mjs";
-import { pendingDrops, protectDrops } from "../update-lib-drops.mjs";
 
 export const pilotLogin = `
     INSERT INTO organization(id,name,slug,"createdAt") VALUES ('demo','Demo','demo',now());

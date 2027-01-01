@@ -3,6 +3,7 @@
 import { lines, listed, runDocker } from "./cutover-lib.mjs";
 import { attachedFiles } from "./cutover-lib-files.mjs";
 import { migrationsOfImage } from "./cutover-lib-version.mjs";
+import { pendingDrops, returnToClose } from "./update/update-lib-drops.mjs";
 import {
   inspect,
   LIST,
@@ -21,7 +22,6 @@ import {
   planMigrations,
   tryMigrations,
 } from "./update-lib-database.mjs";
-import { pendingDrops, returnToClose } from "./update-lib-drops.mjs";
 
 runUpdate({
   about: `Checks that an install can be updated, and that it can come back afterwards. It runs the

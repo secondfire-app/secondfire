@@ -1,5 +1,5 @@
 // The old image can run these before the trial records its baseline.
-import { query } from "./cutover-lib-database.mjs";
+import { query } from "../cutover-lib-database.mjs";
 
 const grants = "20270325000000_drop_computer_allowance_grants";
 const proof = "20270325000000_pilot_login_without_proof";
