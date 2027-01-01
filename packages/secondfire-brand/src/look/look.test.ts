@@ -92,3 +92,24 @@ it("serves the stylesheet rendered from these values", () => {
   const onDisk = readFileSync(fileURLToPath(new URL("./look.css", import.meta.url)), "utf8");
   expect(onDisk).toBe(renderLookCss());
 });
+
+it("keeps the Secondfire palette and radius on the default theme only", () => {
+  const css = renderLookCss();
+  const shared = css.split('html[data-look="new"][data-theme] {')[1]?.split("}")[0] ?? "";
+  expect(shared).not.toContain("--radius:");
+  expect(shared).not.toContain("--background:");
+  expect(css).toContain(
+    'html[data-look="new"]:not([data-ui-theme])[data-theme] {\n    --radius: 10px;',
+  );
+  expect(css).toContain('html[data-look="new"]:not([data-ui-theme])[data-theme="light"]');
+  expect(css).toContain('html[data-look="new"]:not([data-ui-theme])[data-theme="dark"]');
+  expect(css).toContain("--background: #f6f6f7;");
+  expect(css).toContain("--background: #18181b;");
+  expect(css).toContain("--look-frame: #e9e9ec;");
+  expect(css).toContain("--look-frame: #0e0e10;");
+  const chosen = css.split('html[data-look="new"][data-ui-theme] {')[1]?.split("}")[0] ?? "";
+  expect(chosen).toContain("--look-frame: var(--sidebar);");
+  expect(chosen).toContain("--look-page: var(--background);");
+  expect(chosen).not.toContain("--background:");
+  expect(chosen).not.toContain("--radius:");
+});
