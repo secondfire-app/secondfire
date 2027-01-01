@@ -31,7 +31,12 @@ import { reportClientError } from "../platform/monitoring";
 import type { RpcClient } from "../query/rpc.js";
 import { createSpaceRpc, selectedSpaceId } from "../query/rpc.js";
 import { errorText } from "../query/user-error";
-import { callDictationOptions, localDictationBlocksMic } from "./call-dictation-secondfire.js"; // SECONDFIRE: local-voice
+import {
+  callDictationOptions,
+  chooseCallAudio,
+  localDictationBlocksMic,
+  prepareCallInput,
+} from "./call-dictation-secondfire.js"; // SECONDFIRE: local-voice
 import { callAutoLanguage } from "./call-language-preference.js";
 import { pickUp } from "./call-pickup.js";
 import { registerCallRuntimeHooks, setActiveCall } from "./call-runtime-hooks.js";
@@ -56,7 +61,6 @@ import {
   recognitionLanguage,
   usesServerDictation,
 } from "./dictation.js";
-import { prepareCallDictation } from "./dictation-secondfire.js"; // SECONDFIRE: local-voice
 import type { LiveVoiceClient } from "./live-voice-client.js";
 import { claimVoiceMicrophone } from "./meeting-microphone.js";
 import { createCallLifecycle } from "./secondfire-call-lifecycle.js"; // SECONDFIRE: look
@@ -192,17 +196,8 @@ function syncLiveSecretPrompt(): void {
 let offlineDictation = false; // SECONDFIRE: local-voice
 export function startCall(call: StartCallOptions): void {
   if (isLeavingSession()) return; // SECONDFIRE: look
-  // SECONDFIRE: local-voice
-  let offline: boolean | undefined;
-  try {
-    offline = prepareCallDictation(call.realtime, () => recognitionLanguage());
-  } catch (error) {
-    toast.error(errorText(error, t`Microphone failed`));
-  }
-  if (offline === undefined) {
-    call.answered?.settle?.(false);
-    return;
-  }
+  const offline = prepareCallInput(() => recognitionLanguage(), call.answered); // SECONDFIRE: local-voice
+  if (offline === undefined) return;
   endCall();
   offlineDictation = offline; // SECONDFIRE: local-voice
   if (composerDictation.state.status === "listening") composerDictation.stop("cancel");
@@ -335,20 +330,27 @@ export function startCall(call: StartCallOptions): void {
     settleAnswered(false);
     endCall();
   };
+  const startAudio = () => chooseCallAudio(call, callRpc, offline, signal, startAudioMode); // SECONDFIRE: local-voice
   const ready = claimVoiceMicrophone(signal);
   if (ready)
     void ready.then(() => {
       if (!signal.aborted) startAudio();
     }, neverStarted);
   else startAudio();
-  function startAudio() {
+  function startAudioMode(realtime: boolean | null) {
+    // SECONDFIRE: local-voice
+    if (realtime === null) {
+      settleAnswered(false);
+      return dropCall();
+    }
     const hasSocket = typeof WebSocket !== "undefined";
-    if (call.realtime && (hasSocket || call.realtimeOnly)) {
+    // SECONDFIRE: local-voice
+    if (realtime && (hasSocket || call.realtimeOnly)) {
       liveMode = true;
       liveOnly = call.realtimeOnly === true;
       // Already picked up, so it connects rather than rings.
       if (call.answered) set({ phase: "thinking" });
-      const active = () => Boolean(state && callId === startedCallId);
+      const active = () => !signal.aborted && Boolean(state && callId === startedCallId); // SECONDFIRE: local-voice
       const end = (error?: string) => {
         if (!active()) return;
         liveMode = false;
@@ -357,9 +359,11 @@ export function startCall(call: StartCallOptions): void {
         endCall();
         if (error) toast.error(error);
       };
-      const fallback = (reason = "") => {
+      const fallback = (reason = "", localOnly = false) => {
+        // SECONDFIRE: local-voice
         if (!active() || !state) return;
-        if (liveOnly) {
+        if (liveOnly && !localOnly) {
+          // SECONDFIRE: local-voice
           end(reason || t`Could not start the call`);
           return;
         }
@@ -370,12 +374,13 @@ export function startCall(call: StartCallOptions): void {
       };
       if (!hasSocket) return fallback();
       const spaceId = callSpaceId;
+      const client = callRpc; // SECONDFIRE: local-voice
       const connect = () =>
         import("./live-voice-client.js")
           .then(async ({ startLiveVoiceSession }) => {
             // SECONDFIRE: local-voice
-            if (await callDictationOptions(call.threadId, call.botId).localOnly?.())
-              return fallback();
+            if (await callDictationOptions(client, call.threadId, call.botId, signal).localOnly?.())
+              return fallback("", offline);
             if (!active()) return;
             liveClient = startLiveVoiceSession({
               botId: call.botId,
@@ -703,7 +708,7 @@ async function openMic() {
       spaceId: callSpaceId,
       transcribe,
       // SECONDFIRE: local-voice
-      ...callDictationOptions(callThread.threadId, state.botId, feed?.controller.signal),
+      ...callDictationOptions(callRpc, callThread.threadId, state.botId, feed?.controller.signal),
       offlineDictation,
       ...(autoLanguage ? { autoLanguage } : {}),
       onFinal: (text) => void handleTranscript(text),

@@ -51,13 +51,8 @@ export function offlineRecognitionProblem(lang: string): string | undefined {
   if (!resolveTinyAsrTarget(lang)) return onDeviceDictationStopped("language");
 }
 
-export function prepareCallDictation(realtime: boolean | undefined, language: () => string) {
-  if (!choseOnDeviceDictation()) return false;
-  const problem = offlineRecognitionProblem(language());
-  if (problem) throw new Error(problem);
-  return !realtime || window.confirm(localVoiceMessage(realtimeMicrophoneConsent))
-    ? true
-    : undefined;
+export function confirmRealtimeMicrophone(): boolean {
+  return window.confirm(localVoiceMessage(realtimeMicrophoneConsent));
 }
 
 export type LocalDictationOptions = {
@@ -177,5 +172,7 @@ function browserSpeechCtor<Recognition extends LocalRecognition>():
 }
 
 export function localRecognitionError(local: boolean, code?: string) {
-  return local && code !== "not-allowed" ? localDictationUnavailable : undefined;
+  if (!local || code === "not-allowed") return;
+  const reason = onDeviceStopReason(code);
+  return reason === "start" ? localDictationUnavailable : onDeviceDictationStopped(reason);
 }

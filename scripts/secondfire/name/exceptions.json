@@ -928,7 +928,7 @@
   "apps/web/src/lib/bots/logo-avatar-render.test.tsx": "6 8390f9027a11f2137708ef5316e8175b072636cf534d34fedb197536a638eeb8 existing client or data fixture",
   "apps/web/src/lib/cache/local-cache.ts": "1 0950ce23a2a4e0c9783fdeb0fcb8b9aa528852414788e301a18e07c9966238ad persisted identifier or shared protocol",
   "apps/web/src/lib/calls/call-runtime-hooks.ts": "1 5d19ac01f85d221c211f38652de86d2dced7bba7f17b2dc467ef443911061fab persisted identifier or shared protocol",
-  "apps/web/src/lib/calls/call-session-secondfire.test.ts": "1 1c7aa392cab7a77cd8b958c54f0131df4c26e98d2eeaaef51e6aa551b55c8097 existing client or data fixture",
+  "apps/web/src/lib/calls/call-session-secondfire.test.ts": "1 da314f66a97d43dd1ee1b29a4bdd5edab3a7f361c10cc2c82e49c7553e507e81 existing client or data fixture",
   "apps/web/src/lib/calls/call-session.space-rpc.test.ts": "9 107e401a958377ead3d425c43fc6a35567a3e5d46f4df0c89c7ab2c5ffa3a76f existing client or data fixture",
   "apps/web/src/lib/calls/desktop-speech.test.ts": "2 1d9fb8bfbf2ac938bad474c88143e1d2621ec8d906640a429db140609da5cbef existing client or data fixture",
   "apps/web/src/lib/calls/dictation-secondfire.test.ts": "1 df51604ec103eb0f4a94daaf9b0699bc68dba920acf8adb87db832e4a2e2fe51 existing client or data fixture",

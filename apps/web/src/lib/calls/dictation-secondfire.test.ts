@@ -64,9 +64,14 @@ function stubRecorderFallback(fetchMock: ReturnType<typeof vi.fn>) {
   );
 }
 
-it.each([true, false, undefined])(
-  "opens only an available local recognizer when thread restriction is %s",
-  async (restricted) => {
+it.each([
+  { restricted: true, code: "language-not-supported", reason: "language" },
+  { restricted: true, code: "model-download", reason: "download" },
+  { restricted: false },
+  { restricted: undefined },
+] as const)(
+  "opens only an available local recognizer when required (%j)",
+  async ({ restricted, code, reason }) => {
     const fetchMock = vi.fn();
     stubRecorderFallback(fetchMock);
     const start = vi.fn();
@@ -76,7 +81,7 @@ it.each([true, false, undefined])(
       onerror?: (event: { error: string }) => void;
       start() {
         start(this.processLocally);
-        this.onerror?.({ error: "language-not-supported" });
+        this.onerror?.({ error: code ?? "language-not-supported" });
       }
     }
     vi.stubGlobal("window", { SpeechRecognition: Recognition });
@@ -95,7 +100,8 @@ it.each([true, false, undefined])(
       expect(fetchMock).not.toHaveBeenCalled();
       if (restricted) expect(start).toHaveBeenCalledWith(true);
       else expect(start).not.toHaveBeenCalled();
-      expect(dictation.state.error).toContain("solo sul dispositivo");
+      if (reason) expect(dictation.state.error).toBe(onDeviceDictationStopped(reason));
+      else expect(dictation.state.error).toContain("solo sul dispositivo");
     }
     dictation.stop();
   },
