@@ -3,7 +3,7 @@ import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { createServer } from "node:http";
 import type { AddressInfo, Socket } from "node:net";
-import type { Context } from "@earendil-works/pi-ai";
+import type { Api, Context, Model } from "@earendil-works/pi-ai";
 import { ClientError, deadlineSignal, withAbort } from "@secondfire/core";
 import { getLogger } from "@secondfire/logging";
 import type { PilotTurn } from "@secondfire/secondfire/runtime";
@@ -21,31 +21,35 @@ const CALL_MS = 30_000;
 const MAX_STRANGERS = 32;
 
 const ImageUrl = z.string().regex(/^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/]+={0,2}$/);
+const System = z.object({ role: z.literal("system"), content: z.string() });
+const Current = z.object({
+  role: z.literal("user"),
+  content: z.union([
+    z.string(),
+    z.array(
+      z.discriminatedUnion("type", [
+        z.object({ type: z.literal("text"), text: z.string() }),
+        // Only inline pixels: a link would make the provider or this worker fetch it.
+        z.object({ type: z.literal("image_url"), image_url: z.object({ url: ImageUrl }) }),
+      ]),
+    ),
+  ]),
+});
+// For a compact accessibility update Freefall includes one earlier text exchange.
+const Previous = z.object({ role: z.literal("user"), content: z.string() });
+const Plan = z.object({ role: z.literal("assistant"), content: z.string() });
 const ChatRequest = z.object({
   model: z.string(),
   stream: z.literal(true),
   max_tokens: z.number().int().min(1).max(4096),
   temperature: z.number().min(0).max(2).optional(),
-  messages: z.tuple([
-    z.object({ role: z.literal("system"), content: z.string() }),
-    z.object({
-      role: z.literal("user"),
-      content: z.union([
-        z.string(),
-        z.array(
-          z.discriminatedUnion("type", [
-            z.object({ type: z.literal("text"), text: z.string() }),
-            // Only inline pixels: a link would make the provider or this worker fetch it.
-            z.object({ type: z.literal("image_url"), image_url: z.object({ url: ImageUrl }) }),
-          ]),
-        ),
-      ]),
-    }),
-  ]),
+  messages: z.union([z.tuple([System, Current]), z.tuple([System, Previous, Plan, Current])]),
 });
 
-function callInput(request: z.infer<typeof ChatRequest>) {
-  const [system, user] = request.messages;
+function callInput(request: z.infer<typeof ChatRequest>, model: Model<Api>) {
+  const { messages } = request;
+  const system = messages[0];
+  const user = messages.length === 4 ? messages[3] : messages[1];
   const parts =
     typeof user.content === "string"
       ? [{ type: "text" as const, text: user.content }]
@@ -54,13 +58,38 @@ function callInput(request: z.infer<typeof ChatRequest>) {
           const [head, data] = part.image_url.url.split(",") as [string, string];
           return { type: "image" as const, data, mimeType: head.slice(5, -";base64".length) };
         });
+  const timestamp = Date.now();
   const context: Context = {
     systemPrompt: system.content,
-    messages: [{ role: "user", content: parts, timestamp: Date.now() }],
+    messages: [{ role: "user", content: parts, timestamp }],
   };
   const text = parts.map((part) => (part.type === "text" ? part.text : "")).join("");
+  const check = safetyCheck(text);
+  if (messages.length === 4) {
+    if (check) throw new Error("Unexpected history on a safety check");
+    context.messages.unshift(
+      { ...messages[1], timestamp },
+      {
+        role: "assistant",
+        content: [{ type: "text", text: messages[2].content }],
+        api: model.api,
+        provider: model.provider,
+        model: model.id,
+        stopReason: "stop",
+        timestamp,
+        usage: {
+          input: 0,
+          output: 0,
+          cacheRead: 0,
+          cacheWrite: 0,
+          totalTokens: 0,
+          cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0 },
+        },
+      },
+    );
+  }
   return {
-    check: safetyCheck(text),
+    check,
     call: { context, maxTokens: request.max_tokens, temperature: request.temperature },
   };
 }
@@ -180,7 +209,7 @@ export async function openModelBridge(
       const body = await readBody(request);
       const input = body && parsed(body);
       if (!input || input.model !== model) return;
-      const call = callInput(input);
+      const call = callInput(input, target.model);
       const { check } = call;
       const ahead = !planned && plans < 2 && /^press #\d+$/.test(check?.action ?? "");
       guards = !ahead && (check?.guards ?? false);

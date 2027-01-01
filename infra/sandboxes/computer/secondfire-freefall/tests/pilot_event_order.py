@@ -41,7 +41,8 @@ class EventOrder:
                      (request.get("postData") or "").startswith(gate.token + "-"))
         elif method in ("Network.loadingFinished", "Network.loadingFailed", "Network.responseReceived"):
             self.add(method, session=self.number("session", session), network=self.number("network", params["requestId"]),
-                     empty=params.get("response", {}).get("status") in (204, 205))
+                     empty=params.get("response", {}).get("status") in (204, 205),
+                     canceled=bool(params.get("canceled")), blocked=bool(params.get("blockedReason")))
         elif method == "Page.frameNavigated":
             frame = params["frame"]
             self.add(method, session=self.number("session", session), frame=self.number("frame", frame["id"]),

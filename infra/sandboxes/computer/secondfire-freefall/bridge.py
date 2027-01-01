@@ -204,6 +204,9 @@ async def run(request, home, execute):
 async def private_session(cfg):
     from freefall.server import Hub
 
+    # Only the selected model and the line protocol checked by the worker may run.
+    require(not cfg.escalate_model and cfg.planner_tools == "off")
+
     token = secrets.token_hex(32)
     server = PrivateServer(Hub(cfg, owner_token=token).websocket, open_timeout=2)
     a, b = socket.socketpair()
