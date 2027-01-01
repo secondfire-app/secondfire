@@ -4095,6 +4095,7 @@ Run `pnpm exec vitest run packages/adapters/src/runs/executor/executor-readonly-
 
 - `packages/adapters/src/runs/tools/run-tool-gate.ts` passes the existing script decision to `packages/adapters/src/approvals/approval-ask.ts`.
 - `packages/adapters/src/runs/executor/executor-readonly-approval.test.ts` supplies the executor fixture.
+- `packages/i18n/src/secondfire-freefall-actions.ts` translates the English fallback through `packages/i18n/secondfire/messages.json`, covered by `apps/web/src/lib/locale/trial-it-copy.test.ts`.
 
 ## `browser-work` — Permission for browser reads during one job
 

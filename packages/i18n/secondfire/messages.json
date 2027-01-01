@@ -2370,6 +2370,10 @@
       "message": "Draft updated. Review the new request.",
       "context": "replaces a superseded email confirmation",
       "translation": "Draft updated. Review the new request."
+    },
+    "IIgh6m": {
+      "message": "Run this browser script? You can only allow it once because permanent permission would also cover other scripts.",
+      "translation": "Run this browser script? You can only allow it once because permanent permission would also cover other scripts."
     }
   },
   "es": {
@@ -7822,6 +7826,10 @@
       "message": "Draft updated. Review the new request.",
       "context": "replaces a superseded email confirmation",
       "translation": "Bozza modificata. Controlla la nuova richiesta."
+    },
+    "IIgh6m": {
+      "message": "Run this browser script? You can only allow it once because permanent permission would also cover other scripts.",
+      "translation": "Eseguire questo script nel browser? Puoi consentirlo solo una volta perché un permesso permanente varrebbe anche per altri script."
     }
   },
   "ja": {
