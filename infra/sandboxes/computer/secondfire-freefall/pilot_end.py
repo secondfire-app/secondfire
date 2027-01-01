@@ -298,6 +298,12 @@ class Ends:
         """How a step ended, whatever the step was. This is the only place that says it, and has one rule: when nobody
         can tell how one part of it went, nobody can tell how it went. What the site said for certain is told all the
         same. `sure`: what only that step can know."""
+        # A frame that left its process can still send. Until that send is classified this is not done,
+        # and if the wait for it ended already the step is a doubt.
+        pending = getattr(self, "unclassified", None)
+        if pending and not (self.held or self.hand):
+            self.lose("leaving")
+            pending.clear()
         loose = done == "part" or not sure or bool(self.unasked())
         # The last time that anybody listens to the browser. What is read after it is all from the same moment.
         loose |= self.lines.slipped()
@@ -437,11 +443,28 @@ class Ends:
     def quiet(self, start, until):
         while True:
             now = time.monotonic()
+            pending = getattr(self, "unclassified", None)
+            held = self.held or getattr(self, "hand", None)
+            if pending is not None and held:
+                # Classified, or already on a card. What the frame sent as it went is not a doubt.
+                pending.clear()
             still = now >= min(self.last + QUIET_S, max(start, self.arrived) + MOST_S)
             until = max(until, self.until) if not self.lost else until
             waits = self.coming or self.leaving or self.arriving
             still = self.lines.settled() and still or now >= until + LEAVES_S
-            if still and (now >= until if waits else self.all_said(now)):
+            # The frame of this page can still send after its document is let through. The step is not done
+            # until that send is classified. The wait is the leave wait. A page still on its way is given up
+            # when this step already gives it up: waiting past that would call the step held.
+            open_leave = bool(pending) and not self.lost and not held
+            leave_by = min(pending.values()) + LEAVES_S if open_leave else now
+            gave_up = bool(waits) and now >= until
+            if open_leave and now < leave_by and not gave_up:
+                ready = False
+            elif open_leave and now >= leave_by:
+                ready = True
+            else:
+                ready = still and (now >= until if waits else self.all_said(now))
+            if ready:
                 return
             self.client.call("Browser.getVersion")
             self.decide()

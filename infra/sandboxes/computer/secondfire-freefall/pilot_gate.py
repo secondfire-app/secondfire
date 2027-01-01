@@ -129,6 +129,9 @@ class Gate(Ends):
         # Pages on their way, by the frame they go to. What the page before them sends as it goes away,
         # it sends when they arrive, however long that takes.
         self.coming, self.arrived, self.until = {}, 0, 0
+        # Frames of this page whose last send is not classified yet. Another tab is not this page,
+        # and a process that ends is not that classification.
+        self.unclassified = {}
         # Which part of a page each request is from.
         self.parts = {}
         # How each address of a frame inside a page was asked for.
@@ -208,6 +211,7 @@ class Gate(Ends):
         # a page that says it went well.
         self.went, self.onward, self.final, self.astray = None, None, None, None
         self.coming, self.until = {}, 0
+        self.unclassified = {}
 
     # -------------------------------------------------------------------------------- as long as the job
     def open(self):
@@ -509,6 +513,8 @@ class Gate(Ends):
             if params["sessionId"] in self.workers:
                 self.working = self.last + WORKER_S
             self.called = None
+            # The process can end before the document arrives. That is not the classification of what the
+            # frame it replaces still sends: that wait started when this page's frame was let through.
             for frame in [frame for frame, (_, at) in self.coming.items() if at == params["sessionId"]]:
                 del self.coming[frame]
         elif method == "Inspector.targetCrashed" and session in self.serving:
@@ -529,6 +535,13 @@ class Gate(Ends):
             if word == "gone":
                 self.gone.add(page)
             self.here.add((word, page))
+        elif method == "Page.frameDetached":
+            # Swapped for the next document: it is still on its way, and the one it replaces can still send.
+            # Removed from the page: a send that never comes is not a doubt.
+            if params.get("reason") == "remove":
+                frame = params["frameId"]
+                self.coming.pop(frame, None)
+                self.unclassified.pop(frame, None)
         elif method == "Page.frameNavigated":
             frame, self.going = params["frame"], False
             if session in self.at.values() and not frame.get("parentId"):
@@ -628,6 +641,21 @@ class Gate(Ends):
             del self.coming[frame]
         return bool(frames)
 
+    def on_the_way(self, frame, number, session):
+        """This frame is waiting for a document. The one it replaces may still send."""
+        self.coming[frame] = number, session
+        self.note_left(frame, session)
+
+    def note_left(self, frame, session):
+        """A frame of this page navigated. Its last send is not classified, so the step is not done yet.
+        Another tab, and a window that just opened, are not this page: their own sends are asked about apart."""
+        if not self.during or frame in (None, self.frame) or session is None:
+            return
+        if self.root.get(session) != self.target:
+            return
+        if not self.held:
+            self.unclassified.setdefault(frame, time.monotonic())
+
     def decide(self, all_of_them=False):
         waiting, self.waiting = self.waiting, []
         for since, params, session in waiting:
@@ -661,7 +689,7 @@ class Gate(Ends):
                 if session is not None and params.get("networkId"):
                     self.cleared.add((params["networkId"], params["request"]["method"], params["request"]["url"]))
                 if page:
-                    self.coming[params["frameId"]] = params["networkId"], session
+                    self.on_the_way(params["frameId"], params["networkId"], session)
                 if self.during and self.yes and (form or params["request"]["method"] not in READS):
                     self.leaving.append((params, session))
                 else:
@@ -773,7 +801,7 @@ class Gate(Ends):
         self.arriving.add(number)
         self.went = origin(hand.url), params["resourceType"] == "Document"
         if self.went[1] and hand.session is not None:
-            self.coming[params["frameId"]] = number, hand.session
+            self.on_the_way(params["frameId"], number, hand.session)
         self.until = max(self.until, time.monotonic() + ARRIVE_S)
         self.limit = max(self.limit, self.until + pilot_end.LEAVES_S)
         try:
@@ -933,6 +961,7 @@ class Gate(Ends):
             if wire == "differs" and self.take(params, session, form):
                 return False
             (self.held if wire == "differs" else self.aside).append(site)
+            self.unclassified.pop(params["frameId"], None)
             self.stop(params, session)
             return False
         # Telling another company about a visit is no reason to ask a person. Nor can they be asked for a page that
@@ -941,10 +970,12 @@ class Gate(Ends):
             if known or self.own_words.within(params):
                 self.stop(params, session, passing=passing and not later)
             self.aside.append(site)
+            self.unclassified.pop(params["frameId"], None)
             return False
         asks = self.draft and not self.yes and self.draft.judge(params, form, asks=True) != "other"
         if not (asks and self.take(params, session, form)):
             (self.aside if self.hand else self.held).append(site)
+            self.unclassified.pop(params["frameId"], None)
             self.stop(params, session)
         return False
 
