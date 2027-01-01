@@ -1,6 +1,6 @@
 /** @jsxRuntime automatic */
 import type { TransactionalEmail } from "@secondfire/adapter-kit";
-import { Text } from "react-email";
+import { Text } from "./email-elements.js";
 import { Button, FinePrint, message } from "./email.js";
 import { secondfireDisplayCopy } from "./secondfire-copy.js";
 

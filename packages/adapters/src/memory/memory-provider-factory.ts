@@ -10,7 +10,10 @@ import { settingsFieldProblem, visibleSettingsFields } from "@secondfire/core";
 import type { PrismaClient, ThreadEvents } from "@secondfire/db";
 import { accountPreferencesChangesScope, isOwnerRole, runAsSystem } from "@secondfire/db";
 import { bestEffort, getLogger } from "@secondfire/logging";
-import { readOrganizationMemoryProvider } from "../providers/memory/arkbrain/organization-memory.js"; // SECONDFIRE: memory
+import {
+  organizationMemorySecretKind,
+  readOrganizationMemoryProvider,
+} from "../providers/memory/arkbrain/organization-memory.js"; // SECONDFIRE: memory
 import {
   ACCOUNT_MEMORY_PROVIDER_KIND,
   isUnreadableAccountMemoryProvider,
@@ -310,7 +313,9 @@ async function recordAccountRefusal(
       prisma.secret.updateMany({
         where: {
           id: secretId,
-          kind: { in: ["memory-provider", ACCOUNT_MEMORY_PROVIDER_KIND] },
+          kind: {
+            in: ["memory-provider", ACCOUNT_MEMORY_PROVIDER_KIND, organizationMemorySecretKind],
+          },
           accountRefusedAt: null,
         },
         data: { accountRefusedAt: new Date() },
@@ -391,7 +396,18 @@ export class SpaceMemoryProviderResolver implements MemoryProviderResolver {
     if (!config) return null;
     if (config.createProvider) {
       // SECONDFIRE: memory
-      return { provider: await config.createProvider(), defaultScope: config.defaultMemoryScope };
+      const provider = await config.createProvider();
+      return {
+        provider: trackMemoryAccountRefusal(
+          this.prisma,
+          config.secretId,
+          config.changeScope,
+          config.accountRefusedAt !== null,
+          provider,
+          this.events,
+        ),
+        defaultScope: config.defaultMemoryScope,
+      };
     }
     const { settings } = config;
     if (memoryProviderRequiresPrivateEndpoint(config.provider, settings)) {

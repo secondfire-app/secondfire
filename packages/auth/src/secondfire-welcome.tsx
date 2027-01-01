@@ -1,4 +1,4 @@
-import { Text } from "react-email";
+import { Text } from "./email-elements.js";
 import { emailText, greeting, message } from "./email.js";
 import { emailCopy } from "./email-copy/deployment-copy.js";
 
