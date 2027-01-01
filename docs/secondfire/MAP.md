@@ -1069,7 +1069,8 @@ Whoever installs Secondfire can limit sign-up, workspace apps and upstream servi
 - `scripts/secondfire/rehearsal/client.mjs`
 - `scripts/secondfire/rehearsal/data.mjs`
 - `scripts/secondfire/rehearsal/fill-volume.pl`
-- `scripts/secondfire/rehearsal/guide.mjs`
+- `scripts/secondfire/rehearsal/guide.mjs` retries each disk reading three times in total for the timing report and marks missing readings unavailable. Installation and update space requirements still block unsafe runs.
+- `scripts/checks/secondfire-rehearsal.test.mjs` checks recovery and missing readings with `node --test scripts/checks/secondfire-rehearsal.test.mjs`.
 - `scripts/secondfire/rehearsal/previous-install.mjs`
 - `scripts/secondfire/rehearsal/run.mjs`
 - `scripts/secondfire/rehearsal/small-install.mjs`
