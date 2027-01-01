@@ -792,6 +792,7 @@ On phones, Take control uses its intrinsic width beside the status. The primary 
 
 ### Secondfire files
 
+- `packages/core/src/node/secondfire-desktop.test-support.ts` — Runs the image directory setup in a private test folder, including both names used by process matchers.
 - `packages/core/src/skills/secondfire-screen-coordinates.ts`
 - `packages/adapters/src/computers/screens/secondfire-model-screen.ts`
 - `packages/adapters/src/computers/screens/secondfire-model-screen.test.ts`
@@ -852,15 +853,18 @@ On phones, Take control uses its intrinsic width beside the status. The primary 
 - `infra/sandboxes/supervisor/src/routes.ts` — Restores former home paths when provisioning and resolves workspace aliases before file, shell, terminal and open actions.
 - `infra/sandboxes/supervisor/src/exec.ts`, `supervisor-logic.ts` and `screens.ts` in the same directory — Use the private mount, the image's configured command environment and neutral display runtime paths.
 - `infra/sandboxes/computer/control.py` — Allows the stable profile path and resolves the image's compatibility commands in its restricted search path.
-- `packages/core/src/node/desktop-runtime.test.ts` — Checks both VNC servers use the same capture options with compatible defaults.
+- `packages/core/src/node/terminal-server.test.ts` — Runs the lease and token tests under a private desktop so they cannot create a conflicting runtime directory.
+- `packages/core/src/node/desktop-runtime.test.ts` — Checks both VNC servers use the same capture options with compatible defaults. The browser restart, menu and screen portal tests run desktop setup in private directories.
 - `packages/core/src/node/control-x11vnc.ts` — Keeps the desktop capture options and log directory alongside keypad handling.
 - `packages/core/src/node/desktop-runtime.ts` and `packages/core/src/node/terminal-server.ts` — Start additional displays, share fast capture settings between view and control, and pass the desktop identity to interactive shells. Assigned browser profiles are scanned under the desktop runtime root.
 - `packages/adapters/src/computers/sandbox/exec-computer.ts`, `packages/adapters/src/computers/screens/computer-support.ts` and `packages/adapters/src/computers/screens/linux-desktop.ts` — Resolve alias paths for image-backed file and shell operations and desktop actions.
 - `packages/adapters/src/providers/computer/docker/docker-sandbox.ts` and `packages/adapters/src/providers/computer/railway/railway-sandbox.ts` — Preserve or translate alias paths at the provider boundary.
 - `packages/adapters/src/providers/computer/kubernetes/kubernetes-sandbox.ts` — Uses a neutral guest hostname in the shell.
+- `packages/adapters/src/providers/computer/kubernetes/kubernetes-sandbox.test.ts` — Exercises pod shutdown and storage accounting with the managed workspace path.
 - `packages/adapters/src/providers/computer/exe/exe-boot.ts`, `packages/adapters/src/providers/computer/incus/incus-sandbox.ts` and `packages/adapters/src/providers/computer/local-vm/apple-container-sandbox.ts` — Boot the image command under either name and use neutral instance names for Incus and Apple container.
 - `packages/adapters/src/providers/computer/instabox/instabox-sandbox.test-support.ts` — Tells the workspace link apart from the desktop folder link.
-- `packages/adapters/src/computers/screens/extra-displays.ts` and `packages/adapters/src/computers/screens/extra-displays.test.ts` — Use the desktop runtime directory and report PNG dimensions to the Linux desktop adapter.
+- `packages/adapters/src/computers/screens/linux-desktop.focus.test.ts` and `packages/adapters/src/providers/computer/daytona/daytona-sandbox.test.ts` — Run desktop commands inside each test’s temporary workspace.
+- `packages/adapters/src/computers/screens/extra-displays.ts` and `packages/adapters/src/computers/screens/extra-displays.test.ts` — Use the desktop runtime directory and report PNG dimensions to the Linux desktop adapter. The screenshot test checks cleanup inside its own runtime directory.
 - `packages/adapters/src/runs/assembly/run-instructions.prompt.ts` — Tells agents to use the persistent `$HOME`.
 - `packages/adapters/src/index.ts` and `apps/api/src/routes/computer.ts` — Resolve saved identities and validate upload paths against the same workspace rules.
 - `packages/adapters/src/browser/browser-tools.ts`, `packages/adapters/src/routines/routine-watch.ts` and `packages/adapters/src/runs/tools/run-tools-computer.ts` — Resolve aliases before enforcing upload and watch path scope. A watched path under a renamed home also passes the scope check made before the computer starts.
@@ -938,7 +942,7 @@ Run `node --test scripts/checks/secondfire-findings.test.mjs scripts/checks/comp
 
 ### Secondfire files
 
-- `.github/workflows/secondfire-checks.yml`
+- `.github/workflows/secondfire-checks.yml` — The script job runs the Compose allowlist across packages and the Linux desktop focus, runtime and terminal files once, outside the four unit shards. Kubernetes sandbox tests run with the other adapter unit tests.
 - `scripts/secondfire/checks/dom-isolation.ts` — Runs the desktop overlay and browser notifications with fresh windows to keep keyboard listeners and the query cache local to each suite.
 - `scripts/secondfire/checks/confirmation-paths.mjs`
 - `scripts/checks/secondfire-confirmation-paths.test.mjs`
@@ -1065,7 +1069,8 @@ Whoever installs Secondfire can limit sign-up, workspace apps and upstream servi
 - `scripts/secondfire/rehearsal/client.mjs`
 - `scripts/secondfire/rehearsal/data.mjs`
 - `scripts/secondfire/rehearsal/fill-volume.pl`
-- `scripts/secondfire/rehearsal/guide.mjs`
+- `scripts/secondfire/rehearsal/guide.mjs` retries each disk reading three times in total for the timing report and marks missing readings unavailable. Installation and update space requirements still block unsafe runs.
+- `scripts/checks/secondfire-rehearsal.test.mjs` checks recovery and missing readings with `node --test scripts/checks/secondfire-rehearsal.test.mjs`.
 - `scripts/secondfire/rehearsal/previous-install.mjs`
 - `scripts/secondfire/rehearsal/run.mjs`
 - `scripts/secondfire/rehearsal/small-install.mjs`
@@ -1143,7 +1148,7 @@ Whoever installs Secondfire can limit sign-up, workspace apps and upstream servi
 - `infra/compose/docker-compose.topology.yml` — Passes the install switches to the API.
 - `infra/compose/docker-compose.yml` — Passes the install switches to the API and uses the ownership scan for live bot homes.
 - `docs/self-host-production.md` — Names the image of the ownership scan and how to replace it.
-- `infra/updater/src/compose-env.test.ts` — Accounts for the pilot and optional Arkbrain overlays when checking the base stacks.
+- `infra/updater/src/compose-env.test.ts` — Checks both Freefall lists on the Pilot overlay and keeps them out of the base stacks.
 - `packages/adapters/src/server/server-foundation.ts` — Honors the messaging switch when the server is built.
 - `packages/core/src/index.ts` — Exports the `SECONDFIRE_*` / `KOALA_*` dual-read environment helpers.
 
@@ -4123,6 +4128,7 @@ A signed-in browser or installed Home Screen site can receive and test private b
 - `packages/adapter-kit/src/notifications.ts`, `packages/adapters/src/runs/turn/run-turn-pause.ts`, `packages/adapters/src/runs/tools/run-tool-questions.ts`, `packages/adapters/src/runs/tools/run-tools-secrets.ts` and `packages/adapters/src/runs/tools/freefall/card.ts` identify the exact card to recheck without changing native payloads.
 - `packages/adapters/src/notifications/push-token-store.ts` and `packages/adapters/src/notifications/expo-push.ts` share the existing API and worker delivery decisions. Without previews, `expo-push.ts` replaces the text for every channel in the recipient's language, which `packages/adapters/src/server/server-foundation.ts` reads from the account; the web channel reads the setting at each attempt, so a retry hides the bot's name too. The new channel generates VAPID headers and ciphertext with a lazy import and posts through the checked server transport.
 - `apps/web/src/pages/settings/AccountSettingsOverlay.tsx`, `apps/web/src/pages/shell/use-browser-notifications.ts` and `apps/web/src/lib/auth/sign-in-next.ts` add the device controls, avoid duplicate browser alerts and preserve group destinations after login.
+- `infra/updater/src/compose-env.test.ts` includes the three Web Push settings the transport reads by destructuring.
 - The four Compose configurations under `infra/compose` pass server settings. `docs/self-host-clients.md` links the guide. The adapters and i18n manifests and lockfile register the library, types and catalog.
 
 Run `pnpm exec vitest run packages/adapters/src/providers/notifications/web-push apps/web/src/pwa/secondfire-web-push.test.ts packages/adapters/src/notifications/expo-push.test.ts apps/web/src/pages/shell/use-browser-notifications.test.tsx` with the [local test database](LOCAL-DATABASE.md) and `VERIFY_DATABASE=1`. No test contacts a push service.

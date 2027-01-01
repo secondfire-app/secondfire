@@ -1,5 +1,6 @@
 import { execFile } from "node:child_process";
-import { chmodSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+// SECONDFIRE: agent-desktop
+import { chmodSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { promisify } from "node:util";
@@ -54,13 +55,16 @@ describe("observing an extra display", () => {
 
   it("keeps overlapping screenshots of one display apart and removes them", async () => {
     const bin = fakeTools();
-    // A display number no other test uses, so only this test's files are counted.
+    // SECONDFIRE: agent-desktop
+    const runtime = path.join(bin, "desktop");
     const displayNumber = 90_000 + process.pid;
-    const owned = () =>
-      readdirSync("/tmp/rakazo").filter((name) => name.startsWith(`observe-${displayNumber}-`));
-    mkdirSync("/tmp/rakazo", { recursive: true });
+    const script = observeExtraDisplayCommand({ display: ":7", displayNumber }).replaceAll(
+      "/tmp/secondfire-desktop",
+      runtime,
+    );
+    // SECONDFIRE: agent-desktop
     const observe = (char: string) =>
-      run("sh", ["-c", observeExtraDisplayCommand({ display: ":7", displayNumber })], {
+      run("sh", ["-c", script], {
         env: { ...process.env, PATH: `${bin}:${process.env.PATH}`, DISPLAY_CHAR: char },
       });
     const outputs = await Promise.all([observe("a"), observe("b")]);
@@ -69,7 +73,7 @@ describe("observing an extra display", () => {
       expect(Buffer.from(observed.image).toString()).toBe(char.repeat(500));
       expect(observed.cursor).toEqual({ x: 12, y: 34 });
     }
-    expect(owned()).toEqual([]);
+    expect(readdirSync(runtime)).toEqual([]); // SECONDFIRE: agent-desktop
   });
 });
 

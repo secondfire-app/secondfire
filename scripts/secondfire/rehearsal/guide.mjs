@@ -4,7 +4,7 @@ import { spawn } from "node:child_process";
 import { appendFileSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { expectDocker, PROJECT_LABEL } from "../cutover-lib.mjs";
-import { docker } from "./client.mjs";
+import { docker, wait } from "./client.mjs";
 
 const { env } = process;
 export const checkout = path.resolve(import.meta.dirname, "../../..");
@@ -53,14 +53,35 @@ export const assignments = (values) =>
     .map(([key, value]) => `${key}='${value}'\n`)
     .join("");
 
-function space() {
-  const free = docker(["run", "--rm", "debian:trixie-slim", "df", "-Pk", "/"]).split(/\s+/).at(-3);
-  const volumes = docker(["system", "df", "--format", "{{.Type}} {{.Size}}"])
-    .split("\n")
-    .find((line) => line.startsWith("Local Volumes"))
-    ?.split(" ")
-    .at(-1);
-  return { free: `${(Number(free) / 1024 ** 2).toFixed(1)} GB`, volumes };
+// Files can disappear while Docker scans a live volume. Only the timing report uses these readings.
+export async function space(command = docker, pause = wait) {
+  async function measure(read) {
+    for (let attempt = 0; attempt < 3; attempt++) {
+      if (attempt) await pause(500);
+      try {
+        const value = read();
+        if (value) return value;
+      } catch {
+        // Retry this reading without losing the other one.
+      }
+    }
+    return "unavailable";
+  }
+
+  const free = await measure(() => {
+    const kb = Number(
+      command(["run", "--rm", "debian:trixie-slim", "df", "-Pk", "/"]).split(/\s+/).at(-3),
+    );
+    if (Number.isFinite(kb)) return `${(kb / 1024 ** 2).toFixed(1)} GB`;
+  });
+  const volumes = await measure(() =>
+    command(["system", "df", "--format", "{{.Type}} {{.Size}}"])
+      .split("\n")
+      .find((line) => line.startsWith("Local Volumes"))
+      ?.split(" ")
+      .at(-1),
+  );
+  return { free, volumes };
 }
 
 export class Rehearsal {
@@ -105,7 +126,7 @@ echo "$(declare -p DB_OWNER DB_NAME 2>/dev/null)" > '${this.dir}/found'`;
     if (!/^OK$/m.test(output)) throw new Error("The shell of the guide did not print OK.");
     if (!allowFailure) this.found = readFileSync(`${this.dir}/found`, "utf8");
     const seconds = (this.finishedAt - this.startedAt) / 1000;
-    this.timings.push({ step: name, seconds, ...space() });
+    this.timings.push({ step: name, seconds, ...(await space()) });
     return output;
   }
 

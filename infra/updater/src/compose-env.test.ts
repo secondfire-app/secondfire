@@ -109,6 +109,11 @@ const DENIED = {
 /** Reads a source scan cannot see: names held in constants or read by third-party SDKs. */
 const INDIRECT = {
   shared: [
+    // SECONDFIRE: web-push
+    // The transport destructures these settings from its source.
+    "WEB_PUSH_CONTACT",
+    "WEB_PUSH_PRIVATE_KEY",
+    "WEB_PUSH_PUBLIC_KEY",
     // core/secrets-guard.ts resolves these by name.
     "SANDBOX_SUPERVISOR_TOKEN",
     "MEETING_SIGNING_KEY",
@@ -222,6 +227,12 @@ function expectedKeys(service: "api" | "worker", production = false): string[] {
     ...INDIRECT.shared,
     ...INDIRECT[service],
   ]);
+  // SECONDFIRE: install
+  const pilot = loadServices("../../apps/secondfire/docker-compose.pilot.yml");
+  for (const key of ["SECONDFIRE_FREEFALL_BOTS", "SECONDFIRE_FREEFALL_TARGETS"]) {
+    expect(pilot[service]?.environment?.[key]).toBe(`\${${key}:-}`);
+    expect(keys.delete(key)).toBe(true);
+  }
   for (const key of Object.keys(NOT_PASSED)) keys.delete(key);
   for (const key of DENIED[service]) keys.delete(key);
   if (!production) keys.delete("USER_DEVICE_FORWARD_ORIGIN");
