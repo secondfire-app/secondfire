@@ -160,6 +160,15 @@ export const cardSummary = (block?: Preview) => loginSummary(block) ?? pilotSend
 
 // Localize the view only. Keep the approved wire data unchanged.
 export function freefallPreview<T extends Preview>(block: T): T {
+  // SECONDFIRE: browser-consent
+  if (
+    block.text ===
+    "Run this browser script? You can only allow it once because permanent permission would also cover other scripts."
+  )
+    return {
+      ...block,
+      text: t`Run this browser script? You can only allow it once because permanent permission would also cover other scripts.`,
+    };
   const pilot = pilotCardView(block);
   if (pilot) return { ...block, ...pilot };
   if (!block.engineExpiresAt || !block.detail) return block;

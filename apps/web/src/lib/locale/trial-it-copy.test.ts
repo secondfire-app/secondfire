@@ -439,3 +439,16 @@ it("asks the person to sign in by themselves in their language", () => {
   expect(all).toContain(", poi premi «Ho finito».");
   expect(all).toContain(" chiede ancora di entrare. Pilot si è fermato.");
 });
+
+// SECONDFIRE: browser-consent
+it("localizes the script warning without changing the saved question", () => {
+  const block = {
+    text: "Run this browser script? You can only allow it once because permanent permission would also cover other scripts.",
+  };
+  italian();
+  expect(freefallPreview(block).text).toBe(
+    "Eseguire questo script nel browser? Puoi consentirlo solo una volta perché un permesso permanente varrebbe anche per altri script.",
+  );
+  english();
+  expect(freefallPreview(block).text).toBe(block.text);
+});
