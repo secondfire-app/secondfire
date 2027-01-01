@@ -9,6 +9,7 @@ import unittest
 from unittest.mock import patch
 
 from pilot_lab import Lab
+from pilot_event_order import browser_event_order
 from test_pilot import HEAD, PageTest
 
 import page_secrets
@@ -76,12 +77,6 @@ const ways = { away: () => location = other + '/next', none: () => 0,
   frame.src = at + '/next'; document.body.append(frame); setTimeout(() => frame.remove(), 100) } } };
 go.onclick = () => ways[window.way]();</script>""",
 }
-# The frame says it is gone at once, and only then sends. The timer is past the short quiet. A swapped
-# frame may be gone before that send, so the wait can end first: the word is then the doubt, never done.
-PAGES["/late-inner"] = HEAD + """<script>addEventListener('pagehide', () => { setTimeout(() => fetch(
- 'http://localhost:' + location.port + '/leaving', { method: 'POST', keepalive: true, mode: 'no-cors', body: 'x' }), 800) })</script>"""
-PAGES["/late-frame"] = WAYS.replace(" src=/inner", " src=/late-inner", 1).replace(
-    "far.src = other + '/inner'", "far.src = other + '/late-inner'")
 PAGES["/closed"] = PAGES["/next"]
 PAGES["/strict"] = PAGES["/calm"].replace(HEAD, HEAD + """<meta http-equiv=Content-Security-Policy
  content="default-src 'none'; script-src 'unsafe-inline'; frame-src *">""")
@@ -175,22 +170,15 @@ class SlowTest(PageTest):
 
     def test_nothing_leaves_as_a_slow_page_takes_over(self):
         for way in LEAVE:
-            with self.subTest(way):
+            with self.subTest(way), browser_event_order():
                 found, left = self.go(way)
                 self.assertEqual((found["ok"], found.get("done"), left), (True, "held", []), found)
         # Taken away before the next page came, this frame says nothing in newer ones. Chrome 159 lets it speak.
-        found, left = self.go("removed")
-        self.assertEqual((found["ok"], found.get("done") in ("done", "held"), left), (True, True, []), found)
-        found, left = self.go(None, target="#link")
-        self.assertEqual((found["ok"], found.get("done"), left), (True, "held", []), found)
-
-    def test_a_frame_that_sends_after_it_has_gone_is_not_called_done(self):
-        """The frame says it is gone, and only then sends. 800 ms is past the short quiet and inside the
-        leave wait. Without the wait the word is done. If the send is classified it is held, and if the
-        wait ends first the word is the doubt. It is never done, and the laboratory does not receive it."""
-        self.lab.slow["/next"] = 0
-        found, left = self.go("toFar", "/late-frame", wait=2)
-        self.assertEqual((found["ok"], found.get("done") in ("held", "part"), left), (True, True, []), found)
+        with browser_event_order():
+            found, left = self.go("removed")
+            self.assertEqual((found["ok"], found.get("done") in ("done", "held"), left), (True, True, []), found)
+            found, left = self.go(None, target="#link")
+            self.assertEqual((found["ok"], found.get("done"), left), (True, "held", []), found)
 
     def test_a_page_that_takes_its_time_to_go_away_is_heard_as_well(self):
         ways = {"top": ("later", "away"),

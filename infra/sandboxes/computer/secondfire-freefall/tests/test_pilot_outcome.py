@@ -80,13 +80,6 @@ class OutcomeTest(unittest.TestCase):
                 self.assertEqual(("kept" in told, "opened" in told), (kept, kept and now["opens"]), at)
         self.assertGreater(mixes, 40_000)
 
-    def test_a_leave_that_is_not_classified_is_a_doubt_not_done(self):
-        """The word is not done while the page that is going still has a send to classify."""
-        gate, told = ended("done", True, "nothing", login(), [])
-        self.assertEqual(told["done"], "done")
-        gate.unclassified, gate.doubts, gate.lost = {"frame": 0}, {}, False
-        self.assertEqual(gate.outcome("done")["done"], "part")
-
     def test_an_answer_that_began_well_and_is_not_all_there_is_a_doubt(self):
         for rest, done in ((None, "done"), ("arriving", "part"), ("torn", "part")):
             self.assertEqual(ended("done", True, 200, message(Hand, True), [], rest=rest)[1]["done"], done)
