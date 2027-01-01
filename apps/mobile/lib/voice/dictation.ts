@@ -1,4 +1,4 @@
-import { offlineDictationError } from "./secondfire-dictation-choice"; // SECONDFIRE: local-voice
+import { offlineDictationError } from "@secondfire/i18n/secondfire-offline-dictation"; // SECONDFIRE: local-voice
 /**
  * On-device dictation for calls and the composer, mirroring the web store's endpoint mode: the recognizer
  * reports words, and only a quiet gap measured here ends a turn. The recognizer's own

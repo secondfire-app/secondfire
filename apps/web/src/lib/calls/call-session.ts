@@ -195,7 +195,7 @@ export function startCall(call: StartCallOptions): void {
   // SECONDFIRE: local-voice
   let offline: boolean | undefined;
   try {
-    offline = prepareCallDictation(call.realtime, recognitionLanguage);
+    offline = prepareCallDictation(call.realtime, () => recognitionLanguage());
   } catch (error) {
     toast.error(errorText(error, t`Microphone failed`));
   }

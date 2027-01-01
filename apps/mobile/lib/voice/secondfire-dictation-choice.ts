@@ -3,7 +3,6 @@ import { t } from "@lingui/core/macro";
 import { recognitionLocaleTag, resolveTinyAsrTarget } from "@secondfire/core";
 import {
   dictationPreferenceUnavailable,
-  offlineDownloadFailed,
   offlineLanguageUnavailable,
   offlineRecognitionUnavailable,
   realtimeMicrophoneConsent,
@@ -32,12 +31,6 @@ export async function offlineCallLanguage(selected: boolean): Promise<string | u
   if (!(await recognizer.requestPermissionsAsync()).granted)
     throw new Error(t`Allow microphone access in your device or browser settings.`);
   return lang;
-}
-
-export function offlineDictationError(code: string): string {
-  if (code === "language-not-supported") return i18n._(offlineLanguageUnavailable);
-  if (code === "model-download") return i18n._(offlineDownloadFailed);
-  return i18n._(offlineRecognitionUnavailable);
 }
 
 export function confirmRealtimeMicrophone(): Promise<boolean> {

@@ -100,7 +100,7 @@ function createHarness(maxUploadSizeBytes = 64) {
       async (
         query: TemplateStringsArray, // SECONDFIRE: upload-quota
       ) =>
-        Array.isArray(query) && query[0]?.includes("secondfire_open_upload_bytes")
+        Array.isArray(query) && query[0]?.includes("artifact_open_upload_bytes")
           ? [
               {
                 bytes: BigInt(

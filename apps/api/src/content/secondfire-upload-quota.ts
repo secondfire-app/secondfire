@@ -275,7 +275,7 @@ async function reservePart(
         throw new PartRefusal(409);
       }
       const [person] = await tx.$queryRaw<[{ bytes: bigint }]>`
-      SELECT public.secondfire_open_upload_bytes() AS bytes`;
+      SELECT public.artifact_open_upload_bytes() AS bytes`;
       const space = await tx.artifactUploadPart.aggregate({
         where: {
           spaceId: auth.spaceId,

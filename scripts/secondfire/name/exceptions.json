@@ -1935,7 +1935,7 @@
   "packages/db/prisma/migrations/20270319000000_pilot_sign_ins/migration.sql": "1 44f7500fa886eaf2e7b7712c324d58b551b39bee0042a688624666f2ab8df7ce applied migration checksum",
   "packages/db/prisma/migrations/20270321000000_pilot_person_sign_ins/migration.sql": "1 781df7eecdaba0c8ece59e615dfcbcb3bfd16f668a08e3a32abe377f276aa0cb applied migration checksum",
   "packages/db/prisma/migrations/20270326000000_pilot_key_change/migration.sql": "1 9f53e62acfbb5bbccc4b3164c8aef278223c854992e73c7744bcd2c51ac34b87 applied migration checksum",
-  "packages/db/prisma/migrations/20270405000000_secondfire_upload_reservations/migration.sql": "2 fa533377a5162a354f7fe2cff5e2e7c7a2dc0422c775624a9855dc6cc169eb28 applied migration checksum",
+  "packages/db/prisma/migrations/20270405000000_secondfire_upload_reservations/migration.sql": "2 918e67065e1573cd2d9e44bf902f7954cd9ed58b4b1afd02375336e79132cd9a applied migration checksum",
   "packages/db/src/account/audit-events.test.ts": "1 158f6c0ccad13f27129484ae79c94ea33af332bd68b688be86abb9aaf79771b6 existing client or data fixture",
   "packages/db/src/account/security-events.test.ts": "1 158f6c0ccad13f27129484ae79c94ea33af332bd68b688be86abb9aaf79771b6 existing client or data fixture",
   "packages/db/src/billing/model-credits.postgres.test.ts": "1 158f6c0ccad13f27129484ae79c94ea33af332bd68b688be86abb9aaf79771b6 existing client or data fixture",
