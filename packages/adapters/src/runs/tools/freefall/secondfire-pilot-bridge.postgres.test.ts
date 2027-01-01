@@ -564,19 +564,27 @@ describePostgres("The models of a Pilot run and Freefall's bridge to them, on Po
     expect(backup.received[0]).toContain(PIXELS);
   });
 
-  it("does not move a direct chat onto a backup while the model picker stays on", async () => {
-    await system.user.update({
-      where: { id: identity.userId },
-      data: { composerModelPicker: true },
-    });
-    const [main, backup] = [await refusing(), await serve()];
-    await choose([main.url, backup.url]);
-    await on();
-    const run = await reply(conversation());
-    expect(run).toMatchObject({ status: "failed" });
-    expect(backup.received).toEqual([]);
-    expect(run.error).not.toBe(PILOT_HELD_RUN_ERROR);
-  });
+  it.each([
+    ["chosen", true],
+    ["never set", null],
+  ] as const)(
+    "does not move a direct chat onto a backup while the model picker is %s",
+    async (_name, picker) => {
+      // Null is the stored default: the person never chose, and the picker stays on.
+      await system.user.update({
+        where: { id: identity.userId },
+        data: { composerModelPicker: picker },
+      });
+      const [main, backup] = [await refusing(), await serve()];
+      await choose([main.url, backup.url]);
+      await on();
+      const run = await reply(conversation());
+      expect(main.received).toHaveLength(1);
+      expect(run).toMatchObject({ status: "failed" });
+      expect(backup.received).toEqual([]);
+      expect(run.error).not.toBe(PILOT_HELD_RUN_ERROR);
+    },
+  );
 
   it("changes nothing for a run that is not Pilot's", async () => {
     const [backup, elsewhere] = [await serve(), await serve()];

@@ -437,7 +437,7 @@ The official engine proposes opening a document in an enrolled test application.
 - `packages/adapters/src/runs/tools/freefall/pilot-receivers.ts` — Who receives the screen, and what waits until someone accepts them.
 - `packages/adapters/src/runs/tools/freefall/pilot-models.ts` — Keeps every model call of a Pilot run to the services somebody accepted.
 - `packages/adapters/src/runs/tools/freefall/secondfire-pilot-receivers.postgres.test.ts`
-- `packages/adapters/src/runs/tools/freefall/secondfire-pilot-bridge.postgres.test.ts`
+- `packages/adapters/src/runs/tools/freefall/secondfire-pilot-bridge.postgres.test.ts` — A direct chat reaches the main model and takes no backup while the picker is on, including when that choice was never stored.
 - `packages/adapters/src/runs/tools/freefall/secondfire-pilot-runs.postgres.test.ts` — Who starts a run, against when Pilot is turned on.
 - `packages/adapters/src/runs/tools/freefall/pilot-stop-note.ts` — What Stop did, in the language of the person who pressed it.
 - `packages/core/src/computers/secondfire-lost-stop.ts` — Keeps the id of a Stop whose answer was lost.
@@ -3255,7 +3255,7 @@ A tool that the run no longer knows counts as an action, whatever its name says.
 - `packages/adapters/src/runs/tools/interrupted-actions/`
 - `packages/adapters/src/runtime/pi/secondfire-earlier-actions.test.ts`
 - `packages/testkit/src/product/secondfire-interrupted-actions.postgres.test.ts`
-- `packages/testkit/src/product/secondfire-interrupted-paths.postgres.test.ts`
+- `packages/testkit/src/product/secondfire-interrupted-paths.postgres.test.ts` — Turns the model picker off only for the person in that test.
 - `packages/testkit/src/product/secondfire-interrupted-turns.test-support.ts`
 - `packages/testkit/src/product/secondfire-fake-clis.test-support.mjs`
 

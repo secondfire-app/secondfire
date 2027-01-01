@@ -137,8 +137,9 @@ describe.skipIf(
     ];
     await turns.withBot("never", steps, async (bot) => {
       // The picker stays on for a direct chat and then does not take a backup.
-      await turns!.db.user.updateMany({
-        where: { deactivatedAt: null },
+      // Only this person is changed, so another test on the same database keeps its own choice.
+      await turns!.db.user.update({
+        where: { id: bot.userId },
         data: { composerModelPicker: false },
       });
       const { modelProvider: provider, modelId } = bot.modelChoice;
