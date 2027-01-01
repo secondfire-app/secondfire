@@ -636,6 +636,7 @@ export class MessagingDelivery extends MessagingOutboundQueue {
     );
     // Telegram Business chats reply via `reply_business_chat` (which runs through
     // the OutgoingDraftCard approval flow), never by auto-sending raw assistant text.
+    const queuedFiles = isBusinessChat ? [] : files; // SECONDFIRE: business-files
     const body = isBusinessChat
       ? ""
       : run.status === "completed"
@@ -651,7 +652,7 @@ export class MessagingDelivery extends MessagingOutboundQueue {
         where: { id: message.id, status: "running" },
         data: { status: "delivered" },
       });
-      if (claimed.count !== 1 || (!body && files.length === 0)) return false;
+      if (claimed.count !== 1 || (!body && queuedFiles.length === 0)) return false; // SECONDFIRE: business-files
       const baseKey =
         run.status === "completed"
           ? `external-message:${message.id}`
@@ -667,7 +668,7 @@ export class MessagingDelivery extends MessagingOutboundQueue {
           body: part,
           sourceMessageId: reply?.id ?? run.sourceMessageId,
         })),
-        ...teamChatFileRows(files, baseKey, lane.threadId),
+        ...teamChatFileRows(queuedFiles, baseKey, lane.threadId), // SECONDFIRE: business-files
       ]);
       return true;
     });

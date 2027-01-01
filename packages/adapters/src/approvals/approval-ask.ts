@@ -7,6 +7,7 @@ import {
   draftBatchEntry,
   isValidOutgoingDraftValues,
   OutgoingDraft,
+  parseOutgoingDraftFiles, // SECONDFIRE: business-files
   TEAM_CHAT_RULES_MAX_LENGTH,
 } from "@secondfire/contracts";
 import {
@@ -785,10 +786,13 @@ function previewOutgoingDraft(
   const keys = draftKeys(descriptor, args);
   const editable = new Set(Object.values(keys));
   const preserved = new Set(descriptor.preservedKeys ?? []);
+  const draftFiles = Object.hasOwn(args, "files") ? parseOutgoingDraftFiles(args.files) : []; // SECONDFIRE: business-files
+  if (draftFiles === undefined) return undefined;
   // Attachments, HTML bodies and other options stay on the full approval card.
   if (
     Object.entries(args).some(([key, value]) => {
       if (editable.has(key)) return false;
+      if (key === "files") return false; // SECONDFIRE: business-files
       if (Object.hasOwn(defaults, key) && matchesDefault(defaults[key]!, value)) return false;
       if (preserved.has(key)) {
         if (typeof value === "boolean") return false;
@@ -834,14 +838,24 @@ function previewOutgoingDraft(
     ...(keys.to ? { to } : {}),
     ...(cc !== undefined ? { cc } : {}),
     ...(bcc !== undefined ? { bcc } : {}),
-    body: kind === "email" && !Object.hasOwn(args, keys.body) ? "" : args[keys.body],
+    body:
+      kind === "email" && !Object.hasOwn(args, keys.body)
+        ? ""
+        : (args[keys.body] ?? (draftFiles.length > 0 ? "" : undefined)), // SECONDFIRE: business-files
     ...(keys.subject ? { subject } : {}),
     ...(keys.replyTo ? { replyTo: args[keys.replyTo] } : {}),
+    ...(kind === "message" && draftFiles.length > 0 ? { files: draftFiles } : {}), // SECONDFIRE: business-files
   };
   // A redacted preview must never stand in for the exact message the person reviews.
   if (
     Object.values(values).some(
       (value) => typeof value === "string" && value !== redactSecrets(value, secrets),
+    ) ||
+    draftFiles.some(
+      // SECONDFIRE: business-files
+      (file) =>
+        file.name !== redactSecrets(file.name, secrets) ||
+        file.type !== redactSecrets(file.type, secrets),
     )
   )
     return undefined;

@@ -8,6 +8,8 @@ Built-in tools, by name (`freefallOnceOnly`): `send_email`, `reply_business_chat
 
 Three of them also exist in connected apps, under names the app chooses: sending mail, deleting mail and paying. The other eight act on the product's own secrets, memories, skills and servers, on the Messages app of a paired Mac, or on a customer's chat in Telegram Business, so no connection is checked for them.
 
+A Telegram Business reply asks every time, including a reply that is only files. The card and the owner's 1:1 notice name the recipient and each file's name, type, and size. The yes covers that text and those files only. A no, an expiry, a later pass of the send queue, or an Always allow rule does not send them. Other chats are unchanged.
+
 ### In an app the product knows
 
 `KNOWN_APPS` lists these apps:
@@ -165,7 +167,7 @@ These are accepted limits. The ordinary approval settings still apply, and a sav
 - Apps outside the list whose operation names do not say what they do, such as `run` or `execute_action`, or say it in another language. This includes automation services that send mail or pay for someone else.
 - Generic API calls outside the known apps. The server judges the operation, not the request inside it.
 - Code and shell commands, including an app provider's remote workbench, that reach a mail or payment service themselves.
-- Messages in chat apps, and text messages, calendar invitations and payment links from apps outside the list. They are not among the listed actions. Files that a bot attaches to its answer in a Telegram Business chat are sent without this confirmation.
+- Messages in chat apps, and text messages, calendar invitations and payment links from apps outside the list. They are not among the listed actions. A file on a Telegram Business reply is not in this list: it waits for the yes above.
 - What an app does later by itself, such as an automation that writes to a person just added to a list.
 - A click in a browser or on a computer screen. Pilot has its own rules for those.
 

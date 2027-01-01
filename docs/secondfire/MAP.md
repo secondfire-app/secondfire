@@ -74,7 +74,7 @@ The v0.44 command gate uses the upstream command classifier, site rules and away
 
 ## Features
 
-- Access and data: [MCP refusals](#mcp-refusal--mcp-refusals), [Gmail permissions](#gmail-scopes--gmail-permissions), [Gmail confirmation](#gmail-send--one-confirmation-per-gmail-send), [Gmail screening](#gmail-screen--gmail-safety-screening), [guests](#guests--guests-and-internal-members), [data-levels](#data-levels--data-levels-and-approvals), [mac-reads](#mac-reads--one-question-before-reading-messages-and-mail), [program-keys](#program-keys--keys-for-other-programs), [web-alias-access](#web-alias-access--restricted-web-alias-access), [change-email](#change-email--account-email-change), [reversing-marks](#reversing-marks--invisible-characters-that-reverse-text), [approval-recipients](#approval-recipients--every-recipient-on-the-phones-dashboard).
+- Access and data: [MCP refusals](#mcp-refusal--mcp-refusals), [Gmail permissions](#gmail-scopes--gmail-permissions), [Gmail confirmation](#gmail-send--one-confirmation-per-gmail-send), [Gmail screening](#gmail-screen--gmail-safety-screening), [guests](#guests--guests-and-internal-members), [data-levels](#data-levels--data-levels-and-approvals), [mac-reads](#mac-reads--one-question-before-reading-messages-and-mail), [program-keys](#program-keys--keys-for-other-programs), [web-alias-access](#web-alias-access--restricted-web-alias-access), [change-email](#change-email--account-email-change), [reversing-marks](#reversing-marks--invisible-characters-that-reverse-text), [approval-recipients](#approval-recipients--every-recipient-on-the-phones-dashboard), [business-files](#business-files--telegram-business-files).
 - Agents and work: [model-grants](#model-grants--company-models-and-usage), [model-catalog](#model-catalog--saved-models-and-provider-metadata), [auto-models](#auto-models--automatic-subscription-model-updates), [chatgpt-app-access](#chatgpt-app-access--chatgpt-plans-through-openais-access-for-apps), [claude-5-6](#claude-5-6--claude-opus-56-and-sonnet-56-defaults), [bot-computer-defaults](#bot-computer-defaults--private-or-team-computer), [practices](#practices--practices-and-invites), [projects](#projects--projects-and-documents), [teams](#teams--teams-and-roles), [memory](#memory--notes-and-memory), [johnny](#johnny--johnny-and-the-workshop), [work-continuity](#work-continuity--open-work-keeps-going), [single-turn-chat](#single-turn-chat--single-active-turn-per-private-chat), [interrupted-actions](#interrupted-actions--no-second-send-after-a-crash).
 - Interface: [website](#website--secondfire-website), [agent-desktop](#agent-desktop--linux-agent-desktop), [command-lab](#command-lab--computer-command-preview), [local-voice](#local-voice--voice-and-dictation), [own-window-watch](#own-window-watch--watch-a-shared-mac-window), [brand](#brand--brand-and-appearance), [look](#look--new-look-and-home), [flames](#flames--secondfire-avatars), [translations](#translations--italian), [guide-news](#guide-news--guide-and-news), [pages](#pages--opening-panels), [chat-send-queue](#chat-send-queue--queued-chat-messages), [group-mentions](#group-mentions--people-picked-in-a-group), [work-files](#work-files--work-attachments), [space-inbox-scope](#space-inbox-scope--organization-scoped-inbox-filter), [ask-card-full-text](#ask-card-full-text--unclipped-question-card-text), [routine-menu](#routine-menu--steady-trigger-menu).
 - Upkeep: [install](#install--install-and-services), [transfer](#transfer--moving-spaces-between-installs), [distribution](#distribution--phone-and-computer-packages), [tests](#tests--product-tests), [nightly-database](#nightly-database--every-database-suite-at-night), [map](#map--map-and-check), [exceptions](#exceptions).
@@ -3770,6 +3770,34 @@ Each organization and Space shows only its own bots and Spaces even when Unified
 - `apps/api/src/spaces/organizations.postgres.test.ts` — Verifies the default `false` value of `unifiedInbox` before opting in to test unified inbox listing.
 - `packages/db/src/threads/unread-inbox-chats.postgres.test.ts` — Verifies the default `false` count before opting in to test cross-organization unread counts.
 - `apps/web/e2e/spaces/organizations.spec.ts` — Opts in to `unifiedInbox` and asserts two-way alignment between the organization rail and filter combobox.
+
+## `business-files` — Telegram Business files
+
+A file that belongs to a Telegram Business reply does not leave toward the contact until the same yes that already covers the text. That yes is the existing draft on `reply_business_chat`. It asks on every Secondfire installation, with Pilot on or off. The card and the owner's 1:1 notice show the recipient and each file's name, type, and size. The yes covers that text and those files only. A no, an expiry, a later pass of the send queue, or an Always allow rule does not send them. Other chats still send their files as before. The file list is data, not a new translated sentence.
+
+**Activation.** `SECONDFIRE_PILOT=1`, whether or not `SECONDFIRE_COMPUTER_LAB` is set. **Migrations.** None.
+
+**Tests.** `pnpm exec vitest run packages/adapters/src/messaging/team-chat/secondfire-business-files.test.ts packages/adapters/src/messaging/team-chat/team-chat-tools.test.ts packages/adapters/src/messaging/messaging-delivery.test.ts packages/adapters/src/runs/tools/secondfire-freefall-gate.test.ts packages/db/src/threads/outgoing-draft.test.ts packages/core/src/asks/chat-app-asks.test.ts apps/web/src/components/messages/secondfire-business-files-card.test.tsx`
+
+### Secondfire files
+
+- `packages/adapters/src/messaging/team-chat/secondfire-business-files.ts`
+- `packages/adapters/src/messaging/team-chat/secondfire-business-files.test.ts`
+- `apps/web/src/components/messages/secondfire-business-files-card.test.tsx`
+
+### Upstream hooks
+
+- `packages/contracts/src/integrations/outgoing-draft.ts` — A message draft may be files, and the yes is tied to that list.
+- `packages/adapters/src/messaging/team-chat/team-chat-tools.ts` — Sends the confirmed files only after the same reply call has checked them.
+- `packages/adapters/src/messaging/team-chat/team-chat-tools.tool-definition.ts` — The reply tool accepts the file list on the existing draft.
+- `packages/adapters/src/approvals/approval-ask.ts` — The draft stays short and shows the files.
+- `packages/adapters/src/runs/tools/run-tool-gate.ts` — A file-only reply still asks, and an unreadable list is refused.
+- `packages/adapters/src/messaging/messaging-delivery.ts` — A Business reply no longer queues its files.
+- `packages/adapters/src/messaging/messaging-outbound-queue.ts` — A queued Business file is not sent on a later pass.
+- `packages/db/src/threads/outgoing-draft.ts` — An answer that changes the file list is not that yes.
+- `packages/core/src/asks/chat-app-asks.ts` — The owner's chat notice names each file.
+- `apps/web/src/components/messages/OutgoingDraftCard.tsx` — The web card lists each file.
+- `apps/mobile/components/cards/OutgoingDraftCard.tsx` — The phone card lists each file.
 
 ## `feed-depth` — Deep feeds stay on the linear scan
 

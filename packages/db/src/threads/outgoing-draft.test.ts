@@ -317,4 +317,37 @@ describe("editOutgoingDraft", () => {
       ),
     ).toBeUndefined();
   });
+
+  // SECONDFIRE: business-files
+  it("keeps the confirmed files when the text changes and refuses a different list", () => {
+    const chart = { id: "art-1", name: "chart.png", type: "image/png", size: 4 };
+    const notes = { id: "art-2", name: "notes.txt", type: "text/plain", size: 2 };
+    const messageDraft = {
+      source: "Telegram",
+      keys: { to: "to", body: "message" },
+      values: { kind: "message" as const, to: "Bob(222)", body: "Yes", files: [chart, notes] },
+    } satisfies OutgoingDraft;
+    const request = { to: "Bob(222)", message: "Yes", files: [chart, notes] };
+    const edited = editOutgoingDraft(
+      { id: "effect", request },
+      messageDraft,
+      outgoingDraftAnswer({ ...messageDraft.values, body: "Edited" }),
+    );
+    expect(edited?.request).toEqual({ ...request, message: "Edited" });
+    expect(edited?.values).toMatchObject({ body: "Edited", files: [chart, notes] });
+    expect(
+      editOutgoingDraft(
+        { id: "effect", request },
+        messageDraft,
+        outgoingDraftAnswer({ ...messageDraft.values, files: [chart] }),
+      ),
+    ).toBeUndefined();
+    expect(
+      editOutgoingDraft(
+        { id: "effect", request: { ...request, files: [notes, chart] } },
+        messageDraft,
+        outgoingDraftAnswer(messageDraft.values),
+      ),
+    ).toBeUndefined();
+  });
 });
