@@ -150,7 +150,7 @@ it.skipIf(!enabled || !url || !keyFile)(
           });
         }
       });
-      const resolve = new SpaceMemoryProviderResolver(prisma, secrets);
+      const resolve = new SpaceMemoryProviderResolver(prisma, secrets, true);
       expect(await resolve.resolve(office)).toBeNull();
       await expect(
         changeOrganizationMemory(deps, member, { action: "connect", baseUrl: url!, key }),

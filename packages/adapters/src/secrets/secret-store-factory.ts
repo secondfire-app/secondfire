@@ -7,6 +7,7 @@ import type {
   SecretPutOptions,
   SecretStore,
 } from "@secondfire/adapter-kit";
+import { errorMessage } from "@secondfire/core";
 import { getLogger } from "@secondfire/logging";
 import type { InfisicalSecretStoreOptions } from "../providers/secret-store/infisical/infisical-secret-store.js";
 import {
@@ -128,7 +129,7 @@ export class ComposedSecretStore extends SecretChanges implements SecretStore {
       );
     } catch (error) {
       getLogger().warn("Secret change notification failed", {
-        reason: error instanceof Error ? error.message : String(error),
+        reason: errorMessage(error),
       });
     }
   }

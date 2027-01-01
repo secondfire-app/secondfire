@@ -1,4 +1,3 @@
-import { createHash, timingSafeEqual } from "node:crypto";
 import { hasActiveComputerControl } from "@secondfire/adapters";
 import {
   openScreenCapability,
@@ -6,6 +5,7 @@ import {
   SCREEN_VISITOR_HEADER, // SECONDFIRE: freefall-engine
 } from "@secondfire/core/node/screen-capability";
 import { SCREEN_KEY_HEADER } from "@secondfire/core/node/secondfire-pilot-screen"; // SECONDFIRE: freefall-engine
+import { secretEquals } from "@secondfire/core/node/secret-equals";
 import type { PrismaClient } from "@secondfire/db";
 import { computerServesBot, runAsSystem } from "@secondfire/db";
 import type { Hono } from "hono";
@@ -20,16 +20,7 @@ export function mountScreenTarget(
 ) {
   app.post(SCREEN_TARGET_ENDPOINT, requestBodyLimit(16 * 1024), async (c) => {
     c.header("cache-control", "no-store");
-    const supplied = Buffer.from(c.req.header("authorization") ?? "");
-    const expected = Buffer.from(`Bearer ${secret}`);
-    if (
-      !secret ||
-      supplied.length === 0 ||
-      !timingSafeEqual(
-        createHash("sha256").update(supplied).digest(),
-        createHash("sha256").update(expected).digest(),
-      )
-    )
+    if (!secret || !secretEquals(c.req.header("authorization"), `Bearer ${secret}`))
       return c.body(null, 403);
     const body = await c.req.json().catch(() => null);
     if (typeof body?.path !== "string") return c.body(null, 403);

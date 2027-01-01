@@ -3,8 +3,7 @@ import type { RunStatus } from "@secondfire/contracts";
 import { FreefallStopReplySchema } from "@secondfire/contracts";
 import { ClientError, isSecondfirePilot, isTerminal } from "@secondfire/core";
 import type { PrismaClient } from "@secondfire/db";
-import { freefallAccess, Prisma } from "@secondfire/db";
-import { advisoryLock } from "../../../locks/advisory-lock.js";
+import { advisoryLock, freefallAccess, Prisma, pilotBootLock } from "@secondfire/db";
 
 /** A computer start Stop burned: no work uses it again until the computer proves it ended. */
 export type BurnedStart = {
@@ -19,8 +18,6 @@ export type BurnedStart = {
 };
 export type StopDeps = { prisma: PrismaClient; sandbox: Pick<SandboxProvider, "pageBrowser"> };
 
-/** Stop burns a computer start under this lock; work is let onto the computer under it too. */
-export const BOOT_LOCK = "secondfire-pilot-boot";
 /** Starts of the computer work tries before it gives up. */
 export const STARTS = 3;
 const STOP_TIMEOUT_MS = 20_000;
@@ -228,7 +225,7 @@ export async function admitPilotWork(
       delete context.pilotKeep;
     }
     const now = await deps.prisma.$transaction(async (tx) => {
-      await advisoryLock(tx, BOOT_LOCK, computerId);
+      await advisoryLock(tx, pilotBootLock(computerId));
       return roundState(tx, computerId, context.runId);
     });
     if (now.ended) throw new Error("This run was stopped.");

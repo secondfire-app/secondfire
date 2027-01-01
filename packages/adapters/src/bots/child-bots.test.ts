@@ -530,6 +530,7 @@ describe("destroyBot", () => {
     const transaction = vi.fn(async (callback: (tx: unknown) => Promise<unknown>) => {
       const result = await callback({
         $queryRaw: botQuery([{ id: "bot-1" }]),
+        thread: { findMany: vi.fn().mockResolvedValue([]) },
         chatGroup: {
           findMany: vi.fn().mockResolvedValue([]),
           deleteMany: vi.fn().mockResolvedValue({ count: 0 }),
@@ -606,6 +607,7 @@ describe("destroyBot", () => {
     const transaction = vi.fn(async (callback: (tx: unknown) => Promise<void>) =>
       callback({
         $queryRaw: botQuery([{ id: "bot-1" }]),
+        thread: { findMany: vi.fn().mockResolvedValue([]) },
         chatGroup: {
           findMany: vi.fn().mockResolvedValue([]),
           deleteMany: vi.fn().mockResolvedValue({ count: 0 }),
@@ -705,6 +707,7 @@ describe("destroyBot", () => {
     const transaction = vi.fn(async (callback: (tx: unknown) => Promise<unknown>) =>
       callback({
         $queryRaw: botQuery([]),
+        thread: { findMany: vi.fn().mockResolvedValue([]) },
         artifact: { findMany: vi.fn(), deleteMany: vi.fn() },
         pageImage: { findMany: vi.fn().mockResolvedValue([]) },
         page: {
@@ -763,6 +766,7 @@ describe("destroyBot", () => {
     const deletion = async (callback: (tx: unknown) => Promise<void>) =>
       callback({
         $queryRaw: botQuery([{ id: "bot-1" }]),
+        thread: { findMany: vi.fn().mockResolvedValue([]) },
         chatGroup: {
           findMany: vi.fn().mockResolvedValue([]),
           deleteMany: vi.fn().mockResolvedValue({ count: 0 }),
@@ -920,7 +924,7 @@ describe("destroyBot", () => {
           externalEffect: { deleteMany: vi.fn(async () => ({ count: 0 })) },
           message: { findMany: vi.fn(async () => []) },
           $queryRaw: queryRaw,
-          thread: { findUnique: directThread },
+          thread: { findUnique: directThread, findMany: vi.fn().mockResolvedValue([]) },
           chatGroup: {
             findMany: vi.fn().mockResolvedValue([
               {
@@ -1176,6 +1180,7 @@ describe("destroyBot", () => {
       $transaction: vi.fn(async (callback: (tx: unknown) => Promise<unknown>) =>
         callback({
           $queryRaw: botQuery([{ id: "bot-1" }]),
+          thread: { findMany: vi.fn().mockResolvedValue([]) },
           artifact: {
             findMany: vi.fn().mockResolvedValue([]),
             deleteMany: vi.fn().mockResolvedValue({ count: 0 }),
@@ -3379,6 +3384,7 @@ function deletionPrisma(team: { id: string }) {
   const transaction = vi.fn(async (callback: (tx: unknown) => Promise<unknown>) =>
     callback({
       $queryRaw: botQuery([{ id: "bot-1" }]),
+      thread: { findMany: vi.fn().mockResolvedValue([]) },
       chatGroup: {
         findMany: vi.fn().mockResolvedValue([]),
         deleteMany: vi.fn().mockResolvedValue({ count: 0 }),

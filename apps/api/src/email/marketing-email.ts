@@ -1,6 +1,8 @@
-import { createHmac, timingSafeEqual } from "node:crypto";
+import { createHmac } from "node:crypto";
 import type { TransactionalEmailProvider } from "@secondfire/adapter-kit";
 import { emailLocale, welcomeEmail } from "@secondfire/auth";
+import { DAY_MS } from "@secondfire/core";
+import { secretEquals } from "@secondfire/core/node/secret-equals";
 import type { PrismaClient } from "@secondfire/db";
 import { isOwnerRole, runAsSystem } from "@secondfire/db";
 import { Hono } from "hono";
@@ -21,15 +23,11 @@ export function unsubscribeUrl(origin: string, secret: string, userId: string): 
 }
 
 function validToken(secret: string, userId: string, token: string): boolean {
-  const expected = Buffer.from(unsubscribeToken(secret, userId));
-  const actual = Buffer.from(token);
-  return actual.length === expected.length && timingSafeEqual(actual, expected);
+  return secretEquals(token, unsubscribeToken(secret, userId));
 }
 
 // Accounts older than this never get a welcome, including those created before the email existed.
 const WELCOME_WINDOW_MS = 24 * 60 * 60 * 1000;
-
-const DAY_MS = 24 * 60 * 60 * 1000;
 
 /** The mails for an owner who has not started, and how long after sign-up each is due. */
 export const SIGN_UP_EMAILS = [

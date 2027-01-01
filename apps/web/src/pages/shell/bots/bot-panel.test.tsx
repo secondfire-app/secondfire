@@ -33,6 +33,7 @@ vi.mock("../../../lib/query/rpc", () => {
     },
     pilot: { signIns: vi.fn(async () => []) }, // SECONDFIRE: freefall-engine
     botAvatars: { generation: vi.fn(async () => ({ available: false })) },
+    agentSkills: { list: vi.fn(async () => []) },
     voice: { voices: vi.fn().mockResolvedValue([]) },
     models: {
       credentials: vi.fn().mockResolvedValue([]),
@@ -111,6 +112,23 @@ vi.mock("@secondfire/ui-web", async (importOriginal) => {
       variant: _variant,
       ...props
     }: ComponentProps<"button"> & { variant?: string }) => <button type="button" {...props} />,
+    DropdownMenuCheckboxItem: ({
+      checked,
+      onCheckedChange,
+      ...props
+    }: ComponentProps<"button"> & {
+      checked?: boolean;
+      onCheckedChange?: (checked: boolean) => void;
+    }) => (
+      <button
+        type="button"
+        role="menuitemcheckbox"
+        aria-checked={checked}
+        onClick={() => onCheckedChange?.(!checked)}
+        {...props}
+      />
+    ),
+    DropdownMenuSeparator: () => <hr />,
     Popover: ({
       onOpenChange,
       children,
@@ -357,7 +375,7 @@ it("shows the profile and folds the settings away", async () => {
     [...card.querySelectorAll('label, button[id$="-model"]')].map(
       (node) => node.firstChild?.textContent,
     ),
-  ).toEqual(["Model", "Notifications", "Own computer", "Reply in short texts"]);
+  ).toEqual(["Model", "Notifications", "Own computer", "Reply in short texts", "Skills"]);
   const permissionsCard = settings.children[1]!;
   expect(permissionsCard.textContent).toContain("Permissions");
   expect(

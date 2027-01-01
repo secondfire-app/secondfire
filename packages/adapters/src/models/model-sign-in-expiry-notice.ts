@@ -1,5 +1,5 @@
 import type { NotificationProvider, SecretStore } from "@secondfire/adapter-kit";
-import { daysUntilSignInExpiry } from "@secondfire/core";
+import { DAY_MS, daysUntilSignInExpiry } from "@secondfire/core";
 import type { PrismaClient, ThreadEvents } from "@secondfire/db";
 import { runAsSystem } from "@secondfire/db";
 import { bestEffort, getLogger } from "@secondfire/logging";
@@ -11,7 +11,6 @@ import { modelProviders } from "./model-provider-registry.js";
 import { parseModelSecret } from "./model-secret.js";
 import { italianSignInNotice } from "./secondfire-sign-in-notice.js"; // SECONDFIRE: translations
 
-const DAY_MS = 24 * 60 * 60 * 1000;
 /** Only notify accounts that ran something recently or keep an active routine. */
 const ACTIVE_USAGE_WINDOW_MS = 14 * DAY_MS;
 /** Stop warning ancient logins well past their fixed lifetime. */

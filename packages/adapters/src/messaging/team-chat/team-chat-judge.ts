@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import type { AgentRunModel, AgentRuntime, SecretStore } from "@secondfire/adapter-kit";
-import { redactSecrets, savedThinkingLevel } from "@secondfire/core";
+import { errorMessage, redactSecrets, savedThinkingLevel } from "@secondfire/core";
 import type { PrismaClient } from "@secondfire/db";
 import { findModelCredential, findModelCredentialById, recordUsage } from "@secondfire/db";
 import { getLogger } from "@secondfire/logging";
@@ -488,5 +488,5 @@ export class ModelTeamChatEngagementJudge implements TeamChatEngagementJudge {
 }
 
 function safeError(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
+  return errorMessage(error);
 }

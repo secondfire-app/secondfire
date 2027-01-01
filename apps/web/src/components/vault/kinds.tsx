@@ -1,7 +1,7 @@
 import { useLingui } from "@lingui/react/macro";
 import { useLinkFavicon } from "@secondfire/chat-ui/web";
 import type { BotSecretMetadata, VaultKind } from "@secondfire/contracts";
-import { vaultItemSubtitle } from "@secondfire/contracts";
+import { tryParseUrl, vaultItemSubtitle } from "@secondfire/contracts";
 import { registrableDomain } from "@secondfire/core/egress";
 import { cn } from "@secondfire/ui-web";
 import type { LucideIcon } from "lucide-react";
@@ -45,8 +45,9 @@ function initial(text: string): string | undefined {
 
 /** The initial of a site's own name, so `app.example.com` shows "E", not "A". */
 function siteLetter(origin: string | undefined): string | undefined {
-  if (!origin || !URL.canParse(origin)) return undefined;
-  const { hostname } = new URL(origin);
+  const parsed = origin ? tryParseUrl(origin) : undefined;
+  if (!parsed) return undefined;
+  const { hostname } = parsed;
   return initial(registrableDomain(hostname) ?? hostname);
 }
 
