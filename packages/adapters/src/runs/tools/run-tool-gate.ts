@@ -689,6 +689,7 @@ export async function gateToolCall(
   const card = {
     ...(emailPreview ? { emailPreview } : {}),
     reviewReason,
+    browserRunConsequential, // SECONDFIRE: browser-consent
     summary: request.fleetSummary,
     ownCard: gmail?.card ?? macRead?.card, // SECONDFIRE: gmail-send
     batch: connectorTool?.batch,

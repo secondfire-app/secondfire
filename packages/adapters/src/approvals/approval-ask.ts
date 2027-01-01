@@ -34,6 +34,7 @@ import {
   BOT_EMAIL_SUBJECT_MAX_CHARS,
 } from "../providers/mail/bot/bot-mail-limits.js";
 import { buildFreefallProposalAskBlock } from "../runs/tools/secondfire-freefall-card.js"; // SECONDFIRE: command-lab
+import { browserConsentTitle } from "./secondfire-browser-consent.js"; // SECONDFIRE: browser-consent
 
 export const MAX_APPROVAL_SUMMARY_LENGTH = 500;
 export const MAX_APPROVAL_DETAIL_LENGTH = 4_000;
@@ -79,6 +80,7 @@ function redactReceipt(receipt: AskReceipt, secrets: string[]): AskReceipt {
 export type ApprovalCardOptions = {
   ownCard?: (effectId: string) => Extract<MessageBlock, { kind: "ask" }>; // SECONDFIRE: gmail-send
   emailPreview?: { blocked: string[]; to: string[]; cc: string[]; subject: string; text: string };
+  browserRunConsequential?: boolean; // SECONDFIRE: browser-consent
   reviewReason?: string;
   summary?: FleetCardSummary;
   batch?: ToolBatch;
@@ -332,9 +334,12 @@ function approvalAskBlock(
     approvalEffectId: effectId,
     text: truncate(
       redactSecrets(
-        toolName === "create_space" || (SITE_SENDING_TOOLS.has(toolName) && fetchSite)
-          ? `${summary}?`
-          : `Allow ${summary}?`,
+        // SECONDFIRE: browser-consent
+        options?.browserRunConsequential
+          ? browserConsentTitle
+          : toolName === "create_space" || (SITE_SENDING_TOOLS.has(toolName) && fetchSite)
+            ? `${summary}?`
+            : `Allow ${summary}?`,
         secrets,
       ),
       MAX_APPROVAL_SUMMARY_LENGTH,

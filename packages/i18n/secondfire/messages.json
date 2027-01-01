@@ -2400,6 +2400,10 @@
       "message": "Draft updated. Review the new request.",
       "context": "replaces a superseded email confirmation",
       "translation": "Draft updated. Review the new request."
+    },
+    "IIgh6m": {
+      "message": "Run this browser script? You can only allow it once because permanent permission would also cover other scripts.",
+      "translation": "Run this browser script? You can only allow it once because permanent permission would also cover other scripts."
     }
   },
   "es": {
@@ -7914,6 +7918,10 @@
     "BTe2ee": {
       "message": "Check which workspace files the backup cannot read. Report only file types and ownership, without showing private data. Suggest a safe fix. Ask before changing files, permissions or services.",
       "translation": "Controlla quali file dello spazio di lavoro il backup non riesce a leggere. Indica solo i tipi di file e i proprietari, senza mostrare dati privati. Suggerisci una correzione sicura. Chiedi prima di cambiare file, permessi o servizi."
+    },
+    "IIgh6m": {
+      "message": "Run this browser script? You can only allow it once because permanent permission would also cover other scripts.",
+      "translation": "Eseguire questo script nel browser? Puoi consentirlo solo una volta perché un permesso permanente varrebbe anche per altri script."
     }
   },
   "ja": {
