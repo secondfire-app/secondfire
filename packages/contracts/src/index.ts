@@ -55,6 +55,7 @@ export * from "./clients/local-settings.js";
 export * from "./clients/nav-links.js";
 export * from "./clients/network-host.js";
 export * from "./clients/phone-pairing.js";
+export * from "./clients/secondfire-activity.js"; // SECONDFIRE: look
 export * from "./clients/secondfire-mobile-returns.js"; // SECONDFIRE: distribution
 export * from "./clients/server-headers.js";
 export * from "./clients/server-updates.js";

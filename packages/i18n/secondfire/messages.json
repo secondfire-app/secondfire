@@ -14,6 +14,30 @@
     }
   },
   "en": {
+    "WPrPn8": {
+      "message": "Working now",
+      "translation": "Working now"
+    },
+    "i_be9R": {
+      "message": "All requests ({count})",
+      "translation": "All requests ({count})"
+    },
+    "Aie73Z": {
+      "message": "Show activity in the notch",
+      "translation": "Show activity in the notch"
+    },
+    "C483H1": {
+      "message": "From the {spaceName} Space",
+      "translation": "From the {spaceName} Space"
+    },
+    "Q6L_vt": {
+      "message": "Open Secondfire",
+      "translation": "Open Secondfire"
+    },
+    "sQoLn0": {
+      "message": "Quit",
+      "translation": "Quit"
+    },
     "sfGm1B": {
       "message": "This Gmail request was blocked before running because the safety filter flagged it as suspicious.",
       "context": "Gmail safety screening",
@@ -2438,6 +2462,30 @@
     }
   },
   "it": {
+    "WPrPn8": {
+      "message": "Working now",
+      "translation": "Al lavoro adesso"
+    },
+    "i_be9R": {
+      "message": "All requests ({count})",
+      "translation": "Tutte le richieste ({count})"
+    },
+    "Aie73Z": {
+      "message": "Show activity in the notch",
+      "translation": "Mostra le attività nella tacca"
+    },
+    "C483H1": {
+      "message": "From the {spaceName} Space",
+      "translation": "Dallo Space {spaceName}"
+    },
+    "Q6L_vt": {
+      "message": "Open Secondfire",
+      "translation": "Apri Secondfire"
+    },
+    "sQoLn0": {
+      "message": "Quit",
+      "translation": "Esci"
+    },
     "sfGm1B": {
       "message": "This Gmail request was blocked before running because the safety filter flagged it as suspicious.",
       "context": "Gmail safety screening",

@@ -34,6 +34,7 @@ export type RowCache = WeakMap<ThreadMessage, { row: Row; bytes: number }>;
 function miniRow(message: ThreadMessage, userId: string): Row | undefined {
   const images = new Set<string>();
   const lines: string[] = [];
+  let drawn = false; // SECONDFIRE: reversing-marks
   for (const raw of message.blocks) {
     const block = visibleTranscriptBlock(raw);
     // Keep entire user-visible bubbles. Reply excerpts are intentionally shorter
@@ -45,17 +46,10 @@ function miniRow(message: ThreadMessage, userId: string): Row | undefined {
       (block.kind === "progress" && !block.activity) ||
       (block.kind === "ask" && isQuestionAskBlock(block))
     ) {
+      if (block.text) lines.push(block.text);
       // SECONDFIRE: reversing-marks
-      if (block.text)
-        lines.push(
-          block.kind === "ask"
-            ? // A code the server drew warns like the mark it stands for.
-              readablePreview(
-                { title: "", body: block.text },
-                hasReversingMarks(block.text) || hasDrawnCode(block.text),
-              ).body
-            : block.text,
-        );
+      // A code the server drew warns like the mark it stands for.
+      drawn ||= block.kind === "ask" && hasDrawnCode(block.text);
     } else if (block.kind === "feedback_receipt") {
       lines.push(block.description);
     } else if (block.kind === "products") {
@@ -91,9 +85,16 @@ function miniRow(message: ThreadMessage, userId: string): Row | undefined {
     !outgoing && message.role === "user"
       ? (channelMessageSender(message.blocks) ?? message.author?.name)
       : undefined;
+  const text = [name, body].filter(Boolean).join(": ");
   return {
     id: message.id,
-    text: toUSVString([name, body].filter(Boolean).join(": ")),
+    // SECONDFIRE: reversing-marks
+    // The panel pairs what it sent with its row by the text, so an own message stays as written.
+    text: toUSVString(
+      outgoing
+        ? text
+        : readablePreview({ title: "", body: text }, drawn || hasReversingMarks(text)).body,
+    ),
     outgoing,
     ...(outgoing && !isLiveMessage(message) && { seq: message.seq }),
     ...(images.size && { images: [...images] }),

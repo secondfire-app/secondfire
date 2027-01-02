@@ -80,7 +80,7 @@ final class MiniChat: NSObject, NSApplicationDelegate {
       NSWorkspace.shared.notificationCenter.addObserver(
         self, selector: #selector(screenChanged(_:)), name: name, object: nil)
     }
-    Self.emit(Action(type: .ready))
+    Self.emit(Action(type: .ready, answersHide: true))  // SECONDFIRE: look
     DispatchQueue.global(qos: .userInitiated).async {
       let decoder = JSONDecoder()
       while let line = readLine() {
@@ -99,6 +99,13 @@ final class MiniChat: NSObject, NSApplicationDelegate {
   }
 
   private func receive(_ update: Update) {
+    // SECONDFIRE: look
+    // Last of all, and with no chat yet too: the app hears nothing until this arrives.
+    defer {
+      if case .hide = update.event {
+        Self.emit(Action(type: .hidden, session: update.session))
+      }
+    }
     if chat == nil, case .roster(let bots, let labels) = update.event, !bots.isEmpty {
       let chat = Conversation(session: update.session, bots: bots, labels: labels, emit: Self.emit)
       chat.onStageChange = { [weak self] stage in self?.refresh(stage) }
@@ -122,6 +129,13 @@ final class MiniChat: NSObject, NSApplicationDelegate {
       guard pendingRestore == nonce, chat.stage == .hidden else { return }
       pendingRestore = nil
       waitForPaint()
+    case .hide(let forget):  // SECONDFIRE: look
+      chat.dismiss()
+      if forget { chat.forget() }
+      // A locked screen cannot wait for the closing animation or for the icon to be repainted.
+      restoreTray()
+      pendingRestore = nil
+      hidePanel()
     case .alert(let bounds, let key, let text, let sound):
       guard chat.bots.contains(where: { $0.key == key }) else { return }
       if chat.stage == .hidden { place(under: bounds, chat: chat) }

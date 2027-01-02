@@ -21,6 +21,7 @@ const native = vi.hoisted(() => ({
     setTitle: vi.fn(),
     setToolTip: vi.fn(),
     setContextMenu: vi.fn(),
+    closeContextMenu: vi.fn(), // SECONDFIRE: look
     destroy: vi.fn(),
   },
 }));
@@ -34,11 +35,13 @@ vi.mock("electron", () => ({
     setBadgeCount: native.setBadgeCount,
   },
   Menu: { buildFromTemplate: native.buildMenu },
+  powerMonitor: { on: vi.fn(), getSystemIdleState: () => "active" }, // SECONDFIRE: look
   nativeImage: { createFromPath: () => ({ isEmpty: () => false, resize: () => ({}) }) },
   Tray: class {
     setTitle = native.tray.setTitle;
     setToolTip = native.tray.setToolTip;
     setContextMenu = native.tray.setContextMenu;
+    closeContextMenu = native.tray.closeContextMenu; // SECONDFIRE: look
     destroy = native.tray.destroy;
   },
 }));
@@ -138,6 +141,22 @@ describe("desktop tray quick ask", () => {
     expect(menuItems().some(({ label }) => label === "Design")).toBe(true);
     window.webContents.emit("did-navigate");
     expect(menuItems().some(({ label }) => label === "Recent Bots")).toBe(false);
+  });
+
+  // SECONDFIRE: reversing-marks
+  it("shows the marks that reverse a recent bot's name as codes, and never half a code", () => {
+    const window = testWindow();
+    desktop.mainWindow = window.browserWindow;
+    registerTray()();
+    handler("desktop.tray.setRecentBots")({ sender: window.webContents } as never, [
+      { ...bot, name: "Pay\u202Efdp\u2066" },
+      { ...bot, id: "bot-2", name: `${"A".repeat(75)}\u202Efdp` },
+    ]);
+    expect(menuItems()[1]).toMatchObject({
+      label: "Pay\\u{202e}fdp\\u{2066}",
+      accessibilityLabel: "Pay\\u{202e}fdp\\u{2066}, unread",
+    });
+    expect(menuItems()[2]?.label).toBe("A".repeat(75));
   });
 
   it("marks unread bots in the label on macOS versions without native menu badges", () => {

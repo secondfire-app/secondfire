@@ -17,6 +17,7 @@ import { chatListReplacesSidebar } from "../chats/replaces-sidebar";
 import { cardsQuery, rosterQuery, useLookQueries, useWindowSpaceId } from "../look-reads";
 import { watchLookMotion } from "../motion";
 import { CreditsNotice } from "./credits-notice";
+import { DesktopActivityReport } from "./desktop-activity";
 import { PageDialogs } from "./page-dialogs";
 import { sectionAt, showsChats } from "./section";
 import { SectionBar } from "./section-bar";
@@ -70,6 +71,7 @@ export function LookFrame() {
         </Suspense>
       )}
       <CreditsNotice silent={chats} />
+      <DesktopActivityReport />
       {chats ? null : (
         <PageDialogs me={me} roster={roster} queries={queries} spaceId={currentSpaceId} />
       )}

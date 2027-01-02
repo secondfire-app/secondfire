@@ -65,6 +65,7 @@ const transcript = {
 export const miniChatUpdate = z.discriminatedUnion("type", [
   z.object({ type: z.literal("toggle"), session: id, anchor }),
   z.object({ type: z.literal("restored"), session: id, nonce: id }),
+  z.object({ type: z.literal("hide"), session: id, forget: z.boolean() }), // SECONDFIRE: look
   z.object({
     ...image,
     data: z
@@ -115,6 +116,7 @@ export const miniChatAction = z.discriminatedUnion("type", [
   z.object({ type: z.literal("tray"), session: id, covered: z.boolean(), nonce: id.optional() }),
   z.object({ type: z.literal("select"), ...thread }),
   z.object({ type: z.literal("close"), session: id }),
+  z.object({ type: z.literal("hidden"), session: id }), // SECONDFIRE: look
   z.object({
     type: z.literal("send"),
     ...thread,

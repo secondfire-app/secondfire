@@ -1,3 +1,5 @@
+import { bestEffort } from "@secondfire/logging/best-effort";
+import { desktopBridge } from "../platform/desktop";
 import { dictation as composerDictation } from "./dictation.js";
 import { publishSignedInUser, watchOtherTabs } from "./signed-in-user.js";
 
@@ -45,6 +47,8 @@ export function createCallLifecycle(
    */
   async function endCallBeforeSignOut(): Promise<void> {
     leaving = true;
+    // The Mac's menu bar empties as the person leaves, without waiting for the server.
+    void bestEffort("clear desktop activity", desktopBridge()?.activity?.depart());
     composerDictation.stop("cancel");
     endCall();
     await waitForCallClose();

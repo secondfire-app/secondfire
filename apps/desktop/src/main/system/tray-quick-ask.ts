@@ -8,8 +8,10 @@ import { app, Menu, nativeImage, Tray } from "electron";
 import { desktopBot } from "../desktop-bot.js";
 import { desktop } from "../desktop-state.js";
 import { onDesktopLocaleChange, t } from "../i18n.js";
+import type { IpcCaller } from "../ipc/ipc.js"; // SECONDFIRE: look
 import { handleIpc } from "../ipc/ipc.js";
 import { installMiniChat } from "../mini-chat/install.js";
+import { installDesktopActivity } from "../secondfire-activity/activity-host.js"; // SECONDFIRE: look
 import { desktopDisplayName, developmentIcons } from "../secondfire-desktop.js"; // SECONDFIRE: brand
 import { navigateWindowToDeepLink } from "../windows/deep-link.js";
 import { revealSecondInstanceWindow, secondInstanceWindow } from "../windows/second-instance.js";
@@ -121,6 +123,9 @@ export function registerDesktopTrayQuickAsk(
       covered = next;
       if (!covered) updateUnreadTitle();
     },
+    // SECONDFIRE: look
+    closed: () => activity.closed(),
+    reports: () => activity.reports(),
   });
 
   function reveal(
@@ -200,9 +205,26 @@ export function registerDesktopTrayQuickAsk(
     }
   }
 
+  // SECONDFIRE: look
+  const activity = installDesktopActivity({
+    platform,
+    changed: () => {
+      updateUnreadTitle();
+      refreshMenu();
+      app.setBadgeCount(activity.dock(unreadCount));
+    },
+    tray: () => tray,
+    fill: (sender, { bots, unread }) => {
+      setBadge({ sender }, unread);
+      setRecentBots({ sender }, bots);
+    },
+    reveal: (win) => reveal(false, win),
+  });
+
   function updateUnreadTitle() {
-    if (covered) return;
-    tray?.setTitle(unreadCount > 99 ? "99+" : unreadCount ? String(unreadCount) : "");
+    if (covered && !activity.closed()) return; // SECONDFIRE: look
+    const count = activity.waiting(unreadCount); // SECONDFIRE: look
+    tray?.setTitle(count > 99 ? "99+" : count ? String(count) : "");
   }
 
   function currentContents() {
@@ -271,7 +293,9 @@ export function registerDesktopTrayQuickAsk(
       { role: "quit", label: t("Quit {name}", { name: desktopDisplayName() }) },
     ];
     const menuOwner = currentContents();
-    const recentBots = menuOwner && recentByWindow.get(menuOwner);
+    // SECONDFIRE: look
+    const sameView = activity.sameView();
+    const recentBots = menuOwner && !activity.closed() ? recentByWindow.get(menuOwner) : undefined;
     if (isMac && menuOwner && recentBots?.length) {
       menu.unshift(
         { label: t("Recent Bots"), enabled: false },
@@ -285,6 +309,7 @@ export function registerDesktopTrayQuickAsk(
             if (
               !win ||
               win.webContents !== menuOwner ||
+              !sameView() || // SECONDFIRE: look
               !recentByWindow.get(menuOwner)?.some((current) => current.id === bot.id)
             )
               return;
@@ -306,6 +331,7 @@ export function registerDesktopTrayQuickAsk(
         { type: "separator" },
       );
     }
+    menu.unshift(...activity.menuItems()); // SECONDFIRE: look
     const contextMenu = Menu.buildFromTemplate(menu);
     const settings = contextMenu.getMenuItemById("tray-settings");
     if (settings) {
@@ -313,30 +339,54 @@ export function registerDesktopTrayQuickAsk(
         settings.enabled = settingsAvailable();
       });
     }
-    manualMenu = mini?.ready ? contextMenu : undefined;
-    tray.setContextMenu(manualMenu ? null : contextMenu);
+    // SECONDFIRE: look
+    // With a panel to open, the click is ours and the menu stays on the right button.
+    const panel = activity.hasPanel();
+    if (panel) listenForClicks();
+    manualMenu = mini?.ready || panel ? contextMenu : undefined;
+    if (!activity.menuIsUp()) tray.setContextMenu(manualMenu ? null : contextMenu);
+  }
+
+  // SECONDFIRE: look
+  let clicksHeard = false;
+  function listenForClicks() {
+    if (clicksHeard || !tray) return;
+    clicksHeard = true;
+    const showMenu = () => {
+      if (manualMenu) activity.popUp(manualMenu);
+    };
+    tray.on("right-click", showMenu);
+    tray.on("click", (event, bounds) => {
+      if (!manualMenu) return;
+      if (!event.ctrlKey && activity.togglePanel(bounds)) return;
+      if (event.ctrlKey || !mini?.toggle()) showMenu();
+    });
   }
 
   pointAsk?.onChange(refreshMenu);
 
+  // SECONDFIRE: look
+  const setBadge = createBadgeHandler((count) => {
+    if (count !== unreadCount) {
+      unreadCount = count;
+      void bestEffort(
+        "update desktop tray unread count",
+        (async () => {
+          if (isMac) updateUnreadTitle();
+          else refreshMenu();
+        })(),
+      );
+    }
+    return app.setBadgeCount(activity.dock(count));
+  });
   handleIpc(
     "desktop.badge.set",
-    createBadgeHandler((count) => {
-      if (count !== unreadCount) {
-        unreadCount = count;
-        void bestEffort(
-          "update desktop tray unread count",
-          (async () => {
-            if (isMac) updateUnreadTitle();
-            else refreshMenu();
-          })(),
-        );
-      }
-      return app.setBadgeCount(count);
-    }),
+    // SECONDFIRE: look
+    (event, count) => activity.unlessHeld(setBadge)(event, count) ?? false,
   );
 
-  handleIpc("desktop.tray.setRecentBots", ({ sender }, value) => {
+  // SECONDFIRE: look
+  const setRecentBots = ({ sender }: Pick<IpcCaller, "sender">, value: unknown) => {
     if (!isMac || desktop.quitting) return;
     const bots = parseRecentBots(value);
     if (!bots) return;
@@ -351,7 +401,8 @@ export function registerDesktopTrayQuickAsk(
     }
     recentByWindow.set(sender, bots);
     if (currentContents() === sender) refreshMenu();
-  });
+  };
+  handleIpc("desktop.tray.setRecentBots", activity.unlessHeld(setRecentBots)); // SECONDFIRE: look
 
   function startTray() {
     if (desktop.quitting) return;
@@ -369,16 +420,9 @@ export function registerDesktopTrayQuickAsk(
         if (mini) {
           trayIcon = image;
           iconSlotWidth = tray.getBounds().width || undefined;
-          const showMenu = () => {
-            if (manualMenu) tray?.popUpContextMenu(manualMenu);
-          };
           // Electron otherwise drops the second of two quick clicks, so the chat would not close.
           tray.setIgnoreDoubleClickEvents(true);
-          tray.on("right-click", showMenu);
-          tray.on("click", (event) => {
-            if (!manualMenu) return;
-            if (event.ctrlKey || !mini.toggle()) showMenu();
-          });
+          listenForClicks(); // SECONDFIRE: look
         }
         const detachLocale = onDesktopLocaleChange(() => {
           void bestEffort("translate desktop tray menu", (async () => refreshMenu())());

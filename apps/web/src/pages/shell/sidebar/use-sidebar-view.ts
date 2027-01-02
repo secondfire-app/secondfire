@@ -8,6 +8,7 @@ import {
   readBotsSidebarCollapsed,
   writeBotsSidebarCollapsed,
 } from "../../../lib/preferences/bots-sidebar-pref";
+import { useMenuSpaces } from "../../../secondfire-look/frame/desktop-roster"; // SECONDFIRE: look
 import type { SnoozedChat } from "./snoozed-chats";
 import { sidebarGroupsForSpaces, unifiedSidebarGroups } from "./space-sidebar";
 import { useDesktopRecentBots } from "./use-desktop-recent-bots";
@@ -19,7 +20,7 @@ import type { SpaceRoster } from "./use-space-roster";
  */
 export function useSidebarView({
   filter,
-  roster: { rosterRefreshed, retryTray },
+  roster: { rosterRefreshed, retryTray, refreshBots }, // SECONDFIRE: look
   setFilter,
   userId,
   isMobile,
@@ -32,7 +33,9 @@ export function useSidebarView({
   now,
   openSpaceChat,
 }: {
-  roster: Pick<SpaceRoster, "rosterRefreshed" | "retryTray">;
+  // SECONDFIRE: look
+  roster: Pick<SpaceRoster, "rosterRefreshed" | "retryTray"> &
+    Partial<Pick<SpaceRoster, "refreshBots">>;
   filter: string | null;
   setFilter: (value: string | null) => void;
   userId: string | undefined;
@@ -111,10 +114,12 @@ export function useSidebarView({
       inbox.spaces,
     );
   }, [inbox, searchQuery, mini, t, now]);
+  const menuSpaces = useMenuSpaces(sidebarSpaces, refreshBots); // SECONDFIRE: look
   // The Dock badge ignores the roster search box: a filter must not hide unread chats.
   const unreadChatCount = useMemo(() => {
     let count = 0;
-    for (const space of sidebarSpaces) {
+    // SECONDFIRE: look
+    for (const space of menuSpaces) {
       for (const bot of space.bots) {
         if (bot.unread && !chatSnoozed(bot, now)) count += 1;
       }
@@ -123,9 +128,9 @@ export function useSidebarView({
       }
     }
     return count;
-  }, [sidebarSpaces, now]);
+  }, [menuSpaces, now]);
   useDesktopBadge(userId ? unreadChatCount : 0);
-  useDesktopRecentBots(sidebarSpaces, userId, now, openSpaceChat, retryTray);
+  useDesktopRecentBots(menuSpaces, userId, now, openSpaceChat, retryTray); // SECONDFIRE: look
   const snoozed: SnoozedChat[] = useMemo(
     () =>
       inbox.spaces.flatMap((space) => [

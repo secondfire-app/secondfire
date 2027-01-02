@@ -3,12 +3,14 @@ import { isDeepStrictEqual } from "node:util";
 import type { ListedBot } from "@secondfire/contracts";
 import {
   createRefreshCoalescer,
+  cutWholeMarks, // SECONDFIRE: reversing-marks
   deadlineSignal,
   errorCode,
   followStream,
   isRetryableError,
   nextChatWake,
   plainTextFromMarkdown,
+  readablePreview, // SECONDFIRE: reversing-marks
   sliceWellFormed,
 } from "@secondfire/core";
 import { bestEffort } from "@secondfire/logging";
@@ -31,6 +33,7 @@ type Options = {
   reveal: (botId: string) => void;
   previewSource: () => "page" | "background" | undefined;
   coverTray: (covered: boolean) => void;
+  closed?: () => boolean; // SECONDFIRE: look
   changed: () => void;
   failed: () => void;
   start: (receive: (value: unknown) => void, failed: () => void) => MiniChatPipe;
@@ -53,10 +56,19 @@ export function createMiniChat(options: Options) {
   let bots = new Map<string, MenuBot>();
   let selection: ReturnType<typeof followMiniChat> | undefined;
   let wake: NodeJS.Timeout | undefined;
-  type Panel = { state: "closed" } | { state: "starting" | "ready"; pipe: MiniChatPipe };
+  // SECONDFIRE: look
+  /** `hiding`: the hides it has yet to answer. Missing when an older panel cannot answer. */
+  type Panel =
+    | { state: "closed" }
+    | { state: "starting" | "ready"; pipe: MiniChatPipe; hiding?: number };
   let panel: Panel = { state: "closed" };
   let completion: { threadId: string; text: string; lastId?: string } | undefined;
   let lastRoster: { labels: ReturnType<typeof miniChatLabels>; bots: MenuBot[] } | undefined;
+  // SECONDFIRE: look
+  /** Closings that only a roster asked for afterwards ends, and how many the last one came after. */
+  let closings = 0;
+  let readAfter = 0;
+  const mayShow = () => !options.closed?.() && readAfter === closings;
 
   function bindAccount(
     userId: string,
@@ -123,6 +135,7 @@ export function createMiniChat(options: Options) {
   }
   function write(update: MiniChatUpdate, retained = 0) {
     if (panel.state !== "ready") return false;
+    if (update.type !== "hide" && !mayShow()) return false; // SECONDFIRE: look
     // Some completion notices (for example, a suggestion for a reviewer)
     // have no corresponding message. Preserve the notice until a matching
     // reply or a newer message arrives, without inserting it into history.
@@ -162,6 +175,7 @@ export function createMiniChat(options: Options) {
     }
     if (panel.state !== "closed") {
       if (panel.state !== "ready") return;
+      if (!mayShow()) return; // SECONDFIRE: look
       const roster = { labels: miniChatLabels(), bots: [...bots.values()] };
       if (isDeepStrictEqual(roster, lastRoster)) return;
       const rows = panelBots(roster.bots, lastRoster?.bots);
@@ -173,7 +187,9 @@ export function createMiniChat(options: Options) {
       const next = options.start((value) => {
         if (signal.aborted || panel.state === "closed" || next !== panel.pipe) return;
         if (panel.state === "starting" && (value as { type?: unknown })?.type === "ready") {
-          panel = { state: "ready", pipe: next };
+          // SECONDFIRE: look
+          const answers = (value as { answersHide?: unknown }).answersHide === true;
+          panel = { state: "ready", pipe: next, hiding: answers ? 0 : undefined };
           showRoster();
           options.changed();
           return;
@@ -192,6 +208,7 @@ export function createMiniChat(options: Options) {
     if (signal.aborted) return;
     const preferences = dirty.delete("preferences");
     const roster = dirty.delete("roster");
+    const began = closings; // SECONDFIRE: look
     try {
       if (!account || paused || preferences) account = await readAccount();
       if (!roster && !paused) return;
@@ -203,6 +220,7 @@ export function createMiniChat(options: Options) {
         stopFeed();
         stopFeed = subscribe();
       }
+      readAfter = began; // SECONDFIRE: look
       updateRoster(account, list);
     } catch (error) {
       if (signal.aborted) return;
@@ -273,6 +291,12 @@ export function createMiniChat(options: Options) {
     }
   }
   function receive(action: MiniChatAction) {
+    // SECONDFIRE: look
+    // The pipe is ordered: until a hide is answered, everything it says is from before.
+    if (panel.state !== "ready") return;
+    const { hiding } = panel;
+    if (hiding && action.type === "hidden") panel.hiding = hiding - 1;
+    if (hiding || action.type === "hidden" || !mayShow()) return;
     if (action.type === "tray") {
       options.coverTray(action.covered);
       if (!action.covered && action.nonce)
@@ -336,7 +360,10 @@ export function createMiniChat(options: Options) {
     if (pages.notice && pages.notice.botId !== bot.id) return false;
     const anchor = options.anchor();
     if (!anchor) return false;
-    const text = sliceWellFormed(body, 1024);
+    // SECONDFIRE: reversing-marks
+    // The row this notice is matched with is shown the same way, so the two still compare.
+    const shown = readablePreview({ title: "", body }).body;
+    const text = cutWholeMarks(shown, sliceWellFormed(shown, 1024).length);
     if (
       !write({ type: "alert", session, botId: bot.id, threadId: bot.threadId, text, anchor, sound })
     ) {
@@ -408,6 +435,27 @@ export function createMiniChat(options: Options) {
       refresh();
     },
     showRoster,
+    // SECONDFIRE: look
+    /** Puts the panel away at once. With `forget` it drops the chat it would open again with. */
+    hide(forget: boolean) {
+      close();
+      // The panel gives the icon back too, but what it says is no longer heard.
+      options.coverTray(false);
+      if (panel.state !== "ready") return;
+      if (panel.hiding === undefined) {
+        // An older panel cannot tell its old words from new ones. A new one has none.
+        stopPanel();
+        return showRoster();
+      }
+      if (write({ type: "hide", session, forget })) panel.hiding++;
+    },
+    /** Lets the panel be used again, `anew` only once the roster has been read again. */
+    resume(anew: boolean) {
+      lastRoster = undefined;
+      if (!anew) return showRoster();
+      closings++;
+      refresh();
+    },
     toggle() {
       const anchor = options.anchor();
       return !!anchor && write({ type: "toggle", session, anchor });

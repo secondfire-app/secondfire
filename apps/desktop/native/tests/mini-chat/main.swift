@@ -548,6 +548,30 @@ compact.hoverPreview()
 precondition(privateDraft.wrappedValue == "Pending")
 compact.dismiss()
 
+// SECONDFIRE: look
+// Put away with the screen, it keeps the draft and may be told to drop what it was showing.
+compact.toggle()
+compact.receive(sameText)
+compact.dismiss()
+precondition(compact.page(for: renewed[2]) != nil)
+compact.forget()
+precondition(compact.page(for: renewed[2]) == nil)
+compact.toggle()
+precondition(privateDraft.wrappedValue == "Pending")
+compact.dismiss()
+let putAway = Data(#"{"type":"hide","session":"s","forget":true}"#.utf8)
+guard case .hide(forget: true) = try! JSONDecoder().decode(Update.self, from: putAway).event else {
+  preconditionFailure("The desktop app cannot put the panel away")
+}
+for (action, wire) in [
+  (Action(type: .ready, answersHide: true), #"{"answersHide":true,"type":"ready"}"#),
+  (Action(type: .hidden, session: "s"), #"{"session":"s","type":"hidden"}"#),
+] {
+  let encoder = JSONEncoder()
+  encoder.outputFormatting = .sortedKeys
+  precondition(String(decoding: try! encoder.encode(action), as: UTF8.self) == wire)
+}
+
 // A notification body is only the initial fallback. The full preview already
 // contains history when a click beats the live subscription.
 let notice = Conversation(session: "notice", bots: pages, labels: labels) { actions.append($0) }

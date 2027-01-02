@@ -97,6 +97,15 @@ contextBridge.exposeInMainWorld("rakazoDesktop", {
       setRecentBots: (bots) => ipcRenderer.invoke("desktop.tray.setRecentBots", bots),
       onOpenBot: subscribePayload("desktop.tray.openBot"),
     },
+    // SECONDFIRE: look
+    activity: {
+      begin: () => ipcRenderer.invoke("desktop.activity.begin"),
+      leave: () => ipcRenderer.invoke("desktop.activity.leave"),
+      depart: () => ipcRenderer.invoke("desktop.activity.depart"),
+      set: (report) => ipcRenderer.invoke("desktop.activity.set", report),
+      onOpen: subscribePayload("desktop.activity.open"),
+      onRead: queuedSignal("desktop.activity.read"),
+    },
   }),
   bots: {
     quitAndStopAvailable: () => ipcRenderer.invoke("desktop.bots.quitAndStopAvailable"),

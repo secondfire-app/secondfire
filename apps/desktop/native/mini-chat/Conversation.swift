@@ -318,6 +318,10 @@ final class Conversation {
     emit(Action(type: .close, session: session))
   }
 
+  // SECONDFIRE: look
+  /// Drops the page a reopened chat would show while it waits for a fresh read.
+  func forget() { recent.removeAll() }
+
   func open() {
     emit(Action(type: .open, session: session, botId: active.id, threadId: active.threadId))
     dismiss()

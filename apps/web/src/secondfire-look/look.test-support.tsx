@@ -190,8 +190,9 @@ export function standInServer({
     accountCreatedAt: at(8),
     ...account,
   } as unknown as Me;
+  const session = { user: USER };
   const answers: Record<string, (input: Record<string, string>) => unknown> = {
-    me: () => me,
+    me: () => ({ ...me, userId: session.user }),
     "spaces/list": () => ({ current: space, spaces, firstBotDue: newcomer }),
     "dashboard/homeSources": () => ({ mail: false, calendar: false, invoices: false }),
     "dashboard/list": ({ home }) => ({
@@ -236,10 +237,11 @@ export function standInServer({
   const streams = new Set<ReadableStreamDefaultController<Uint8Array>>();
   serve = async (target, init) => {
     const { pathname } = new URL(target instanceof Request ? target.url : target, location.href);
+    if (pathname === "/api/auth/get-session" && !session.user) return Response.json(null);
     if (pathname === "/api/auth/get-session")
       return Response.json({
-        session: { id: "session", userId: USER, expiresAt: "2099-01-01T00:00:00.000Z" },
-        user: { id: USER, name: "Mary Reed", email: "mary@example.com" },
+        session: { id: session.user, userId: session.user, expiresAt: "2099-01-01T00:00:00.000Z" },
+        user: { id: session.user, name: "Mary Reed", email: "mary@example.com" },
       });
     if (pathname === "/api/secondfire/menu")
       return Response.json({ hasNews: news, pendingDeliveries: false });
@@ -288,6 +290,8 @@ export function standInServer({
   vi.stubGlobal("fetch", standIn);
   return {
     answers,
+    /** Who the server says is signed in, if anyone, from the next time the page asks. */
+    session,
     requests,
     calls,
     /** Tells every open page that something changed, as the server does after a write. */
