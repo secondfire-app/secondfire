@@ -33,6 +33,12 @@ def git(*args):
 
 
 class IdentityStateTest(unittest.TestCase):
+    def setUp(self):
+        # Each synthetic home owns its settings, even when the runner sets a shared directory.
+        config = os.environ.pop("XDG_CONFIG_HOME", None)
+        if config is not None:
+            self.addCleanup(os.environ.__setitem__, "XDG_CONFIG_HOME", config)
+
     def test_two_renames_keep_workspace_and_profile_contents(self):
         with tempfile.TemporaryDirectory() as temporary:
             home = Path(temporary) / "rakazo"

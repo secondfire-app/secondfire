@@ -1,0 +1,40 @@
+name: Secondfire nightly process tests
+
+# The nightly caller on the default branch already selects the active product line.
+on:
+  workflow_call:
+  pull_request:
+    paths:
+      - .github/workflows/secondfire-nightly-processes.yml
+      - .github/actions/secondfire-process-tools/action.yml
+      - vitest.processes.json
+
+permissions:
+  contents: read
+
+concurrency:
+  group: secondfire-nightly-processes-${{ github.event.pull_request.number || 'night' }}
+  cancel-in-progress: true
+
+jobs:
+  processes:
+    name: Every process test
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+          ref: ${{ github.event_name == 'pull_request' && github.ref || 'secondfire/linea-attiva' }}
+      - uses: ./.github/actions/setup-workspace
+        with:
+          prisma: "true"
+      - uses: ./.github/actions/secondfire-process-tools
+      - name: Run every process suite, including tool approvals
+        run: pnpm exec vitest run --project processes --maxWorkers=4
+      - name: Flag a failed or incomplete run
+        if: failure()
+        run: |
+          echo "::warning::The full process test run did not pass. Check the first failing step."
+          echo '### Process tests failed' >> "$GITHUB_STEP_SUMMARY"
+          echo 'See the first failing step for setup errors or failing cases. Run the entire group locally with `pnpm exec vitest run --project processes --maxWorkers=4`.' >> "$GITHUB_STEP_SUMMARY"
