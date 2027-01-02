@@ -168,7 +168,8 @@ dbTests("model connection email", () => {
 
   it("queues one job a day after an own-key plan starts, grants the credit and mails it once", async () => {
     const before = queued.length;
-    const startedAt = Date.now();
+    // The queued time is the plan period plus the delay, not the moment this test started.
+    // SECONDFIRE: tests
     const { id, customer, job } = await subscriber("once");
     // A later sync of the same subscription is not another start.
     await billing.sync(customer);
@@ -180,9 +181,12 @@ dbTests("model connection email", () => {
       queueName: `email.lifecycle:${id}`,
       payload: { kind: "model-credit", organizationId: id, userId: id },
     });
-    const dueIn = added[0]!.availableAt!.getTime() - startedAt;
-    expect(dueIn).toBeGreaterThanOrEqual(MODEL_CONNECTION_EMAIL_DELAY_MS);
-    expect(dueIn).toBeLessThan(MODEL_CONNECTION_EMAIL_DELAY_MS + 60_000);
+    const periodStart = provider.subscriptions.find(
+      (item) => item.customerId === customer,
+    )?.currentPeriodStartsAt;
+    expect(added[0]!.availableAt!.getTime() - periodStart!.getTime()).toBe(
+      MODEL_CONNECTION_EMAIL_DELAY_MS,
+    ); // SECONDFIRE: tests
 
     await Promise.all([send(job), send(job)]);
     await send(job);
@@ -393,17 +397,21 @@ dbTests("model connection email", () => {
 
   it("queues the import mail two days after any plan starts and sends it once", async () => {
     const before = queued.length;
-    const startedAt = Date.now();
-    const { id, importJob } = await subscriber("import");
+    // The queued time is the plan period plus the delay, not the moment this test started.
+    // SECONDFIRE: tests
+    const { id, customer, importJob } = await subscriber("import");
     const added = queued.slice(before);
     expect(added[1]).toMatchObject({
       name: "email.lifecycle",
       replaceKey: `email.lifecycle:agent-import:${id}:${id}`,
       payload: { kind: "agent-import", organizationId: id, userId: id },
     });
-    const dueIn = added[1]!.availableAt!.getTime() - startedAt;
-    expect(dueIn).toBeGreaterThanOrEqual(AGENT_IMPORT_EMAIL_DELAY_MS);
-    expect(dueIn).toBeLessThan(AGENT_IMPORT_EMAIL_DELAY_MS + 60_000);
+    const periodStart = provider.subscriptions.find(
+      (item) => item.customerId === customer,
+    )?.currentPeriodStartsAt;
+    expect(added[1]!.availableAt!.getTime() - periodStart!.getTime()).toBe(
+      AGENT_IMPORT_EMAIL_DELAY_MS,
+    ); // SECONDFIRE: tests
 
     await send(importJob);
     await send(importJob);
