@@ -1,3 +1,4 @@
+import { retiredOpenAIImageModel } from "@secondfire/contracts"; // SECONDFIRE: image-models
 import { cancelResponseBody, deadlineSignal } from "@secondfire/core";
 import { z } from "zod";
 import { isMediaModelId } from "../../../media/images-api.js";
@@ -70,9 +71,9 @@ export async function openRouterMediaModels(
   fetcher: typeof fetch = fetch,
 ) {
   const models = await openRouterMediaCatalog(kind, fetcher);
-  return kind === "video"
-    ? models.filter((model) => model.durations?.includes(VIDEO_SECONDS))
-    : models;
+  if (kind === "video") return models.filter((model) => model.durations?.includes(VIDEO_SECONDS));
+  // A shutdown id leaves the choices. A saved one stays on the screen that already has it.
+  return models.filter((model) => !retiredOpenAIImageModel(model.id)); // SECONDFIRE: image-models
 }
 
 async function readCatalog(kind: "images" | "video", fetcher: typeof fetch) {

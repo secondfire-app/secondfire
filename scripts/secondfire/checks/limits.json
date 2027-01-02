@@ -13,6 +13,9 @@
   "no-raw-timers-and-listeners-in-components": {
     "apps/web/src/components/teach/TeachCaptureOverlay.tsx": -7
   },
+  "no-module-mocks-in-adapters-tests": {
+    "packages/adapters/src/media/secondfire-openai-image-retirement.test.ts": 1
+  },
   "no-silent-catch": {
     "apps/mobile/lib/computers/computer-refresh.ts": 1,
     "apps/mobile/lib/thread/thread-voice.ts": -1

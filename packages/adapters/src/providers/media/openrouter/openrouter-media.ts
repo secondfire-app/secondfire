@@ -29,6 +29,16 @@ import {
   videoDurationSchema,
 } from "../../../media/media-generation-provider.js";
 import {
+  OPENAI_IMAGE_INPUT_MICROS,
+  openAIImageChargeMicros,
+  openAIImageHoldMicros,
+  pinnedOpenAIImageShape,
+  RetiredOpenAIImageError,
+  resolveOpenAIImageOrientation,
+  retiredOfficialImageRefusal,
+  retiredOpenAIImageHttpError,
+} from "../../../media/secondfire-openai-image-guard.js"; // SECONDFIRE: image-models
+import {
   ProviderHttpError,
   providerHttp,
   providerHttpJson,
@@ -41,12 +51,25 @@ const REQUEST_TIMEOUT_MS = 30_000;
 const DOWNLOAD_TIMEOUT_MS = 120_000;
 const MAX_JSON_BYTES = 100_000;
 /**
- * Per model, the most one image (auto size and quality) or one four-second video with its default
- * audio costs, from OpenRouter's published prices, in micro-dollars. Each response reports what
- * the generation actually cost, and that is what is charged.
+ * Per model, the most one image or one four-second video with its default audio costs, from
+ * OpenRouter's published prices, in micro-dollars. Each response reports what the generation
+ * actually cost, and that is what is charged. GPT Image 2, 2.5 and 2.6 are listed at OpenAI's
+ * token rates with no markup (text $5, image input $8, image output $30 per million). Their cards
+ * list aspect_ratio, which the guide maps onto the priced sizes, so an official host sends that
+ * ratio and the model's quality. Another address omits both and holds 231,000.
  */
+// SECONDFIRE: image-models
+function currentOpenAIImageMicros(model: string) {
+  const hold = openAIImageHoldMicros(model);
+  if (hold === undefined) throw new Error(`No published image row for ${model}`);
+  return hold;
+}
 const IMAGE_MICROS = new Map([
-  ["openai/gpt-image-2", 211_000],
+  ["openai/gpt-image-2.6-sunburst", currentOpenAIImageMicros("openai/gpt-image-2.6-sunburst")], // SECONDFIRE: image-models
+  ["openai/gpt-image-2.6-flare", currentOpenAIImageMicros("openai/gpt-image-2.6-flare")],
+  ["openai/gpt-image-2.5-sunburst", currentOpenAIImageMicros("openai/gpt-image-2.5-sunburst")],
+  ["openai/gpt-image-2.5-flare", currentOpenAIImageMicros("openai/gpt-image-2.5-flare")],
+  ["openai/gpt-image-2", currentOpenAIImageMicros("openai/gpt-image-2")],
   ["openai/gpt-image-1", 250_000],
   ["openai/gpt-image-1-mini", 52_000],
   ["google/gemini-2.5-flash-image", 40_000],
@@ -101,9 +124,14 @@ export class OpenRouterMediaGenerationProvider implements MediaGenerationProvide
       offline: false,
       imageEdits: Boolean(options.imageModel),
     };
+    const imageModel = options.imageModel ?? ""; // SECONDFIRE: image-models
+    const charge = openAIImageChargeMicros(imageModel, options.baseUrl, "openrouter"); // SECONDFIRE: image-models
     this.prices = {
-      imageMicros: IMAGE_MICROS.get(options.imageModel ?? "") ?? UNKNOWN_MODEL_PRICES.imageMicros,
+      imageMicros: charge ?? IMAGE_MICROS.get(imageModel) ?? UNKNOWN_MODEL_PRICES.imageMicros, // SECONDFIRE: image-models
       videoMicros: VIDEO_MICROS.get(options.videoModel ?? "") ?? UNKNOWN_MODEL_PRICES.videoMicros,
+      ...(openAIImageHoldMicros(imageModel) === undefined
+        ? {}
+        : { inputImageMicros: OPENAI_IMAGE_INPUT_MICROS }), // SECONDFIRE: image-models
     };
     this.pricesListed = {
       image: IMAGE_MICROS.has(options.imageModel ?? ""),
@@ -127,13 +155,24 @@ export class OpenRouterMediaGenerationProvider implements MediaGenerationProvide
   generateImage(input: MediaGenerationInput, context: AdapterContext): Promise<GeneratedMedia> {
     const model = this.options.imageModel;
     if (!model) return Promise.reject(new MediaGenerationError("unsupported"));
+    const refused = retiredOfficialImageRefusal(model, this.options.baseUrl, "openrouter"); // SECONDFIRE: image-models
+    if (refused) return Promise.reject(new RetiredOpenAIImageError(refused)); // SECONDFIRE: image-models
     return requestImagesApiImage(
       {
         ...this.options,
         endpoint: `${this.baseUrl}/images`,
         model,
         prompt: input.prompt,
+        modelUnavailable: (status) =>
+          retiredOpenAIImageHttpError(model, status, this.options.baseUrl, "openrouter"), // SECONDFIRE: image-models
         extraBody: {
+          ...pinnedOpenAIImageShape(
+            model,
+            this.options.baseUrl,
+            false,
+            resolveOpenAIImageOrientation(input.orientation, input.images?.[0]),
+            "openrouter",
+          ), // SECONDFIRE: image-models
           ...this.routing(),
           ...(input.images?.length
             ? {

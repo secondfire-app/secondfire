@@ -7,6 +7,8 @@ export type MediaGenerationInput = {
   durationSeconds?: number;
   /** Pictures to edit, the first being the one to change; only for a provider with `imageEdits`. */
   images?: readonly MediaSourceImage[];
+  /** square, portrait, or landscape. A provider may ignore it. */
+  orientation?: "square" | "portrait" | "landscape"; // SECONDFIRE: image-models
 };
 export type GeneratedMedia = {
   bytes: Uint8Array;
@@ -32,7 +34,12 @@ export interface MediaGenerationProvider {
    * Checked against the organization's media balance before submitting, and charged when the
    * provider does not report the actual cost.
    */
-  readonly prices: { imageMicros: number; videoMicros: number };
+  readonly prices: {
+    imageMicros: number;
+    videoMicros: number;
+    /** Each picture sent in, when the model prices those apart from the image it makes. */
+    inputImageMicros?: number; // SECONDFIRE: image-models
+  };
   /** Which of `prices` are the model's published price; the others stand in for a model it does not list. */
   readonly pricesListed?: { image: boolean; video: boolean };
   /** Whether the configured image model takes pictures in; absent means it is tried. */

@@ -36,6 +36,15 @@ export const MediaModelRoleViewSchema = z.object({
   selected: MediaModelChoiceSchema.nullable(),
   /** True when the member's main model itself handles this media when no override is set. */
   usesMainModel: z.boolean().optional(),
+  /** A saved image model OpenAI has listed for shutdown. The saved id stays until the owner confirms. */
+  retirement: z
+    .object({
+      modelId: z.string(),
+      replacementId: z.string(),
+      alternateId: z.string(),
+      retired: z.boolean(),
+    })
+    .optional(), // SECONDFIRE: image-models
 });
 export type MediaModelRoleView = z.infer<typeof MediaModelRoleViewSchema>;
 

@@ -26,6 +26,7 @@ import {
 import type { ModelProviderDefinition } from "../models/model-provider-registry.js";
 import { modelProviderDefinition, modelProviders } from "../models/model-provider-registry.js";
 import { parseModelSecret } from "../models/model-secret.js";
+// SECONDFIRE: image-models
 import {
   MIN_OAUTH_VALIDITY_MS,
   oauthCredentialAccountId,
@@ -33,6 +34,7 @@ import {
 } from "../runtime/pi/models/model-auth-resolution.js";
 import { createOpenAiCompatibleFetch } from "../runtime/pi/models/pi-openai-compatible-provider.js";
 import type { MediaKind } from "./media-models.js";
+import { unsavedOpenAIImageDefault } from "./secondfire-openai-image-guard.js"; // SECONDFIRE: image-models
 
 /**
  * What made a generation, saved on its job: the run owner's own model connection, which costs
@@ -170,7 +172,7 @@ export async function mediaConnections(
       provider: { in: Object.keys(modelProviders).filter(connectionMedia) },
     },
     orderBy: newestModelCredentialOrder,
-    select: { id: true, provider: true, label: true },
+    select: { id: true, provider: true, label: true, createdAt: true }, // SECONDFIRE: image-models
   });
   return connections.flatMap((connection) => {
     const media = connectionMedia(connection.provider);
@@ -204,7 +206,12 @@ export function mediaChoice(
   if (fromMain) return fromMain;
   for (const connection of connections) {
     const list = connection.media[kind];
-    if (list && list !== "manual") return { connection, model: list.defaultModel.id };
+    if (!list || list === "manual") continue;
+    const created =
+      role === "image"
+        ? unsavedOpenAIImageDefault(connection.provider, connection.createdAt)
+        : undefined;
+    return { connection, model: created ?? list.defaultModel.id }; // SECONDFIRE: image-models
   }
   return undefined;
 }
