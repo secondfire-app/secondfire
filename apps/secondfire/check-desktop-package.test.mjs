@@ -124,8 +124,10 @@ test("checks shared desktop translations and rejects visible keys in the menu ch
   };
   try {
     const chat = scripts["dist/mini-chat.js"];
-    await pack(dir, { ...files, "dist/mini-chat.js": `${chat} t(${key})` });
-    await assertDesktopBrand(dir, "linux");
+    for (const statement of [chat, 'import{t}from"./main-shared.js";']) {
+      await pack(dir, { ...files, "dist/mini-chat.js": `${statement} t(${key})` });
+      await assertDesktopBrand(dir, "linux");
+    }
     await pack(dir, { ...files, "dist/mini-chat.js": `${chat} setTitle(${key})` });
     await assert.rejects(() => assertDesktopBrand(dir, "linux"), /mini-chat\.js/);
     await pack(dir, { ...files, "dist/main-shared.js": "" });
