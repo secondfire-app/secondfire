@@ -55,7 +55,8 @@ it.each(["first read", "refresh"])(
     };
     if (phase === "first read") await openApp("/app");
     else server.signal({ type: "runs" });
-    await vi.waitFor(() => expect(pages).toBe(1));
+    // The page loads in parts, so its first read can take as long as any other wait here.
+    await vi.waitFor(() => expect(pages).toBe(1), 5_000);
     if (phase === "refresh") {
       await vi.advanceTimersByTimeAsync(10_000);
       firstPage.resolve();

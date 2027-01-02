@@ -1,3 +1,4 @@
+import { createListeners } from "@secondfire/core";
 import { useSyncExternalStore } from "react";
 
 /** Local storage, or null where it is missing or the browser blocks it (reading it throws). */
@@ -19,18 +20,21 @@ export function readStoredString(key: string): string | null {
 }
 
 /** Saves a string, or removes the key for `null`. Storage failures are ignored. */
-export function writeStoredString(key: string, value: string | null): void {
+export function writeStoredString(key: string, value: string | null): boolean {
   try {
-    if (typeof localStorage === "undefined") return;
+    if (typeof localStorage === "undefined") return false; // SECONDFIRE: local-voice
     if (value === null) localStorage.removeItem(key);
     else localStorage.setItem(key, value);
+    return true;
   } catch {
     // Private mode / quota: the in-memory value still applies.
+    return false; // SECONDFIRE: local-voice
   }
 }
 
 export type StoredPreference<T> = {
   get(): T;
+  getVerified(): T; // SECONDFIRE: local-voice
   set(value: T): T;
   subscribe(listener: () => void): () => void;
   use(): T;
@@ -51,8 +55,9 @@ export function createStoredPreference<T>({
   parse: (raw: string | null) => T;
   serialize: (value: T) => string | null;
 }): StoredPreference<T> {
-  const listeners = new Set<() => void>();
+  const listeners = createListeners();
   let loaded = false;
+  let unsaved = false; // SECONDFIRE: local-voice
   let current: T;
 
   function get(): T {
@@ -63,15 +68,11 @@ export function createStoredPreference<T>({
     return current;
   }
 
-  function notify() {
-    for (const listener of listeners) listener();
-  }
-
   function set(value: T): T {
     current = value;
     loaded = true;
-    writeStoredString(key, serialize(value));
-    notify();
+    unsaved = !writeStoredString(key, serialize(value)); // SECONDFIRE: local-voice
+    listeners.emit();
     return value;
   }
 
@@ -84,21 +85,21 @@ export function createStoredPreference<T>({
       // Read the saved value now: a queued event can be older than a write made since.
       current = parse(readStoredString(key));
       loaded = true;
-      notify();
+      unsaved = false; // SECONDFIRE: local-voice
+      listeners.emit();
     });
-  }
-
-  function subscribe(listener: () => void): () => void {
-    listeners.add(listener);
-    return () => {
-      listeners.delete(listener);
-    };
   }
 
   return {
     get,
+    getVerified() {
+      // SECONDFIRE: local-voice
+      if (typeof window === "undefined") return get();
+      const stored = parse(localStorage.getItem(key));
+      return unsaved ? current : stored;
+    },
     set,
-    subscribe,
-    use: () => useSyncExternalStore(subscribe, get, get),
+    subscribe: listeners.subscribe,
+    use: () => useSyncExternalStore(listeners.subscribe, get, get),
   };
 }

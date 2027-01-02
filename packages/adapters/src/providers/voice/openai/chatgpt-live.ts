@@ -5,7 +5,7 @@ import type {
   RealtimeVoiceSessionRequest,
 } from "@secondfire/adapter-kit";
 import { VoiceAccountError } from "@secondfire/adapter-kit";
-import { ClientError, deadlineSignal, retry } from "@secondfire/core";
+import { ClientError, cancelResponseBody, deadlineSignal, retry } from "@secondfire/core";
 import { bestEffort, getLogger } from "@secondfire/logging";
 import {
   CODEX_RESIDENCY_HEADER,
@@ -234,7 +234,7 @@ async function openSession(
       throw new VoiceProviderUnavailableError(undefined, { cause });
     });
     if (!response.ok) {
-      await bestEffort("cancel ChatGPT live refusal", response.body?.cancel());
+      cancelResponseBody(response);
       log.warn("ChatGPT refused a live call", { status: response.status });
       throw callRefusal(response.status);
     }
@@ -274,7 +274,9 @@ async function openSession(
         return {
           delegates: true,
           appendAudio: (payload) => {
-            audio.send(Buffer.from(payload, "base64"));
+            const pcm = Buffer.from(payload, "base64");
+            conversation.callerAudio(pcm);
+            audio.send(pcm);
             return true;
           },
           instruct: (text) => {

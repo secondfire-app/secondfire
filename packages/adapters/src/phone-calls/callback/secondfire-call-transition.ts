@@ -1,5 +1,10 @@
 import type { HeldLease } from "@secondfire/db";
-import { assertLeaseHeld, runAsSystem, THREAD_LOCK_TRANSACTION_OPTIONS } from "@secondfire/db";
+import {
+  assertLeaseHeld,
+  lockRows,
+  runAsSystem,
+  THREAD_LOCK_TRANSACTION_OPTIONS,
+} from "@secondfire/db";
 import { changePhoneCallCard } from "../phone-call-cards.js";
 import type { PhoneCallServiceDeps } from "../phone-call-service.js";
 import { notifyCallCard } from "./secondfire-home-calls.js";
@@ -17,7 +22,7 @@ export async function transitionCall(
   const card = await runAsSystem("update a call's status", () =>
     deps.prisma.$transaction(async (tx) => {
       // Match finish and thread deletion: lock the thread before updating the call.
-      await tx.$queryRaw`SELECT id FROM threads WHERE id = ${call.threadId} FOR UPDATE`;
+      await lockRows(tx, { threads: call.threadId });
       const [moved] = await tx.phoneCall.updateManyAndReturn({
         select: { spaceId: true, userId: true, threadId: true },
         where: {

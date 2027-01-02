@@ -1,7 +1,7 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import type { BillingStatus, ByokInterval, ByokTier } from "@secondfire/contracts";
 import { billingPortalOffered, paymentOverdue } from "@secondfire/contracts";
-import { formatBillingPrice } from "@secondfire/i18n/billing";
+import { formatBillingPrice, trialReviewPending } from "@secondfire/i18n/billing"; // SECONDFIRE: blocked-trial
 import { bestEffort } from "@secondfire/logging/best-effort";
 import { Button, Input } from "@secondfire/ui-web";
 import { Check } from "lucide-react";
@@ -9,6 +9,7 @@ import { useEffect, useRef, useState } from "react";
 import { AccountMenu } from "../../components/account/AccountMenu";
 import type { BillingTarget } from "../../components/billing/CreditChoice";
 import { CreditChoice } from "../../components/billing/CreditChoice";
+import { Notice } from "../../components/Notice";
 import { useSignOut } from "../../lib/auth/sign-out";
 import { useCopyText } from "../../lib/copy-text";
 import { desktopBridge } from "../../lib/platform/desktop";
@@ -205,6 +206,12 @@ function LegacyPaywallPage({
       }}
     >
       <div data-testid="billing-paywall" className="flex w-full flex-col items-center">
+        {status.trialCardBlocked ? (
+          <Notice tone="warning" className="mb-4 w-full">
+            {/* SECONDFIRE: blocked-trial */}
+            {i18n._(trialReviewPending)}
+          </Notice>
+        ) : null}
         {error ? (
           <p role="alert" className="mb-3 w-full text-body text-destructive">
             {error}

@@ -1,4 +1,4 @@
-// @vitest-environment jsdom
+// @vitest-environment ctrl-dom
 import type { SearchHit } from "@secondfire/contracts";
 import { SEARCH_QUERY_MAX_LENGTH } from "@secondfire/contracts";
 import { act, createElement } from "react";

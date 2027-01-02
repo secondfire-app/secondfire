@@ -14,6 +14,8 @@ How to install, what the preset leaves on, how to prepare a disposable database,
 4. Update the map in the same commit. Under `### Secondfire files` use one Markdown bullet per path, with the path in backticks. The check verifies these paths in Git.
 5. After the commit run `pnpm secondfire:check-map` and the tests of the features you touched. The check reads only `HEAD`.
 
+The v0.49.0 integration through `9baaaf1ea7` keeps the existing Pilot boot, callback and web push keys in `packages/db/src/database/advisory-locks.ts` and uses the shared lost-disk decision under a row lock during restart. Pipedream and DigitalOcean check the selected account before calling a tool. The contract is split into three groups to keep type declaration generation within the compiler limit. The import uses shared row locks, transactions and pagination. The avatar controls moved to `apps/mobile/components/bots/bot-avatar-modal.tsx`. Both supervisor upload routes resolve the workspace home in `infra/sandboxes/supervisor/src/binary-file-write.ts`. The transcription language field is selected through `packages/adapters/src/voice/voice-http.ts`. Mandatory cards stay whole until the complete card check. With the Secondfire preset even a scoped batch offers only a single decision if its arguments are cut. Truncated approval details retain the warning about reversing marks. Test the approval, voice, supervisor and guest suites. The bot skill scope migration defaults to all visible skills.
+
 ## Merge an upstream version
 
 1. Start on a clean local integration branch with workspace dependencies available. Read the raw commit in `UPSTREAM` and resolve the incoming revision to a full commit ID. Compare the raw commits too. Use **the same version** of the normalizer and the pinned Biome for both inputs. Never merge a raw incoming tree into a renamed checkout.
@@ -39,6 +41,14 @@ The count skips lines that contain only a marker and includes code lines that ha
 The December 2026 integrations move the base from `786438628641ba954340ba7cb51dde51c71861a2` to `8276a2bec3639fce5529d7765c9a44223507d3dc`, ten commits after v0.33.0, then to `9cbc236b3266eff1929d32649a21ee6414c94e38`, the v0.35.0 tag, then to `807ad20ccd8549deb29df46a781b4bebc5f15669`, 62 commits after v0.35.0 on main, then to `0b4a29963467d5b8e20ee2cddcadd93013de9a08`, 17 commits after v0.36.0 on main, then to `bfa31c520199bfcf2710c256c0c466c31e5753b1`, 140 commits after v0.38.0 on main, then to `a5dc969b830e3d12cd52984c033cea19dd295067`, 50 commits after v0.39.0 on main, then to `0b9bd798cafa4cbb0518eb6912a9866a6a88e71b`, 54 commits after v0.39.0 on main, then to `970c41328162602f72729acc6d7e53fae9ce72d2`, 310 commits after v0.40.0 on main, then to `2c5de938497ca522fbfbd3ccbfb531e0e117304c`, 157 commits later on main, which includes v0.41.0, and then to `5418a3699a07f7b81b922ad346dd4a614f0b2abe`, 121 commits later on main, which includes v0.42.0. The next integration ends at `bc27b42d7e90795f964dedb69f84bbfe762c6af0`, 95 commits later including v0.43.0. Installation and service activation remain separate.
 
 In v0.43 the live screen hook in `packages/adapters/src/calls/live-screen.ts` checks the same computer boundary as the action gate. The account capability also hides disabled lists and their preferences in the web and mobile shell. The pins service in `apps/api/src/content/sidebar-pins.ts` checks the same membership before returning a list title. The collections route in `apps/api/src/routes/collections.ts` checks workspace access. The hooks in `packages/db/src/artifacts/migrate-boards-to-collections.ts` and `packages/db/src/artifacts/collections.ts` write and preserve the private copy receipts required by the deferred drop. The database rehearsal also attempts a premature drop and requires the original ticket and comment to survive. The browser rechecks download targets after scrolling. The Pilot read hooks in `running-helpers.ts`, `run-tools-memory.ts`, `run-tools-pages.ts`, `run-tool-request.ts` and `run-model-turn.ts` also record stopped helper requests, listed page titles, recalled text, code history, saved page reads, connector errors and new meeting transcripts after the general taint flag was retired. The Compose image copies the Secondfire workspace package before the combined server and web build. The generated preset enables its theme. The browser tool describes scrolling as a distance in pixels. The cache regression fixture in `packages/db/src/threads/history-message-cache.postgres.test.ts` creates a real space membership. The single-turn hook in `run-assembly-records.ts` reads the waiting count with the thread to avoid a second query in chats without open cards. The iOS fingerprint excludes the Android Gradle performance plugin. `apps/mobile/lib/api/mobile-types.ts` and `apps/mobile/lib/inbox/use-inbox.ts` carry the list capability to the inbox. The web app and call route fixtures provide the same capability through bootstrap.
+
+The v0.50.0 integration stops at `d9c14e555196e9c8c02916c956d3f0ad065bd60d`, 125 commits after `9baaaf1ea790acefe703437e3687fbf68f1d1d82`. The release tag is inside this range. Browser egress leases moved into `packages/core/src/node/browser-egress.ts` and stay under the desktop runtime root. Screen release stays in `infra/sandboxes/supervisor/src/screens.ts`. Routine skill lookup uses the same per-bot scope as chats. A DeepSeek tool call recovered from text enters the ordinary tool stream, so the existing confirmation still applies. The default theme remains the Secondfire palette, with the new look on or off. A chosen preset or custom theme keeps its own colors while the new look is on, and the frame and browser bar follow that theme. Preset and custom themes apply only after an explicit choice. On-device dictation may download a speech pack from huggingface.co. The audio stays on the device. In a reserved chat the availability check and the listening session use the same proven on-device engine and language. OpenAI read-aloud stays behind the existing local-voice gate. Italian for the new theme names, offline dictation, account deletion, phone queue and the new computer-time credit sentences is in `packages/i18n/secondfire/messages.json`. The same catalog translates the model-switch notice, the trial-card notice, the included-AI line, the provider refusal, and the short retry sentence. Attachment upload failures and offline speech download failures use stable codes translated there. The person never sees an engine name or a file name.
+
+The v0.48.0 integration stops at `9c8f817fc8ec633483e61d67d308bcfbfa60c243`, 99 commits after v0.47.0. The release tag is inside this range. Two upstream migrations run on top of 0.47.0. `20270329000000_drop_billing_entry_service_kind` waits, marked by us, because 0.44.1 still relies on the trigger it removes. See [update and return](update-and-return.md).
+
+During tool work upstream recalls saved notes that did not fit the prompt. The local word match stays on. Asking a hosted decision model sends notes and tool results to it and costs money, so with the Pilot build it waits for `SECONDFIRE_LIVE_MEMORY_MODEL=1` (`pilotLiveMemoryModelAllowed` in `packages/secondfire/src/runtime.ts`). Reserved chats skip this recall. Dismissing a Dashboard card uses the same visibility as the list and stays off with the Dashboard. In a live call every verified answer is read in full, also when the model had said something by itself (see [call-answer](#call-answer--one-answer-per-call-request)). A reply to a Telegram Business contact asks every time with the Pilot build, like an email, also without the computer lab. With `PUSH_PREVIEWS_ENABLED=false` browser alerts lose the bot's name too, and every channel says “New message” in the recipient's language. The Secondfire checks run every Vitest project except the files that start processes, and a check fails when one is left out. The website shows the enterprise, services and contact links only for the upstream project.
+
+The server image builds the server and the web app in separate stages. Each one copies the Secondfire packages it needs, and `server-dockerfile.mjs` applies the preset to both. The authorization, journey and page suites are split into smaller files, and our expectations moved with them.
 
 The v0.47.0 integration stops at `abf49b8452edcaccd9ed24425b7d77cebe2227b9`, 139 commits after the previous base. The first update from the active v0.44.1 line applies 18 migrations and waits on six, including the computer allowance and Pilot cleanup. See [update and return](update-and-return.md). No earlier migration changes. The upstream checks keep their converted lists. Limits and exclusions specific to this tree live in `scripts/secondfire/checks`. The ChatGPT installation test checks that an explicit choice cannot be replaced by the suggested model.
 
@@ -66,9 +76,9 @@ The v0.44 command gate uses the upstream command classifier, site rules and away
 
 ## Features
 
-- Access and data: [MCP refusals](#mcp-refusal--mcp-refusals), [Gmail permissions](#gmail-scopes--gmail-permissions), [Gmail confirmation](#gmail-send--one-confirmation-per-gmail-send), [Gmail screening](#gmail-screen--gmail-safety-screening), [guests](#guests--guests-and-internal-members), [data-levels](#data-levels--data-levels-and-approvals), [mac-reads](#mac-reads--one-question-before-reading-messages-and-mail), [program-keys](#program-keys--keys-for-other-programs), [web-alias-access](#web-alias-access--restricted-web-alias-access), [change-email](#change-email--account-email-change), [reversing-marks](#reversing-marks--invisible-characters-that-reverse-text), [approval-recipients](#approval-recipients--every-recipient-on-the-phones-dashboard).
-- Agents and work: [model-grants](#model-grants--company-models-and-usage), [model-catalog](#model-catalog--saved-models-and-provider-metadata), [auto-models](#auto-models--automatic-subscription-model-updates), [chatgpt-app-access](#chatgpt-app-access--chatgpt-plans-through-openais-access-for-apps), [claude-5-6](#claude-5-6--claude-opus-56-and-sonnet-56-defaults), [bot-computer-defaults](#bot-computer-defaults--private-or-team-computer), [practices](#practices--practices-and-invites), [projects](#projects--projects-and-documents), [teams](#teams--teams-and-roles), [memory](#memory--notes-and-memory), [johnny](#johnny--johnny-and-the-workshop), [work-continuity](#work-continuity--open-work-keeps-going), [single-turn-chat](#single-turn-chat--single-active-turn-per-private-chat), [interrupted-actions](#interrupted-actions--no-second-send-after-a-crash).
-- Interface: [website](#website--secondfire-website), [agent-desktop](#agent-desktop--linux-agent-desktop), [command-lab](#command-lab--computer-command-preview), [local-voice](#local-voice--voice-and-dictation), [own-window-watch](#own-window-watch--watch-a-shared-mac-window), [brand](#brand--brand-and-appearance), [look](#look--new-look-and-home), [flames](#flames--secondfire-avatars), [translations](#translations--italian), [guide-news](#guide-news--guide-and-news), [pages](#pages--opening-panels), [chat-send-queue](#chat-send-queue--queued-chat-messages), [group-mentions](#group-mentions--people-picked-in-a-group), [work-files](#work-files--work-attachments), [space-inbox-scope](#space-inbox-scope--organization-scoped-inbox-filter), [ask-card-full-text](#ask-card-full-text--unclipped-question-card-text), [routine-menu](#routine-menu--steady-trigger-menu).
+- Access and data: [MCP refusals](#mcp-refusal--mcp-refusals), [Gmail permissions](#gmail-scopes--gmail-permissions), [Gmail confirmation](#gmail-send--one-confirmation-per-gmail-send), [Gmail screening](#gmail-screen--gmail-safety-screening), [guests](#guests--guests-and-internal-members), [data-levels](#data-levels--data-levels-and-approvals), [mac-reads](#mac-reads--one-question-before-reading-messages-and-mail), [program-keys](#program-keys--keys-for-other-programs), [web-alias-access](#web-alias-access--restricted-web-alias-access), [change-email](#change-email--account-email-change), [reversing-marks](#reversing-marks--invisible-characters-that-reverse-text), [approval-recipients](#approval-recipients--every-recipient-on-the-phones-dashboard), [business-files](#business-files--telegram-business-files).
+- Agents and work: [model-grants](#model-grants--company-models-and-usage), [model-backup](#model-backup--backup-only-when-the-selector-is-off), [blocked-trial](#blocked-trial--hold-ineligible-trials-for-review), [model-catalog](#model-catalog--saved-models-and-provider-metadata), [auto-models](#auto-models--automatic-subscription-model-updates), [chatgpt-app-access](#chatgpt-app-access--chatgpt-plans-through-openais-access-for-apps), [claude-5-6](#claude-5-6--claude-opus-56-and-sonnet-56-defaults), [bot-computer-defaults](#bot-computer-defaults--private-or-team-computer), [practices](#practices--practices-and-invites), [projects](#projects--projects-and-documents), [teams](#teams--teams-and-roles), [memory](#memory--notes-and-memory), [johnny](#johnny--johnny-and-the-workshop), [work-continuity](#work-continuity--open-work-keeps-going), [single-turn-chat](#single-turn-chat--single-active-turn-per-private-chat), [interrupted-actions](#interrupted-actions--no-second-send-after-a-crash).
+- Interface: [website](#website--secondfire-website), [agent-desktop](#agent-desktop--linux-agent-desktop), [daytona-endpoint](#daytona-endpoint--daytona-key-address), [command-lab](#command-lab--computer-command-preview), [local-voice](#local-voice--voice-and-dictation), [own-window-watch](#own-window-watch--watch-a-shared-mac-window), [brand](#brand--brand-and-appearance), [look](#look--new-look-and-home), [flames](#flames--secondfire-avatars), [translations](#translations--italian), [guide-news](#guide-news--guide-and-news), [pages](#pages--opening-panels), [chat-send-queue](#chat-send-queue--queued-chat-messages), [group-mentions](#group-mentions--people-picked-in-a-group), [work-files](#work-files--work-attachments), [upload-quota](#upload-quota--chunked-upload-limits), [space-inbox-scope](#space-inbox-scope--organization-scoped-inbox-filter), [ask-card-full-text](#ask-card-full-text--unclipped-question-card-text), [routine-menu](#routine-menu--steady-trigger-menu).
 - Upkeep: [install](#install--install-and-services), [transfer](#transfer--moving-spaces-between-installs), [distribution](#distribution--phone-and-computer-packages), [tests](#tests--product-tests), [nightly-database](#nightly-database--every-database-suite-at-night), [map](#map--map-and-check), [exceptions](#exceptions).
 
 ## `mcp-refusal` — MCP refusals
@@ -179,7 +189,7 @@ The official engine proposes opening a document in an enrolled test application.
 
 **Activation.** Follow [the isolated test guide](../secondfire-freefall.md). Install the computer image and supervisor together. Set `SECONDFIRE_PILOT=1`, `SECONDFIRE_COMPUTER_LAB=1` and matching `SECONDFIRE_FREEFALL_TARGETS` on API and worker. Choose **Private per bot** and assign exactly one bot, operator and company. Team or per-member computers cannot run Freefall. The tools and scheduled command or file watches of other bots cannot use the reserved home or paired device. Unrelated computers keep their usual behavior outside enrolled sites.
 
-**Decisions and migrations.** No new tables. Company-scoped grants extend the existing site key in storage only. A plain site permission cannot authorize a company action. An interrupted or uncertain gesture ends the run's managed actions. Official v0.3.2 runs unmodified in Demo over a private WebSocket pair, with a fresh owner proof, no listener, no voice and no frame history.
+**Decisions and migrations.** No new tables. Company-scoped grants extend the existing site key in storage only. A plain site permission cannot authorize a company action. An interrupted or uncertain gesture ends the run's managed actions. Official v0.6.0 runs unmodified in Demo over a private WebSocket pair, with a fresh owner proof, no listener, no voice and no frame history. Both session clients reject model escalation and native tool batches before starting the engine. For an accessibility update the bridge passes one earlier text exchange to the selected model as context. Only the current request can be a safety check.
 
 **Hooks.** The computer image stages the locked engine and binds the installed browser helper at `/opt/secondfire-freefall/page-browser`. The supervisor registers an authenticated, lease-checked route that forwards the request on stdin to the page helper. The tool dispatcher checks computer ownership before reads or writes and passes a trusted plan to the standard approval gate. The original pause and standing grant transaction stay in place. The status reader and answer transaction check the same proposal against its stored plan. A managed click never falls through to the ordinary browser executor. The desktop packager includes a private interpreter and the same engine. The device transport binds the window to the active pairing or local consent. An enrolled personal computer exposes only the bundled offline document. Sharing and each click require consent in that window. In desktop builds the screen-control refusal uses the embedded product name. Only macOS bundles must include the native Mac speech helper. `packages/testkit/src/product/authorization.test.ts` covers the Pilot calls without a session.
 
@@ -195,9 +205,11 @@ The official engine proposes opening a document in an enrolled test application.
 
 **Navigation pilot.** [Setup, limits and release checks](../secondfire-freefall-updates.md). Per-bot navigation enrollment uses the official Capturer and planner on a dedicated worker with the bot's own vision model. The dispatcher restricts the bot to the enrolled menu and exact document, rejects other tools before connector resolution and passes each vetted element through the existing effect gate. Snapshots expose only allowed entries. The computer image ships the navigation client. The Secondfire server image also includes the private worker runtime tested by the Freefall navigation job. The managed browser verifies the same page and scrolls to the reviewed document section. A pause drops the remainder. Continuous mode is off by default. No migration. Run `python3 -B infra/sandboxes/computer/secondfire-freefall/check_release.py` and `node --test packages/testkit/secondfire-navigation.mjs`.
 
-**Model bridge.** [Rules and limits](../secondfire-freefall-updates.md#model-bridge). Freefall calls the model driving the bot's turn through a loopback address with a one-session token, so it never sees a key or a login. `guardedPilotRuntime` lends the turn as `pilotTurn()`: each extra call passes the same grant, chat rule, data level and `beforeModelCall` as the turn's own calls and reports to the same `onUsage`. The hook in `pi-telemetry.ts` keeps prompts and images out of traces. A call without a complete valid answer ends the session, because Freefall would otherwise answer its own safety check. So does a crowd of connections without the token, since dropping one could drop Freefall's. `planner.ts` passes on a click only after the model's own yes to it. `lent-model.ts` refuses external command-line programs and text-only models before any approval. `freefallModel` opens a session only for a run that began with Pilot, never for a guest, and only towards a service accepted as a receiver of the screen (`modelSession`, the same rule as the conversation's calls), read again as each session opens; every call, safety checks included, asks `pilotSession` again. Stop ends the call in progress and the session through the run's own signal and never waits for the model. Local models take the same road, and `continuous.py` refuses a session without the token. Models added by [auto-models](#auto-models--automatic-subscription-model-updates) do too, on the person's own connection only. No migration. Run `pnpm exec vitest run packages/adapters/src/runs/tools/freefall/model-bridge.test.ts packages/adapters/src/runs/tools/freefall/planner.test.ts packages/secondfire/src/runtime.test.ts` and, with the pinned Python dependencies, `tests/test_continuous.py`. With `SECONDFIRE_FREEFALL_WORKER` set to the packaged worker, `planner.test.ts` also runs the real engine, as the Freefall navigation job does.
+**Model bridge.** [Rules and limits](../secondfire-freefall-updates.md#model-bridge). Freefall calls the model driving the bot's turn through a loopback address with a one-session token, so it never sees a key or a login. `guardedPilotRuntime` lends the turn as `pilotTurn()`: each extra call passes the same grant, chat rule, data level and `beforeModelCall` as the turn's own calls and reports to the same `onUsage`. The hook in `pi-telemetry.ts` keeps prompts and images out of traces. A call without a complete valid answer ends the session, because Freefall would otherwise answer its own safety check. So does a crowd of connections without the token, since dropping one could drop Freefall's. A question asked before the first plan only guesses its press: Freefall may drop it, its yes is never kept, and the model is asked again when that press comes. A yes ends with its plan. `planner.ts` passes on a click only after the model's own yes to it. `lent-model.ts` refuses external command-line programs and text-only models before any approval. `freefallModel` opens a session only for a run that began with Pilot, never for a guest, and only towards a service accepted as a receiver of the screen (`modelSession`, the same rule as the conversation's calls), read again as each session opens; every call, safety checks included, asks `pilotSession` again. Stop ends the call in progress and the session through the run's own signal and never waits for the model. Local models take the same road, and `continuous.py` refuses a session without the token. Models added by [auto-models](#auto-models--automatic-subscription-model-updates) do too, on the person's own connection only. No migration. Run `pnpm exec vitest run packages/adapters/src/runs/tools/freefall/model-bridge.test.ts packages/adapters/src/runs/tools/freefall/planner.test.ts packages/secondfire/src/runtime.test.ts` and, with the pinned Python dependencies, `tests/test_continuous.py`. With `SECONDFIRE_FREEFALL_WORKER` set to the packaged worker, `planner.test.ts` also runs the real engine, as the Freefall navigation job does. What Freefall's model says never leaves the session: the report has the ending, the steps, the last page and, for a question, fixed fields of ours.
 
 **Pilot work.** [What it does, limits and what it does not recognize](../secondfire-freefall-updates.md#pilot-work). `pilot_work` lets Pilot do a whole job by itself in a browser of its own, on a second computer made for the job. It is offered (`pilotWorkOffered`) only in a run that began with Pilot, in the private chat of the person who asked, on a private Docker computer; bots listed for one site keep the steps set for them. The first call only proposes a card. The yes writes one row in `pilot_work`, in the transaction of the answer, tied to run, person, bot, computer, computer start and Pilot activation. It lasts ten minutes and one job, no other path reads it, and `pilotWorkGrant` reads it again before and after each gesture. Freefall proposes, `pilotVerdict` decides from what is really under the gesture: it goes on alone, asks for that one gesture, or leaves it to the person. Before each gesture `pilot.js` reads the element in Chromium's own tree, from a script world the page cannot reach, and seals window, address, element, names and position. The act carries that seal and is refused inside the page's own event when anything differs. After a yes the picture around the control must match too (`pin`). The permission lists the sites a person said yes to (`sites`): `PilotPage` refuses any other before a picture or a word of it is read, and only a card for that site adds one, up to `PILOT_SITES_MAX`; a yes to one gesture never does. From before the first page (`first_page`, op `start`) to the end of the job one process on the computer, `pilot_hold.py`, holds the browser's connection, and each step asks it through a socket of its own folder. `pilot_guard.py` stands beside it with the same connection: when the holder dies or is silent, it closes the pages, ends Chromium's network process and only then lets go. `Gate` has one rule for all tabs, those already open included: no form and no changing request leaves Chromium without a yes to it and to the site it goes to (`covered`), also between two gestures. The first one that a card can show whole stays in hand (`pilot_hand.Hand`); the others are refused and told. What left although nobody could hold it (`slipped`), or half a gesture, ends the job as uncertain; a tab that cannot be watched ends it before anything is pressed. A tab goes to an address with a question mark only from the pressed link. A step waits until every page on its way (`coming`) has arrived, because the one before it can send as it goes away; past `ARRIVE_S` it stops the loading and the outcome is uncertain (`lost`). Every document says by itself when it is over (`LEAVING`), with a request to an address inside the browser that only the gate sees, and whoever listens after it hears nothing; workers must be free again or over (`WORKER_S`). `rakazo-browser` starts Chromium without pages kept for Back and without `fetchLater`; a browser that has the second is `Unwatched`. It empties the browser's cache first, because Chromium restores a page kept for Back without asking about its requests. What a page says on a connection it keeps open passes no request, so `pilot_lines.Lines` stops the page at the call that would send or open one (a breakpoint on the function itself, in every world a script runs in), judges it and ends the call before it begins. How a function that begins again stands still differs from one Chrome to the next, so the CI job «Pilot in …» runs every `test_pilot*.py` on Chrome stable, which the bot's computer has, and on the newer Chromium of Playwright. Only a yes to a card that told of it (`line`) opens the page again (`PilotPage.reopen`), which must have the same control and words (`likeness`), and lets it talk. What Chromium says of its connections is the net under it: whatever left unseen makes the outcome uncertain. A page that opens while Pilot works may not even greet its server. `Gate.finish` ends the job: it closes every page where something was stopped, and lets go only then. `endPilotJob` (`pilot-end.ts`) asks for it at the end of the run, after a no and at an expired card, and the holder does it by itself when a person touches the screen or its time is over. Meanwhile the hook in `run-tools-computer.ts` tells the bot's other tools that Pilot is working. `front_window` (`input_guard.py`) checks that the window in front belongs to the managed browser's process, which the browser names itself, and has no dialog over it. On a computer that just came up the browser may be there before the window manager, which then puts no window in front: `bring_in_front` asks for the browser's at `start` and `open`, only while none is and no other program has one there. Right before the first page is opened (`lone` in `pilot_page.py`) the browser's window must be in front and the only one; one that comes meanwhile, or an answer of the screen that is not sure, ends the job before anything is opened. A gesture whose answer is lost is uncertain: it is never repeated and closes the work of that run. `run-tool-gate.ts` has no hook: every card is an ordinary effect, used once. Migration `20270313000000_pilot_work` adds one table that the previous release never reads, without the brand in its names so that the database rename can still be rolled back. Run `VERIFY_DATABASE=1 pnpm exec vitest run packages/adapters/src/runs/tools/freefall/secondfire-pilot-work.postgres.test.ts packages/core/src/computers/secondfire-pilot-gesture.test.ts` on a disposable migrated database and, with `SECONDFIRE_PILOT_CHROMIUM` set to a Chromium (`test_pilot_gate.py` holds every way we know to send something), `python3 -B -m unittest discover -s infra/sandboxes/computer/secondfire-freefall/tests -p 'test_pilot*.py'` (`test_pilot_window.py` also needs Xvfb, fluxbox and python3-xlib). `pnpm secondfire:measure-pilot` compares Pilot with the ordinary tools on 18 invented jobs. `secondfire-pilot.docker.test.ts` (CI job «Docker computer replay») runs whole jobs on the built computer image, also with a holder that dies and a Stop while a request waits, with the real supervisor and Freefall.
+
+The outgoing document's signal marks the end of its script listeners. It does not order the browser's network events. A browser-wide request can arrive without a document identity. An iframe navigation alone is not evidence of a write to classify. The local navigation tests print the event order on failure with anonymous correlation numbers and without page content, addresses or raw browser identifiers. If Chromium reports a failed write before its interception, the gate still refuses it. A Fetch or XHR write to a known site counts as held when Pilot has no approval and the browser identifies it as coming from the old document of a replaced frame in the active tab. It cannot produce a confirmation card for a request that has already ended. If the local test browser disappears between discovery and the profile check, the harness closes that attempt and starts a fresh browser. Each attempt gets up to 20 seconds within a 60-second retry window, before any test steps run.
 
 **Pilot's own computer.** [What it promises](../secondfire-freefall-updates.md#a-computer-of-its-own). The bot's commands must not reach the browser that Pilot works in, so each job has a container of its own. After the yes `startPilotBrowser` (`pilot-browser.ts`) sends `freefall_computer` to the bot's computer; the supervisor (`pilot-computer.ts`) answers with the id and the start of a new container from the same image, on a network of its own, with no folder of the bot or the server. There is no fallback: `full`, `yours` (this person has another job on), `off` and `closed` (its yes holds no more, or the keys are changing) end the job. Each start has a name that the server gives it (`start`). `keepPilotBrowser` first writes the job and that name on the run's row, in one transaction with the keyed job that turns this start off, so a start whose answer is lost, or whose server ended, is found again (`dropPilotBrowser`), then the computer, while the permission exists, and from then on `pilotRef` addresses every request of the job, its end included, to that container and to that start of it. `ownScreen` and `pilotWorkGrant` go on checking the bot's own computer, which is the one a Stop burns. The supervisor runs `freefall_pilot` only there (`isPilotComputer`), and the permission names the start with `inOwnBrowser`, so a server and a job of a version where Pilot worked in the bot's own browser never go on with this one. Its labels name Pilot, the installation, the bot's container with its start, the job, its person and this very start, which gives the computer and the network their names: the same job can ask again also when Docker never answered for the first network. The 45 seconds of a start count from the request (`startPilotBrowser`), and what a start leaves goes afterwards. Its network carries the first two of these labels (`pilotNetworkLabels`). Every removal finds by them, reads them again on Docker's own id right before (`isOurs`) and removes by that id, never by a name; `tidy` removes what no job has, networks included, until Docker did it. A closing that names no start, from an earlier version, reaches only a computer without that label (`keyOf`), never the next one of the same job. A start that ended before it arrived is remembered (`over`), so it turns nothing on; a supervisor that restarted knows nothing of it, and there the closing of that start, which the server keeps for ten minutes, turns the computer off, and what Docker was asked for and did not answer yet is waited for (`late`), for a minute at most (`ASKED_MS`), before Docker is asked what is there and anything is called gone. An answer of Docker's that was lost says nothing of what it still creates: `turnOff` in `pilot-browser.ts` keeps the closing of a start nobody heard of for ten minutes (`MAY_COME_MS`), and `sweepPilotBrowsers` has `tidy` look again every ten (`LOOK_MS`). `freefall_stop` with `check` calls Pilot's own gone only once Docker does not know it. So Stop (`stop-gate.ts`) removes it before it answers. It looks for one only when the server says that a job was beside that start (`BurnedStart.beside`, header `x-secondfire-pilot-beside`) or this supervisor turned one on there (`pilotMayBeBeside`): the Stop of any other bot asks Docker nothing more. No other route reaches it: `isRakazoContainer` (`identity.ts`) refuses it. It goes off with the job, with the bot's computer, with the supervisor's process (`tie`), when a supervisor starts (`sweepPilotBrowsers`) and after 35 minutes on its own; Docker then removes it. On the server `closePilotBrowser` is the one way to turn it off: it names the container, and the keyed job `pilot.turn-off` (`packages/adapter-kit/src/secondfire-pilot-closing.ts`), one for each start, written before the start and again at each attempt, asks until it is gone. `pilot.close-browser` is its name in earlier versions: it is read in both ways they wrote it, and never written. On the supervisor a time limit for each container (`limits`) stays until Docker says so. [All the ways to see it and to turn it off](../secondfire-freefall-updates.md#who-can-see-it-and-who-can-turn-it-off) are listed there. `SECONDFIRE_PILOT_COMPUTERS` limits how many are on for each installation; a wrong value is logged and counts as two, and one person has at most all but one. Only the supervisor that holds the lock on `pilot-supervisor.lock` in the data folder (`holdPilot`) does anything about them: `engine.ts` asks for it before every start, step, end and Stop with one beside, and another one answers 409 `pilot_elsewhere`. During the job `screenUrl` and `preview` give the person whose job it is Pilot's screen to look at (`secondfire-pilot-screen.ts`), by the one rule `screenFor`, and `screen-proxy.ts` asks at every request whether a link still shows the browser that person should see, for the same sign-in (`pilotLinkHolds`). The web server (`apps/web/server/secondfire-pilot-screen.ts`) says what each request on such a link is for and sends the cookie in `SCREEN_VISITOR_HEADER` only for its page; `askedToUpdate` answers an app that shows no key, `staysHere` drops a redirect of the computer, and Caddy keeps both headers out of its log. The API (`openPilotScreen`) opens the page for the browser of the sign-in, or for the app that shows the key of the link in `SCREEN_KEY_HEADER`, and gives it a ticket; the connection of the page, whose sandbox sends no cookie, takes the ticket and works once. Tickets that work once are rows of `verification`, hashed; of the key only the hash is kept, in the sealed link. The app keeps it in memory by the address it opens (`secondfire-screen-key.ts`), and a window that loads its page again by itself counts as one that dropped, since iOS and Android may then leave the header out. A screen that drops is loaded again from the same link, and every load gets a new ticket: `apps/web/e2e/computers/secondfire-pilot-screen.spec.ts` tries it in Chromium, Firefox and WebKit (`playwright.secondfire-screen.config.ts`, **Pilot's screen in every browser** on GitHub). A link to a bot with Pilot is sealed for a purpose of its own (`sealedFor`), so an earlier server refuses it. `pilotBrowserOn` reads Pilot together with the lease that every look at a screen needs, so a bot with Pilot off costs no more trips to the database, for the link, the picture or the check of every second. Migration `20270317010000_secondfire_pilot_browser` adds one nullable column that the previous release never reads, with an index for Stop that is empty while Pilot is off. Run `VERIFY_DATABASE=1 pnpm exec vitest run apps/api/src/computers/secondfire-pilot-screen.postgres.test.ts` on a disposable migrated database and `pnpm exec vitest run infra/sandboxes/supervisor/src/freefall`; the whole of it runs in **Docker computer replay**.
 
@@ -291,6 +303,8 @@ The official engine proposes opening a document in an enrolled test application.
 - `infra/sandboxes/computer/secondfire-freefall/pilot_passage.py` — The one way out of Pilot's browser: a request goes out once, and to no private address.
 - `infra/sandboxes/computer/secondfire-freefall/pilot_work.py` — Drives the unchanged Freefall for one job.
 - `infra/sandboxes/computer/secondfire-freefall/tests/pilot_lab.py`
+- `infra/sandboxes/computer/secondfire-freefall/tests/pilot_event_order.py`
+- `infra/sandboxes/computer/secondfire-freefall/tests/test_pilot_document.py`
 - `infra/sandboxes/computer/secondfire-freefall/tests/browser_guard.py` — Ends a test's browser and its profile with whoever started it.
 - `infra/sandboxes/computer/secondfire-freefall/tests/test_pilot_lab.py`
 - `infra/sandboxes/computer/secondfire-freefall/tests/pilot_facts.json` — What the reader must find under each hostile control, for the browser test and the core test alike.
@@ -348,7 +362,7 @@ The official engine proposes opening a document in an enrolled test application.
 - `packages/adapters/src/runs/tools/freefall/secondfire-engine.prompt.ts`
 - `packages/adapters/src/runs/tools/freefall/secondfire-engine.ts`
 - `packages/adapters/src/runs/tools/freefall/status.ts`
-- `packages/chat-ui/src/secondfire-engine-card.ts`
+- `packages/chat-ui/src/pilot/secondfire-engine-card.ts`
 - `packages/contracts/src/computers/secondfire-engine.ts`
 - `packages/db/src/computers/secondfire-freefall-access.ts`
 - `packages/db/src/threads/approval/secondfire-standing.ts`
@@ -382,12 +396,16 @@ The official engine proposes opening a document in an enrolled test application.
 - `packages/adapters/src/runs/tools/freefall/pilot-sign-ins.ts` — Seals and opens how a site knows a saved login, for one bot and person.
 - `packages/adapters/src/runs/tools/freefall/pilot-end.ts` — The end of a job: what the computer closed, and what the history and the card say of it.
 - `packages/adapters/src/runs/tools/freefall/pilot-work.prompt.ts`
+- `packages/adapters/src/runs/tools/freefall/saved-results/pilot-result.ts` — Gives back a saved result of Pilot only when it surely holds no word of Freefall's model: the mark of new results, or a message of the system. Anything else becomes a fixed sentence.
+- `packages/adapters/src/runs/tools/freefall/saved-results/without-said.ts` — Takes the words out of a result kept as an object, for the replay of an approved call.
+- `packages/adapters/src/runs/tools/freefall/saved-results/system-results.ts` — The system's own messages that can stand for a result of Pilot, compared whole.
+- `packages/adapters/src/runtime/pi/secondfire-pilot-words.test.ts`
 - `packages/adapters/src/runs/tools/freefall/pilot-work.tool-definition.ts`
 - `packages/adapters/src/runs/tools/freefall/secondfire-pilot-work.postgres.test.ts`
 - `packages/contracts/src/computers/secondfire-pilot-card.test.ts`
 - `packages/contracts/src/computers/secondfire-pilot-page.ts` — What server and computer say to each other, and the lines of a card.
 - `packages/contracts/src/computers/secondfire-visible.ts` — Writes out what a card would not show as it is.
-- `packages/core/src/computers/secondfire-pilot-gesture.ts` — Our own word on a gesture: alone, ask, or never. Reuses the closed list of harmless names.
+- `packages/core/src/computers/secondfire-pilot-gesture.ts` — Our own word on a gesture: alone, ask, or never, and whether a name says anything. Reuses the closed list of harmless names.
 - `packages/core/src/computers/secondfire-pilot-gesture.test.ts`
 - `packages/db/prisma/migrations/20270313000000_pilot_work/migration.sql` — The ten-minute permission of one job.
 - `packages/db/src/computers/secondfire-pilot-work.ts` — Gives, reads and ends that permission.
@@ -423,7 +441,7 @@ The official engine proposes opening a document in an enrolled test application.
 - `packages/adapters/src/runs/tools/freefall/pilot-receivers.ts` — Who receives the screen, and what waits until someone accepts them.
 - `packages/adapters/src/runs/tools/freefall/pilot-models.ts` — Keeps every model call of a Pilot run to the services somebody accepted.
 - `packages/adapters/src/runs/tools/freefall/secondfire-pilot-receivers.postgres.test.ts`
-- `packages/adapters/src/runs/tools/freefall/secondfire-pilot-bridge.postgres.test.ts`
+- `packages/adapters/src/runs/tools/freefall/secondfire-pilot-bridge.postgres.test.ts` — A direct chat reaches the main model and takes no backup while the picker is on, including when that choice was never stored.
 - `packages/adapters/src/runs/tools/freefall/secondfire-pilot-runs.postgres.test.ts` — Who starts a run, against when Pilot is turned on.
 - `packages/adapters/src/runs/tools/freefall/pilot-stop-note.ts` — What Stop did, in the language of the person who pressed it.
 - `packages/core/src/computers/secondfire-lost-stop.ts` — Keeps the id of a Stop whose answer was lost.
@@ -483,6 +501,8 @@ The official engine proposes opening a document in an enrolled test application.
 - `packages/i18n/src/user-error.ts` — Words the Pilot refusals.
 
 ## `command-lab` — Computer command preview
+
+The two mobile Stop tests in `apps/mobile/lib/computers/computer-screen.test.tsx` use `setForeground` on the same React root so teardown disposes the status poll and heartbeat. Run `pnpm exec vitest run apps/mobile/lib/computers/computer-screen.test.tsx`.
 
 **Shell review.** Outside Pilot as well, the classifier checks side effects and saved rules before a command runs. Literal file checks stay read-only. In Ask mode, saved command rules also cover literal input. Protected files and variable input paths still require confirmation. Run `pnpm exec vitest run packages/core/src/runs/approval/ packages/adapters/src/runs/executor/executor-readonly-approval.test.ts`.
 
@@ -632,6 +652,8 @@ Signed-in viewers on desktop (web/Electron) and mobile can preview one bounded s
 - `infra/sandboxes/supervisor/src/computer-control.ts` and `infra/sandboxes/supervisor/src/computer-control.test.ts` — Send the same browser pattern used for application launches to the desktop controller. File opens and app launches also check the returned screen for a browser. A URL in a launch or focus action counts as web even without a screenshot.
 - `infra/sandboxes/computer/control.py`, `infra/sandboxes/supervisor/src/exec.ts` and `infra/sandboxes/supervisor/src/supervisor-logic.ts` — Report visible browsers even when another window has focus.
 - `infra/sandboxes/computer/rakazo-page-browser`, `packages/adapter-kit/src/web.ts` and `packages/adapters/src/browser/page-browser-session.ts` — Restrict standing clicks to confirmed top-level controls. A second snapshot checks the control and origin just before execution. Older computer images need one-time confirmation. `before_exit` (`SECONDFIRE: freefall-engine`) lets Pilot refuse what it holds before the helper ends.
+- `packages/adapters/src/approvals/approval-effect.ts` — A kept `pilot_work` result is read again without the words of Freefall's model (`savedPilotResult`).
+- `packages/adapters/src/runs/turn/turn-checkpoint.ts`, `packages/adapters/src/runtime/pi/pi-runtime-transcript.ts` and `packages/adapters/src/runs/assembly/reply-context.ts` — The same where a waiting turn, a finished turn and the steps of a reply are read, before the model or the session log gets them (`withoutPilotWords`, `stepsWithoutPilotWords`).
 - `infra/sandboxes/supervisor/src/page-browser-schema.ts` — Passes the approved name of a click (`named`) to the page helper. Without it, or on an older image, only the server compares the name.
 - `packages/adapters/src/runs/assembly/run-context.ts`, `packages/adapters/src/runs/tools/run-tools-computer.ts`, `packages/adapters/src/runs/tools/run-tool-gate.ts`, `packages/adapters/src/approvals/approval-ask.ts` and `packages/adapters/src/approvals/approval-expiry.ts` — Remember page element labels for plain-Italian proposal titles, gate mutating remote computer tools behind explicit Confirm / Always allow / Stop proposals with 10-minute expiry when Freefall is enabled (skipping proposals when a per-user per-bot standing rule exists on clean owner-started runs with permanent approvals allowed), and return stopped/expired tool results that block self-retries.
 - `apps/web/src/pages/shell/computers/computer-overlay.tsx`, `computer-overlay.test.tsx`, `computer-panel.tsx`, `apps/web/src/components/messages/AskCard.tsx`, `apps/web/src/components/settings/ApprovalRulesSettings.tsx`, `apps/web/src/lib/query/space-changes.ts` and `apps/web/src/pages/Shell.tsx` — Mount the desktop command bar, side-panel proposal strip and Approvals revocation list, refresh Freefall rules on preferences notifications, render chat proposals with Waiting for you / Confirm / Always allow / Stop, wire `threads.answer` and confirmed execution, and test alongside manual control.
@@ -748,6 +770,26 @@ The homepages at `/` and `/en/` show six fictional decisions for a distributor. 
 - `apps/www/src/website/shared/site.css`
 - `apps/www/src/website/website.css`
 
+## `daytona-endpoint` — Daytona key address
+
+The Daytona key is sent only to the address this SDK will actually use. SDK 2.x ignores `DAYTONA_API_URL` and connects to `DAYTONA_V0_API_URL`, or to Daytona Cloud when that is unset. Compose still forwards `DAYTONA_API_URL`. When the two addresses differ, startup refuses before any client is built. The refusal names the addresses and does not include the key.
+
+**Activation.** A configured Daytona computer. No flag.
+
+**Migrations.** None.
+
+**Tests.** `pnpm exec vitest run packages/adapters/src/providers/computer/daytona/secondfire-daytona-endpoint.test.ts`.
+
+### Secondfire files
+
+- `packages/adapters/src/providers/computer/daytona/secondfire-daytona-endpoint.ts`
+- `packages/adapters/src/providers/computer/daytona/secondfire-daytona-endpoint.test.ts`
+
+### Upstream hooks
+
+- `packages/adapters/src/providers/computer/daytona/daytona-sandbox.ts` — Refuses a mismatched address before any client is opened, including a test opener.
+- `infra/compose/docker-compose.yml`, `infra/compose/docker-compose.prod.yml`, `infra/compose/docker-compose.images.yml` and `infra/compose/docker-compose.standalone.yml` — Forward `DAYTONA_API_URL` and `DAYTONA_V0_API_URL`. The standalone marker is written by `scripts/secondfire/checks/compose-markers.mjs`.
+
 ## `agent-desktop` — Linux agent desktop
 
 The Debian 13 agent computer starts XFCE on the first display and on additional displays with Secondfire’s Graphite dark theme. A 40 pt dark bottom panel groups the Applications grid, a thin separator, the managed browser, Thunar, terminal, and running windows in the center, with dynamic Italian date and time on the right. Thunar opens the agent’s home. Applications, shortcuts, folders, file types and GTK dialogs share monochrome icons. Files in Scrivania stay accessible there while the neutral Graphite dark desktop remains clear. The Linux account defaults to `agente`, home `/home/agente`, and display name “Agente”.
@@ -772,6 +814,7 @@ On phones, Take control uses its intrinsic width beside the status. The primary 
 
 ### Secondfire files
 
+- `packages/core/src/node/secondfire-desktop.test-support.ts` — Runs the image directory setup in a private test folder, including both names used by process matchers.
 - `packages/core/src/skills/secondfire-screen-coordinates.ts`
 - `packages/adapters/src/computers/screens/secondfire-model-screen.ts`
 - `packages/adapters/src/computers/screens/secondfire-model-screen.test.ts`
@@ -832,15 +875,18 @@ On phones, Take control uses its intrinsic width beside the status. The primary 
 - `infra/sandboxes/supervisor/src/routes.ts` — Restores former home paths when provisioning and resolves workspace aliases before file, shell, terminal and open actions.
 - `infra/sandboxes/supervisor/src/exec.ts`, `supervisor-logic.ts` and `screens.ts` in the same directory — Use the private mount, the image's configured command environment and neutral display runtime paths.
 - `infra/sandboxes/computer/control.py` — Allows the stable profile path and resolves the image's compatibility commands in its restricted search path.
-- `packages/core/src/node/desktop-runtime.test.ts` — Checks both VNC servers use the same capture options with compatible defaults.
+- `packages/core/src/node/terminal-server.test.ts` — Runs the lease and token tests under a private desktop so they cannot create a conflicting runtime directory.
+- `packages/core/src/node/desktop-runtime.test.ts` — Checks both VNC servers use the same capture options with compatible defaults. The browser restart, menu and screen portal tests run desktop setup in private directories.
 - `packages/core/src/node/control-x11vnc.ts` — Keeps the desktop capture options and log directory alongside keypad handling.
-- `packages/core/src/node/desktop-runtime.ts` and `packages/core/src/node/terminal-server.ts` — Start additional displays, share fast capture settings between view and control, and pass the desktop identity to interactive shells. Assigned browser profiles are scanned under the desktop runtime root.
+- `packages/core/src/node/desktop-runtime.ts`, `packages/core/src/node/browser-egress.ts` and `packages/core/src/node/terminal-server.ts` — Start additional displays, share fast capture settings between view and control, and pass the desktop identity to interactive shells. Assigned browser profiles and browser egress leases are scanned under the desktop runtime root.
 - `packages/adapters/src/computers/sandbox/exec-computer.ts`, `packages/adapters/src/computers/screens/computer-support.ts` and `packages/adapters/src/computers/screens/linux-desktop.ts` — Resolve alias paths for image-backed file and shell operations and desktop actions.
 - `packages/adapters/src/providers/computer/docker/docker-sandbox.ts` and `packages/adapters/src/providers/computer/railway/railway-sandbox.ts` — Preserve or translate alias paths at the provider boundary.
 - `packages/adapters/src/providers/computer/kubernetes/kubernetes-sandbox.ts` — Uses a neutral guest hostname in the shell.
+- `packages/adapters/src/providers/computer/kubernetes/kubernetes-sandbox.test.ts` — Exercises pod shutdown and storage accounting with the managed workspace path.
 - `packages/adapters/src/providers/computer/exe/exe-boot.ts`, `packages/adapters/src/providers/computer/incus/incus-sandbox.ts` and `packages/adapters/src/providers/computer/local-vm/apple-container-sandbox.ts` — Boot the image command under either name and use neutral instance names for Incus and Apple container.
 - `packages/adapters/src/providers/computer/instabox/instabox-sandbox.test-support.ts` — Tells the workspace link apart from the desktop folder link.
-- `packages/adapters/src/computers/screens/extra-displays.ts` and `packages/adapters/src/computers/screens/extra-displays.test.ts` — Use the desktop runtime directory and report PNG dimensions to the Linux desktop adapter.
+- `packages/adapters/src/computers/screens/linux-desktop.focus.test.ts` and `packages/adapters/src/providers/computer/daytona/daytona-sandbox.test.ts` — Run desktop commands inside each test’s temporary workspace.
+- `packages/adapters/src/computers/screens/extra-displays.ts` and `packages/adapters/src/computers/screens/extra-displays.test.ts` — Use the desktop runtime directory and report PNG dimensions to the Linux desktop adapter. The screenshot test checks cleanup inside its own runtime directory.
 - `packages/adapters/src/runs/assembly/run-instructions.prompt.ts` — Tells agents to use the persistent `$HOME`.
 - `packages/adapters/src/index.ts` and `apps/api/src/routes/computer.ts` — Resolve saved identities and validate upload paths against the same workspace rules.
 - `packages/adapters/src/browser/browser-tools.ts`, `packages/adapters/src/routines/routine-watch.ts` and `packages/adapters/src/runs/tools/run-tools-computer.ts` — Resolve aliases before enforcing upload and watch path scope. A watched path under a renamed home also passes the scope check made before the computer starts.
@@ -854,7 +900,7 @@ The private workspace packages, imports, internal symbols, native module directo
 
 **Refresh a pending conversion.** Once the latest active branch is fetched, run `node scripts/secondfire/name/normalize.mjs --refresh origin/secondfire/linea-attiva` on the clean rename branch. This normalizes the shared base and the target, then compares both sides with `git merge-tree` to stage the product changes exactly once. A repeated run after committing the same refresh leaves the tree unchanged. An overlapping hook stops the command before checkout. Review the staged result and any changed references before committing. To repeat a rehearsal in one command, save the reviewed output of `node scripts/secondfire/name/exceptions.mjs` outside the checkout. Append `--reviewed FILE` to the refresh command. It stages that list only if every path, count, reason and digest still matches the candidate tree. Staging alone does not move the merge base of an existing PR. If its base has advanced, append `--branch NAME` to stage on a fresh local branch at the target commit. This leaves the original PR untouched. No branch is fetched, merged, published or force-updated by the command.
 
-**Hooks.** The longer package scope wraps imports. Keep the event label and call types separate and reference the sign-in result type directly to avoid growing oversized files. Keep the viewport and keyboard hooks in `secondfire-thread-layout.ts`, the password field with the existing sign-in components and the Pilot activity guard in `secondfire-pilot-activity.ts`. Preserve the same screen layout and hook order. The RPC router uses two named groups so TypeScript can serialize its type. The Mac screenshot selector follows its setup test title while the installed executable keeps its name. The chat replay selects the base web app by path and maps the shared fixtures to each revision’s installed package scope. The normalizer formats the product runbooks that were already failing lint, so updates to their tables do not conflict with a formatting patch. The clients share the Pilot history row hook in chat-ui. The desktop demo has fallback headings until its local data loads.
+**Hooks.** The longer package scope wraps imports. Keep the event label separate and reference the sign-in result type directly to avoid growing oversized files. Keep the viewport and keyboard hooks in `secondfire-thread-layout.ts`, the password field with the existing sign-in components and the Pilot activity guard in `secondfire-pilot-activity.ts`. Preserve the same screen layout and hook order. The RPC router uses two named groups so TypeScript can serialize its type. The Mac screenshot selector follows its setup test title while the installed executable keeps its name. The chat replay selects the base web app by path and maps the shared fixtures to each revision’s installed package scope. The normalizer formats the product runbooks that were already failing lint, so updates to their tables do not conflict with a formatting patch. The clients share the Pilot history row hook in chat-ui. The desktop demo has fallback headings until its local data loads.
 
 **Display review.** Run `node scripts/secondfire/name/normalize.mjs --inspect REV --pending` from the repository root before importing. Keep the output private. The conversion lists all input files with unapproved display or quoted symbol rewrites and stops before staging. Inspection prints the full candidate count and digest for each such file. It hides matching pairs of original and converted lines from the approved version in `UPSTREAM`, once per occurrence. When that version is unavailable or unapproved, it shows the whole candidate. A changed order or deletion can leave an empty row list. Omit `--pending` to see all pairs in order. Neither inspection mode writes a tree.
 
@@ -878,7 +924,6 @@ Keep the stored paired phone prefix, the model credits error, email and web tran
 - `.github/scripts/secondfire-replay.mjs`
 - `packages/chat-ui/src/pilot/secondfire-pilot-history.tsx`
 - `apps/mobile/components/thread/secondfire-agent-event-label.tsx`
-- `apps/web/src/lib/calls/secondfire-call-types.ts`
 - `apps/mobile/components/thread/secondfire-thread-layout.ts`
 - `packages/adapters/src/computers/secondfire-pilot-activity.ts`
 - `scripts/secondfire/name/experimental-clients.mjs` — Run with Node from the root of a full checkout to print the retired client patch against the normalized v0.46.0 source. It includes the pairing, privacy, display and test changes. No app or CI build depends on those clients.
@@ -914,11 +959,13 @@ The map check and tests that run Git in disposable checkouts strip inherited `GI
 
 The GitHub workflow runs `pnpm check`, `pnpm exec tsrs -p scripts/secondfire/checks/tsconfig.json`, `pnpm lint` and `pnpm checks` on every pull request and active branch push. Only pushes save the shared typecheck cache. The extra project includes tests and unimported files in the three Secondfire source trees without a Turbo check. It uses the web client’s asset declarations and the array APIs used by the runtime tests. Like the API project, it checks sources without generating declarations. These three workspaces export source files directly.
 
+The duplicate comment check uses the local offset only for the existing compatibility marker. New upstream ratchets fingerprint pre-existing product code in findings.json. The front door serves the URL polyfill and the plan introduction images. Metro supplies the current flag to the avatar modal even for older build profiles.\n
 Run `node --test scripts/checks/secondfire-findings.test.mjs scripts/checks/compat-shims.test.mjs` to check the allowances. Review existing shims on every release. Entries in `scripts/secondfire/checks/findings.json` and `compatibility.json` match by rule, file and source line fingerprint. Line numbers only locate errors. Each occurrence consumes one entry, even on a repeated line. Fix new findings in the code and remove each unused entry from the indicated list. Keep the six upstream JSON files unchanged after name normalization. Edit only the offsets in `scripts/secondfire/checks/limits.json` and additions or removals in `scripts/secondfire/checks/lists.txt`. The latter contains JSON in a text file so exported names do not count as uses of themselves. For shared files with no upstream line count, allow three lines either side of the recorded excess to absorb small upstream edits without fetching another tree. The margin never accumulates. The mobile computer offset includes the screen navigation check and its imports. Local files and existing upstream limits stay exact. If a local list entry becomes redundant, remove it from `lists.txt` as directed by the check.
 
 ### Secondfire files
 
-- `.github/workflows/secondfire-checks.yml`
+- `.github/workflows/secondfire-checks.yml` — The script job runs the Compose allowlist across packages and the Linux desktop focus, runtime and terminal files once, outside the four unit shards. Kubernetes sandbox tests run with the other adapter unit tests.
+- `scripts/secondfire/checks/dom-isolation.ts` — Runs the desktop overlay and browser notifications with fresh windows to keep keyboard listeners and the query cache local to each suite.
 - `scripts/secondfire/checks/confirmation-paths.mjs`
 - `scripts/checks/secondfire-confirmation-paths.test.mjs`
 - `scripts/secondfire/checks/compatibility.json`
@@ -948,11 +995,14 @@ Run `node --test scripts/checks/secondfire-findings.test.mjs scripts/checks/comp
 ### Upstream hooks
 
 - `infra/compose/build-standalone.mjs` — Restores the feature markers lost during YAML serialization.
+- `vitest.config.ts` — Selects the isolated DOM project for tests with window or query state that cannot be shared.
 - `scripts/checks/compat-shims.test.mjs` — Compares the exact list of outstanding upgrade paths.
 - `packages/auth/src/phone-pairing.ts` — Keeps the stored session prefix private after the compatibility test switched to a literal fixture.
 - `scripts/checks/import-boundaries.test.mjs` — Applies the local import exceptions.
 - `scripts/checks/no-unreferenced-exports.test.mjs` — Checks local and upstream export entries against the same set of unused exports.
 - `scripts/checks/folder-size.test.mjs` — Adds the local folder offsets.
+- `scripts/checks/repo-duplicates.mjs` — Checks product-specific pairs of source fragments against the exact upstream fingerprints adjusted by `lists.txt`.
+- `scripts/checks/no-duplicate-comments.test.mjs` — Counts the required compatibility markers in the comment limit.
 - `scripts/checks/ratchets.test.mjs` — Accepts only the recorded findings for each rule.
 - `AGENTS.md` — Makes the map the starting point for every model.
 - `packages/testkit/src/evals/cli.test.ts` — Isolates Git in the evaluation fingerprint fixture.
@@ -988,7 +1038,11 @@ Whoever installs Secondfire can limit sign-up, workspace apps and upstream servi
 
 **Database image.** Keep the PostgreSQL image in use on both sides of the return window. The update preflight compares image IDs before the first copy. Both rehearsals carry the previous pin into the new environment file. A downgrade from 18.7 to 18.6 after a schema change can break the next restore.
 
-**Ordinary updates.** [update-and-return.md](update-and-return.md) updates an install in place, on the same project, volumes and database, and says until when it can go back. `update-check.mjs` runs the real migrations of the new image twice on a trial copy of the database with the site open, compares what the version in use needs with what is left, new rules and removed rights included (`update-lib-database.mjs`), and stops when going back would lose data. `update-apply.mjs` closes the site, saves the database and the settings, proves the backup with `cutover-check-backup.mjs`, migrates, starts the new version closed, and lists each file from before that changed, was replaced or is gone, from the names it wrote down before the migrations; on any error it goes back and opens again. `update-open.mjs` starts the worker, off until then, and opens. `update-return.mjs` is the one way out from every point, and never deletes a database. While one of them works, a second one is refused: `update-lib-lock.mjs` holds a container that ends with the script. A service that depends on the worker stays off with it while the site is closed. They share `update-lib.mjs` and reuse the helpers of the cutover. The environment file of the new version must hold `RAKAZO_DEPLOYED_MIGRATIONS`, the migrations of the version in use, or a later start would apply a `-- deferred` migration that the version before still needs. Progress is in `update.json` in the volume `<project>-cutover`. `scripts/checks/secondfire-update.test.mjs` covers the decisions without Docker. `.github/workflows/secondfire-update.yml` runs `check-update.mjs`, which tries what goes wrong on a small install and kills the scripts at every change, and `rehearsal/update.mjs`, which follows the guide with the real images of two versions on 424,000 files and measures the closed time; run the workflow by hand before an update of the server, with the commit in use.
+**Pending removals.** Before migration on the trial copy and again after writes stop, `scripts/secondfire/update/update-lib-drops.mjs` refuses to discard unmatched computer allowance grants or stored Pilot proofs. When the previous return needs either field, keep the migrations waiting on a patch or approve closing that return with `--end-previous-return` at check and apply. A refusal before migration restores the previous record. An update that brings other migrations may instead leave the six recorded removals waiting, or the two March 25 names when the older four already ran. `secondfire_callback_rule` and `retire_tasks` wait together or run together. `scripts/secondfire/update/update-lib-kept.mjs` refuses that path when a migration to run names an object one of those removals still deletes, including `CREATE OR REPLACE FUNCTION pilot_new_yes`, `CREATE OR REPLACE FUNCTION public.pilot_new_yes` and `CREATE OR REPLACE FUNCTION "pilot_new_yes"`, while the proof removal waits. Other spellings of those objects are not covered. It accepts `secondfire_result_audience`, which names runs and routines and does not name those objects. The trial copy still runs. After a return the same reduced list still works: finished migrations that the new image contains are accepted, so the check runs none and the waiting removals stay waiting. A list that still includes the six after those migrations finished is refused. The message names what to leave out and does not suggest `--end-previous-return`. `--end-previous-return` stays off unless the owner chooses the path that runs the removals. The PostgreSQL rehearsal tests 582, 586 and 588 applied migrations, including a repeat after the return and an automatic return when the new version dies during startup. Run `node scripts/secondfire/check-update.mjs drops` for the two returns, late writes and automatic reopening, `node scripts/secondfire/check-update.mjs kept` for 586 with the two March 25 names waiting, and `node scripts/secondfire/check-update.mjs kept-six` for 582 with all six waiting.
+
+**Ordinary updates.** [update-and-return.md](update-and-return.md) updates an install in place, on the same project, volumes and database, and says until when it can go back. `update-check.mjs` runs the real migrations of the new image twice on a trial copy of the database with the site open, compares what the version in use needs with what is left, new rules and removed rights included (`update-lib-database.mjs`), and stops when going back would lose data. A list of deployed migrations may leave out only names that `_deferred_migrations` holds and that nobody ever tried, not even one marked as rolled back (`requireList` in `update-lib.mjs`): the update then runs no migration, or stops, and they go on waiting. The six recorded removals are the exception, and only when every name left out is one of them: the update may run other migrations, after the dependency check in `update/update-lib-kept.mjs` and the same trial copy. Any other omitted name is still refused, and `--end-previous-return` is not turned on. `update-apply.mjs` closes the site, saves the database and the settings, proves the backup with `cutover-check-backup.mjs`, migrates, starts the new version closed, and lists each file from before that changed, was replaced or is gone, from the names it wrote down before the migrations; on any error it goes back and opens again. `update-open.mjs` starts the worker, off until then, and opens. `update-return.mjs` is the one way out from every point, and never deletes a database; the record keeps the update before the last one, so once the last is undone that one can be undone too, only with its own files. While one of them works, a second one is refused: `update-lib-lock.mjs` holds a container that ends with the script. A service that depends on the worker stays off with it while the site is closed. They share `update-lib.mjs` and reuse the helpers of the cutover. The environment file of the new version must hold `RAKAZO_DEPLOYED_MIGRATIONS`, the migrations of the version in use, or a later start would apply a `-- deferred` migration that the version before still needs. Progress is in `update.json` in the volume `<project>-cutover`. `scripts/checks/secondfire-update.test.mjs` covers the decisions without Docker. `.github/workflows/secondfire-update.yml` runs `check-update.mjs`, which tries what goes wrong on a small install and kills the scripts at every change, and `rehearsal/update.mjs`, which follows the guide with the real images of two versions on 424,000 files and measures the closed time; run the workflow by hand before an update of the server, with the commit in use.
+
+A restricted credit that appears while a return is closing the site stops a return to a version that cannot enforce it, then opens the new version with the same held migrations. The credit check applies once that site has opened on the new version. `update/credit-guard.mjs` checks for `20270402000000_credit_kinds` in the image of the version from before. The database can still have that migration after returning to an older image. A return restoring the backup sets the current database aside. An interrupted return repeats the check after stopping services. `update/return-ingress.mjs` drops stopped proxy containers on retry and checks their published TCP ports before the record says open. Run `node scripts/secondfire/check-update.mjs credit-return` for refusal, interrupted reopening, automatic returns and backup restore with credits present.
 
 **Front door.** `infra/secondfire-app/` holds the Caddy that answers for `secondfire.app` and `doctorbed.secondfire.app`. On `secondfire.app` it serves the public site and passes only the app paths (`@app`, including the one OAuth return the owner approved, `/mcp/oauth/callback`, `/invite/*`, `/computer-screen/*`, and `/novnc/*`) to the stack's Caddy; on `doctorbed.secondfire.app` it passes the full app (including `/invite/*`) to the stack's Caddy with `Host`, `X-Forwarded-Host`, and `X-Forwarded-Proto` set and `Forwarded` stripped. The app files outside `/assets/` are listed one by one in `@appFiles`, by exact name and for GET and HEAD only: theme, web manifest, build id, the two viewer shells, the web alert worker, the avatar samples and onboarding. Other methods get 405 there and 404 on the redirects; API and RPC pass every method, because the app decides. The viewers answer with the same body and headers on both hosts, and the app frames them in a sandbox with an opaque origin. `/login`, `/signin` and `/setup` go to `/sign-in` without their query. Keep `/sw.js` closed: its scope is the whole host, so it would control the public pages and take `/` for the app. Sign-up, administration, public links (`/p/*`), page apps (`/page/*`), `/review`, `/redeem/*`, `/integrations/setup` and the account export and import pages stay closed too. It joins `secondfire_edge` and reaches the stack's Caddy as `stack-caddy`, a network alias that `apps/secondfire/docker-compose.stack-caddy.yml` adds, so recreate the stack's Caddy with that overlay before the front door. On the server, recreate it from that folder with `docker compose -p secondfire-app --env-file <environment file> up -d --force-recreate`, where the environment file sets `SECONDFIRE_SITE_DIR` to the public site folder. The cutover scripts read the folder from there too, and stop when it is missing or empty. `apps/secondfire/docker-compose.pilot.yml` sets the default Compose project name to `secondfire`; it does not change the optional `updater` sidecar.
 
@@ -1041,7 +1095,8 @@ Whoever installs Secondfire can limit sign-up, workspace apps and upstream servi
 - `scripts/secondfire/rehearsal/client.mjs`
 - `scripts/secondfire/rehearsal/data.mjs`
 - `scripts/secondfire/rehearsal/fill-volume.pl`
-- `scripts/secondfire/rehearsal/guide.mjs`
+- `scripts/secondfire/rehearsal/guide.mjs` retries each disk reading three times in total for the timing report and marks missing readings unavailable. Installation and update space requirements still block unsafe runs.
+- `scripts/checks/secondfire-rehearsal.test.mjs` checks recovery and missing readings with `node --test scripts/checks/secondfire-rehearsal.test.mjs`.
 - `scripts/secondfire/rehearsal/previous-install.mjs`
 - `scripts/secondfire/rehearsal/run.mjs`
 - `scripts/secondfire/rehearsal/small-install.mjs`
@@ -1086,9 +1141,17 @@ Whoever installs Secondfire can limit sign-up, workspace apps and upstream servi
 - `packages/db/src/artifacts/secondfire-board-copy.postgres.test.ts` — Run with the PostgreSQL suite to verify the encrypted copy, changed comments, return, account deletion and final drop.
 - `packages/secondfire/migrations/20270316010000_drop_legacy_boards/migration.sql` — Replaces the deferred drop in the combined migration directory.
 - `scripts/secondfire/update-lib-database.mjs`
+- `scripts/secondfire/update/update-lib-drops.mjs`
+- `scripts/secondfire/update/update-lib-kept.mjs` — Leave the six recorded removals waiting while later migrations run.
+- `packages/db/src/billing/secondfire-return-kind.postgres.test.ts` — A paid service written by 0.44.1 after a return keeps its kind.
 - `scripts/secondfire/update-lib-lock.mjs`
 - `scripts/secondfire/update-open.mjs`
 - `scripts/secondfire/update-return.mjs`
+- `scripts/secondfire/update/credit-guard.mjs`
+- `scripts/secondfire/update/return-ingress.mjs`
+- `scripts/checks/secondfire-return-credits.test.mjs`
+- `scripts/checks/secondfire-return-reopen.test.mjs`
+- `scripts/secondfire/rehearsal/credit-return.mjs`
 - `packages/adapters/src/server/messaging-startup.test.ts`
 - `packages/core/src/deployment/secondfire-env.test.ts`
 - `packages/core/src/deployment/secondfire-env.ts`
@@ -1099,6 +1162,7 @@ Whoever installs Secondfire can limit sign-up, workspace apps and upstream servi
 
 ### Upstream hooks
 
+- `packages/db/prisma/migrations/20270329000000_drop_billing_entry_service_kind/migration.sql` — Waits with `-- deferred` until no install can return to a version older than 0.47.0.
 - `.github/workflows/preview-build.yml` — Generates the Secondfire Dockerfile so preview builds include the pilot migrations and load the preset during the web build.
 - `.github/workflows/security.yml` — Gates Dependency review and CodeQL behind the `CODE_SECURITY` repository variable.
 - `apps/api/src/account/onboarding.test.ts` — Runs the Koala focus cases with the existing fixtures.
@@ -1117,7 +1181,7 @@ Whoever installs Secondfire can limit sign-up, workspace apps and upstream servi
 - `infra/compose/docker-compose.topology.yml` — Passes the install switches to the API.
 - `infra/compose/docker-compose.yml` — Passes the install switches to the API and uses the ownership scan for live bot homes.
 - `docs/self-host-production.md` — Names the image of the ownership scan and how to replace it.
-- `infra/updater/src/compose-env.test.ts` — Accounts for the pilot and optional Arkbrain overlays when checking the base stacks.
+- `infra/updater/src/compose-env.test.ts` — Checks both Freefall lists on the Pilot overlay and keeps them out of the base stacks.
 - `packages/adapters/src/server/server-foundation.ts` — Honors the messaging switch when the server is built.
 - `packages/core/src/index.ts` — Exports the `SECONDFIRE_*` / `KOALA_*` dual-read environment helpers.
 
@@ -1520,6 +1584,50 @@ The company grants models to people and to agents and can block personal connect
 - `packages/core/src/billing/usage-model-labels.test.ts` — Checks the company usage label.
 - `packages/core/src/billing/usage-model-labels.ts` — Uses the company model name in summaries.
 
+## `blocked-trial` — Hold ineligible trials for review
+
+An unpaid trial with a blocked card loses local billing access and keeps its provider subscription reference. An operator can see the review hold in the billing cancellation preview and the server warning. The product never asks the provider to cancel the trial automatically. Replacing the card alone does not release an unpaid trial that is already on hold.
+
+**Activation.** `BILLING_BLOCKED_TRIAL_CARDS`. No new flag.
+
+**Migrations.** None.
+
+**Tests.** `pnpm exec vitest run apps/api/src/billing/blocked-trial-cards.test.ts`. The PostgreSQL billing suite checks the persisted hold and its release.
+
+### Secondfire files
+
+- `apps/api/src/billing/secondfire-trial-review.ts`
+- `packages/db/src/billing/secondfire-trial-review.ts`
+
+### Upstream hooks
+
+- `apps/api/src/billing/blocked-trial-cards.ts` — Places the ineligible, unpaid trial on hold.
+- `apps/api/src/billing/blocked-trial-cards.test.ts` and `apps/api/src/billing/billing.postgres.test.ts` — Check the provider and local subscription states.
+- `packages/adapter-kit/src/interfaces.ts` — Keeps the administrator’s explicit cancellation action.
+- `packages/i18n/src/billing.ts` — Explains why a trial is on hold.
+- `apps/api/src/cli/admin/billing-commands.ts` — Shows the local hold in the operator's preview.
+- `packages/db/src/billing/billing.ts` — Keeps the hold and snapshot together during synchronization.
+- `apps/web/src/pages/auth/Paywall.tsx`, `apps/web/src/components/billing/CreditChoice.tsx` and `apps/mobile/app/paywall.tsx` — Explain the review hold on the paywall.
+
+## `model-backup` — Backup only when the selector is off
+
+In a direct chat the backup starts only when the person's preference was read and explicitly turns the model selector off. A failed read, a missing person, or an unset preference does not start a backup.
+
+**Activation.** Direct chats. No flag.
+
+**Migrations.** None.
+
+**Tests.** `pnpm exec vitest run packages/adapters/src/runs/assembly/secondfire-model-backup.test.ts`.
+
+### Secondfire files
+
+- `packages/adapters/src/runs/assembly/secondfire-model-backup.ts`
+- `packages/adapters/src/runs/assembly/secondfire-model-backup.test.ts`
+
+### Upstream hooks
+
+- `packages/adapters/src/runs/assembly/run-assembly-records.ts` — Treats a failed or unset selector read as the selector being on.
+
 ## `bot-computer-defaults` — Private or team computer
 
 Whoever manages the company or the space chooses the starting computer for new agents, with a confirmation when the type changes on an existing agent.
@@ -1790,6 +1898,19 @@ Every bot in the preset uses a soft shape with two short eyes in the picker, ros
 - Auth email templates use remote light and dark PNGs with the blue plate included. The product name remains live text when images are blocked. Editable names and links stay intact.
 - The API serves `meetingMark` at `/api/meetings/media/mark.webp` so meeting camera tiles need no separate asset host. Regenerate this embedded 144 × 144 lossless WebP from the shared SVG whenever the logo changes.
 
+## `startup-recovery` — Recover a missing web entry
+
+Web and Electron retry a failed entry module once per tab while online. A second failure or unavailable session storage leaves a manual retry. The button shows when the browser is offline and becomes available again on reconnect. A slow download has no deadline. The first root change disarms recovery and clears its separate retry flag. Later chunks stay with the existing preload handler.
+
+### Secondfire files
+
+- `apps/web/public/secondfire-startup.js`
+- `apps/web/e2e/shell/secondfire-startup.spec.ts`
+
+### Hooks and verification
+
+`apps/web/index.html` defers the same-origin script ahead of the module. Its two translations and the preset colours must work before the app and its catalogs load. No configuration or migration is needed. `apps/web/playwright.config.ts` includes the failure and manual retry in the PR smoke suite. Run `pnpm --filter @secondfire/web e2e shell/secondfire-startup.spec.ts` against a preview.
+
 ## `brand` — Brand and appearance
 
 The Secondfire preset keeps theme preferences and reads old appearance settings. The flames section describes the bot avatar picker.
@@ -1800,7 +1921,7 @@ The Secondfire preset keeps theme preferences and reads old appearance settings.
 
 **Migration.** `20270130120000_koala_appearance`.
 
-**Tests.** `pnpm exec vitest run packages/secondfire-brand/src/auth-copy.test.ts apps/web/src/pages/auth/secondfire-auth-preset.test.ts apps/mobile/components/secondfire/workspace.test.tsx`. For the app icon, run `pnpm exec vitest run apps/web/src/pages/settings/secondfire-app-icon.test.tsx apps/web/src/pages/settings/AppIconPicker.test.tsx apps/desktop/src/main/system/app-icon.test.ts apps/mobile/lib/account/account-screen.test.tsx`.
+**Tests.** `pnpm exec vitest run packages/secondfire-brand/src/auth-copy.test.ts apps/web/src/pages/auth/secondfire-auth-preset.test.ts apps/mobile/components/secondfire/workspace.test.tsx`. For the app icon, run `pnpm exec vitest run apps/web/src/pages/settings/secondfire-app-icon.test.tsx apps/web/src/pages/settings/AppIconPicker.test.tsx apps/desktop/src/main/system/app-icon.test.ts apps/mobile/lib/account/account-screen.test.tsx`. `node --test scripts/checks/secondfire-setup-doc-links.test.mjs` fails when the first-account, server-admin or messaging guide leaves the one setup-guide address. That address opens the active-line pages until the site is published.
 
 **Decision.** On 16 December 2026 the owner chose Secondfire and `secondfire.app`. Keep package scopes, command names, identifiers, URL schemes, export formats, data paths and the installed Mac executable compatible. Keep upstream Lingui keys and apply the name to compiled values.
 
@@ -1838,6 +1959,7 @@ The bot identity is shared by the main run instructions, fallback and pilot chat
 - `apps/mobile/components/secondfire/preferences.tsx`
 - `apps/web/src/lib/preferences/secondfire-preferences.tsx`
 - `apps/web/src/pages/auth/secondfire-auth.tsx`
+- `apps/web/src/pages/auth/secondfire-setup-guides.ts` — The one address for the three setup guides. Change it here when the site is published.
 - `apps/web/src/pages/auth/secondfire-auth-preset.test.ts`
 - `apps/web/src/pages/settings/secondfire-app-icon.test.tsx`
 - `packages/secondfire-brand/`
@@ -1882,6 +2004,10 @@ The bot identity is shared by the main run instructions, fallback and pilot chat
 - `apps/web/src/main.tsx` — Applies the Koala name, favicon and renderer variant at web bootstrap.
 - `apps/api/src/integrations/plugin-submissions.ts` — Shows the product name on link previews and preserves the original technical registry in plugin IDs.
 - `apps/web/src/pages/auth/Auth.tsx` — Shows the wordmark once. The sign-in heading remains available to screen readers and stays visible when the button alone does not identify the action.
+- `apps/web/src/pages/shell/composer/github-star-prompt.tsx` — Never asks for a star, even when the pilot flag is unset. `apps/web/src/pages/shell/composer/github-star-prompt.test.tsx` sends six messages and expects no prompt.
+- `apps/web/src/pages/auth/FirstAccountSetup.tsx` — Links the first-account setup guide through the shared setup-guide address.
+- `apps/web/src/pages/settings/ServerAdminRow.tsx` — Links the server admin guide through the shared setup-guide address.
+- `apps/web/src/pages/settings/messaging/DeploymentMessagingSection.tsx` — Links self-hosted messaging setup through the shared setup-guide address.
 - `apps/web/src/components/integrations/skills-dialog.tsx` — Uses the optional plugin format link.
 - `apps/web/src/pages/plugins/github-import.tsx` — Uses the optional plugin format link.
 - `packages/core/src/integrations/mcp-source-presets.ts` — Suggests GitHub MCP as the name for new personal access tokens.
@@ -1917,7 +2043,7 @@ The bot identity is shared by the main run instructions, fallback and pilot chat
 
 ## `look` — New look and Home
 
-On the web and in the Mac app a person can turn on **New look** in Settings, General, below Appearance. It adds a bar with named sections, a top bar with the Space and the search, and a Home page. Home shows who waits for the person, who is at work, the chats finished last, the automations still to come and the day of each bot. With one or two bots each bot has its own tile, and on the first day Home suggests a first job. Every other page keeps its content in the new colors and type. With the switch off, the existing pages and wording stay in place. Both looks keep Space selection in the window, confirm before a Space change ends a call, and follow changes to the same draft across windows.
+On the web and in the Mac app a person can turn on **New look** in Settings, General, below Appearance. It adds a bar with named sections, a top bar with the Space and the search, and a Home page. Home shows who waits for the person, who is at work, the chats finished last, the automations still to come and the day of each bot. With one or two bots each bot has its own tile, and on the first day Home suggests a first job. Every other page keeps its content in the new colors and type. Those Secondfire colors and the shared corner radius apply only while the theme is the default. A chosen preset or custom theme keeps its own tokens, and the frame and the browser bar take their color from that theme. Structure and navigation stay as they are. With the switch off, the existing pages and wording stay in place. Both looks keep Space selection in the window, confirm before a Space change ends a call, and follow changes to the same draft across windows.
 
 **Activation and migrations.** Off until the person turns it on, in the web and Electron renderer built with `SECONDFIRE_PILOT=1`. No migration. The optional Home view of `dashboard.list` returns the viewer’s requests. Older clients still get the ordinary queue. An older API cannot supply the count, so Home offers a retry. The choice belongs to one account in one window, and a new window starts from the last choice on that device. It lives in the browser storage under `secondfire.look`. `apps/web/public/theme.js` reads it before the first paint. The small Point and Ask window, sign-in, invitations, onboarding, the admin pages and shared pages keep their look. The iPhone and Android apps do not change.
 
@@ -1952,7 +2078,7 @@ On the web and in the Mac app a person can turn on **New look** in Settings, Gen
 - Motion uses shared timing and stops for reduced motion. The section chooser, the complete lists and the file preview share the dialog timing and a veil for each theme. Lists and previews start with focus on the close button. Each group of bot links uses the shared section heading to name the action once. Menus use a shorter entrance. Hiding the frame stops all motion, including blinks, on the visibility event. Input finishes entrances. Numbers stay still under the working light. For a local voice call the five bars require live audio and a matching run. A remote phone call uses its connected state and connection time. Ringing, a hold, an offline or stale page, reduced motion and a hidden window stop its wave.
 - Only Home asks activity for real start times and a flag for a current computer lease. The same visibility rules apply. A known start and end give the day a span. Missing times stay blank. A job on a computer links to its chat without opening a screen or taking control. Computers in use also appear in the smaller layouts and at the top of the Computers list. Enlarging the type moves a tile down without hiding it. Extra space below the day scales with the type only when the page fits. Earlier labels on the timeline fit between measured spans. The hour labels follow the measured axis, leaving room for the current time.
 - Home reads the files of an expanded mail request only while the person can approve the exact saved send. It rechecks the thread, run and connection. Opening the complete list reuses only the mail already open on Home to identify the recipient and app. The attachment index picks its bytes, including for duplicate names. A five-line paper symbol is shared by the attachment rows and the request summary. It never substitutes for the file preview. A bounded read recognizes inline PNG, JPEG and PDF and counts only verified flat PDF page trees. On a wide tile the paper spans the message and action rows. In a smaller tile the same file opens from its name. An older server, a different file source or an unavailable preview leaves the decision on the existing card.
-- With the new look on, the private phone update joins the existing preference stream in `apps/web/src/lib/preferences/secondfire-preferences.tsx`. Home reads the caller’s authorized cards in batches. A connected call replaces its own working row by run ID. Follow-ups include explicit requests and booking changes. Unanswered calls are separate and do not increase that number. The bar keeps voice settings until the current Space read confirms outbound service. Incoming voice availability is independent. Reversing marks are visible in caller names, reasons and button names. Let a paged read finish before catching up with live call changes. Access changes and blocks interrupt it. The call list opens the matching message without dialing. Marking a follow-up handled requires a fresh read and a server recheck. Lost permission clears cached labels. On a smaller sheet a working desktop wins the fourth slot by default. A chosen order or switch can reveal all remaining tiles. At six, Home fits three tiles per row beside the request on a wide sheet. A smaller three-column sheet reserves a third row for the last two tiles.
+- With the new look on, the private phone update joins the existing preference stream in `apps/web/src/lib/preferences/secondfire-preferences.tsx`. Home reads the caller’s authorized cards in batches. A connected call replaces its own working row by run ID. Follow-ups include explicit requests and booking changes. Unanswered calls are separate and do not increase that number. Home shares its call list result with the bar. On other pages the bar checks only the current member's outbound access through `phoneCalls.homeAvailable`. It links to voice settings only after an explicit negative answer. Incoming voice availability is independent. Reversing marks are visible in caller names, reasons and button names. Let a paged read finish before catching up with live call changes. Access changes and blocks interrupt it. The call list opens the matching message without dialing. Marking a follow-up handled requires a fresh read and a server recheck. Lost permission clears cached labels. On a smaller sheet a working desktop wins the fourth slot by default. A chosen order or switch can reveal all remaining tiles. At six, Home fits three tiles per row beside the request on a wide sheet. A smaller three-column sheet reserves a third row for the last two tiles.
 - Customize on Home stores the tile order and switches per user and company on this device. Requests stay first, and the day stays below the other tiles. Drag a row or use its move menu. Switches remember choices even when tiles are empty. Unrecognized entries keep their positions and settings for newer windows. Switches save immediately. Only the grid fades, so the chooser still receives the next press. Optional tiles wait up to 30 seconds for the shared company lookup. While waiting, show the queue or placeholders. Failure or timeout uses defaults without saving. A late reply restores the company layout. Hiding the day reserves space below the grid. The remaining rows can shrink on a wide screen.
 - The new bar grows from four entries to six after the first job and eight with the third bot. The person can pin sections in More or choose them there and in Settings. Enlarging the type scales More with the bar and keeps the switches inside the scrolling panel. Sections, growth and the symbols-only option are local to the person and Space. Available apps open their pages. A lab that can be enabled opens its settings. The phone opens call history on Home with a link to Voice when calls are unavailable. The computer and automation lists point to the selected bot's existing panels.
 - A bot's drawing sets the tint behind its portrait. Home and the complete lists fade only at edges where scrolling reveals more. A visible dot between details also separates them when read aloud. The day beside the first two bots omits the opening question. When only one bot has begun work, a suggestion can open the same creation dialog with an editable name. Hiding suggestions is local to the person and Space.
@@ -1961,7 +2087,7 @@ On the web and in the Mac app a person can turn on **New look** in Settings, Gen
 
 **Desktop file reader.** The window test checks the actual Electron constructor arguments. It fails if plugins are enabled or the sandbox is removed. Electron omits the plugin flag after launch. The dedicated Linux workflow also watches PDF preparation, Home selection, shared styles and the reader dialog. It builds the web renderer and desktop app. A local fixture serves the build with the installed renderer’s security headers and a proposed email containing a green PDF. After the first page finishes loading, the check selects the new look in the test window and for its account before navigating to Home. It measures green pixels inside the thumbnail and opens the full document with the real control. It saves both screens. Other desktop runs report an explicit skip without a private Xvfb screen. The dedicated job requires both files. The name inventory allows only the two existing Electron launch settings used by the fixture for its temporary profile and loopback renderer. This covers the unpackaged Linux window, with synthetic data and no outside mail service.
 
-**Phone follow-ups.** `phoneCalls.home` and `phoneCalls.finishFollowUp` require the pilot, an enabled phone service, current non-guest Space membership and the caller's own card in a visible conversation. A reserved chat never supplies a call preview or a follow-up action. Read a page of at most 50 visible calls, newest first. Show an unresolved request for a person or a booking change only from the sealed callback plan. Suppress pending handovers, opt-outs, unchecked state and current Space blocks. Separate busy and unanswered calls from requests. Live status and connection time come from the provider events already stored by the call service. The list returns the card label and goal, omitting the number, answers, transcript and outcome. Completing a follow-up locks and checks the call again and records its handling time in the existing plan. It never dials. No migration. Only a client requesting `homeCalls` on the existing stream receives a content-free signal on its own user and Space scope.
+**Phone follow-ups.** `phoneCalls.home` and `phoneCalls.finishFollowUp` require the pilot, an enabled phone service, current non-guest Space membership and the caller's own card in a visible conversation. A reserved chat never supplies a call preview or a follow-up action. Read a page of at most 50 visible calls, newest first. Show an unresolved request for a person or a booking change only from the sealed callback plan. Suppress pending handovers, opt-outs, unchecked state and current Space blocks. Separate busy and unanswered calls from requests. Live status and connection time come from the provider events already stored by the call service. The list returns the card label and goal, omitting the number, answers, transcript and outcome. Completing a follow-up uses `lockRows` in the caller's Space. After taking the lock, recheck visibility, the caller, the Space, ended status and `wakePending: false` before recording the handling time in the existing plan. It never dials. No migration. Only a client requesting `homeCalls` on the existing stream receives a content-free signal on its own user and Space scope.
 
 Both the active call and a late handover review use `callback/store.ts` to publish `phoneBlocks` to the whole Space after the refusal commits. A follow-up survives a booked or uncertain appointment. Only an explicit change is labelled as a change. Busy or unanswered attempts expire after seven days. The browser applies the same cutoff on its minute tick, even when the list stays open without a new server event. Follow-ups remain until handled.
 
@@ -1989,6 +2115,7 @@ Both the active call and a late handover review use `callback/store.ts` to publi
 - `packages/contracts/src/runs/secondfire-home-results.ts`
 - `packages/contracts/src/runs/secondfire-home.ts`
 - `apps/api/src/threads/secondfire-home-mail.ts`
+- `packages/adapters/src/approvals/secondfire-card-detail.test.ts` — Exercises both full and cropped scoped calls, the hidden mark warning and mandatory review of the last recipient.
 - `packages/adapters/src/approvals/secondfire-mail-attachments.ts`
 - `packages/adapters/src/approvals/secondfire-mail-attachments.test.ts`
 - `packages/adapters/src/approvals/secondfire-pdf-pages.ts`
@@ -2045,14 +2172,14 @@ Both the active call and a late handover review use `callback/store.ts` to publi
 - `apps/web/src/lib/composer/composer-draft.ts`, `apps/web/src/pages/shell/composer/composer.tsx` and `apps/web/src/pages/shell/composer/composer.test.tsx` — Follow draft changes in other windows, preserve a recovered send's identity and keep competing edits for review. The chat picker also accepts files selected on Home for that exact draft.
 - `apps/web/playwright.config.ts` — Runs the browser test on every pull request.
 - `apps/web/public/theme.js` — Sets the look before the first paint.
-- `apps/web/src/App.tsx` — Gives the app's bare address to Home and keeps the frame around every app page. The chats stay mounted when the look changes.
+- `apps/web/src/App.tsx` — Gives the app's bare address to Home and keeps the frame around every app page. The chats stay mounted when the look changes. Home uses the same lazy call layout as other routes. The app test keeps the call runtime registration active for Space switches.
 - `apps/web/src/App.test.tsx` and `apps/web/src/call-routes.test.tsx` — Include the Space selection event in the existing route tests for the original look.
 - `apps/web/src/components/WindowChrome.tsx`, `apps/web/src/lib/platform/desktop.ts`, `apps/web/src/lib/pages/page-header.ts` and `apps/web/src/pages/settings/PeerMessagesOverlay.tsx` — Move the desktop window controls to the frame, except in full-screen panels.
 - `apps/web/src/components/account/OnboardingChecklist.tsx` — Shares the dismissal of the first steps with Home.
 - `apps/web/src/lib/bootstrap.ts` — Skips the first chat read when the page opens on Home and adds the card page to the enabled labs.
 - `apps/web/src/lib/pages/pages.ts` — Paints a page built by a bot again when the look changes.
 - `apps/web/src/lib/preferences/bots-sidebar-pref.ts` and `apps/web/src/pages/shell/resizable-side-panel.tsx` — Leave the chats the room the bar takes.
-- `apps/web/src/lib/preferences/ui-appearance.ts` — Gives the browser's own bar the color of the frame.
+- `apps/web/src/lib/preferences/ui-appearance.ts` and `apps/web/src/lib/preferences/ui-appearance.test.ts` — Use the frame color in the browser bar. When a storage notification arrives without media query support, use the same dark fallback as at startup.
 - `apps/web/src/lib/spaces/last-chat.ts` — Exports the last chat for the bar and for the way back from Home.
 - `apps/web/src/pages/shell/sidebar/use-space-roster.ts` and `apps/web/src/pages/shell/shell-dialogs.tsx` — Share the chats' roster and dialogs with the frame.
 - `apps/web/src/pages/settings/AccountSettingsOverlay.tsx` — Shows the look and bar settings under Appearance and opens the account name editor from the profile.
@@ -2119,6 +2246,8 @@ A person can reserve one approval for one complete, verified message. The server
 - `packages/secondfire/migrations/20270309000000_secondfire_database/migration.sql`
 - `scripts/secondfire/database-rollback.mjs`
 - `scripts/secondfire/check-database.mjs`
+- `scripts/secondfire/rehearsal/migration-files.mjs`
+- `scripts/secondfire/rehearsal/pending-drops.mjs`
 - `scripts/secondfire/database-fixture.sql`
 - `scripts/secondfire/release-migrations.json`
 
@@ -2132,7 +2261,7 @@ Internal members use base notes. An organization owner can connect Arkbrain for 
 
 The move review lists each document by title and shows its type, space and reason in secondary text. The settings route offers archive restoration only from a readable settings object.
 
-**Activation.** Base notes open from agent settings. With `SECONDFIRE_PILOT=1`, the owner connects Arkbrain under Organization settings. The Memory page shows sheets, rules and proposals for internal members of a connected organization. A pending directory update blocks memory access for the affected member. A temporary outage leaves a notice in the turn and disables note writes. Web and Electron request consent when an external model needs memory. The member can grant or withdraw it and download their own ZIP in General settings. The owner can download the ZIP of the organization’s linked Arkbrain people and spaces from Organization settings. Mobile callers use the same consent check in turns and can manage consent and download archives in the web app.
+**Activation.** Base notes open from agent settings. `SECONDFIRE_LIVE_MEMORY_MODEL=1` lets the hosted decision model pick notes during tool work, off by default with the Pilot build. With `SECONDFIRE_PILOT=1`, the owner connects Arkbrain under Organization settings. The Memory page shows sheets, rules and proposals for internal members of a connected organization. A pending directory update blocks memory access for the affected member. A temporary outage leaves a notice in the turn and disables note writes. Web and Electron request consent when an external model needs memory. The member can grant or withdraw it and download their own ZIP in General settings. The owner can download the ZIP of the organization’s linked Arkbrain people and spaces from Organization settings. Mobile callers use the same consent check in turns and can manage consent and download archives in the web app.
 
 **Migrations.** `20270130060000_koala_memory`, `20270130160000_koala_base_memory`, `20270130170000_koala_erasure_receipt_space_name`, `20270130190000_koala_organization_memory`, `20270130200000_koala_memory_sync_state`, `20270130210000_koala_arkbrain_documents`, `20270130220000_koala_arkbrain_lifecycle`, `20270130230000_koala_arkbrain_deferred_purge`, `20270130240000_koala_memory_migration`, `20270130260000_koala_arkbrain_loopback`, `20270130270000_koala_arkbrain_rejoin_lock`, `20270131000000_koala_arkbrain_import_receipts` and `20270131010000_koala_arkbrain_external_consent`.
 
@@ -2322,6 +2451,8 @@ The app reads only a saved reply. Until the run commits, a check, a cancel, a lo
 
 **Live calls.** While a question waits for the bot, the voice's sound is held until its words are known. Three things are heard: a line the server asked for, one short question to the caller, and the reading of what the bot wrote. The server asks for “One moment” about 1.5 seconds after the hand-over, once, only if no answer is ready, and again only when the caller speaks. The lines exist in every app language and must be said word for word. A question opens with its own answer, not with a notice, another answer or the end of an earlier sentence. The comparison uses only what the bot wrote and is still to be read, never the instructions around it. The lines use the language chosen for the call, then the one the voice is set to, then the app’s. The check on words can still pass a denial phrased as a short question.
 
+**Every answer is read.** GPT Live can answer before it hands a request over. The verified result is still read in full, so the caller may hear an answer twice. The model is never allowed to stay silent on a result: that it was heard speaking does not show that it said this answer, and a silent result leaves the voice open to a guess about another request. The reading itself opens the voice, also while another request waits, and this check does not stop a model that says something else instead.
+
 **Order in the chat.** See `call-order` below.
 
 **By service.** OpenAI Realtime, compatible services and xAI hold each reply until it is complete and drop it if it also asks the bot. A reply over about four minutes of sound is dropped too. ElevenLabs reads only server reports, whether their words come before or after the sound. It reads one again that an interruption swallowed or that was never spoken, and shuts when the reading ends, also without an end event. Gemini Live and GPT Live can still speak before they declare a hand-over, because they do not say in time that one is coming. Gemini duplex accepts one result per question and no other instruction, so it stays silent while it waits: silence was preferred over a possible denial. Words said during that silence are only recorded unless it hands them over.
@@ -2332,13 +2463,14 @@ Measurements use fresh random keys, separate from account analytics, with the pr
 
 A failed `/api/voice/*` request logs `voice.provider`, `voice.in_call`, `voice.failure` (`client_gone` when the app gave up) and `voice.cause`, the network's error code, on its completion line. No provider message is logged. A provider that cannot be reached answers 503 like any other outage.
 
-**Tests.** `pnpm exec vitest run packages/adapters/src/calls/secondfire-call-answer.test.ts packages/adapters/src/voice/secondfire-held-reply.test.ts packages/adapters/src/providers/voice packages/adapters/src/runs/executor/executor-user-progress.test.ts apps/api/src/voice/deployment-config.test.ts apps/api/src/calls/secondfire-voice-timing.test.ts apps/api/src/threads/router-threads.test.ts apps/api/src/voice/secondfire-voice-failure.test.ts packages/adapters/src/calls/secondfire-call-turns.test.ts packages/adapters/src/runs/turn/run-turn-images.test.ts packages/core/src/calls apps/web/src/lib/calls apps/mobile/lib/calls apps/mobile/lib/voice`. With the [disposable database](LOCAL-DATABASE.md), `VERIFY_DATABASE=1 pnpm exec vitest run --maxWorkers=1 packages/testkit/src/product/secondfire-call-answer.postgres.test.ts packages/adapters/src/calls/live-voice-bridge.postgres.test.ts packages/adapters/src/providers/voice/elevenlabs/secondfire-live.postgres.test.ts`.
+**Tests.** `pnpm exec vitest run packages/adapters/src/calls/secondfire-call-answer.test.ts packages/adapters/src/voice/secondfire-held-reply.test.ts packages/adapters/src/providers/voice packages/adapters/src/runs/executor/executor-user-progress.test.ts apps/api/src/voice/deployment-config.test.ts apps/api/src/calls/secondfire-voice-timing.test.ts apps/api/src/threads/router-threads.test.ts apps/api/src/voice/secondfire-voice-failure.test.ts packages/adapters/src/calls/secondfire-call-turns.test.ts packages/adapters/src/runs/turn/run-turn-images.test.ts packages/core/src/calls apps/web/src/lib/calls apps/mobile/lib/calls apps/mobile/lib/voice`. With the [disposable database](LOCAL-DATABASE.md), `VERIFY_DATABASE=1 pnpm exec vitest run --maxWorkers=1 packages/testkit/src/product/secondfire-call-answer.postgres.test.ts packages/adapters/src/calls/live-voice-bridge.postgres.test.ts packages/adapters/src/calls/secondfire-call-repeats.postgres.test.ts packages/adapters/src/providers/voice/elevenlabs/secondfire-live.postgres.test.ts`.
 
 ### Secondfire files
 
 - `apps/api/src/calls/secondfire-voice-timing.ts`
 - `apps/api/src/calls/secondfire-voice-timing.test.ts`
 - `packages/adapters/src/calls/secondfire-call-answer.ts` — What is heard while a question waits.
+- `packages/adapters/src/calls/secondfire-call-repeats.postgres.test.ts` — Whole calls in which the model answers first, is held back, is cut off, or gets a late result.
 - `packages/adapters/src/calls/secondfire-spoken-words.ts` — How words are compared.
 - `packages/adapters/src/calls/secondfire-call-turns.ts` — Which saved words were heard before a cut, and the server's times for a turn.
 - `packages/adapters/src/calls/secondfire-call-turns.prompt.ts` — Where the caller cut the bot off.
@@ -2381,7 +2513,7 @@ A failed `/api/voice/*` request logs `voice.provider`, `voice.in_call`, `voice.f
 
 - `apps/api/src/routes/threads.ts` closes the voice card of a call whose client ended without reporting it. Upstream retired the generated wrap-up.
 - `apps/api/src/analytics/analytics-routes.ts`, `apps/api/src/router.test.ts`, `packages/logging/src/context.ts` and `packages/logging/src/index.ts` keep request identifiers out of call measurements.
-- `packages/adapters/src/index.ts`, `packages/adapters/src/calls/live-voice-bridge.ts`, `packages/adapters/src/calls/live-voice-model.ts` and `packages/adapters/src/calls/live-voice-bridge.postgres.test.ts` share the marker, fence live playback during a lookup and pass on the last words.
+- `packages/adapters/src/index.ts`, `packages/adapters/src/calls/live-voice-bridge.ts`, `packages/adapters/src/calls/live-voice-model.ts` and `packages/adapters/src/calls/live-voice-bridge.postgres.test.ts` share the marker, fence live playback during a lookup and pass on the last words. The bridge never tells the model that it may leave a result unsaid.
 - `packages/adapters/src/calls/live-voice-floor.ts`, `packages/adapters/src/calls/live-voice-run.ts` and `packages/adapters/src/calls/live-voice-delegations.ts` wait for a voice nobody hears, say which news ends a question, and give back unanswered words.
 - `packages/adapter-kit/src/voice.ts` and `packages/adapters/src/providers/voice/google/google-duplex.ts` declare a service that speaks once per question. `apps/api/src/calls/app-live-voice.ts` keeps that and the language on metered sessions, checked in `apps/api/src/voice/deployment-config.test.ts`. `packages/adapters/src/providers/voice/google/google-realtime.ts` and `packages/adapters/src/providers/voice/google/google-realtime.test.ts` report unfinished words when the call closes.
 - `packages/adapters/src/voice/realtime-ws.ts` holds whole replies. `packages/adapters/src/providers/voice/xai/xai-realtime.test.ts` ends a reply before expecting its sound.
@@ -2531,7 +2663,7 @@ The chat routes supply Stop to the socket handler on the same app. The bridge ch
 
 OpenAI file and committed-turn recognition use GPT Transcribe with language lists and measured seconds at 75 microdollars per second. The March 2025 mini snapshot migrates with its rate. New OpenAI voice choices keep calls and dictation only and start with a call voice. The existing speech override records this without changing the credential. Previously selected read-aloud ends January 6, 2027 UTC, including compatible connections to the direct speech endpoint. Meeting readiness checks the same speech target before a reply. The unnamed bot voice list excludes ending services. Named lists still offer call voices. Voice settings and playback offer a change without redirecting text. No schema migration. Run `pnpm exec vitest run secondfire-read-aloud.test.ts secondfire-voice.test.ts openai-voice.test.ts openai-realtime.test.ts deployment-config.test.ts`.
 
-Whoever uses the microphone, calls or read-aloud keeps recognition on the device in Reserved chats and in chats of unknown level.
+Reserved chats, including chats whose level is unknown, keep voice on the device. When no offline engine was chosen, another proven local recognizer can serve a Reserved chat. An explicit offline-engine choice binds the composer and every turn of incoming and outgoing calls across web, desktop and phone. A failed preference read, unsupported language, unavailable model or microphone refusal stops the input path. Calls use a supported local recognition language for the session, even with automatic language on, and keep the output voice separate. With the offline engine selected, web and desktop check the chat level in the call’s Space before asking about the real-time microphone. Only a confirmed ordinary chat gets the question. Reserved and unclassified chats proceed with local input in turns, including already answered calls. A local recognizer’s language and download errors keep their specific messages.
 
 The voice test covers the Reserved memory marker in a thread without document candidates and rereads the levels of quoted attachments.
 
@@ -2541,7 +2673,7 @@ Live control from the desktop menu asks for a bot chat first, so that chat's lev
 
 **Migration.** `20270130140000_koala_thread_voice_candidates`.
 
-**Tests.** `pnpm exec vitest run apps/api/src/calls/voice-secondfire.test.ts apps/desktop/src/main/system/system-speech-secondfire.test.ts apps/desktop/src/preload/preload-secondfire.test.ts apps/web/src/lib/calls/dictation-secondfire.test.ts apps/web/src/lib/calls/call-session-secondfire.test.ts apps/web/src/pages/shell/chat/use-read-aloud-secondfire.test.tsx apps/mobile/lib/calls/local-call-secondfire.test.ts apps/mobile/lib/calls/call-session-secondfire.test.ts apps/mobile/lib/calls/incoming-calls-secondfire.test.ts apps/mobile/lib/composer/composer-dictation-secondfire.test.tsx apps/mobile/lib/thread/thread-voice-secondfire.test.tsx apps/mobile/lib/voice/dictation-secondfire.test.ts apps/mobile/lib/voice/voice-secondfire.test.ts packages/secondfire/src/thread-voice.test.ts apps/api/src/calls/secondfire-voice-live-chat.test.ts packages/adapters/src/calls/secondfire-live-without-chat.test.ts apps/web/src/pages/shell/point-ask/secondfire-live-chat.test.tsx`.
+**Tests.** `pnpm exec vitest run apps/api/src/calls/voice-secondfire.test.ts apps/desktop/src/main/system/system-speech-secondfire.test.ts apps/desktop/src/preload/preload-secondfire.test.ts apps/web/src/lib/calls/dictation-secondfire.test.ts apps/web/src/lib/calls/call-session-secondfire.test.ts apps/web/src/pages/shell/chat/use-read-aloud-secondfire.test.tsx apps/mobile/lib/calls/local-call-secondfire.test.ts apps/mobile/lib/calls/call-session-secondfire.test.ts apps/mobile/lib/calls/incoming-calls-secondfire.test.ts apps/mobile/lib/composer/composer-dictation-secondfire.test.tsx apps/mobile/lib/thread/thread-voice-secondfire.test.tsx apps/mobile/lib/voice/dictation-secondfire.test.ts apps/mobile/lib/voice/dictation-selection-secondfire.test.ts apps/mobile/lib/voice/voice-secondfire.test.ts packages/secondfire/src/thread-voice.test.ts apps/api/src/calls/secondfire-voice-live-chat.test.ts packages/adapters/src/calls/secondfire-live-without-chat.test.ts apps/web/src/pages/shell/point-ask/secondfire-live-chat.test.tsx`.
 
 **Decision.** Wiki `decisioni.md`, both Voice entries of 8 December 2026. Local dictation in Reserved chats, browser voice available, and phone voice kept.
 
@@ -2549,6 +2681,8 @@ ChatGPT voice errors use the app language for live calls and settings. Known liv
 
 ### Secondfire files
 
+- `apps/mobile/lib/voice/secondfire-dictation-choice.ts`
+- `packages/i18n/src/secondfire/offline-dictation.ts`
 - `apps/api/src/calls/secondfire-voice-rejection.ts`
 - `apps/web/src/lib/calls/secondfire-voice-errors.test.ts`
 - `apps/mobile/lib/calls/secondfire-voice-errors.test.ts`
@@ -2577,7 +2711,9 @@ ChatGPT voice errors use the app language for live calls and settings. Known liv
 - `apps/mobile/lib/composer/composer-dictation-secondfire.ts`
 - `apps/mobile/lib/thread/thread-voice-secondfire.test.tsx`
 - `apps/mobile/lib/thread/thread-voice-secondfire.ts`
+- `apps/mobile/lib/voice/dictation-platform-secondfire.ts`
 - `apps/mobile/lib/voice/dictation-secondfire.test.ts`
+- `apps/mobile/lib/voice/dictation-selection-secondfire.test.ts`
 - `apps/mobile/lib/voice/on-device-language.ts`
 - `apps/mobile/lib/voice/voice-secondfire.test.ts`
 - `apps/mobile/lib/voice/voice-secondfire.ts`
@@ -2593,6 +2729,13 @@ ChatGPT voice errors use the app language for live calls and settings. Known liv
 - `patches/expo-speech-recognition@58.0.1.patch`
 
 ### Upstream hooks
+
+- `apps/web/src/lib/calls/desktop-speech.test.ts` — Checks the system recognizer with a readable voice preference on Electron.
+- `apps/web/src/lib/calls/device-voice.ts` — Allows an automatic-language call to validate the selected local microphone with either output voice.
+- `apps/mobile/lib/voice/tinyasr-preference.ts`, `apps/web/src/lib/preferences/stored-preference.ts` — Read the offline choice strictly at session entry.
+- `apps/mobile/lib/voice/tinyasr-recognizer.ts` and `apps/web/src/lib/calls/tinyasr-speech.ts` — Separate model download and startup failures.
+- `apps/mobile/lib/calls/call-session.test.ts` and `apps/mobile/lib/calls/voice-call-entry.test.ts` — Check that an offline call keeps its local language and independent output voice even after a late provider check.
+- `packages/i18n/package.json` — Exposes the offline voice messages.
 
 - `apps/api/src/calls/voice.ts` and `apps/api/src/calls/voice-model-connection.test.ts` — Handle and test linked voice rejections during verification and use.
 - `packages/i18n/src/user-error.ts` — Translate voice errors before generic key advice.
@@ -2628,16 +2771,17 @@ The upstream live voice bridge now calls the same thread resolver before deliver
 - `apps/mobile/lib/calls/call-deps.ts` — Passes the local requirement to dictation and the speech queue.
 - `apps/mobile/lib/calls/call-session.ts` — Applies the local requirement and reports when the call microphone is unavailable.
 - `apps/mobile/lib/calls/incoming-calls.ts` — Classifies the thread before answering from the system screen. Reserved and unclassified calls skip provider setup and live audio.
-- `apps/mobile/lib/calls/voice-call-entry.ts` — Passes the thread requirement the server declared into the call plan.
+- `apps/mobile/lib/calls/incoming-calls.test.ts` — Checks separate read failures for the language and offline-engine preferences before answering.
+- `apps/mobile/lib/calls/voice-call-entry.ts` — Passes the thread requirement the server declared into the call plan. Automatic language with the chosen on-device engine stays on the device.
 - `apps/mobile/lib/composer/composer-dictation.ts` — Checks the thread level before starting mobile dictation.
 - `apps/mobile/lib/thread/thread-voice.ts` — Delegates on-device call startup and call thread selection to the Koala hook.
-- `apps/mobile/lib/voice/dictation.ts` — Checks on-phone recognition for the language and requires it on every resume.
+- `apps/mobile/lib/voice/dictation.ts` — Checks on-phone recognition for the language and requires it on every resume. The phone system comes from a replaceable seam so a test can choose the engine without mocking the native runtime.
 - `apps/mobile/lib/voice/voice-clip.ts` — Passes the thread to clip transcription.
 - `apps/mobile/lib/voice/voice.ts` — Passes the thread and the interface language to mobile voice preparation and playback.
 - `apps/web/src/lib/calls/call-session.test.ts` — Checks that the thread is passed to call replies.
 - `apps/web/src/lib/calls/call-session.ts` — Blocks the remote microphone on calls bound to local recognition.
 - `apps/web/src/lib/calls/desktop-speech.ts` — Uses Electron's local IPC in the web recognizer when needed.
-- `apps/web/src/lib/calls/dictation.ts` — Checks the thread and local support before dictating on web or desktop.
+- `apps/web/src/lib/calls/dictation.ts` — Checks the thread and local support before dictating on web or desktop. A chosen on-device engine stays on the device, including calls with automatic language.
 - `apps/web/src/lib/calls/tts.ts` — Passes the thread and the language to web prepare and read requests.
 - `apps/web/src/pages/Shell.tsx` — Connects browser reading and the thread to the chat; also passes the menu and the space to the panels, and tells Point and Ask whether Live control needs a bot chat.
 - `apps/web/src/pages/shell/chat/use-read-aloud.ts` — Connects browser reading and the local constraint to the read command.
@@ -2752,7 +2896,7 @@ For iOS over-the-air updates, set `RAKAZO_UPDATES_URL=https://secondfire.app/api
 - `scripts/secondfire/check-mac-signing.sh` packages with a throwaway certificate, only on GitHub.
 - `apps/desktop/native/speech/secondfire-Info.plist`
 - `apps/desktop/native/mac-apps/secondfire-Info.plist`
-- `apps/desktop/scripts/secondfire-build.mjs`
+- `apps/desktop/scripts/secondfire-build.mjs` — Compresses whitespace in desktop bundles to stay within the upstream launch budget without changing identifiers.
 - `apps/desktop/scripts/secondfire-build.test.mjs`
 - `apps/desktop/scripts/secondfire-mac-helper.cjs` — Read each helper name from the desktop package manifest.
 - `apps/desktop/scripts/secondfire-verify-mac-release.mjs`
@@ -2873,6 +3017,10 @@ On the Koala branch, `pnpm intl:extract` refreshes the ignored source template u
 
 The v0.30.0 integration adds Italian labels for avatar styles, hands-free voice, Point and Ask, and the new connection presets. The avatar window title is **Studio avatar**. The Italian overlay calls the v0.26.0 Tasks feature “Compiti” and the agent's Activity view “Attività”. It also supplies the v0.28.1 model-page labels, the private-chat confirmation, the connection-card sentences, and the organization policy, space enrollment, private-bot sharing and model retry labels that the upstream catalog still has in English.
 
+The v0.49 overlay adds Italian for "All skills", "Chosen skills", "Ask bot to check permissions", "Ask bot to clean up", and "The proxy at this address could not reach your computer". It also adds the three backup notices from `packages/i18n/src/computer-preview.ts` for a backup that cannot read some workspace files.
+
+The v0.50 overlay adds the model-switch notice, the trial-card notice, the included-AI line, the provider refusal, and "Try again later." Attachment upload failures and offline speech download failures use stable codes translated in this catalog. The person never sees an engine name or a file name.
+
 The Mac package includes both the speech and Point and Ask helpers. The bundle rewrites the window titles and the corresponding Linux placement rule together. A Koala desktop package ships English and Italian only. Any other system language falls back to English. English and Italian visible catalog values use Secondfire. English calls the menu “Change Secondfire server…”. Italian calls it “Cambia server di Secondfire…”. Source catalogs also carry the new display name in the other locales. The setup page uses the configured server as its example address and does not offer a cloud product name.
 
 ### Secondfire files
@@ -2890,6 +3038,12 @@ The Mac package includes both the speech and Point and Ask helpers. The bundle r
 - `packages/i18n/secondfire/`
 - `packages/i18n/src/secondfire/integration-copy.ts`
 - `packages/i18n/src/secondfire/password-error.ts` — Says a wrong password in the reader's language.
+- `packages/i18n/src/secondfire/coded-errors.ts` — Translates attachment-upload and speech-download codes in one place.
+- `packages/i18n/src/secondfire/coded-errors.test.ts`
+- `packages/core/src/messages/secondfire-upload-errors.ts` — Stable codes for those failures. They name no engine and no file.
+- `packages/i18n/src/secondfire/dashboard-refusals.ts` and `packages/contracts/src/threads/secondfire-dashboard-refusals.ts` — Say in the reader's language why a Dashboard card cannot be dismissed, on web and phone.
+- `packages/i18n/src/secondfire/dashboard-refusals.test.ts`
+- `scripts/checks/ratchets/ui/secondfire-plain-translation-macro.mjs` — Refuses a translation written as `x.t`, which the macro does not see and the built app shows empty.
 - `apps/mobile/lib/api/secondfire-password-error.test.ts`
 - `packages/i18n/src/secondfire/computer-defaults.ts`
 - `packages/secondfire-brand/src/auth-copy.ts`
@@ -2910,11 +3064,52 @@ The Mac package includes both the speech and Point and Ask helpers. The bundle r
 - `apps/web/src/pages/plugins/plugin-browse.tsx` — Localizes preset descriptions.
 - `apps/web/src/pages/plugins/source-form.tsx` — Localizes preset descriptions and connection hints.
 - `apps/web/src/pages/shell/chat/message-cards.tsx` — Localizes the connection hint.
-- `packages/i18n/src/user-error.ts` — Reads the wrong-password text from our catalog.
+- `packages/i18n/src/user-error.ts` — Reads the wrong-password text, the Dashboard refusals, and the upload and speech codes from our catalog.
+- `packages/core/src/index.ts` — Re-exports the upload and speech-download codes.
+- `apps/api/src/content/artifact-chunked-uploads.ts` — Returns those codes for a chunked attachment upload.
+- `apps/api/src/content/artifact-routes.ts` — Returns the same codes for a direct attachment upload.
+- `apps/web/src/lib/calls/tinyasr-cache.ts` — Throws a speech-download code instead of an engine or file name.
+- `apps/web/src/lib/calls/tinyasr-cache.test.ts` — Expects those codes.
+- `apps/mobile/lib/voice/tinyasr-models.ts` — Maps a native download failure to a code at the JavaScript boundary.
+- `apps/web/src/pages/settings/TinyAsrSettingsRow.tsx` — Shows the catalog sentence when a speech download fails.
+- `apps/web/src/pages/shell/composer/TinyAsrSetupDialog.tsx` — Shows the catalog sentence when a speech download fails.
+- `apps/mobile/components/voice/tinyasr-settings-section.tsx` — Shows the catalog sentence when a speech download fails.
+- `apps/mobile/lib/composer/composer-dictation.ts` — Shows the catalog download failure and the short retry sentence.
+- `apps/api/src/threads/dashboard.ts` and `packages/contracts/src/index.ts` — Share the two refusals that the apps translate.
+- `apps/web/src/pages/shell/composer/chat-composer-area.tsx` — Uses the plain `t` macro for the two side chat notices.
 - `packages/i18n/src/plugin-catalog.ts` — Exposes the shared translations for preset text.
 - `apps/web/src/pages/shell/bots/bot-settings-sections.tsx` — Separates chat visibility from the computer choice in the description.
 - `apps/web/vite.config.ts` — Compiles and watches the merged catalogs for web and the Electron renderer.
 - `packages/testkit/src/lingui-core-macro.ts` — Supports the Lingui context in the test macro so Archive is distinct from the other entries.
+
+## `upload-quota` — Chunked upload limits
+
+Every piece is exactly the agreed size. The reservation transaction checks one person's total across Spaces and the total for this Space. Each attempt records its actual storage key before writing. Retrying a committed part replays its receipt. A write lease bounds when an in-flight attempt can commit. Cleanup checks the attempt identity so an old writer cannot remove a newer part. The manifest limit allows the longest storage key. Total quota and individual file size have separate messages.
+
+**Activation.** Chunked attachment upload. No flag.
+
+**Migrations.** `20270404000000_artifact_upload_replaced_key`, `20270405000000_secondfire_upload_reservations`, `20270405000001_secondfire_upload_person_index`. The nullable lease field leaves the previous client working. The person index is built concurrently. The total function returns one number for the authenticated person and has a stable name across the offline database rename.
+
+**Tests.** `secondfire-upload-quota.test.ts`, `artifact-routes.test.ts` and `secondfire-upload-reservations.postgres.test.ts` with two HTTP servers and separate PostgreSQL pools.
+
+### Secondfire files
+
+- `apps/api/src/content/secondfire-upload-quota.ts`
+- `apps/api/src/content/secondfire-upload-cleanup.ts`
+- `apps/api/src/content/secondfire-upload-quota.test.ts`
+- `apps/api/src/content/secondfire-upload-reservations.postgres.test.ts`
+- `packages/db/src/spaces/secondfire-space-upload-parts.ts`
+- `packages/db/prisma/migrations/20270404000000_artifact_upload_replaced_key/migration.sql`
+- `packages/db/prisma/migrations/20270405000000_secondfire_upload_reservations/migration.sql`
+- `packages/db/prisma/migrations/20270405000001_secondfire_upload_person_index/migration.sql`
+
+### Upstream hooks
+
+- `apps/api/src/content/artifact-chunked-uploads.ts` and `apps/api/src/content/artifact-routes.ts` — Reserve and finalize parts, check receipts and report the attachment limit.
+- `apps/api/src/content/artifact-routes.test.ts` — Checks the agreed size, quota messages, replay and cleanup.
+- `packages/adapter-kit/src/stores.ts`, `packages/adapters/src/storage/artifacts.ts` and `packages/adapters/src/storage/artifact-store-factory.ts` — Let the upload reserve the real storage key before writing.
+- `packages/db/prisma/schema.prisma` and `packages/db/src/database/advisory-locks.ts` — Record the lease and define the advisory locks for open bytes.
+- `packages/db/src/spaces/spaces.ts` and `apps/api/src/cli/space-transfer/transfer-delete.ts` — Respect active leases and clean the recorded keys when deleting a Space.
 
 ## `pages` — Opening panels
 
@@ -2991,6 +3186,7 @@ People can attach XML, TSV, YAML, OpenDocument text, sheets and presentations, R
 - `packages/db/src/threads/thread-listing.ts` — Fall back to the attachment name in shared chat previews.
 - `packages/contracts/src/threads/attachments.ts` — Include the shared file types.
 - `packages/core/src/messages/attachments.ts` — Resolve picker metadata and file names for downloads and the computer.
+- `apps/mobile/lib/artifacts/artifact-file.ts` and `apps/mobile/lib/artifacts/artifact-file.test.ts` — Keep both YAML suffixes when sharing a typed document. A plain text YAML attachment can also keep its name.
 - `apps/web/src/lib/composer/attachment-picker-accept.ts` — Offer the extensions in the desktop file picker.
 - `apps/web/src/lib/composer/attachment-picker-accept.test.ts` — Check the XML filter.
 - `apps/api/src/content/artifacts.ts` — Normalize work files for streamed and base64 uploads.
@@ -3186,7 +3382,7 @@ In a bot's direct chat (shared or per-member private thread), at most one in-cha
 - `packages/adapters/src/runs/wakeups/wakeup.postgres.test.ts` — Adds `"steering.release"` to the exhaustive handler fixture.
 - `packages/adapters/src/runs/wakeups/wakeup.test.ts` — Adds `"steering.release"` to the exhaustive handler fixture.
 - `packages/adapters/src/runtime/pi/pi-runtime-turn.ts` — Delegates replay to `secondfire-intervening-resume.ts`. A resumed approval points back to its original request using the upstream note. An answered question keeps the selected answer at the end of the turn.
-- `packages/testkit/src/product/journeys.test.ts` — Stopping a helper expires the unanswered card and denies the underlying action.
+- `packages/testkit/src/product/journeys-subagents.postgres.test.ts` — Stopping a helper expires the unanswered card and denies the underlying action.
 - `packages/db/src/index.ts` — Exports the private-chat single-turn helpers.
 - `packages/db/src/threads/events.test.ts` — Updates the unit test for `createPendingSteeringRun` to match holding pending steering behind a fresh private-chat `waiting_input` run.
 - `packages/db/src/threads/events.ts` — Calls `settlePrivateWaitingRunInSendUserMessage` in `sendUserMessage` so direct-line messaging (answering only 1:1 `messaging` questions and retiring others into a new `messaging` run) and live voice follow private-chat waiting-question rules.
@@ -3218,7 +3414,7 @@ A tool that the run no longer knows counts as an action, whatever its name says.
 - `packages/adapters/src/runs/tools/interrupted-actions/`
 - `packages/adapters/src/runtime/pi/secondfire-earlier-actions.test.ts`
 - `packages/testkit/src/product/secondfire-interrupted-actions.postgres.test.ts`
-- `packages/testkit/src/product/secondfire-interrupted-paths.postgres.test.ts`
+- `packages/testkit/src/product/secondfire-interrupted-paths.postgres.test.ts` — Turns the model picker off only for the person in that test.
 - `packages/testkit/src/product/secondfire-interrupted-turns.test-support.ts`
 - `packages/testkit/src/product/secondfire-fake-clis.test-support.mjs`
 
@@ -3423,6 +3619,7 @@ Until then the suites run only on pull requests that change the run itself. Loca
 - `.github/actions/start-postgres/action.yml` — Makes the saved test schema again when one of our migrations changes.
 - `packages/db/src/database/row-security.postgres.test.ts` — Checks the upstream lists and requires row security on both phone callback tables, which use SQL directly and have no Prisma models. Marked `tests`.
 - `apps/api/src/threads/thread-send-db-budget.postgres.test.ts` — Counts our own reads apart, with a limit of their own. Marked `tests`.
+- `packages/adapters/src/mcp/oauth/mcp-oauth.postgres.test.ts` — Compares the digest that upstream now publishes for a changed secret. Its own test still expected the secret reference. Marked `tests`.
 
 These upstream suites were written before our rules and now follow them, with the feature in each marker:
 
@@ -3751,9 +3948,63 @@ Each organization and Space shows only its own bots and Spaces even when Unified
 - `packages/db/src/threads/unread-inbox-chats.postgres.test.ts` — Verifies the default `false` count before opting in to test cross-organization unread counts.
 - `apps/web/e2e/spaces/organizations.spec.ts` — Opts in to `unifiedInbox` and asserts two-way alignment between the organization rail and filter combobox.
 
+## `business-files` — Telegram Business files
+
+A file in a Telegram Business reply waits for the existing draft approval on `reply_business_chat`. The card and the owner's 1:1 notice show the recipient and each file's name, type and size. When the draft cannot show those details, the reply is refused before a card. The server binds the draft to the conversation and the files' fingerprints in the same approval record and compares the bytes before sending. It checks the source chat and each file's Reserved status before asking and again before sending, including files from another chat in the same Space. A no, an expiry, a later pass of the send queue, or an Always allow rule cannot send the files. The editable file list is specific to Telegram Business. Email and other connectors use the full card for file arguments.
+
+**Activation.** File replies ask even with the Secondfire product flag unset. The existing Secondfire data levels apply when configured. **Migrations.** None.
+
+**Tests.** `pnpm exec vitest run packages/adapters/src/messaging/team-chat/secondfire-business-files.test.ts packages/adapters/src/messaging/team-chat/team-chat-tools.test.ts packages/adapters/src/messaging/messaging-delivery.test.ts packages/adapters/src/runs/tools/secondfire-freefall-gate.test.ts packages/db/src/threads/outgoing-draft.test.ts packages/core/src/asks/chat-app-asks.test.ts apps/web/src/components/messages/secondfire-business-files-card.test.tsx`
+
+### Secondfire files
+
+- `packages/adapters/src/messaging/team-chat/secondfire-business-files.ts`
+- `packages/adapters/src/messaging/team-chat/secondfire-business-files.prompt.ts`
+- `packages/adapters/src/messaging/team-chat/secondfire-business-files.test.ts`
+- `apps/web/src/components/messages/secondfire-business-files-card.test.tsx`
+
+### Upstream hooks
+
+- `packages/contracts/src/integrations/outgoing-draft.ts` — A message draft may be files, and the yes is tied to that list.
+- `packages/adapters/src/messaging/team-chat/team-chat-tools.ts` — Sends the confirmed files only after the same reply call has checked them.
+- `packages/adapters/src/messaging/team-chat/team-chat-tools.tool-definition.ts` — The reply tool accepts the file list on the existing draft.
+- `packages/adapters/src/approvals/approval-ask.ts` — Only the Telegram Business draft accepts a file list in the editable layout.
+- `packages/adapters/src/runs/tools/run-tool-gate.ts` — Prepares the file list and requires a fresh answer in every mode.
+- `packages/adapters/src/messaging/messaging-delivery.ts` — A Business reply no longer queues its files.
+- `packages/adapters/src/messaging/messaging-outbound-queue.ts` — A queued Business file is not sent on a later pass.
+- `packages/db/src/threads/outgoing-draft.ts` — An answer that changes the file list is not that yes.
+- `packages/core/src/asks/chat-app-asks.ts` — The owner's chat notice names each file.
+- `apps/web/src/components/messages/OutgoingDraftCard.tsx` — The web card lists each file.
+- `apps/mobile/components/cards/OutgoingDraftCard.tsx` — The phone card lists each file.
+
+## `feed-depth` — Deep feeds stay on the linear scan
+
+JSDOM's XML parser is superlinear in element depth. On a quiet machine, 4,000 nested elements took about 1.3 seconds and 8,000 took about 6.5 seconds. The same fixture passed once on GitHub in 2,368 ms and then failed twice, at 3,030 ms and 3,421 ms, against a 3 second budget. A recognized feed deeper than 256 elements uses the existing linear text fallback. Losing entry boundaries, links and CDATA in those unusually deep feeds is accepted. Shallower feeds keep the original structured reader and its original handling of malformed XML. The 3 second budget is unchanged.
+
+**Activation.** Always on. **Migrations.** None.
+
+**Tests.** `pnpm exec vitest run packages/adapters/src/providers/web/keyless-http/keyless-http-web.test.ts`
+
+### Upstream hooks
+
+- `packages/adapters/src/providers/web/keyless-http/keyless-http-web.ts` — Use the simple text fallback for recognized feeds past the depth limit.
+
+## `dedicated-screen-lock` — Dedicated screen allocation
+
+An allocator that skips a locked bot row returns busy before trying to lock the computer. The worker holding the bot row can then acquire the computer. A busy run uses the existing requeue path.
+
+**Activation.** Always on. **Migrations.** None.
+
+**Tests.** Run the dedicated screen lease cases in `packages/adapters/src/computers/computer-lifecycle.test.ts` and the dedicated screen fence case in `packages/testkit/src/product/executor-lifecycle.test.ts` with PostgreSQL.
+
+### Upstream hooks
+
+- `packages/adapters/src/computers/computer-execution-lease.ts` — Require the bot lock before asking for the computer lock.
+- `packages/adapters/src/computers/computer-lifecycle.test.ts` — A skipped bot lock leaves the computer untouched.
+
 ## `dependency-audit` — Dependency versions fixed ahead of upstream
 
-Mac packaging and iOS tooling still require an older major version of plist. The Expo and EAS tools read keys and certificates with node-forge, which upstream holds at 1.4.4: two high-severity advisories need 1.5.0, so drop our line when upstream moves there. Upstream now holds the parse5, domutils and es-toolkit versions, with its own domutils patch, so ours is gone.
+Mac packaging and iOS tooling still require an older major version of plist. The v0.49 import includes the upstream fixes for node-forge and tar. The dependency check also requires ws 8.23.4 and 7.5.16, and js-yaml 3.15.3 and 4.3.3. Pin those patch releases within each major until upstream includes them.
 
 **Activation.** Workspace installation. **Migrations.** None.
 
@@ -3761,7 +4012,7 @@ Mac packaging and iOS tooling still require an older major version of plist. The
 
 ### Upstream hooks
 
-- `pnpm-workspace.yaml` — Limit the override for plist and raise the one for node-forge.
+- `pnpm-workspace.yaml` — Limit the override for plist and select the patched releases of ws and js-yaml.
 - `pnpm-lock.yaml` — Regenerate the workspace dependency graph.
 
 ## `chatgpt-app-access` — ChatGPT plans through OpenAI's access for apps
@@ -4028,8 +4279,9 @@ A signed-in browser or installed Home Screen site can receive and test private b
 - `packages/contracts/src/threads/thread.ts` and `packages/adapters/src/runs/lifecycle/run-notifications.ts` mark live alerts covered by Web Push. `packages/adapters/src/runs/lifecycle/run-notifications.test.ts` and `apps/web/src/pages/shell/use-browser-notifications.test.tsx` cover browser coexistence.
 - `packages/contracts/src/threads/threads-rpc.ts` and `apps/api/src/routes/account.ts` expose authenticated controls. The Space transfer skip list omits browser devices.
 - `packages/adapter-kit/src/notifications.ts`, `packages/adapters/src/runs/turn/run-turn-pause.ts`, `packages/adapters/src/runs/tools/run-tool-questions.ts`, `packages/adapters/src/runs/tools/run-tools-secrets.ts` and `packages/adapters/src/runs/tools/freefall/card.ts` identify the exact card to recheck without changing native payloads.
-- `packages/adapters/src/notifications/push-token-store.ts` and `packages/adapters/src/notifications/expo-push.ts` share the existing API and worker delivery decisions. The new channel generates VAPID headers and ciphertext with a lazy import and posts through the checked server transport.
+- `packages/adapters/src/notifications/push-token-store.ts` and `packages/adapters/src/notifications/expo-push.ts` share the existing API and worker delivery decisions. Without previews, `expo-push.ts` replaces the text for every channel in the recipient's language, which `packages/adapters/src/server/server-foundation.ts` reads from the account; the web channel reads the setting at each attempt, so a retry hides the bot's name too. The new channel generates VAPID headers and ciphertext with a lazy import and posts through the checked server transport.
 - `apps/web/src/pages/settings/AccountSettingsOverlay.tsx`, `apps/web/src/pages/shell/use-browser-notifications.ts` and `apps/web/src/lib/auth/sign-in-next.ts` add the device controls, avoid duplicate browser alerts and preserve group destinations after login.
+- `infra/updater/src/compose-env.test.ts` includes the three Web Push settings the transport reads by destructuring.
 - The four Compose configurations under `infra/compose` pass server settings. `docs/self-host-clients.md` links the guide. The adapters and i18n manifests and lockfile register the library, types and catalog.
 
 Run `pnpm exec vitest run packages/adapters/src/providers/notifications/web-push apps/web/src/pwa/secondfire-web-push.test.ts packages/adapters/src/notifications/expo-push.test.ts apps/web/src/pages/shell/use-browser-notifications.test.tsx` with the [local test database](LOCAL-DATABASE.md) and `VERIFY_DATABASE=1`. No test contacts a push service.

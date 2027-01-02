@@ -220,15 +220,13 @@ it("fully releases an expired cmd_ command claim without provider revoke or take
     throw new Error("should not call provider revoke for command claim");
   });
   const cancelJob = vi.fn(async () => undefined);
-  const queryRaw = vi
-    .fn()
-    .mockResolvedValueOnce([{ bypass: null, key: null, login: "test" }])
-    .mockResolvedValue([]);
+  const queryRaw = vi.fn().mockResolvedValue([]);
+  const executeRaw = vi.fn(async () => 1);
   const prisma = {
     $transaction: async <T>(fn: (tx: unknown) => Promise<T>) =>
       fn({
         $queryRaw: queryRaw,
-        $executeRaw: async () => 0,
+        $executeRaw: executeRaw,
         computer: { updateMany },
         bot: { findFirst: vi.fn(async () => ({ thread: { id: "thread-1" } })) },
         event: { create: createEvent },
@@ -267,7 +265,8 @@ it("fully releases an expired cmd_ command claim without provider revoke or take
   );
   expect(released).toBe(true);
   expect(setScreenControl).not.toHaveBeenCalled();
-  expect(updateMany).toHaveBeenCalledOnce();
+  expect(executeRaw).toHaveBeenCalledOnce();
+  expect(updateMany).not.toHaveBeenCalled();
   expect(createEvent).not.toHaveBeenCalled();
   expect(cancelJob).toHaveBeenCalledOnce();
 });

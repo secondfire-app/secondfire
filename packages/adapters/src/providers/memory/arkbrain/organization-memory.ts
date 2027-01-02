@@ -85,6 +85,7 @@ export function organizationMemoryIdentity(connection: MemoryConnection) {
 }
 
 export const organizationMemorySyncTopic = "secondfire.memory.sync";
+export const organizationMemorySecretKind = "organization-memory";
 export const organizationMemoryLease = (organizationId: string) =>
   `org-memory-sync:${organizationId}`;
 
@@ -95,11 +96,20 @@ export async function readOrganizationMemoryProvider(
 ): Promise<EffectiveMemoryProvider | undefined> {
   const connection = await spaceMemoryConnection(db, spaceId);
   if (!connection) return;
+  const secret = await runAsSystem("read organization memory refusal", () =>
+    db.secret.findFirst({
+      where: { id: connection.secret_id, kind: organizationMemorySecretKind },
+      select: { accountRefusedAt: true },
+    }),
+  );
   return {
     provider: connection.provider,
     settings: { baseUrl: connection.base_url },
     connectionVersion: organizationMemoryIdentity(connection),
     defaultMemoryScope: "shared",
+    secretId: connection.secret_id,
+    accountRefusedAt: secret?.accountRefusedAt ?? null,
+    changeScope: spaceId,
     loadCredentials: async () => ({}),
     async createProvider() {
       const { createArkbrainMemoryProvider } = await import("./arkbrain-memory-provider.js");

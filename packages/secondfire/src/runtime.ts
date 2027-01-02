@@ -49,6 +49,10 @@ export const pilotEnabled = () => isSecondfirePilot();
 export const pilotLiveWithoutChatAllowed = () =>
   !pilotEnabled() || readSecondfireEnv("LIVE_WITHOUT_CHAT") === "1";
 
+/** Memory recall during tool work can ask a paid model; the pilot needs the installation to choose it. */
+export const pilotLiveMemoryModelAllowed = () =>
+  !pilotEnabled() || readSecondfireEnv("LIVE_MEMORY_MODEL") === "1";
+
 const OFF_CATALOG_VALUES = new Set(["off", "false", "none", "0", "no"]);
 
 export function pilotPublicMcpDirectoryAllowed(source: NodeJS.ProcessEnv = process.env): boolean {

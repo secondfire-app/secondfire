@@ -22,6 +22,7 @@ import { pilotLiveWithoutChatAllowed } from "@secondfire/secondfire/runtime"; //
 import type { WebSocket } from "ws";
 import { WebSocketServer } from "ws";
 import type { UserDeviceGateway } from "../computers/host/user-device-protocol.js";
+import { hasWords } from "../providers/voice/openai/live-transcript.js";
 import { wakeRun } from "../runs/wakeups/wake-run.js";
 import { LiveScreenDenied, liveScreenApprovalId, liveScreenSession } from "./live-screen.js";
 import {
@@ -395,6 +396,7 @@ export class LiveVoiceBridge {
         pace?.cancel("away"); // SECONDFIRE: live-speed
       },
       back: ({ catchUpMs, missedMs, replayMs, unheard, awaited }) => {
+        delegations?.disconnected();
         const missed = replayMs ? "replayed" : unheard === undefined ? "nothing" : "to tell";
         log.info("live voice device back", { missed, missedMs, catchUpMs });
         floor.release({ catchUpMs, replayMs });
@@ -603,16 +605,13 @@ export class LiveVoiceBridge {
               (callId, news, stillTrue, wordsWait) => {
                 const final = !wordsWait && endsQuestion(news); // SECONDFIRE: call-answer
                 const said = liveVoiceNewsText(news);
-                const text =
-                  delegations && news.kind === "answer"
-                    ? LIVE_VOICE_DELEGATION_REPLIES.resultFor(news.request, said)
-                    : said;
                 if (reply.skips(callId, news, delegations)) return; // SECONDFIRE: call-answer
                 if (news.kind === "joined") {
-                  answer(callId, text, false);
+                  answer(callId, said, false);
                   return;
                 }
                 if (final) reply.ready(callId); // SECONDFIRE: call-answer
+                const last = !runs?.follows(callId);
                 floor.speak({
                   say: () => {
                     pace?.admitted(callId); // SECONDFIRE: live-speed
@@ -622,7 +621,13 @@ export class LiveVoiceBridge {
                       const denied = await refusal();
                       if (denied) return cleanup("Check the chat before continuing this call.");
                       if (closed || !stillTrue()) return;
-                      answer(callId, said, true, news.kind, final, text); // SECONDFIRE: call-answer
+                      // SECONDFIRE: call-answer
+                      // Always read whole: what the model said by itself proves nothing of it.
+                      const { resultFor } = LIVE_VOICE_DELEGATION_REPLIES;
+                      const answered = delegations && news.kind === "answer";
+                      const text = answered ? resultFor(news.request, said) : said;
+                      answer(callId, said, true, news.kind, final, text);
+                      if (last) delegations?.settled(callId);
                       order?.heard.give(news); // SECONDFIRE: call-order
                     });
                   },
@@ -750,6 +755,7 @@ export class LiveVoiceBridge {
             screen?.begin();
             hasUserSpoken = true;
             floor.callerStarted();
+            delegations?.interrupted();
             cutOffSpeech();
             return;
           case "party_speaking":
@@ -803,14 +809,15 @@ export class LiveVoiceBridge {
       model = new LiveVoiceModel({
         request: {
           onCaption: (speaker, text) => {
-            if (speaker === "agent" && reply.waiting) return; // SECONDFIRE: call-answer
-            if (speaker === "party" && text.trim()) order?.words(text); // SECONDFIRE: call-order
-            if (!closed)
-              device.send({
-                type: "caption",
-                speaker: speaker === "party" ? "user" : "bot",
-                text: text.trim().slice(-4096),
-              });
+            // SECONDFIRE: call-order
+            if (speaker === "party" && text.trim()) order?.words(text);
+            if (closed || (speaker === "agent" && reply.waiting)) return; // SECONDFIRE: call-answer
+            if (speaker === "agent" && hasWords(text)) delegations?.saying();
+            device.send({
+              type: "caption",
+              speaker: speaker === "party" ? "user" : "bot",
+              text: text.trim().slice(-4096),
+            });
           },
           botName: setup?.bot.name.trim() || "Secondfire", // SECONDFIRE: continuous-voice
           voiceId: setup?.voiceId,

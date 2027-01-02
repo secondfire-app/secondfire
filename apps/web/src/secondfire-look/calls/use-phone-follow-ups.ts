@@ -7,7 +7,26 @@ import {
 } from "@secondfire/core";
 import { readPhoneFollowUps } from "@secondfire/core/secondfire-home";
 import { useQuery } from "@tanstack/react-query";
+import { useLocation } from "react-router-dom";
+import { isHomeAddress } from "../look-address";
 import { useLookQueries } from "../look-reads";
+
+/** Home already reads the cards. Elsewhere ask only whether this member can open them. */
+export function useVoiceSettingsOnly(botCount: number | undefined) {
+  const { pathname, search } = useLocation();
+  const onHome = isHomeAddress(pathname, new URLSearchParams(search)) && botCount !== 0;
+  const queries = useLookQueries();
+  const calls = usePhoneFollowUps(false);
+  const access = useQuery({
+    ...queries.phoneCalls.homeAvailable.queryOptions(),
+    enabled: !onHome,
+    refetchOnMount: true,
+    refetchOnWindowFocus: "always",
+    refetchOnReconnect: "always",
+  });
+  // While the answer is unknown, the calls page can show its own loading or retry state.
+  return onHome ? calls.data === null : access.data === false;
+}
 
 export function usePhoneFollowUps(enabled: boolean) {
   const queries = useLookQueries();

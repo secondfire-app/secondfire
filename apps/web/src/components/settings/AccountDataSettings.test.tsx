@@ -1,4 +1,4 @@
-// @vitest-environment jsdom
+// @vitest-environment ctrl-dom
 
 import { toast } from "@secondfire/ui-web";
 import type { ComponentProps } from "react";

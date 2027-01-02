@@ -85,6 +85,7 @@ export function freefallOnceOnly(name: string): boolean {
     isSecondfirePilot() &&
     [
       "send_email",
+      "reply_business_chat",
       "send_mac_message",
       "paid_request",
       "secret_request",

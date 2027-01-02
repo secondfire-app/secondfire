@@ -11,6 +11,7 @@ import {
   press,
   run,
   SPACE,
+  SPACE_KEY,
   shows,
   standInServer,
   startWindow,
@@ -58,6 +59,7 @@ it("opens the caller's card, counts only real follow-ups and marks one with one 
   };
   const address = await openApp("/app");
   await shows("Nova");
+  expect(server.requests).not.toContain("phoneCalls/homeAvailable");
   const tile = document.querySelector(".look-calls");
   expect(tile?.querySelector("header b")?.textContent).toBe("2");
   expect(tile?.querySelector("li a")?.getAttribute("href")).toBe("/app/quotes?m=message%2BNova");
@@ -160,13 +162,17 @@ it("keeps a follow-up reachable with just one bot and opens the same calls view"
   expect(list.textContent).toContain("Mica");
 });
 
-it("does not read the telephone list with the original look", async () => {
-  const server = standInServer({ bots: company });
-  startWindow("current");
-  await openApp("/app");
-  await vi.waitFor(() => expect(server.requests).toContain("notifications/subscribe"));
-  expect(server.requests).not.toContain("phoneCalls/home");
-});
+it.each(["/app", "/app/quotes"])(
+  "does not read phone data with the original look at %s",
+  async (path) => {
+    const server = standInServer({ bots: company });
+    startWindow("current");
+    await openApp(path);
+    await vi.waitFor(() => expect(server.requests).toContain("notifications/subscribe"));
+    expect(server.requests).not.toContain("phoneCalls/home");
+    expect(server.requests).not.toContain("phoneCalls/homeAvailable");
+  },
+);
 
 it("lets the owner hide and restore a callback without losing the phone list", async () => {
   const server = standInServer({ bots: company });
@@ -192,6 +198,59 @@ it("lets the owner hide and restore a callback without losing the phone list", a
   document.querySelector<HTMLButtonElement>('[role=switch][aria-label="To call back"]')!.click();
   await shows("Nova");
   expect(document.querySelector(".look-calls")?.textContent).toContain("Nova");
+}, 15_000);
+
+it.each([
+  { enabled: true, selected: null },
+  { enabled: false, selected: SPACE },
+])(
+  "checks outbound access on a direct chat load without opening the list (available: $enabled)",
+  async ({ enabled, selected }) => {
+    if (selected) localStorage.setItem(SPACE_KEY, selected);
+    const server = standInServer({ bots: company, account: { phoneCallsEnabled: !enabled } });
+    const access = deferred<boolean>();
+    server.answers["phoneCalls/homeAvailable"] = () => access.promise;
+    server.answers["phoneCalls/home"] = () =>
+      enabled ? { calls: [phone("Nova", "follow_up")] } : null;
+    const address = await openApp("/app/quotes");
+    const bar = await part("look-bar");
+    await shows("Phone");
+    const phoneLink = () => bar.querySelector('[aria-label="Calls"]');
+    expect(phoneLink()?.getAttribute("title")).not.toBe("Set up the voice for calls");
+    await vi.waitFor(() => expect(server.requests).toContain("phoneCalls/homeAvailable"));
+    access.resolve(enabled);
+    await vi.waitFor(() =>
+      expect(phoneLink()?.getAttribute("title")).toBe(
+        enabled ? "Calls" : "Set up the voice for calls",
+      ),
+    );
+    expect(server.calls.filter(({ path }) => path.startsWith("phoneCalls/"))).toEqual([
+      { path: "phoneCalls/homeAvailable", space: selected },
+    ]);
+    press("Calls");
+    await vi.waitFor(() =>
+      expect(address()).toBe(enabled ? "/app?calls" : "/app/quotes?settings=voice"),
+    );
+    if (enabled) {
+      await part("home-list-calls");
+      await shows("Nova");
+    } else {
+      expect(server.requests).not.toContain("phoneCalls/home");
+    }
+  },
+  15_000,
+);
+
+it("updates the phone destination in an open chat when access changes", async () => {
+  const server = standInServer({ bots: company });
+  await openApp("/app/quotes");
+  const bar = await part("look-bar");
+  const title = () => bar.querySelector('[aria-label="Calls"]')?.getAttribute("title");
+  await vi.waitFor(() => expect(title()).toBe("Set up the voice for calls"));
+  server.answers["phoneCalls/homeAvailable"] = () => true;
+  server.signal({ type: "capabilities" });
+  await vi.waitFor(() => expect(title()).toBe("Calls"));
+  expect(server.requests).not.toContain("phoneCalls/home");
 }, 15_000);
 
 it("keeps the voice settings destination and description when this Space has no outbound phone service", async () => {

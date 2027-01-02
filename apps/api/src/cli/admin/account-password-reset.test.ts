@@ -17,17 +17,25 @@ function createFakePrisma(options: { hasCredential?: boolean; sessionsRevoked?: 
   const sessionDeleteMany = vi.fn().mockResolvedValue({ count: options.sessionsRevoked ?? 2 });
   const desktopPushDeleteMany = vi.fn().mockResolvedValue({ count: 1 });
   const pageAppDeleteMany = vi.fn().mockResolvedValue({ count: 1 });
+  const oauthConsentDeleteMany = vi.fn().mockResolvedValue({ count: 1 });
+  const oauthRefreshTokenDeleteMany = vi.fn().mockResolvedValue({ count: 1 });
+  const oauthAccessTokenDeleteMany = vi.fn().mockResolvedValue({ count: 1 });
   const verificationDeleteMany = vi.fn().mockResolvedValue({ count: 1 });
   const userDeviceFindMany = vi.fn().mockResolvedValue([{ id: "dev_1" }]);
   const userDeviceUpdateMany = vi.fn().mockResolvedValue({ count: 1 });
-  const executeRaw = vi.fn().mockResolvedValue(1);
+  const queryRaw = vi.fn().mockResolvedValue([{ lock: "" }]);
+  const executeRaw = vi.fn().mockResolvedValue(1); // SECONDFIRE: web-push
   const securityEventCreate = vi.fn().mockResolvedValue({ id: "sec_1" });
   const tx = {
-    $executeRaw: executeRaw,
+    $queryRaw: queryRaw,
+    $executeRaw: executeRaw, // SECONDFIRE: web-push
     account: { updateMany: accountUpdateMany, create: accountCreate },
     session: { deleteMany: sessionDeleteMany },
     desktopPushDevice: { deleteMany: desktopPushDeleteMany },
     pageApp: { deleteMany: pageAppDeleteMany },
+    oauthConsent: { deleteMany: oauthConsentDeleteMany },
+    oauthRefreshToken: { deleteMany: oauthRefreshTokenDeleteMany },
+    oauthAccessToken: { deleteMany: oauthAccessTokenDeleteMany },
     verification: { deleteMany: verificationDeleteMany },
     userDevice: { findMany: userDeviceFindMany, updateMany: userDeviceUpdateMany },
   };
@@ -40,12 +48,16 @@ function createFakePrisma(options: { hasCredential?: boolean; sessionsRevoked?: 
     prisma,
     findMany,
     findUnique,
-    executeRaw,
+    queryRaw,
+    executeRaw, // SECONDFIRE: web-push
     accountUpdateMany,
     accountCreate,
     sessionDeleteMany,
     desktopPushDeleteMany,
     pageAppDeleteMany,
+    oauthConsentDeleteMany,
+    oauthRefreshTokenDeleteMany,
+    oauthAccessTokenDeleteMany,
     verificationDeleteMany,
     userDeviceFindMany,
     userDeviceUpdateMany,
@@ -147,7 +159,8 @@ describe("resetAccountPassword", () => {
       sessionsRevoked: 3,
     });
 
-    expect(db.executeRaw).toHaveBeenCalledTimes(3); // SECONDFIRE: web-push
+    expect(db.executeRaw).toHaveBeenCalledOnce(); // SECONDFIRE: web-push
+    expect(db.queryRaw).toHaveBeenCalledTimes(2);
     expect(db.accountCreate).toHaveBeenCalledTimes(1);
     const created = db.accountCreate.mock.calls[0]?.[0]?.data;
     expect(created).toMatchObject({
@@ -159,6 +172,9 @@ describe("resetAccountPassword", () => {
     expect(db.sessionDeleteMany).toHaveBeenCalledWith({ where: { userId: "user_1" } });
     expect(db.desktopPushDeleteMany).toHaveBeenCalledWith({ where: { userId: "user_1" } });
     expect(db.pageAppDeleteMany).toHaveBeenCalledWith({ where: { userId: "user_1" } });
+    expect(db.oauthConsentDeleteMany).toHaveBeenCalledWith({ where: { userId: "user_1" } });
+    expect(db.oauthRefreshTokenDeleteMany).toHaveBeenCalledWith({ where: { userId: "user_1" } });
+    expect(db.oauthAccessTokenDeleteMany).toHaveBeenCalledWith({ where: { userId: "user_1" } });
     expect(db.verificationDeleteMany).toHaveBeenCalledWith({ where: { value: "user_1" } });
     expect(db.userDeviceUpdateMany).toHaveBeenCalledWith({
       where: { id: { in: ["dev_1"] }, revokedAt: null },

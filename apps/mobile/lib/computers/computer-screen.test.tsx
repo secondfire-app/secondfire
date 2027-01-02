@@ -1,4 +1,4 @@
-// @vitest-environment jsdom
+// @vitest-environment ctrl-dom
 
 import type { ComputerStatus } from "@secondfire/contracts";
 import { COMPUTER_ALLOWANCE_USED_ERROR } from "@secondfire/contracts";
@@ -1783,13 +1783,12 @@ describe("computer screen", () => {
         await Promise.resolve();
       });
 
-      // Returning from background reloads the WebView with a renewed screen URL: Stop stays.
+      // Stop survives the WebView remount when the app returns to the foreground.
       currentUrl = renewedUrl;
-      foreground.value = false;
-      await render();
-      foreground.value = true;
-      await render();
-      await settle();
+      await setForeground(false);
+      expect(view.querySelector("iframe")).toBeNull();
+      await setForeground(true);
+      expect(view.querySelector("section iframe")).not.toBeNull();
       expect(view.textContent).toContain("Proposal cancelled");
       expect(buttonByLabel(view, "Scroll down")).toBeUndefined();
 
@@ -1893,11 +1892,10 @@ describe("computer screen", () => {
       expect(view.textContent).toContain("Proposal cancelled");
 
       currentUrl = renewedUrl;
-      foreground.value = false;
-      await render();
-      foreground.value = true;
-      await render();
-      await settle();
+      await setForeground(false);
+      expect(view.querySelector("iframe")).toBeNull();
+      await setForeground(true);
+      expect(view.querySelector("section iframe")).not.toBeNull();
       expect(view.textContent).toContain("Proposal cancelled");
     });
   });

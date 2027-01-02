@@ -26,7 +26,13 @@ import {
   MIN_VOICE_API_KEY_LENGTH,
   SettingsScopeSchema,
 } from "@secondfire/contracts";
-import { ClientError, isTimeoutError, speakable, toUtterances } from "@secondfire/core";
+import {
+  ClientError,
+  deadlineSignal,
+  isTimeoutError,
+  speakable,
+  toUtterances,
+} from "@secondfire/core";
 import type { PrismaClient } from "@secondfire/db";
 import {
   deleteUnreferencedCredentialSecret,
@@ -37,12 +43,11 @@ import {
   isDatabaseUnavailable,
   lockSpaceSettings,
   newestVoiceCredentialOrder,
-  Prisma,
   runAsSystemInTransaction,
   runAsTenant,
   selectVoicePreference,
+  transaction,
   voicePreferenceTarget,
-  withTransactionRetry,
 } from "@secondfire/db";
 import { bestEffort, getLogger } from "@secondfire/logging";
 import { markExpectedFailure } from "@secondfire/logging/hono";
@@ -66,7 +71,7 @@ import {
   noteVoiceRequest,
   unreachableProvider,
 } from "../voice/secondfire-voice-failure.js";
-import { includedBotVoice, loadBotVoiceId } from "./bot-voice.js";
+import { includedBotVoice, loadBotVoiceId, synthesizeWithFallback } from "./bot-voice.js";
 import {
   checkReadAloud,
   displayedSpeechModel,
@@ -373,7 +378,8 @@ export async function withVoiceConnection<T>(
     if (outage) {
       getLogger().warn("voice provider unavailable", {
         provider,
-        reason: outage.cause instanceof Error ? outage.cause.name : "server error",
+        "provider.status": outage.providerStatus,
+        reason: outage.failureReason ?? (isTimeoutError(error) ? "timeout" : "server error"),
       });
       markExpectedFailure();
       throw outage;
@@ -614,143 +620,104 @@ export async function persistVoiceCredential(
     : voiceCatalogEntry(input.provider)?.optionalTranscription
       ? input.transcriptionEnabled
       : undefined;
-  const cred = await withTransactionRetry(() =>
-    deps.prisma.$transaction(
-      async (tx) => {
-        const existing = await tx.userVoiceCredential.findFirst({
-          where: { userId: actor.userId, provider: input.provider },
-          orderBy: newestVoiceCredentialOrder,
-        });
-        const secret = await tx.secret.create({
-          data: {
-            id: stored.id,
-            userId: actor.userId,
-            spaceId: null,
-            kind: "voice",
-            ciphertext: stored.ciphertext,
-          },
-        });
-        const credential = !existing
-          ? await tx.userVoiceCredential.create({
-              data: {
-                userId: actor.userId,
-                provider: input.provider,
-                secretId: secret.id,
-                transcriptionEnabled,
-              },
-            })
-          : await tx.userVoiceCredential.update({
-              where: { id: existing.id },
-              data: { secretId: secret.id, transcriptionEnabled },
-            });
-        await lockSpaceSettings(tx, actor);
-        const target = await voicePreferenceTarget(tx, actor, input.scope);
-        const previousPreference = existing
-          ? await findVoicePreference(tx, target, existing.id)
-          : null;
-        const selectedVoiceId =
-          voiceId || (choicesChanged ? "" : previousPreference?.voiceId) || "";
-        const override = // SECONDFIRE: local-voice
-          requestedSpeechModel !== undefined
-            ? requestedSpeechModel
-            : previousPreference?.speechModel;
-        // SECONDFIRE: local-voice
-        const speechModel = savedSpeechModel(
-          input.provider,
-          server,
-          previousPreference,
-          override,
-          choicesChanged ||
-            (!!input.voiceId?.trim() && previousPreference?.voiceId !== selectedVoiceId), // SECONDFIRE: local-voice
-        );
-        await selectVoicePreference(tx, target, credential.id, selectedVoiceId, speechModel);
-        if (existing && choicesChanged) {
-          // The credential is account-wide but the account and each Space that overrides
-          // voice keep their own voice. Move every other copy whose voice the new server
-          // or model lacks onto the new default.
-          const stale = {
-            userId: actor.userId,
-            credentialId: existing.id,
-            voiceId: { notIn: validVoiceIds },
-          };
-          if (target.scope === "space") {
-            await tx.userVoicePreference.updateMany({
-              where: stale,
-              data: { voiceId: selectedVoiceId },
-            });
-          }
-          await runAsSystemInTransaction(
-            tx,
-            "move a voice connection's other Spaces onto its new server",
-            () =>
-              tx.spaceVoicePreference.updateMany({
-                where: {
-                  ...stale,
-                  spaceMember: { settingOverrides: { some: { setting: "voice" } } },
-                  ...(target.scope === "space" ? { spaceId: { not: actor.spaceId } } : {}),
-                },
-                data: { voiceId: selectedVoiceId },
-              }),
-          );
-        }
-        if (existing) {
-          await deleteUnreferencedCredentialSecret(tx, {
-            credentialKind: "voice",
-            credentialId: existing.id,
-            secretId: existing.secretId,
+  const cred = await transaction(
+    deps.prisma,
+    async (tx) => {
+      const existing = await tx.userVoiceCredential.findFirst({
+        where: { userId: actor.userId, provider: input.provider },
+        orderBy: newestVoiceCredentialOrder,
+      });
+      const secret = await tx.secret.create({
+        data: {
+          id: stored.id,
+          userId: actor.userId,
+          spaceId: null,
+          kind: "voice",
+          ciphertext: stored.ciphertext,
+        },
+      });
+      const credential = !existing
+        ? await tx.userVoiceCredential.create({
+            data: {
+              userId: actor.userId,
+              provider: input.provider,
+              secretId: secret.id,
+              transcriptionEnabled,
+            },
+          })
+        : await tx.userVoiceCredential.update({
+            where: { id: existing.id },
+            data: { secretId: secret.id, transcriptionEnabled },
+          });
+      await lockSpaceSettings(tx, actor);
+      const target = await voicePreferenceTarget(tx, actor, input.scope);
+      const previousPreference = existing
+        ? await findVoicePreference(tx, target, existing.id)
+        : null;
+      const selectedVoiceId = voiceId || (choicesChanged ? "" : previousPreference?.voiceId) || "";
+      const override = // SECONDFIRE: local-voice
+        requestedSpeechModel !== undefined ? requestedSpeechModel : previousPreference?.speechModel;
+      // SECONDFIRE: local-voice
+      const speechModel = savedSpeechModel(
+        input.provider,
+        server,
+        previousPreference,
+        override,
+        choicesChanged ||
+          (!!input.voiceId?.trim() && previousPreference?.voiceId !== selectedVoiceId), // SECONDFIRE: local-voice
+      );
+      await selectVoicePreference(tx, target, credential.id, selectedVoiceId, speechModel);
+      if (existing && choicesChanged) {
+        // The credential is account-wide but the account and each Space that overrides
+        // voice keep their own voice. Move every other copy whose voice the new server
+        // or model lacks onto the new default.
+        const stale = {
+          userId: actor.userId,
+          credentialId: existing.id,
+          voiceId: { notIn: validVoiceIds },
+        };
+        if (target.scope === "space") {
+          await tx.userVoicePreference.updateMany({
+            where: stale,
+            data: { voiceId: selectedVoiceId },
           });
         }
-        return {
-          ...credential,
-          isDefault: true,
-          voiceId: selectedVoiceId,
-          speechModel: speechModel ?? "",
-          realtimeModel: previousPreference?.realtimeModel,
-          server,
-        };
-      },
-      { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
-    ),
+        await runAsSystemInTransaction(
+          tx,
+          "move a voice connection's other Spaces onto its new server",
+          () =>
+            tx.spaceVoicePreference.updateMany({
+              where: {
+                ...stale,
+                spaceMember: { settingOverrides: { some: { setting: "voice" } } },
+                ...(target.scope === "space" ? { spaceId: { not: actor.spaceId } } : {}),
+              },
+              data: { voiceId: selectedVoiceId },
+            }),
+        );
+      }
+      if (existing) {
+        await deleteUnreferencedCredentialSecret(tx, {
+          credentialKind: "voice",
+          credentialId: existing.id,
+          secretId: existing.secretId,
+        });
+      }
+      return {
+        ...credential,
+        isDefault: true,
+        voiceId: selectedVoiceId,
+        speechModel: speechModel ?? "",
+        realtimeModel: previousPreference?.realtimeModel,
+        server,
+      };
+    },
+    { serializable: true },
   );
   return toVoiceCredential({ ...cred, ...voiceLinkOf(plaintext) });
 }
 
-export async function disconnectVoiceCredential(
-  deps: VoiceDeps,
-  actor: Actor,
-  input: { provider: string },
-): Promise<{ ok: true }> {
-  const provider = input.provider.trim();
-  if (!provider) {
-    throw new ORPCError("BAD_REQUEST", { message: "Unknown voice provider." });
-  }
-  await withTransactionRetry(() =>
-    deps.prisma.$transaction(
-      async (tx) => {
-        const existing = await tx.userVoiceCredential.findMany({
-          where: { userId: actor.userId, provider },
-        });
-        if (existing.length === 0) return;
-        const ids = existing.map((row) => row.id);
-        const removed = { userId: actor.userId, credentialId: { in: ids } };
-        await tx.userVoicePreference.deleteMany({ where: removed });
-        await tx.spaceVoicePreference.deleteMany({ where: removed });
-        await tx.userVoiceCredential.deleteMany({
-          where: { userId: actor.userId, id: { in: ids } },
-        });
-        for (const row of existing) {
-          await deleteUnreferencedCredentialSecret(tx, {
-            credentialKind: "voice",
-            credentialId: row.id,
-            secretId: row.secretId,
-          });
-        }
-      },
-      { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
-    ),
-  );
-  return { ok: true as const };
-}
+export { disconnectVoiceCredential } from "./disconnect-voice.js";
 
 export async function prepareVoice(
   deps: VoiceDeps,
@@ -855,7 +822,8 @@ export async function synthesizeVoice(
       target.cred.provider,
       target.linked,
       () =>
-        provider.synthesize(
+        synthesizeWithFallback(
+          provider,
           {
             text,
             voiceId,
@@ -864,6 +832,8 @@ export async function synthesizeVoice(
             signal: input.signal,
           },
           voiceContext(actor, input.signal),
+          // includedBotVoice already guards the included voice.
+          target.deployment || input.voiceId ? undefined : target.cred.voiceId,
         ),
       input.signal,
     ),
@@ -1017,11 +987,7 @@ export function mountVoiceHttpRoutes(
           voiceId: optionalString((body as { voiceId?: unknown }).voiceId),
           botId: optionalString((body as { botId?: unknown }).botId),
           scope: SettingsScopeSchema.safeParse((body as { scope?: unknown }).scope).data,
-          signal: AbortSignal.any(
-            [c.req.raw.signal, AbortSignal.timeout(SPEAK_TIMEOUT_MS)].filter(
-              Boolean,
-            ) as AbortSignal[],
-          ),
+          signal: deadlineSignal(SPEAK_TIMEOUT_MS, c.req.raw.signal),
         }),
       );
       // Copy into a fresh ArrayBuffer-backed view: DOM-lib BodyInit rejects
@@ -1030,8 +996,8 @@ export function mountVoiceHttpRoutes(
         headers: {
           "content-type": clip.mimeType,
           "cache-control": "no-store",
-          // Set only when the provider spoke with a voice other than the one asked for.
-          ...(clip.voiceId ? { "x-voice-id": clip.voiceId } : {}),
+          // Set only when another voice spoke than the one asked for, and a header can carry its id.
+          ...(clip.voiceId && /^[ -~]+$/.test(clip.voiceId) ? { "x-voice-id": clip.voiceId } : {}),
         },
       });
     } catch (error) {

@@ -157,6 +157,7 @@ describe.skipIf(!databaseUrl || process.env.VERIFY_DATABASE !== "1")(
       await system.spaceMember.delete({ where });
       const job = await system.$transaction(async (tx) => {
         await tx.$queryRaw`SELECT id FROM threads WHERE id = ${threadId} FOR UPDATE`;
+        const [locker] = await tx.$queryRaw<{ pid: number }[]>`SELECT pg_backend_pid() AS pid`;
         const waiting = continueRun(runId);
         // The job saw the person gone, and now waits for this thread to cancel the run.
         await expect
@@ -164,7 +165,7 @@ describe.skipIf(!databaseUrl || process.env.VERIFY_DATABASE !== "1")(
             const [row] = await system.$queryRaw<{ blocked: number }[]>`
               SELECT count(*)::int AS blocked FROM pg_stat_activity
               WHERE datname = current_database() AND wait_event_type = 'Lock'
-                AND query LIKE 'SELECT id FROM threads%'`;
+                AND ${locker!.pid}::int = ANY(pg_blocking_pids(pid))`;
             return row?.blocked;
           })
           .toBe(1);

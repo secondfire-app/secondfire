@@ -1,4 +1,4 @@
-// @vitest-environment jsdom
+// @vitest-environment ctrl-dom
 
 import { UserMarkdownContext, useUserMarkdown } from "@secondfire/chat-ui/user-markdown";
 import { lightTokens } from "@secondfire/ui-tokens";

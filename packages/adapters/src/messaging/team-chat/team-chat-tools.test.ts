@@ -1,5 +1,9 @@
 import type { MessagingSendRequest, MessagingSurface } from "@secondfire/adapter-kit";
+import { parseOutgoingDraftFiles } from "@secondfire/contracts"; // SECONDFIRE: business-files
+import { sha256Hex } from "@secondfire/core/node/opaque-token"; // SECONDFIRE: business-files
+import { APPROVAL_EXPIRED_RESULT } from "@secondfire/db"; // SECONDFIRE: business-files
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { DENIED_ACTION_ERROR } from "../../approvals/approval-effect.js"; // SECONDFIRE: business-files
 import type { RunContext } from "../../runs/assembly/run-context.js";
 import type { ToolCall } from "../../runs/tools/run-tool-gate.js";
 import { MessagingSendError } from "../chat-sdk-surface.js";
@@ -8,6 +12,7 @@ import {
   BROADCAST_TEAM_CHAT_REPLY,
   DELETE_TEAM_CHAT_MESSAGE,
   GET_TEAM_CHAT_MESSAGE_LINK,
+  REPLY_BUSINESS_CHAT,
 } from "./team-chat-tools.tool-definition.js";
 
 type Row = Record<string, unknown>;
@@ -66,6 +71,18 @@ const conversations: Row[] = [
 ];
 
 let externalMessages: Row[];
+/** Files the confirmed reply may send. Empty unless a test stores one. */
+let storedFiles: Array<{
+  id: string;
+  spaceId: string;
+  name: string;
+  mimeType: string;
+  size: number;
+  hash: string;
+  storageKey: string;
+  userId: string;
+  bytes: Uint8Array | null;
+}>; // SECONDFIRE: business-files
 let outbound: Row[];
 let sends: MessagingSendRequest[];
 let deleted: Array<[string, string]>;
@@ -151,6 +168,10 @@ const prisma = {
       const role = spaceRoles[where.spaceId_userId.userId];
       return role ? { role } : null;
     },
+  },
+  artifact: {
+    findFirst: async ({ where }: { where: { id: string; spaceId: string } }) =>
+      storedFiles.find((row) => row.id === where.id && row.spaceId === where.spaceId) ?? null, // SECONDFIRE: business-files
   },
   externalEffect: {
     updateMany: async ({
@@ -247,7 +268,14 @@ function call(
     secrets,
     context: { signal: runAbort.signal },
     state: options.state ?? {},
-    deps: { prisma, messaging: { hasIdentity: async () => false, surface } },
+    deps: {
+      prisma,
+      artifacts: {
+        get: async (storageKey: string) =>
+          storedFiles.find((row) => row.storageKey === storageKey)?.bytes ?? null, // SECONDFIRE: business-files
+      },
+      messaging: { hasIdentity: async () => false, surface },
+    },
     run: {
       id: "run-1",
       spaceId: "space-1",
@@ -264,7 +292,7 @@ function call(
     name,
     args,
     effectKey,
-    applied: { effect: { id: effectKey, status: "intended" } },
+    applied: { effect: { id: effectKey, ...businessEffect(name, args) } }, // SECONDFIRE: business-files
     claimedEffect: options.claimedEffect ?? false,
     claimOrReturn,
     finish: (result: unknown) => {
@@ -273,6 +301,22 @@ function call(
     },
   } as unknown as ToolCall;
   return teamChatTools[name]!(ctx, toolCall);
+}
+
+// SECONDFIRE: business-files
+function businessEffect(name: string, args: Record<string, unknown>) {
+  const files = parseOutgoingDraftFiles(args.files);
+  if (name !== REPLY_BUSINESS_CHAT || !files?.length) return { status: "intended" };
+  return {
+    status: "approved",
+    request: {
+      ...args,
+      businessFileApproval: {
+        threadId: conversations[0]!.conversationId,
+        hashes: files.map(({ id }) => storedFiles.find((row) => row.id === id)?.hash),
+      },
+    },
+  };
 }
 
 const claimOrReturn = vi.fn<(from: string) => Promise<unknown>>();
@@ -291,6 +335,7 @@ beforeEach(() => {
   clock = 0;
   claimOrReturn.mockReset();
   effects = new Map();
+  storedFiles = []; // SECONDFIRE: business-files
   calls = 0;
   spaceRoles = { "user-1": "owner", "user-2": "member", "user-3": "owner" };
   secrets = [];
@@ -784,5 +829,145 @@ describe(DELETE_TEAM_CHAT_MESSAGE, () => {
       await call(DELETE_TEAM_CHAT_MESSAGE, { message_id: "out-u2" }, { owner: false }),
     ).toEqual({ error: NOT_YOURS });
     expect(deleted).toEqual([]);
+  });
+});
+
+describe(REPLY_BUSINESS_CHAT, () => {
+  it("sends to a Telegram Business conversation and marks the run answered", async () => {
+    Object.assign(conversations[0]!, {
+      conversationId: "slack:biz:conn-1:222",
+      externalKey: "222",
+      displayName: "Bob",
+    });
+    externalMessages[0]!.replyThreadId = null;
+    const state: { teamChatBroadcastSent?: boolean } = {};
+
+    const result = await call(
+      REPLY_BUSINESS_CHAT,
+      { to: "Bob(222)", message: "Yes, 2pm works." },
+      { state },
+    );
+
+    expect(result).toEqual({ ok: true, message_id: expect.any(String) });
+    expect(state.teamChatBroadcastSent).toBe(true);
+    expect(sends.map(({ threadId, body }) => [threadId, body])).toEqual([
+      ["slack:biz:conn-1:222", "Yes, 2pm w"],
+      ["slack:biz:conn-1:222", "orks."],
+    ]);
+  });
+
+  it("refuses a mismatched recipient so editing `to` cannot redirect or misrepresent a reply", async () => {
+    Object.assign(conversations[0]!, {
+      conversationId: "slack:biz:conn-1:222",
+      externalKey: "222",
+      displayName: "Bob",
+    });
+    externalMessages[0]!.replyThreadId = null;
+
+    const result = await call(REPLY_BUSINESS_CHAT, { to: "@boss", message: "Hi" });
+    expect(result).toEqual({
+      error: "Telegram Business replies can only be sent to this conversation's contact.",
+    });
+    expect(sends).toEqual([]);
+  });
+
+  it("refuses non-business conversations", async () => {
+    const result = await call(REPLY_BUSINESS_CHAT, { message: "Hi" });
+    expect(result).toHaveProperty("error");
+    expect(sends).toEqual([]);
+  });
+
+  // SECONDFIRE: business-files
+  const png = new Uint8Array([1, 2, 3, 4]);
+  const notes = new Uint8Array([9, 8]);
+  const chart = { id: "art-1", name: "chart.png", type: "image/png", size: png.byteLength };
+  const textFile = { id: "art-2", name: "notes.txt", type: "text/plain", size: notes.byteLength };
+
+  function business() {
+    Object.assign(conversations[0]!, {
+      conversationId: "telegram:biz:conn-1:222",
+      externalKey: "222",
+      displayName: "Bob",
+    });
+    externalMessages[0]!.replyThreadId = null;
+  }
+
+  function keep(
+    file: { id: string; name: string; type: string; size: number },
+    bytes: Uint8Array,
+    storageKey: string,
+  ) {
+    storedFiles.push({
+      id: file.id,
+      spaceId: "space-1",
+      name: file.name,
+      mimeType: file.type,
+      size: file.size,
+      hash: sha256Hex(bytes),
+      storageKey,
+      userId: "user-1",
+      bytes,
+    });
+  }
+
+  it("sends a confirmed reply that is only a file, and nothing else", async () => {
+    business();
+    keep(chart, png, "key-1");
+    const result = await call(REPLY_BUSINESS_CHAT, { to: "Bob(222)", files: [chart] });
+    expect(result).toEqual({ ok: true, message_id: expect.any(String) });
+    expect(sends).toMatchObject([
+      {
+        threadId: "telegram:biz:conn-1:222",
+        body: "",
+        attachment: { name: "chart.png", mimeType: "image/png", data: png },
+      },
+    ]);
+    expect(sends.some((send) => send.body.trim().length > 0)).toBe(false);
+  });
+
+  it("sends the confirmed text and then each confirmed file", async () => {
+    business();
+    keep(chart, png, "key-1");
+    keep(textFile, notes, "key-2");
+    await call(REPLY_BUSINESS_CHAT, {
+      to: "Bob(222)",
+      message: "Hi",
+      files: [chart, textFile],
+    });
+    expect(sends.map((send) => [send.body, send.attachment?.name])).toEqual([
+      ["Hi", undefined],
+      ["", "chart.png"],
+      ["", "notes.txt"],
+    ]);
+  });
+
+  it("sends nothing when any confirmed file is no longer the same one", async () => {
+    business();
+    keep(chart, png, "key-1");
+    keep({ ...textFile, size: 99 }, notes, "key-2");
+    const result = await call(REPLY_BUSINESS_CHAT, {
+      files: [chart, textFile],
+    });
+    expect(result).toEqual({ error: "That file is no longer the one that was confirmed." });
+    expect(sends).toEqual([]);
+  });
+
+  it("does not send again when the same yes is repeated", async () => {
+    business();
+    keep(chart, png, "key-1");
+    const first = await call(REPLY_BUSINESS_CHAT, { files: [chart] }, { effectKey: "yes-1" });
+    const second = await call(REPLY_BUSINESS_CHAT, { files: [chart] }, { effectKey: "yes-1" });
+    expect(second).toEqual(first);
+    expect(sends).toHaveLength(1);
+  });
+
+  it.each([
+    ["no", { error: DENIED_ACTION_ERROR }],
+    ["expiry", APPROVAL_EXPIRED_RESULT],
+  ])("a %s does not send the files", async (_label, prior) => {
+    business();
+    keep(chart, png, "key-1");
+    expect(await call(REPLY_BUSINESS_CHAT, { files: [chart] }, { prior })).toEqual(prior);
+    expect(sends).toEqual([]);
   });
 });

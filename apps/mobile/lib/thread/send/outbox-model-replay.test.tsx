@@ -1,4 +1,4 @@
-// @vitest-environment jsdom
+// @vitest-environment ctrl-dom
 
 import type { LiveThreadMessage } from "@secondfire/core";
 import { resolveComposerSendPlan } from "@secondfire/core";

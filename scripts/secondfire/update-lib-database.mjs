@@ -6,6 +6,7 @@ import { spawnSync } from "node:child_process";
 import { closeSync, openSync } from "node:fs";
 import { docker, duration, lines, listed, runDocker } from "./cutover-lib.mjs";
 import { query } from "./cutover-lib-database.mjs";
+import { pendingDrops, protectDrops } from "./update/update-lib-drops.mjs";
 
 const TRIAL = "update_trial";
 /** Written on the databases that these scripts make, so that they never drop another one. */
@@ -27,6 +28,30 @@ export const unfinished = (database) =>
     database,
     "SELECT migration_name FROM public._prisma_migrations WHERE finished_at IS NULL AND rolled_back_at IS NULL",
   );
+
+/**
+ * Migrations that an earlier update held back on this database, and that nobody ever tried. One
+ * that was marked as rolled back can have left a part of its changes, so it does not count as
+ * waiting, and nothing goes on over it.
+ */
+export function waitingOn(database) {
+  const [found] = query(database, "SELECT to_regclass('public._deferred_migrations') IS NOT NULL");
+  if (found !== "t") return [];
+  const namesWhere = (condition) =>
+    query(
+      database,
+      `SELECT name FROM public._deferred_migrations d
+       LEFT JOIN public._prisma_migrations m ON m.migration_name = d.name GROUP BY name HAVING ${condition}`,
+    ).sort();
+  const tried = namesWhere(
+    "count(m.migration_name) > 0 AND NOT bool_or(m.finished_at IS NOT NULL AND m.rolled_back_at IS NULL)",
+  );
+  if (tried.length)
+    throw new Error(
+      `These migrations were held back, but somebody tried them and they did not finish: ${listed(tried)}. They can have changed a part of the database. Ask for help.`,
+    );
+  return namesWhere("count(m.migration_name) = 0");
+}
 
 /** The migrations of an image, and those that it holds back because they remove something. */
 export function deferredOfImage(image) {
@@ -59,6 +84,7 @@ export function planMigrations({ done, inUse, next, deferred }) {
     "20270320000003_retire_tasks",
     "20270325000000_drop_computer_allowance_grants",
     "20270325000000_pilot_login_without_proof",
+    "20270329000000_drop_billing_entry_service_kind",
   ]) {
     if (pending.includes(name) && !deferred.includes(name))
       throw new Error(
@@ -157,6 +183,18 @@ function isHarmless({ table, text, columns, type, trial }, needs, now, accepts) 
 }
 
 /**
+ * Rules read by hand, because the comparison cannot tell a wider one from a stricter one. Each
+ * counts only in place of the narrower one.
+ */
+const WIDER_RULES = new Map([
+  // v0.48.0: a live call with a price of zero records its usage too.
+  [
+    `public.speech_costs CHECK ((("reservedMicros" > 0) OR (("reservedMicros" = 0) AND (operation = 'live'::text) AND (unit = 'seconds'::text) AND ("microsPerUnit" = (0)::double precision))))`,
+    'public.speech_costs CHECK (("reservedMicros" > 0))',
+  ],
+]);
+
+/**
  * Why a version that needs one shape cannot work with another one. Empty when it can. `accepts`
  * tells whether a CHECK lets the defaults of its columns through.
  */
@@ -182,6 +220,7 @@ export function losses(needs, now, accepts = () => false) {
         (rule) =>
           hasTable.has(rule.table) &&
           !rules.has(`${rule.table} ${rule.text}`) &&
+          !rules.has(WIDER_RULES.get(`${rule.table} ${rule.text}`)) &&
           !isHarmless(rule, needs, now, accepts),
       )
       .map(
@@ -303,7 +342,7 @@ export function lastLines({ stdout, stderr }) {
  * Runs the migrations of the new version on a copy of the database in use, while people work, and
  * says what the version in use would lose. The copy is removed.
  */
-export function tryMigrations({ database, stacks, known, plan }) {
+export function tryMigrations({ database, stacks, known, plan, earlierNeeds }) {
   const seconds = {};
   const measure = (name, work) => {
     const started = Date.now();
@@ -335,6 +374,8 @@ export function tryMigrations({ database, stacks, known, plan }) {
     };
     // What the version in use needs is what its own migrations leave, also those that still wait.
     const own = plan.runs.filter((name) => known.includes(name));
+    const checkedDrops = pendingDrops(known, applied(trial));
+    protectDrops(trial, checkedDrops);
     if (own.length) twice(stacks.inUse, own);
     const needs = readShape(trial);
     const before = contentsOf(trial, needs);
@@ -343,9 +384,12 @@ export function tryMigrations({ database, stacks, known, plan }) {
     if (early.length) throw new Error(`migrate did not hold back ${listed(early)}. Ask for help.`);
     const now = readShape(trial);
     const after = contentsOf(trial, needs, now);
+    const accepted = accepts(trial);
     return {
       needs,
-      reasons: losses(needs, now, accepts(trial)),
+      checkedDrops,
+      reasons: losses(needs, now, accepted),
+      earlierReasons: earlierNeeds ? losses(earlierNeeds, now, accepted) : null,
       changes: Object.keys(after).filter((table) => after[table] !== before[table]),
       seconds,
     };

@@ -1,4 +1,4 @@
-// @vitest-environment jsdom
+// @vitest-environment ctrl-dom
 
 import type { CardAnswer, LoginFieldInput } from "@secondfire/contracts";
 import type { Deferred } from "@secondfire/core/test-async";

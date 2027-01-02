@@ -1,4 +1,5 @@
-import type { MessageBlock } from "@secondfire/contracts";
+import type { MessageBlock } from "@secondfire/contracts"; // SECONDFIRE: business-files
+import { outgoingDraftFileLine } from "@secondfire/contracts"; // SECONDFIRE: business-files
 // SECONDFIRE: reversing-marks
 import {
   // SECONDFIRE: reversing-marks
@@ -22,6 +23,19 @@ export const CHAT_APP_ASK_NOTE = "(Answer in the app.)";
  */
 export function chatAppAskText(block: MessageBlock, appUrl?: string): string | undefined {
   if (block.kind !== "ask" || block.status === "answered") return undefined;
+  const draft = block.outgoingDraft;
+  if (draft) {
+    const recipient = draft.values.kind === "post" ? undefined : `To: ${draft.values.to}`;
+    const fileLines = // SECONDFIRE: business-files
+      draft.values.kind === "message"
+        ? (draft.values.files?.map((file) => outgoingDraftFileLine(file)) ?? [])
+        : [];
+    const note = appUrl ? `Answer in the app: ${appUrl}` : CHAT_APP_ASK_NOTE;
+    // SECONDFIRE: business-files
+    return [`${draft.source} draft`, recipient, ...fileLines, draft.values.body.trim(), note]
+      .filter(Boolean)
+      .join("\n\n");
+  }
   const lines = isQuestionAskBlock(block)
     ? [
         block.detail?.trim(),

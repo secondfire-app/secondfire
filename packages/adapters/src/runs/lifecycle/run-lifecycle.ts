@@ -23,6 +23,7 @@ import {
   appendEventInTransaction,
   databaseOutage,
   freefallAccess, // SECONDFIRE: freefall-engine
+  lockRows,
   retryWhileDatabaseUnavailable,
   spaceTakesWork,
   THREAD_LOCK_TRANSACTION_OPTIONS,
@@ -189,7 +190,6 @@ export async function failRunBeforeTurn(
       { id: run.botId, name: botName },
       `Could not complete the delegated request: ${message}`,
       "status",
-      { forceUnread: true },
     ).catch((error) => getLogger().error("bot message failure return", error));
   }
   if (run.trigger === BACKGROUND_HELPER_TRIGGER) {
@@ -471,7 +471,7 @@ export async function requeueInterruptedRun(
 
   if (quotaWait) {
     const result = await deps.prisma.$transaction(async (tx) => {
-      await tx.$queryRaw`SELECT id FROM threads WHERE id = ${quotaWait.threadId} FOR UPDATE`;
+      await lockRows(tx, { threads: quotaWait.threadId });
       // A switch before this lock has already tried to wake the still-running turn.
       // A later switch waits for commit and can see the queued quota wait.
       const { bot } = quotaWait;
@@ -604,7 +604,7 @@ export async function claimRun(
         // so the run sees the committed follow-up, or its own claim is seen by follow-up creation.
         if (locksThread) {
           // SECONDFIRE: single-turn-chat
-          await tx.$queryRaw`SELECT id FROM threads WHERE id = ${run.threadId} FOR NO KEY UPDATE`;
+          await lockRows(tx, { threads: run.threadId }, { mode: "noKeyUpdate" });
         }
         const now = new Date();
         const singleTurnGate = privateChatClaimGate(run, now); // SECONDFIRE: single-turn-chat

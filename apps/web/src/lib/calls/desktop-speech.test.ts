@@ -24,6 +24,7 @@ function fakeSpeech(started: () => Promise<boolean> = async () => true) {
 }
 
 function useDesktop(speech: ReturnType<typeof fakeSpeech>["speech"]) {
+  vi.stubGlobal("localStorage", { getItem: () => null }); // SECONDFIRE: local-voice
   vi.stubGlobal("window", {
     location: { href: "http://127.0.0.1:5173" },
     rakazoDesktop: { platform: "darwin", speech },

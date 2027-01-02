@@ -6,6 +6,7 @@ import { useEventListener } from "../use-event-listener";
 import { callAutoLanguage } from "./call-language-preference";
 import { callInputAvailable, recognitionLanguage } from "./dictation";
 import { speechRate } from "./speech-rate-preference";
+import { localTranscriptionModel } from "./tinyasr-preference"; // SECONDFIRE: local-voice
 
 export function localVoice(voices: SpeechSynthesisVoice[], language: string) {
   const local = voices.filter(
@@ -32,12 +33,13 @@ export function canUseDeviceOutput(status: VoiceStatus, automatic: boolean) {
 /** Some browsers populate the voice list only after the first getVoices call. */
 export function useCallVoice(status: VoiceStatus | null | undefined) {
   const automatic = callAutoLanguage.use();
+  const offline = localTranscriptionModel.use() === "tinyasr"; // SECONDFIRE: local-voice
   const canListen =
     Boolean(status?.ready && status.realtime) ||
-    callInputAvailable(Boolean(status?.transcribe), automatic);
+    callInputAvailable(Boolean(status?.transcribe), automatic, offline);
   const language =
     status &&
-    canUseDeviceOutput(status, automatic) &&
+    canUseDeviceOutput(status, automatic && !offline) && // SECONDFIRE: local-voice
     typeof SpeechSynthesisUtterance !== "undefined" &&
     canListen
       ? recognitionLanguage()

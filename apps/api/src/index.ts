@@ -7,8 +7,12 @@ import {
 } from "@secondfire/adapters";
 import { deadlineSignal } from "@secondfire/core";
 import { loadRootEnv } from "@secondfire/core/node/load-root-env";
-import { stopOnShutdownSignals } from "@secondfire/core/node/shutdown-signals";
+import {
+  exitOnShutdownSignalsDuringStartup,
+  stopOnShutdownSignals,
+} from "@secondfire/core/node/shutdown-signals";
 
+exitOnShutdownSignalsDuringStartup();
 loadRootEnv();
 await unwrapEnvFromKeyManager();
 

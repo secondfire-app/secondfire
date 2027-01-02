@@ -3,6 +3,8 @@ import { visible } from "./secondfire-visible.js";
 
 /** Sites one job may reach, each with a yes of its own. */
 export const PILOT_SITES_MAX = 10;
+/** Characters of the last page a job tells. The page itself cuts them there. */
+export const PILOT_PAGE_TEXT_MAX = 12_000;
 // Private server-to-computer contract for a Pilot job, and the plan a person says yes to.
 const point = { x: z.number().int().min(0).max(4095), y: z.number().int().min(0).max(4095) };
 const turn = z.number().int().min(-4000).max(4000);
@@ -214,7 +216,14 @@ export const PilotPageCommandSchema = z.discriminatedUnion("op", [
     ),
   z.strictObject({ command, op: z.literal("capture"), edge: z.literal(1280), sites, since }),
   /** The words of the page at the end of the job, for the bot to check the result. */
-  z.strictObject({ command, op: z.literal("report"), sites, since }),
+  z.strictObject({
+    command,
+    op: z.literal("report"),
+    /** Asks to be told when the text was longer than what comes of it. */
+    cut: z.literal(true).optional(),
+    sites,
+    since,
+  }),
   z.strictObject({
     command,
     op: z.literal("check"),
@@ -464,9 +473,11 @@ export const PilotPageReplySchema = z.union([
         .strictObject({
           url: z.string().max(2000),
           title: z.string().max(200),
-          text: z.string().max(12_000),
+          text: z.string().max(PILOT_PAGE_TEXT_MAX),
           /** It shows a password field: nobody is signed in there. */
           asks: z.literal(true).optional(),
+          /** The page said more than `text`: told before anything is hidden in it, which can make it shorter. */
+          cut: z.literal(true).optional(),
         })
         .optional(),
     })
@@ -510,12 +521,15 @@ export type PilotPageReply = z.infer<typeof PilotPageReplySchema>;
 /** Every name of a control together, as a card shows them. Past it the control is never pressed. */
 export const PILOT_NAME_MAX = 1500;
 /** One gesture that waits for its own yes, with everything the page must still be. */
+export const PilotPart = z.enum(["message", "form", "post", "booking", "commit", "risk"]);
 const PilotStepSchema = z.strictObject({
   gesture: PilotGestureSchema,
   seal: digest,
   pin: digest,
   site: origin,
   reason: z.enum(["delicate", "unsure", "engine", "sends", "line"]),
+  /** Why Freefall asks: what the press may be part of, or a risk it sees. */
+  part: PilotPart.optional(),
   submits: z.boolean(),
   role: z.string().max(24),
   name: z.string().max(PILOT_NAME_MAX),
@@ -604,6 +618,12 @@ export const pilotCardTexts = {
   submits: "It sends the form.",
   unsure: "Pilot cannot tell what this does.",
   engine: "Freefall asks before this one.",
+  message: "This press may be part of sending a message.",
+  form: "This press may be part of sending a form.",
+  post: "This press may be part of publishing something.",
+  booking: "This press may be part of making a booking.",
+  commit: "This press may send or pay for something.",
+  risk: "Freefall's own check sees a risk here.",
   sends: "The page tried to send something. It was stopped.",
   line: "The site sends something over a connection it keeps open. Pilot cannot see what.",
   reopens:
@@ -779,6 +799,7 @@ export function pilotCard(work: PilotWork, plan: PilotPlan) {
           ? "submits"
           : step.reason
       ],
+      ...(step.part ? [pilotCardTexts[step.part]] : []),
       ...(step.reopen ? [pilotCardTexts.reopens] : []),
       ...(step.doubt ? [pilotCardTexts.doubt] : []),
       ...draftLines(step),

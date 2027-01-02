@@ -1,7 +1,7 @@
 import type { SandboxProvider } from "@secondfire/adapter-kit";
 import { deadlineSignal, retry } from "@secondfire/core";
-import type { Pool, PoolClient, PrismaClient } from "@secondfire/db";
-import { Prisma, runAsSystem } from "@secondfire/db";
+import type { Pool, PoolClient, Prisma, PrismaClient } from "@secondfire/db";
+import { homeCacheLockKey, runAsSystem, tryAdvisoryLockSql } from "@secondfire/db";
 import { sandboxKindCapabilities } from "../computers/sandbox/sandbox-kind-capabilities.js";
 
 export interface HomeCacheState {
@@ -105,7 +105,7 @@ export async function homeCacheState(homeKey: string, db: Pick<PrismaClient, "co
 }
 
 export function homeCacheLock(homeKey: string) {
-  return Prisma.sql`SELECT pg_try_advisory_xact_lock(hashtext('home-cache'), hashtext(${homeKey})) AS acquired`;
+  return tryAdvisoryLockSql(homeCacheLockKey(homeKey));
 }
 
 export class HomeCacheBusyError extends Error {

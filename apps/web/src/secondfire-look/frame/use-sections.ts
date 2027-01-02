@@ -13,7 +13,7 @@ import { lastChatPath } from "../../lib/spaces/last-chat";
 import { useCollectionsEnabled, useLab } from "../../lib/use-lab";
 import type { SettingsSection } from "../../pages/shell/shell-overlay-url";
 import { useMenuStatus } from "../../pages/shell/sidebar/secondfire-menu";
-import { usePhoneFollowUps } from "../calls/use-phone-follow-ups";
+import { useVoiceSettingsOnly } from "../calls/use-phone-follow-ups";
 import { ANY_CHAT_PATH } from "../look-address";
 import { rosterQuery, useLookQueries, useWindowSpaceId } from "../look-reads";
 import { barPreference, useBarGrowth } from "./bar-preferences";
@@ -46,7 +46,7 @@ export function useSections(open: boolean, current = "") {
   const spaceId = useWindowSpaceId() ?? me?.spaceId;
   const count = roster?.current.bots.length;
   // Incoming voice and outbound telephony have independent switches. Only the Space read confirms access.
-  const calls = usePhoneFollowUps(false).data;
+  const voiceOnly = useVoiceSettingsOnly(count);
   const links = me?.navLinks ?? [];
   const status = useMenuStatus(open && hasPixelMenu(links), spaceId);
   useBarGrowth(me?.userId, spaceId, count);
@@ -94,9 +94,9 @@ export function useSections(open: boolean, current = "") {
       name: t({ message: "Calls", context: "phone section" }),
       short: t({ message: "Phone", context: "phone section" }),
       icon: "phone",
-      ...(calls
-        ? { path: "/app?calls", line: t`Calls and people to call back` }
-        : { settings: "voice" as const, line: t`Set up the voice for calls` }),
+      ...(voiceOnly
+        ? { settings: "voice" as const, line: t`Set up the voice for calls` }
+        : { path: "/app?calls", line: t`Calls and people to call back` }),
       work: true,
     },
   ];

@@ -1,4 +1,4 @@
-// @vitest-environment jsdom
+// @vitest-environment ctrl-dom
 
 import type { ThreadScrollState } from "@secondfire/core";
 import { appendNewerThreadPage, leaveThreadWindow, openThreadWindow } from "@secondfire/core";

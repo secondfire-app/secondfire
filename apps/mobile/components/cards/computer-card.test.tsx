@@ -1,4 +1,4 @@
-// @vitest-environment jsdom
+// @vitest-environment ctrl-dom
 import { TAKEOVER_COMPUTER_DONE_STATE } from "@secondfire/core";
 import { deferred } from "@secondfire/core/test-async";
 import { notifyManager } from "@tanstack/react-query";

@@ -1,4 +1,4 @@
-// @vitest-environment jsdom
+// @vitest-environment ctrl-dom
 
 import type { ModelOAuthBegin } from "@secondfire/contracts";
 import { act } from "react";

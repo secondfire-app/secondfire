@@ -3327,6 +3327,7 @@ describe("Freefall real-bot computer action proposals", () => {
 
   it.each([
     ["send_email", { to: "recipient@example.test", subject: "Test", body: "Body" }],
+    ["reply_business_chat", { message: "Hello" }],
     ["delete_email", { id: "fake-mail" }],
     ["secret_request", { name: "test" }],
     ["forget_secret", { name: "test" }],
@@ -3339,6 +3340,14 @@ describe("Freefall real-bot computer action proposals", () => {
     });
     delete process.env.SECONDFIRE_FREEFALL_BOTS;
     const ctx = h.makeCtx();
+    if (name === "reply_business_chat") {
+      Object.assign(ctx.thread, { externalConversationId: "conversation-1" });
+      Object.assign(ctx.deps.prisma, {
+        externalConversation: {
+          findFirst: async () => ({ externalKey: "222", displayName: "Example Person" }),
+        },
+      });
+    }
     const request = await resolveToolRequest(ctx, name, args, "sensitive");
     if ("error" in request) throw new Error(request.error);
     await gateToolCall(ctx, request, undefined);
@@ -3346,6 +3355,121 @@ describe("Freefall real-bot computer action proposals", () => {
       actions: [{ id: "allow" }, { id: "deny" }],
     });
   });
+
+  it.each([
+    ["a favourable automatic review", { approvalMode: "auto" }],
+    ["a permanent rule", { approvalMode: "ask", ruled: true }],
+    ["Never ask", { approvalMode: "never" }],
+    ["Never ask and a permanent rule", { approvalMode: "never", ruled: true }],
+  ] as const)(
+    "asks for each reply to an outside contact without the computer lab, despite %s",
+    async (_case, { approvalMode, ...rest }) => {
+      const review = vi.fn(async () => ({ decision: "pass" as const, reason: "looks fine" }));
+      const reviewer = { describe: () => ({ id: "reviewer" }), review };
+      const name = "reply_business_chat";
+      const h = createHarness({
+        freefall: true,
+        approvalMode,
+        ownerStartedRun: true,
+        autoReview: reviewer as never,
+        approvalRules: "ruled" in rest ? [{ ...shellRule, matchValue: name }] : [],
+      });
+      h.pilot.began = false;
+      process.env.SECONDFIRE_COMPUTER_LAB = "0";
+      delete process.env.SECONDFIRE_FREEFALL_BOTS;
+      const reply = async (id: string, ctx = h.makeCtx()) => {
+        Object.assign(ctx, { task: { prompt: "Answer the client" } });
+        Object.assign(ctx.trust, {
+          loadEarlierOwnerMessages: async () => [],
+          loadOwnerWords: async () => "Answer the client",
+        });
+        Object.assign(ctx.thread, { externalConversationId: "conversation-1" });
+        Object.assign(ctx.deps.prisma, {
+          externalConversation: {
+            findFirst: async () => ({ externalKey: "222", displayName: "Example Person" }),
+          },
+        });
+        const request = await resolveToolRequest(ctx, name, { message: `Hello ${id}` }, id);
+        if ("error" in request) throw new Error(request.error);
+        return gateToolCall(ctx, request, undefined);
+      };
+      for (const id of ["first", "second"]) {
+        const paused = await reply(id);
+        expect("result" in paused && isApprovalPausedResult(paused.result)).toBe(true);
+        const card = h.pausedMessages.at(-1)?.blocks[0];
+        expect(card).toMatchObject({ actions: [{ id: "allow" }, { id: "deny" }] });
+        expect(JSON.stringify(card)).toContain(`Hello ${id}`);
+      }
+      expect(h.pausedMessages).toHaveLength(2);
+      expect(review).not.toHaveBeenCalled();
+    },
+  );
+
+  // SECONDFIRE: business-files
+  it.each(["0", "1", "unset", "name", "type", "reserved"])(
+    "checks Telegram Business files before opening a card (%s)",
+    async (setting) => {
+      const h = createHarness({
+        freefall: true,
+        approvalMode: "never",
+        approvalRules: [{ ...shellRule, matchValue: "reply_business_chat" }],
+      });
+      h.pilot.began = setting === "1";
+      process.env.SECONDFIRE_COMPUTER_LAB = setting === "1" ? "1" : "0";
+      if (setting === "unset") delete process.env.SECONDFIRE_PILOT;
+      delete process.env.SECONDFIRE_FREEFALL_BOTS;
+      const ctx = h.makeCtx();
+      Object.assign(ctx.run, { sourceMessageId: "msg-1" });
+      Object.assign(ctx.thread, { externalConversationId: "conversation-1" });
+      const files = [
+        { id: "art-1", name: "chart.png", type: "image/png", size: 12 },
+        { id: "art-2", name: "notes.txt", type: "text/plain", size: 2 },
+      ];
+      if (setting === "name") ctx.secrets.push(files[0]!.name);
+      if (setting === "type") ctx.secrets.push(files[0]!.type);
+      Object.assign(ctx.deps.prisma, {
+        externalConversation: {
+          findFirst: async () => ({
+            externalKey: "222",
+            displayName: "Example Person",
+            conversationId: "telegram:biz:test:222",
+          }),
+        },
+        artifact: {
+          findFirst: async ({ where }: { where: { id: string } }) => {
+            const file = files.find(({ id }) => id === where.id);
+            return file && { ...file, mimeType: file.type, hash: `hash-${file.id}` };
+          },
+        },
+        $queryRaw: async (query: TemplateStringsArray, artifactId: unknown) =>
+          query.join("?").includes("AS restricted")
+            ? [{ restricted: false }]
+            : [{ hit: setting === "reserved" && artifactId === files[1]!.id }],
+      });
+      const args = setting === "0" ? { files } : { message: "Hello", files };
+      const request = await resolveToolRequest(ctx, "reply_business_chat", args, "files");
+      if ("error" in request) throw new Error(String(request.error));
+      const paused = await gateToolCall(ctx, request, undefined);
+      if (["name", "type", "reserved"].includes(setting)) {
+        expect(paused).toMatchObject({ result: { error: expect.any(String) } });
+        expect(h.pausedMessages).toHaveLength(0);
+        expect(h.effects.size).toBe(0);
+        return;
+      }
+      expect("result" in paused && isApprovalPausedResult(paused.result)).toBe(true);
+      const card = h.pausedMessages.at(-1)?.blocks[0];
+      expect(card).toMatchObject({
+        actions: [{ id: "allow" }, { id: "deny" }],
+        outgoingDraft: { values: { to: "Example_Person(222)", files } },
+      }); // SECONDFIRE: business-files
+      expect([...h.effects.values()][0]?.request).toMatchObject({
+        businessFileApproval: {
+          threadId: "telegram:biz:test:222",
+          hashes: ["hash-art-1", "hash-art-2"],
+        },
+      });
+    },
+  );
 
   it("offers and applies a bot rule on the owner's scheduled run", async () => {
     const h = createHarness();

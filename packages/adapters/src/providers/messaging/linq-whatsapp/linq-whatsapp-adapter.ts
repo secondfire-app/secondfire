@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { parseRetryAfter } from "@secondfire/core";
+import { asRecord, parseRetryAfter } from "@secondfire/core";
 import type {
   Adapter,
   AdapterPostableMessage,
@@ -18,7 +18,6 @@ import {
   text as textNode,
 } from "chat";
 import {
-  asRecord,
   MESSAGING_SEND_TIMEOUT_MS,
   stringField,
 } from "../../../messaging/messaging-platform-descriptor.js";

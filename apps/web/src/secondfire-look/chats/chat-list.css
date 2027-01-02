@@ -163,7 +163,7 @@
     white-space: nowrap;
     text-overflow: ellipsis;
     padding: 4px 10px 2px;
-    color: var(--look-text-faint);
+    color: var(--look-frame-heading, var(--look-text-faint));
     font-size: 0.8125rem;
   }
 

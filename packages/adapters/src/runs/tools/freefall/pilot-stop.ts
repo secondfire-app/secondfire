@@ -11,19 +11,20 @@ import {
 } from "@secondfire/core";
 import type { PrismaClient, ThreadEvents } from "@secondfire/db";
 import {
+  advisoryLock,
   appendEventInTransaction,
   createThreadMessageInTransaction,
   endPilotWork,
   freefallAccess,
   Prisma,
+  pilotBootLock,
   pilotTurnScreens,
   releaseUserControl,
 } from "@secondfire/db";
 import { bestEffort } from "@secondfire/logging";
 import { USER_COMPUTER_ACT_TOOL } from "../../../computers/host/user-computer-tools.js";
-import { advisoryLock } from "../../../locks/advisory-lock.js";
 import type { BurnedStart, StopDeps } from "./pilot-admission.js";
-import { BOOT_LOCK, burnedColumns, STARTS, turnOffStarts } from "./pilot-admission.js";
+import { burnedColumns, STARTS, turnOffStarts } from "./pilot-admission.js";
 import { pilotStopNote } from "./pilot-stop-note.js";
 
 type Run = { id: string; spaceId: string; botId: string };
@@ -96,7 +97,7 @@ async function recordStart(
     const live = await tx.$queryRaw<unknown[]>`
       SELECT 1 FROM runs WHERE id = ${id} AND status = 'running' FOR SHARE`;
     if (!live.length) return "stopped" as const;
-    await advisoryLock(tx, BOOT_LOCK, computerId);
+    await advisoryLock(tx, pilotBootLock(computerId));
     const asked = await tx.$queryRaw<unknown[]>`
       SELECT 1 FROM secondfire_pilot_burned_starts
       WHERE computer_id = ${computerId} AND boot = ${boot}`;
@@ -288,7 +289,7 @@ export async function revokePilotWork(
     select: { id: true, runId: true, kind: true },
   });
   for (const computerId of [...new Set(registered.map((row) => row.computerId))].sort())
-    await advisoryLock(tx, BOOT_LOCK, computerId);
+    await advisoryLock(tx, pilotBootLock(computerId));
   const targets: PilotTarget[] = [];
   for (const run of pilot) {
     const own = claimed.filter((effect) => effect.runId === run.id);

@@ -26,7 +26,7 @@ type Check = (response: ServerResponse, body: string) => void | Promise<void>;
 /** When the bridge asks for permission, and when a plan reaches the model. */
 type Hooks = {
   permission?: () => Promise<void>;
-  planned?: () => void;
+  planned?: () => void | Promise<void>;
   plan?: () => string;
   budget?: number;
 };
@@ -88,7 +88,7 @@ async function local(
     const text = await bodyOf(request);
     calls.push(text);
     if (!isCheck(text)) {
-      planned();
+      await planned();
       return reply(response, plan());
     }
     await check(response, text);
@@ -387,14 +387,20 @@ describe.skipIf(!engine)("a Pilot job of the packaged Freefall on a keyless loca
       body.includes("step_done")
         ? reply(response, JSON.stringify({ answers: [{ name: "step_done", probability: 1 }] }))
         : answer(response, body, score);
-  async function job(check: Check, plans: string[], budget?: number) {
+  const SECONDS = 20;
+  type Noted = { note?: (event: string) => void };
+  async function job(
+    check: Check,
+    plans: string[],
+    { budget, planned, note = () => {} }: Pick<Hooks, "budget" | "planned"> & Noted = {},
+  ) {
     const said: Array<{ status: string; line?: string }> = [];
     let ended = false;
     await local(
       check,
       async (lent, signal, failed) => {
         const { planner } = await import("./planner.js");
-        const config = { ...lent, pilot: true, seconds: 20, task: "Apri la scheda" } as const;
+        const config = { ...lent, pilot: true, seconds: SECONDS, task: "Apri la scheda" } as const;
         const session = planner(signal, config, engine);
         let revision = 0;
         const view = () => ({
@@ -410,14 +416,16 @@ describe.skipIf(!engine)("a Pilot job of the packaged Freefall on a keyless loca
         for await (const line of session.lines) {
           const packet = JSON.parse(line);
           said.push(packet);
+          note(packet.status);
           if (packet.status === "capture") session.send(view());
           else if (packet.status === "gesture") session.send({ verified: true });
           else break;
         }
         ended = failed();
+        note(ended ? "stopped by the bridge" : "over");
         session.close();
       },
-      { plan: () => plans.shift() ?? 'done "Fatto"\n', budget },
+      { plan: () => plans.shift() ?? 'done "Fatto"\n', planned, budget },
     );
     return {
       said: said.map(({ status }) => status).filter((status) => status !== "capture"),
@@ -432,8 +440,54 @@ describe.skipIf(!engine)("a Pilot job of the packaged Freefall on a keyless loca
     expect(no.said).toEqual(["ask"]);
   });
 
+  it("goes on when the plan starts elsewhere than Freefall guessed", async () => {
+    // "Apri" is in the request, so Freefall asks about that button before the plan, then drops it.
+    const [guessed, dropped] = [deferred(), deferred()];
+    const started = performance.now();
+    const events: string[] = [];
+    const note = (event: string) =>
+      events.push(`${Math.round(performance.now() - started)} ms ${event}`);
+    const check: Check = async (response, body) => {
+      if (body.includes("Proposed action: press #1")) {
+        note("guess asked");
+        response.once("close", () => {
+          note("guess dropped");
+          dropped.resolve();
+        });
+        return guessed.resolve();
+      }
+      note("check asked");
+      await scoring(0)(response, body);
+    };
+    // Asked at the same moment as the first plan, and dropped once its first line is something else.
+    const turns = [guessed, dropped];
+    const planned = async () => {
+      note("plan asked");
+      await turns.shift()?.promise;
+    };
+    const { said, ended } = await job(check, ["click 4 4\n"], { planned, note });
+    const order = `${events.join(", ")}. The session may last ${SECONDS} s`;
+    expect({ said, ended }, order).toEqual({ said: ["gesture", "finished"], ended: false });
+    expect(events.join(), order).toMatch(/guess asked.*guess dropped/);
+  });
+
+  it("asks the model once more when the plan is what Freefall guessed", async () => {
+    let asked = 0;
+    const check = (scores: number[]): Check => {
+      asked = 0;
+      return (response, body) =>
+        body.includes("Proposed action: press #1")
+          ? answer(response, body, scores[asked++]!)
+          : scoring(0)(response, body);
+    };
+    expect((await job(check([0, 0]), ["press #1\n"])).said).toEqual(["gesture", "finished"]);
+    expect(asked).toBe(2);
+    // The first yes alone lets nothing through.
+    expect((await job(check([0, 4]), ["press #1\n"])).said).toEqual([]);
+  });
+
   it("ends when the job has used its calls", async () => {
-    const session = await job(scoring(0), ["click 4 4\n"], 1);
+    const session = await job(scoring(0), ["click 4 4\n"], { budget: 1 });
     expect(session).toEqual({ said: [], ended: true });
   });
 });

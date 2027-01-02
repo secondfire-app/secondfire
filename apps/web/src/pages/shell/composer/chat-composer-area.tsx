@@ -13,6 +13,7 @@ import type { SlashActionId } from "@secondfire/core";
 import {
   chatThreadKey,
   isDiagnoseCommand,
+  lastAssistantReplyAt,
   messageAuthorName,
   shownBotThreadId,
   sideChatQuestion,
@@ -22,7 +23,7 @@ import { needsLocalVoice } from "@secondfire/secondfire-brand/voice";
 import { Button, toast } from "@secondfire/ui-web";
 import type { ComponentProps } from "react";
 // SECONDFIRE: johnny
-import { lazy, Suspense, useEffect, useState } from "react";
+import { lazy, memo, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { SecondfirePilotNotice } from "../../../components/computers/secondfire-pilot"; // SECONDFIRE: freefall-engine
 import { ErrorBoundary } from "../../../components/ErrorBoundary";
 import { forwardComposerOffers } from "../../../lib/composer/composer-draft";
@@ -52,7 +53,7 @@ const JohnnyStatus = lazy(() => import("@secondfire/secondfire-guide/johnny-stat
 const GROUP_HIDDEN_SLASH_ACTIONS: readonly SlashActionId[] = ["side-chat"];
 
 /** The open chat's composer, under the transcript, with the teaching notice above it. */
-export function ChatComposerArea({
+export const ChatComposerArea = memo(function ChatComposerArea({
   composer,
   inGroup,
   groupId,
@@ -74,6 +75,7 @@ export function ChatComposerArea({
   artifactTarget,
   mentionTargets,
   agentSkills,
+  onMentionOpen,
   onSlashOpen,
   openSettings,
   openChatSettings,
@@ -97,7 +99,7 @@ export function ChatComposerArea({
   /** The model picker's keyboard state, or null when the composer shows no model. */
   modelPicker: Omit<
     ComponentProps<typeof ComposerModelPicker>,
-    "bot" | "disabled" | "onSaved" | "onConnect" | "onConnectProvider"
+    "bot" | "disabled" | "lastReplyAt" | "onSaved" | "onConnect" | "onConnectProvider"
   > | null;
   onBotSaved: (bot: Bot) => void;
   // SECONDFIRE: johnny
@@ -108,6 +110,7 @@ export function ChatComposerArea({
   artifactTarget: ArtifactTarget;
   mentionTargets: ComposerProps["mentionTargets"];
   agentSkills: AgentSkillCatalogEntry[];
+  onMentionOpen?: () => void;
   onSlashOpen: () => void;
   openSettings: (
     section: SettingsSection,
@@ -124,22 +127,33 @@ export function ChatComposerArea({
   const [diagnosing, setDiagnosing] = useState(false);
   const lockedModel = useMemberLimits().model;
   const failedRun = activeSnapshot?.run;
+  const openModelsProvider = useCallback(
+    (provider: string) => openSettings("models", null, provider),
+    [openSettings],
+  );
   const modelSignIn = useModelSignInRecovery(
     composer.displayedRunError,
     // Only the run's owner can renew the sign-in it used.
     failedRun?.userId === meId ? composer.displayedRunErrorId : null,
-    (provider) => openSettings("models", null, provider),
+    openModelsProvider,
   );
   const showModelPicker = Boolean(
     modelPicker && active && !inGroup && !composer.pointAsk && !lockedModel,
   );
-  const openComposerModelPicker = showModelPicker
-    ? () => modelPicker?.onOpenChange?.(true)
-    : undefined;
-  const modelFallback =
-    showModelPicker && active && failedRun?.userId === meId && composer.retryRun
-      ? { bot: active, onBotSaved, onRetryRun: composer.retryRun }
-      : null;
+  const modelPickerOnOpenChange = modelPicker?.onOpenChange;
+  const openComposerModelPicker = useMemo(
+    () => (showModelPicker ? () => modelPickerOnOpenChange?.(true) : undefined),
+    [showModelPicker, modelPickerOnOpenChange],
+  );
+  const failedRunOwned = failedRun?.userId === meId;
+  const retryRun = composer.retryRun;
+  const modelFallback = useMemo(
+    () =>
+      showModelPicker && active && failedRunOwned && retryRun
+        ? { bot: active, onBotSaved, onRetryRun: retryRun }
+        : null,
+    [showModelPicker, active, failedRunOwned, onBotSaved, retryRun],
+  );
   const chatKey = inGroup ? `group:${groupId}` : `bot:${active?.id}`;
   // A bot that moves this person between its shared and private chats leaves each its own draft.
   const point = composer.pointAsk;
@@ -173,21 +187,25 @@ export function ChatComposerArea({
     enterToSend,
     disabled: queueDisabled, // SECONDFIRE: web-alias-access
   });
-  if (!active && !activeGroup) return null;
-  const { replyTarget } = composer;
-  const authorOf = (message: ThreadMessage) =>
-    messageAuthorName(message, meId, (botId) => memberName(botId) ?? active?.name, {
-      you: t`You`,
-      bot: t`Bot`,
-    });
-  const replyTargetName = replyTarget ? authorOf(replyTarget) : undefined;
+  // SECONDFIRE: chat-send-queue
+  const queueRef = useRef(queue);
+  queueRef.current = queue;
   // SECONDFIRE: johnny
   const johnnySpaceId = space?.navLinks?.some(({ id }) => id === "koala-officina")
     ? space.spaceId
     : undefined;
-  const openModels = () => {
+  const activeNameForAuthor = active?.name;
+  const authorOf = useCallback(
+    (message: ThreadMessage) =>
+      messageAuthorName(message, meId, (botId) => memberName(botId) ?? activeNameForAuthor, {
+        you: t`You`,
+        bot: t`Bot`,
+      }),
+    [meId, memberName, activeNameForAuthor, t],
+  );
+  const failedBotId = inGroup && composer.displayedRunError ? activeSnapshot?.run?.botId : null;
+  const openModels = useCallback(() => {
     // A group's failed run belongs to one member; change that bot's model.
-    const failedBotId = inGroup && composer.displayedRunError ? activeSnapshot?.run?.botId : null;
     if (active && !inGroup) {
       setPanel("settings");
       setModelFocusRequest(Date.now());
@@ -195,24 +213,142 @@ export function ChatComposerArea({
       openChatSettings("bot", failedBotId);
       setModelFocusRequest(Date.now());
     } else openSettings("models");
+  }, [
+    active,
+    inGroup,
+    failedBotId,
+    setPanel,
+    setModelFocusRequest,
+    openChatSettings,
+    openSettings,
+  ]);
+  const openConnections = useCallback(() => openSettings("models"), [openSettings]);
+  const openBilling = useCallback(() => openSettings("billing"), [openSettings]);
+  // SECONDFIRE: translations
+  const sendStateRef = useRef({
+    composer,
+    inGroup,
+    active,
+    startSideChat,
+    replyTarget: composer.replyTarget,
+  }); // SECONDFIRE: translations
+  sendStateRef.current = {
+    composer,
+    inGroup,
+    active,
+    startSideChat,
+    replyTarget: composer.replyTarget,
   };
-  const sendMessage: ComposerProps["onSend"] = async (text, ...rest) => {
-    if (isDiagnoseCommand(text) && !composer.activePendingAttachments.length) {
-      setDiagnosing(true);
-      return true;
-    }
-    const question = inGroup || !active ? null : sideChatQuestion(text);
-    if (question === null) return queue.send(text, ...rest); // SECONDFIRE: chat-send-queue
-    if (!startSideChat) {
-      toast.error(t`Send a message before starting a side chat.`);
-      return false;
-    }
-    if (composer.activePendingAttachments.length || replyTarget || composer.replyQuotes.length) {
-      toast.error(t`Open Side chat first to attach files or reply.`);
-      return false;
-    }
-    return startSideChat(question, rest[1]);
-  };
+  // SECONDFIRE: translations
+  // The macro only sees a plain `t`: one read from the ref would show an empty notice.
+  const sendMessage: ComposerProps["onSend"] = useCallback(
+    async (text, ...rest) => {
+      const current = sendStateRef.current;
+      if (isDiagnoseCommand(text) && !current.composer.activePendingAttachments.length) {
+        setDiagnosing(true);
+        return true;
+      }
+      const question = current.inGroup || !current.active ? null : sideChatQuestion(text);
+      if (question === null) return queueRef.current.send(text, ...rest); // SECONDFIRE: chat-send-queue
+      if (!current.startSideChat) {
+        toast.error(t`Send a message before starting a side chat.`);
+        return false;
+      }
+      if (
+        current.composer.activePendingAttachments.length ||
+        current.replyTarget ||
+        current.composer.replyQuotes.length
+      ) {
+        toast.error(t`Open Side chat first to attach files or reply.`);
+        return false;
+      }
+      return current.startSideChat(question, rest[1]);
+    },
+    [t],
+  );
+  const removeQuote = composer.removeQuote;
+  const setQuoteComment = composer.setQuoteComment;
+  const quoteActions = useMemo(
+    () => ({
+      authorOf,
+      remove: removeQuote,
+      comment: setQuoteComment,
+    }),
+    [authorOf, removeQuote, setQuoteComment],
+  );
+  const handleSlashAction = useCallback(
+    (action: SlashActionId) => {
+      if (action === "diagnose") {
+        setDiagnosing(true);
+        return;
+      }
+      if (action === "side-chat") {
+        void startSideChat?.("");
+        return;
+      }
+      if (action === "chat-settings") {
+        setPanel(inGroup ? "group-settings" : "settings");
+        return;
+      }
+      if (action === "settings-general") {
+        openSettings("general");
+        return;
+      }
+      // SECONDFIRE: web-alias-access
+      if (action === "settings-usage" && !queueDisabled) {
+        openSettings("usage");
+      }
+    },
+    [startSideChat, setPanel, inGroup, openSettings, queueDisabled], // SECONDFIRE: web-alias-access
+  );
+  const lastReplyAt = useMemo(() => lastAssistantReplyAt(activeSnapshot), [activeSnapshot]);
+  const modelPickerElement = useMemo(
+    () =>
+      modelPicker && active && !inGroup && !point && !lockedModel ? (
+        <ErrorBoundary
+          fallback={
+            <Button
+              type="button"
+              variant="link"
+              disabled={recordingSkill}
+              onClick={openModels}
+              className="h-auto p-0 text-label text-muted-foreground"
+            >
+              {t`Change model`}
+            </Button>
+          }
+        >
+          <Suspense fallback={null}>
+            <ComposerModelPicker
+              bot={active}
+              disabled={recordingSkill}
+              lastReplyAt={lastReplyAt}
+              {...modelPicker}
+              onConnect={openConnections}
+              onConnectProvider={openModelsProvider}
+              onSaved={onBotSaved}
+            />
+          </Suspense>
+        </ErrorBoundary>
+      ) : undefined,
+    [
+      modelPicker,
+      active,
+      inGroup,
+      point,
+      lockedModel,
+      recordingSkill,
+      lastReplyAt,
+      openModels,
+      t,
+      openConnections,
+      openModelsProvider,
+      onBotSaved,
+    ],
+  );
+  if (!active && !activeGroup) return null;
+  const { replyTarget } = composer;
+  const replyTargetName = replyTarget ? authorOf(replyTarget) : undefined;
   const pointProps = point?.composerProps?.(point.state, point.active, active, inGroup);
   return (
     // Let messages continue behind the composer's rounded top corners.
@@ -277,34 +413,7 @@ export function ChatComposerArea({
         }}
         enterToSend={enterToSend}
         sendColors={sendColors}
-        modelPicker={
-          modelPicker && active && !inGroup && !point && !lockedModel ? (
-            <ErrorBoundary
-              fallback={
-                <Button
-                  type="button"
-                  variant="link"
-                  disabled={recordingSkill}
-                  onClick={openModels}
-                  className="h-auto p-0 text-label text-muted-foreground"
-                >
-                  {t`Change model`}
-                </Button>
-              }
-            >
-              <Suspense fallback={null}>
-                <ComposerModelPicker
-                  bot={active}
-                  disabled={recordingSkill}
-                  {...modelPicker}
-                  onConnect={() => openSettings("models")}
-                  onConnectProvider={(provider) => openSettings("models", null, provider)}
-                  onSaved={onBotSaved}
-                />
-              </Suspense>
-            </ErrorBoundary>
-          ) : undefined
-        }
+        modelPicker={modelPickerElement}
         activeName={inGroup ? (activeGroup?.name ?? activeSnapshot?.groupName) : active?.name}
         running={running}
         disabled={recordingSkill || pointProps?.disabled}
@@ -314,8 +423,8 @@ export function ChatComposerArea({
         imageConfirmation={composer.imageConfirmation}
         onDraftEdited={composer.clearImageConfirmation}
         onOpenModels={openModels}
-        onOpenConnections={() => openSettings("models")}
-        onOpenBilling={() => openSettings("billing")}
+        onOpenConnections={openConnections}
+        onOpenBilling={openBilling}
         runError={composer.displayedRunError}
         runErrorId={composer.displayedRunErrorId}
         modelSignIn={modelSignIn}
@@ -338,40 +447,16 @@ export function ChatComposerArea({
         artifactTarget={artifactTarget}
         replyTarget={replyTarget}
         replyQuotes={composer.replyQuotes}
-        quoteActions={{
-          authorOf,
-          remove: composer.removeQuote,
-          comment: composer.setQuoteComment,
-        }}
+        quoteActions={quoteActions}
         replyTargetName={replyTargetName}
         onClearReply={composer.clearReply}
         mentionTargets={mentionTargets}
         agentSkills={agentSkills}
+        onMentionOpen={onMentionOpen}
         onSlashOpen={onSlashOpen}
         hiddenSlashActions={!startSideChat ? GROUP_HIDDEN_SLASH_ACTIONS : undefined}
-        onSlashAction={(action) => {
-          if (action === "diagnose") {
-            setDiagnosing(true);
-            return;
-          }
-          if (action === "side-chat") {
-            void startSideChat?.("");
-            return;
-          }
-          if (action === "chat-settings") {
-            setPanel(inGroup ? "group-settings" : "settings");
-            return;
-          }
-          if (action === "settings-general") {
-            openSettings("general");
-            return;
-          }
-          if (action === "settings-usage" && !queueDisabled) {
-            // SECONDFIRE: web-alias-access
-            openSettings("usage");
-          }
-        }}
+        onSlashAction={handleSlashAction}
       />
     </div>
   );
-}
+});
