@@ -140,6 +140,7 @@ export function localizeSecondfireIntegrationCopy(text: string): string {
         message: "Read and send Google Chat messages",
       });
     default:
-      return text;
+      if (i18n.locale !== "it" || !Object.hasOwn(i18n.messages, text)) return text;
+      return /* lingui-extract-ignore */ i18n._({ id: text, message: text });
   }
 }
