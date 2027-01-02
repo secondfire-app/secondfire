@@ -335,6 +335,7 @@ describeAuthorization("API authorization and resource isolation", () => {
     const calls = exhaustiveProtectedCalls([
       ["me"],
       ["dashboard/list"],
+      ["dashboard/companyRequests", {}], // SECONDFIRE: look
       ["dashboard/homeMail", target], // SECONDFIRE: look
       ["dashboard/homeSend", { ...target, version: "0".repeat(64), action: "reserve" }], // SECONDFIRE: home-send
       ["dashboard/homeSources", { botId: "missing-bot" }], // SECONDFIRE: look

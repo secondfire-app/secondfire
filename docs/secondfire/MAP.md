@@ -1974,6 +1974,10 @@ On the web and in the Mac app a person can turn on **New look** in Settings, Gen
 
 **Activation and migrations.** Off until the person turns it on, in the web and Electron renderer built with `SECONDFIRE_PILOT=1`. No migration. The optional Home view of `dashboard.list` returns the viewer’s requests. Older clients still get the ordinary queue. An older API cannot supply the count, so Home offers a retry. The choice belongs to one account in one window, and a new window starts from the last choice on that device. It lives in the browser storage under `secondfire.look`. `apps/web/public/theme.js` reads it before the first paint. The small Point and Ask window, sign-in, invitations, onboarding, the admin pages and shared pages keep their look. The iPhone and Android apps do not change.
 
+**Other Spaces.** `dashboard.companyRequests` returns links in other active Spaces of the open Space’s organization. The ordinary queue supplies the open Space itself. Short titles use the shared mark display and stop before a partial code. A separate warning bit survives truncation and is omitted with the title for restricted conversations. A Space-restricted web alias cannot follow another membership. Each source goes through its own tenant and `listDashboardCards` with Home paging, including its answer and computer ownership checks. Only the original Space can show a full request, attachment or action. Reserved chats contribute no preview text. A cursor selects a position within the current membership and never grants access. The shared reader labels each link with its source Space, removes duplicates and discards all pages after a change of access. Existing clients make no new call.
+
+**Other Space tests.** `pnpm exec vitest run apps/api/src/threads/secondfire-company-requests.postgres.test.ts packages/testkit/src/product/authorization.test.ts` covers 501 requests, loss of a membership between pages, office switching, the caller’s computer requests and alias confinement.
+
 **Test.** `pnpm exec vitest run apps/web/src/secondfire-look packages/core/src/secondfire-home packages/i18n/src/secondfire/home.test.ts packages/i18n/src/secondfire/home-words.test.ts packages/secondfire-brand/src/look apps/api/src/threads/secondfire-home-jobs.test.ts packages/adapters/src/routines/secondfire-home-jobs.test.ts`. The last two build what a job was asked with the server's own functions, so a new wording there fails here first. With the PostgreSQL test database configured and `VERIFY_DATABASE=1`, run `pnpm exec vitest run apps/api/src/threads/secondfire-home-requests.postgres.test.ts` for permissions and paging. The browser test `apps/web/e2e/shell/secondfire-look.spec.ts` runs on every pull request against the real API. It follows a request from Home to its card, changes look twice around an unsent text and presses two Home switches without waiting for a frame.
 
 **Shared values.** `packages/secondfire-brand/src/look/look.ts` holds the colors, type, radii, heights and motion for web and phone. After a change run `pnpm tsx packages/secondfire-brand/src/look/generate-look-css.ts`, which writes the stylesheet the web loads. A test compares the two and checks the contrast of every text color. `packages/core/src/secondfire-home` decides what Home shows. `packages/i18n/src/secondfire/home.ts` writes its times and `home-words.ts` its titles. The phone can reuse all of them.
@@ -2036,6 +2040,8 @@ On the web and in the Mac app a person can turn on **New look** in Settings, Gen
 - `apps/api/src/threads/secondfire-home-stop.ts`
 - `apps/api/src/threads/secondfire-home-jobs.test.ts`
 - `apps/api/src/threads/secondfire-home-requests.ts`
+- `apps/api/src/threads/secondfire-company-requests.ts`
+- `apps/api/src/threads/secondfire-company-requests.postgres.test.ts`
 - `apps/api/src/threads/secondfire-home-requests.postgres.test.ts`
 - `apps/web/src/lib/calls/secondfire-call-lifecycle.ts`
 - `apps/web/src/lib/composer/secondfire-draft-copies.ts`
@@ -2047,6 +2053,7 @@ On the web and in the Mac app a person can turn on **New look** in Settings, Gen
 - `docs/secondfire/look/` — Screenshots of Home, a proposed document and two bots in the new look. The people, company and work are fictional.
 - `packages/adapters/src/routines/secondfire-home-jobs.test.ts`
 - `packages/contracts/src/threads/secondfire-home-requests.ts`
+- `packages/contracts/src/threads/secondfire-company-requests.ts`
 - `packages/contracts/src/threads/secondfire-home-stop.ts`
 - `packages/core/src/secondfire-home/`
 - `packages/i18n/src/secondfire/home.ts`
@@ -2069,11 +2076,11 @@ On the web and in the Mac app a person can turn on **New look** in Settings, Gen
 
 - `apps/web/src/components/call/CallCard.tsx` uses the new wave only in the new frame. `apps/web/src/lib/calls/call-session.ts` and `apps/web/src/lib/calls/call-session.test.ts` expose and check the existing playback signal.
 - `packages/adapters/src/index.ts` exports the reviewed fields and attachments for the Home read, the first job source check and the routine cleanup used by the Home result tests.
-- `packages/contracts/src/threads/threads-rpc.ts` and `apps/api/src/routes/threads.ts` — Register the separate Stop endpoint for a single job and a read for one pending mail proposal.
-- `packages/testkit/src/product/authorization.test.ts` — Checks access to Stop, completed tasks, the mail read and first-job sources, and compares the exact automations visible to the owner and a peer without assuming a bot order.
+- `packages/contracts/src/threads/threads-rpc.ts` and `apps/api/src/routes/threads.ts` — Register Stop for a single job, a read for one pending mail proposal and the links to the viewer’s requests in other Spaces.
+- `packages/testkit/src/product/authorization.test.ts` — Checks access to Stop, completed tasks, the mail read, first-job sources and company links, and compares the exact automations visible to the owner and a peer without assuming a bot order.
 - `packages/adapters/src/runs/lifecycle/thread-stop.ts` — Scope the existing cancellation of one routine run to a selected job in the same chat. `packages/adapters/src/runs/tools/freefall/secondfire-pilot-stop.postgres.test.ts` checks the job, chat and caller.
 - `packages/contracts/src/runs/runs.ts`, `packages/contracts/src/runs/runs-rpc.ts`, `apps/api/src/routes/content.ts` and `apps/api/src/threads/runs.ts` — Add optional Home details to the existing list of visible jobs. Register the separate completed task read and reuse the activity predicate. `packages/contracts/src/index.ts` exports the shared contract.
-- `packages/contracts/src/threads/dashboard.ts` and `apps/api/src/threads/dashboard.ts` — Add optional paging and a viewer-specific list to the existing dashboard. Share thread visibility with the read for one mail proposal.
+- `packages/contracts/src/threads/dashboard.ts` and `apps/api/src/threads/dashboard.ts` — Add optional paging and a viewer-specific list to the existing dashboard. Export the company request types. Share thread visibility with the read for one mail proposal.
 - `apps/web/src/lib/query/rpc.ts` and `apps/web/src/components/call/CallLayout.tsx` — Follow the selection of this window, including the default Space.
 - `scripts/secondfire/checks/limits.json` — Retire the size allowance after separating sign-out from in-session call handling.
 - `apps/web/src/lib/calls/call-session.ts`, `apps/web/src/pages/shell/use-space-switch.ts` and `apps/web/src/lib/spaces/organizations.ts` — Confirm a switch during a call and let the existing call client close it before leaving.
