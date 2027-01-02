@@ -56,6 +56,56 @@ it("keeps the local count in the bar during a company read and after a failure",
   expect(text()).not.toContain("Check cost");
 }, 15_000);
 
+it("keeps the row, focus and count during a chat-only refresh", async () => {
+  const server = standInServer({ bots: company, otherSpace: "Shop" });
+  const first = other("q:0", "Check cost");
+  server.answers[path] = () => page(first);
+  await openApp("/app");
+  await shows("Check cost", "1 waits for you");
+  const row = document.querySelector<HTMLButtonElement>(".look-needs .look-ask-row")!;
+  row.focus();
+  const hold = deferred();
+  server.answers[path] = () => hold.promise.then(() => page(first, other("q:1", "Check color")));
+  server.signal({ type: "roster", chatOnly: true });
+  await vi.waitFor(() => expect(server.requests.filter((key) => key === path)).toHaveLength(2));
+  expect(text()).toContain("Check cost");
+  expect(text()).toContain("1 waits for you");
+  expect(document.activeElement).toBe(row);
+  hold.resolve();
+  await shows("Check color", "2 wait for you");
+}, 15_000);
+
+it("lets an access change finish before catching up with a chat-only signal", async () => {
+  const server = standInServer({ bots: company, otherSpace: "Shop" });
+  const access = deferred();
+  const chat = deferred();
+  let reads = 0;
+  server.answers[path] = () => {
+    reads++;
+    if (reads === 1) return page(other("q:0", "Now private"));
+    if (reads === 2) return access.promise.then(() => page(other("q:1", "Allowed")));
+    return chat.promise.then(() => page(other("q:2", "After chat")));
+  };
+  await openApp("/app");
+  await shows("Now private");
+  server.signal({ type: "roster" });
+  await shows("Checking other Spaces…");
+  await vi.waitFor(() => expect(reads).toBe(2));
+  expect(text()).not.toContain("Now private");
+  const rosterReads = () => server.requests.filter((key) => key === "spaces/list").length;
+  const before = rosterReads();
+  server.signal({ type: "roster", chatOnly: true });
+  await vi.waitFor(() => expect(rosterReads()).toBeGreaterThan(before));
+  expect(reads).toBe(2);
+  expect(text()).not.toContain("Now private");
+  access.resolve();
+  await vi.waitFor(() => expect(reads).toBe(3));
+  await shows("Allowed", "1 waits for you");
+  chat.resolve();
+  await shows("After chat");
+  expect(text()).not.toContain("Now private");
+}, 15_000);
+
 it.each(["roster", "organizations", "capabilities"])(
   "drops cached titles and replaces a paged read immediately after the %s signal",
   async (type) => {

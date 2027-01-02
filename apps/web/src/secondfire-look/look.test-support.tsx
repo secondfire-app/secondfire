@@ -294,7 +294,7 @@ export function standInServer({
     requests,
     calls,
     /** Tells every open page that something changed, as the server does after a write. */
-    signal(frame: { type: string; alert?: ChatAlert }) {
+    signal(frame: { type: string; alert?: ChatAlert; chatOnly?: true }) {
       const event = `event: message\ndata: ${JSON.stringify({ json: frame })}\n\n`;
       for (const stream of streams) stream.enqueue(new TextEncoder().encode(event));
     },

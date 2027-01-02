@@ -75,7 +75,11 @@ export function updateMe(
 }
 
 /** Reads again what a server signal says may have changed in the frame and on Home. */
-export function lookSignalled(queries: SpaceQueries, signal: string): Promise<void> | undefined {
+export function lookSignalled(
+  queries: SpaceQueries,
+  signal: string,
+  chatOnly = false,
+): Promise<void> | undefined {
   closeChangedScreen(queries, signal);
   const roster = signal === "roster" || signal === "organizations";
   // The proposal is immutable, but the viewer can lose access to its connected account.
@@ -137,13 +141,13 @@ export function lookSignalled(queries: SpaceQueries, signal: string): Promise<vo
         !query.state.dataUpdatedAt || !!(query.state.data as HomeMail | null | undefined)?.account,
     });
   }
-  if (roster || signal === "capabilities") {
-    // Drop cached titles as well as in-flight pages before reading with the new access.
-    void queryClient.resetQueries({ queryKey: queries.dashboard.companyRequests.key() });
-  } else if (signal === "runs") {
+  if (signal === "runs" || (signal === "roster" && chatOnly)) {
     void refreshQueriesAfterInFlight<QueryFilters>(queryClient, {
       queryKey: queries.dashboard.companyRequests.key(),
     });
+  } else if (roster || signal === "capabilities") {
+    // Drop cached titles as well as in-flight pages before reading with the new access.
+    void queryClient.resetQueries({ queryKey: queries.dashboard.companyRequests.key() });
   }
   if (!roster && signal !== "runs") return;
   // Finish all pages before catching up. Restarting on every run change can starve the count.

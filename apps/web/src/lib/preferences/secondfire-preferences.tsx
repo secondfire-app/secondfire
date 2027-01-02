@@ -67,7 +67,7 @@ function SignedInPreferences({ children }: { children: ReactNode }) {
       },
       (frame) => {
         if (frame.type === "preferences") void refetch();
-        if (lookQueries) void lookSignalled(lookQueries, frame.type);
+        if (lookQueries) void lookSignalled(lookQueries, frame.type, frame.chatOnly);
       },
     );
   }, [enabled, refetch, userId, lookQueries]);
