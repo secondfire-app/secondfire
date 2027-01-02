@@ -44,14 +44,27 @@ describe("iPhone build for TestFlight", () => {
     assert.match(sign, /\n {8}if: always\(\)\n[\s\S]*ios-testflight\.py clean"\n$/);
   });
 
-  it("lets no other workflow name that environment or its keys", () => {
-    for (const file of readdirSync(path.join(root, ".github/workflows")))
-      if (file !== "secondfire-ios-testflight.yml")
-        assert.doesNotMatch(
-          read(`.github/workflows/${file}`),
-          /environment:\s*(name:\s*)?["']?testflight|secrets\.(IOS_|APP_STORE_CONNECT_)/,
-          file,
-        );
+  it("lets no other workflow or job ask for that environment or its keys", () => {
+    // Every way to name it, and a name decided only when the workflow runs.
+    const asks = (text) => {
+      const code = text.replace(/(^|\s)#.*/g, "").replace(/secondfire-ios-testflight\.yml/g, "");
+      const named = /^[^\n:]*\benvironment\b[^\n:]*:[^\n]*(?:\n\s+(?:name|url):[^\n]*)*/gim;
+      return (code.match(named) ?? []).filter((found) => /testflight|\$\{\{/i.test(found)).length;
+    };
+    for (const [example, count] of [
+      ["    environment: testflight", 1],
+      ["    environment: { name: TestFlight }", 1],
+      ["    environment:\n      url: https://example.com\n      name: 'testflight'", 1],
+      [`    environment: \${{ inputs.place }}`, 1],
+      ["    environment: desktop-release # not testflight", 0],
+    ])
+      assert.equal(asks(example), count, example);
+    for (const file of readdirSync(path.join(root, ".github/workflows"))) {
+      const own = file === "secondfire-ios-testflight.yml";
+      const text = read(`.github/workflows/${file}`);
+      assert.equal(asks(text), own ? 1 : 0, file);
+      if (!own) assert.doesNotMatch(text, /secrets\.(IOS_|APP_STORE_CONNECT_)/, file);
+    }
   });
 
   it("pins every action and the Xcode, and uses no cache", () => {

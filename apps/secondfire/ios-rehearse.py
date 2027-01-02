@@ -2,17 +2,21 @@
 
 It adds a keychain to the search list, so it runs only on GitHub's disposable Macs. Nothing reaches Apple.
 Usage: python3 apps/secondfire/ios-rehearse.py <unsigned.zip> <version> <build>, with PACKAGE_SHA256 set.
+       python3 apps/secondfire/ios-rehearse.py tools, to check only what Apple's tools still offer.
 """
 
 import base64
 import datetime
+import hashlib
 import importlib.util
 import os
 import plistlib
+import shutil
 import subprocess
 import sys
 import tempfile
 import time
+import zipfile
 from pathlib import Path
 
 SCRIPT = Path(__file__).with_name("ios-testflight.py")
@@ -64,6 +68,22 @@ def text(*command):
     return subprocess.run([str(part) for part in command], check=True, capture_output=True, text=True).stdout
 
 
+def tools():
+    """The options and the mark that the build and the upload rely on."""
+    shown = lambda *command: (lambda done: done.stdout + done.stderr)(subprocess.run(command, capture_output=True, text=True))
+    altool = shown("xcrun", "altool", "--help")
+    for option in ("--validate-app <file>", "--upload-package <file>", "--api-key <", "--api-issuer <", "API_PRIVATE_KEYS_DIR"):
+        expect(option in altool, f"altool no longer documents {option}.")
+    print("altool still takes the options the upload uses. Nothing was sent.")
+    expect("testFlightInternalTestingOnly" in shown("xcodebuild", "-help"), "Xcode no longer offers TestFlight internal testing only.")
+    # Apple documents the option but not the key it writes, which this path writes without an export.
+    xcode = Path(text("xcode-select", "-p").strip()).parent
+    found = subprocess.run(["grep", "-rlaF", "-m1", "TFInternalTestingOnly", *(xcode / name for name in ("Frameworks", "SharedFrameworks", "PlugIns"))],
+                           capture_output=True, text=True).stdout.splitlines()
+    expect(found, "Xcode no longer writes TFInternalTestingOnly.")
+    print(f"Xcode offers TestFlight internal testing only and knows its mark: {Path(found[0]).relative_to(xcode)}.")
+
+
 def rehearse(package, version, build):
     temp = Path(os.environ["RUNNER_TEMP"])
     keychains = lambda: text("security", "list-keychains", "-d", "user")
@@ -96,6 +116,20 @@ def rehearse(package, version, build):
         left_nothing("a signature")
         print(visible)
 
+        # A second app in the layout of a Mac, added to the real package, with a SHA-256 that matches.
+        double = work / "double.zip"
+        shutil.copyfile(package, double)
+        with zipfile.ZipFile(double, "a") as archive:
+            archive.writestr(f"{tool.APP}/Contents/Info.plist", plistlib.dumps({"CFBundleIdentifier": "com.example.other", "CFBundleExecutable": "Other"}))
+            archive.writestr(f"{tool.APP}/Contents/MacOS/Other", "invented")
+        changes = {"PACKAGE_SHA256": hashlib.sha256(double.read_bytes()).hexdigest()}
+        second = [str(double) if part == package else part for part in command]
+        # Without keys: the refusal must come before they are read.
+        refused = subprocess.run(second, env={**environment, **changes}, capture_output=True, text=True)
+        expect(refused.returncode == 1 and "layout of a Mac app" in refused.stderr, "A package with two apps was accepted.")
+        left_nothing("a package with two apps")
+        print("Refused: a package with two apps, before any key.")
+
         # One changed file must break the signature that was just accepted.
         text("ditto", "-x", "-k", ipa, work / "changed")
         changed = work / "changed/Payload" / tool.APP
@@ -122,13 +156,8 @@ def rehearse(package, version, build):
     print(text(sys.executable, "-I", SCRIPT, "clean").strip())
     expect(not (temp / tool.KEYCHAIN).exists() and not list(temp.glob(f"{tool.TEMPORARY}*")), "The cleanup left something.")
 
-    help_text = subprocess.run(["xcrun", "altool", "--help"], capture_output=True, text=True)
-    for option in ("--validate-app <file>", "--upload-package <file>", "--api-key <", "--api-issuer <", "API_PRIVATE_KEYS_DIR"):
-        expect(option in help_text.stdout + help_text.stderr, f"altool no longer documents {option}.")
-    print("altool still takes the options the upload uses. Nothing was sent.")
-
 
 if __name__ == "__main__":
     if os.environ.get("GITHUB_ACTIONS") != "true" or sys.platform != "darwin":
         sys.exit("Run this on a GitHub Mac only.")
-    rehearse(*sys.argv[1:])
+    tools() if sys.argv[1:] == ["tools"] else rehearse(*sys.argv[1:])

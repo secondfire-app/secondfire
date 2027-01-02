@@ -46,6 +46,8 @@ runs:
           -archivePath "$RUNNER_TEMP/Secondfire.xcarchive" CODE_SIGNING_ALLOWED=NO \
           COMPILER_INDEX_STORE_ENABLE=NO archive | tail -n 200
         app="$RUNNER_TEMP/Secondfire.xcarchive/Products/Applications/Secondfire.app"
+        # What Xcode writes when it exports for "TestFlight internal testing only". The signature then seals it.
+        /usr/libexec/PlistBuddy -c 'Add :TFInternalTestingOnly bool true' "$app/Info.plist"
         python3 apps/secondfire/ios-testflight.py unsigned --app "$app" --entitlements "$entitlements" \
           --version "$version" --build "$SECONDFIRE_IOS_BUILD_NUMBER"
         lipo "$app/Secondfire" -verify_arch arm64

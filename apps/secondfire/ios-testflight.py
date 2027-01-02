@@ -18,6 +18,7 @@ import secrets
 import shutil
 import signal
 import stat
+import struct
 import subprocess
 import sys
 import tempfile
@@ -28,6 +29,8 @@ from pathlib import Path
 REPOSITORY = "secondfire-app/secondfire"
 BRANCH = "secondfire/linea-attiva"
 ENVIRONMENT = "testflight"
+WORKFLOW = ".github/workflows/secondfire-ios-testflight.yml"
+SIGNING_JOB = "Sign and send to TestFlight"
 APP = "Secondfire.app"
 BUNDLE_ID = "app.secondfire.ios"
 DISPLAY_NAME = "Secondfire"
@@ -40,6 +43,11 @@ UPLOAD_SECRETS = ("APP_STORE_CONNECT_ISSUER_ID", "APP_STORE_CONNECT_KEY_ID", "AP
 KEYCHAIN = "testflight.keychain-db"
 TEMPORARY = "testflight-work-"
 MAX_PACKAGE, MAX_APP, MAX_ENTRIES = 300_000_000, 1_500_000_000, 50_000
+IDENTIFIER = re.compile(r"[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+")
+# Where CoreFoundation would look for another Info.plist or program than the ones of an iPhone app.
+LAYOUTS = {"contents", "versions", "resources", "support files", "wrappedbundle"}
+# The first bytes of programs and libraries, in every byte order and also bundled together.
+PROGRAMS = {bytes.fromhex(start) for start in ("cffaedfe", "cefaedfe", "feedfacf", "feedface", "cafebabe", "bebafeca", "cafebabf", "bfbafeca")}
 OPENSSL = "/usr/bin/openssl" if sys.platform == "darwin" else "openssl"
 hidden = set()
 
@@ -98,6 +106,8 @@ def app_problems(app, version, build):
         "CFBundleShortVersionString": version,
         "CFBundleVersion": build,
         "DTPlatformName": "iphoneos",
+        "CFBundleExecutable": Path(APP).stem,
+        "CFBundlePackageType": "APPL",
         "DTXcodeBuild": XCODE_BUILD,
         "UIBackgroundModes": ["audio"],
     }
@@ -106,16 +116,76 @@ def app_problems(app, version, build):
         problems.append("The version must be three numbers.")
     if not BUILD.fullmatch(build):
         problems.append("The build must be one to three numbers.")
+    # Xcode writes this for "TestFlight internal testing only". Apple then refuses external testers and the App Store.
+    if info.get("TFInternalTestingOnly") is not True:
+        problems.append("The build is not marked for internal testing only.")
     if "ITSAppUsesNonExemptEncryption" in info:
         problems.append("The build answers the encryption question. The account holder must answer it.")
     if read_plist(app / "Expo.plist").get("EXUpdatesEnabled") is not False:
         problems.append("Over-the-air updates are not off.")
-    for name in ("main.jsbundle", "PrivacyInfo.xcprivacy", str(info.get("CFBundleExecutable"))):
+    for name in ("main.jsbundle", "PrivacyInfo.xcprivacy"):
         if not (app / name).is_file():
             problems.append(f"{name} is missing.")
     extra = [path.relative_to(app) for pattern in ("*.appex", "*.app", "*.xctest") for path in app.rglob(pattern)]
     if extra:
         problems.append(f"Each of these needs its own identifier and profile: {', '.join(map(str, extra))}.")
+    return problems + program_problems(app)
+
+
+def program_problem(path, kind):
+    """A first look at the header and the load commands, not a full validation: a plain 64-bit ARM program or library
+    (2 or 6) for iPhone, and nothing else in the same file."""
+    wrong = "is not a program for a 64-bit iPhone"
+    if not path.is_file():
+        return wrong
+    with open(path, "rb") as file:
+        header = file.read(32)
+        if len(header) < 32:
+            return wrong
+        magic, cpu, model, found, count, size = struct.unpack("<6I", header[:24])
+        if (magic, cpu, model & 0xFFFFFF, found) != (0xFEEDFACF, 0x0100000C, 0, kind) or size > 1 << 20:
+            return wrong
+        commands, platforms = file.read(size), []
+    for _ in range(count):
+        if len(commands) < 8:
+            return wrong
+        command, length = struct.unpack("<2I", commands[:8])
+        if length < 8 or length > len(commands):
+            return wrong
+        if command == 0x32 and length >= 12:  # LC_BUILD_VERSION, where 2 is the iPhone.
+            platforms.append(struct.unpack("<I", commands[8:12])[0])
+        commands = commands[length:]
+    if platforms != [2]:
+        return wrong
+    return "" if path.stat().st_mode & 0o100 else "may not be executed"
+
+
+def program_problems(app):
+    """Only the flat layout of an iPhone app, with programs only where they belong. Apple's tools would take the
+    identity and the program of a Mac layout from another place than the one checked here."""
+    programs, problems, identifiers = {app / Path(APP).stem: 2}, [], {BUNDLE_ID.casefold()}
+    for place in (app, *frameworks(app)):
+        problems += [f"{place.name} has the layout of a Mac app or an old one: {path.name!r}." for path in place.glob("*") if path.name.casefold() in LAYOUTS]
+    for framework in frameworks(app):
+        name = framework.stem
+        if framework.suffix != ".framework" or not (framework / "Info.plist").is_file():
+            problems.append(f"Frameworks holds {framework.name!r}, which is not a framework.")
+            continue
+        info = read_plist(framework / "Info.plist")
+        identifier = str(info.get("CFBundleIdentifier"))
+        if (info.get("CFBundleExecutable"), info.get("CFBundlePackageType")) != (name, "FMWK"):
+            problems.append(f"The framework {name!r} does not describe itself as one.")
+        if not IDENTIFIER.fullmatch(identifier) or identifier.casefold() in identifiers:
+            problems.append(f"The framework {name!r} has a malformed or repeated identifier.")
+        identifiers.add(identifier.casefold())
+        programs[framework / name] = 6
+    problems += [f"{path.name} {problem}." for path, kind in programs.items() if (problem := program_problem(path, kind))]
+    for path in app.rglob("*"):
+        if path.is_file() and path not in programs:
+            with open(path, "rb") as file:
+                start = file.read(4)
+            if start in PROGRAMS or start[:2] == b"#!":
+                problems.append(f"{str(path.relative_to(app))!r} is a program in an unexpected place.")
     return problems
 
 
@@ -164,8 +234,13 @@ def guard_problems(context, environment, branches):
         problems.append("Debug logging is on. Start a new run without it.")
     if context.get("GITHUB_REPOSITORY") != REPOSITORY or context.get("GITHUB_REF") != f"refs/heads/{BRANCH}":
         problems.append(f"Choose the branch {BRANCH} under Use workflow from.")
-    if not any(rule.get("type") == "required_reviewers" and rule.get("reviewers") for rule in environment.get("protection_rules") or []):
-        problems.append(f"The {ENVIRONMENT} environment must require an approval.")
+    reviewers = [(entry.get("type"), str((entry.get("reviewer") or {}).get("id")))
+                 for rule in environment.get("protection_rules") or [] if rule.get("type") == "required_reviewers"
+                 for entry in rule.get("reviewers") or []]
+    if reviewers != [("User", context.get("GITHUB_ACTOR_ID"))]:
+        problems.append(f"The {ENVIRONMENT} environment must require the approval of the account that starts the run, and of nobody else.")
+    if environment.get("can_admins_bypass") is not False:
+        problems.append(f"The {ENVIRONMENT} environment lets administrators bypass the approval.")
     policy = environment.get("deployment_branch_policy") or {}
     names = [(rule.get("name"), rule.get("type", "branch")) for rule in branches.get("branch_policies") or []]
     if policy.get("custom_branch_policies") is not True or names != [(BRANCH, "branch")]:
@@ -173,12 +248,37 @@ def guard_problems(context, environment, branches):
     return problems
 
 
+def github(path):
+    return json.loads(run(f"Reading {path}", "gh", "api", f"repos/{REPOSITORY}/{path}").stdout)
+
+
 def guard(_args):
-    path = f"repos/{REPOSITORY}/environments/{ENVIRONMENT}"
-    environment, branches = (json.loads(run(f"Reading the {ENVIRONMENT} environment", "gh", "api", item).stdout)
-                             for item in (path, f"{path}/deployment-branch-policies"))
-    refuse(guard_problems(os.environ, environment, branches))
+    path = f"environments/{ENVIRONMENT}"
+    refuse(guard_problems(os.environ, github(path), github(f"{path}/deployment-branch-policies")))
     print(f"Started by hand from {BRANCH}. The environment requires an approval and accepts no other branch.")
+
+
+def approve(args):
+    """Approves one waiting run, only if it is the expected one. Run it after the owner has said yes to this version.
+
+    The environment accepts any workflow of the branch, so this is what tells the signing job from another one.
+    """
+    if not re.fullmatch(r"[1-9]\d*", args.run) or not all(re.fullmatch(r"[0-9a-f]{40}", sha) for sha in (args.commit, args.reviewed)):
+        raise Stop("Give the run number and both commits in full.")
+    found, pending = github(f"actions/runs/{args.run}"), github(f"actions/runs/{args.run}/pending_deployments")
+    waiting = [job["name"] for job in github(f"actions/runs/{args.run}/jobs")["jobs"] if job["status"] == "waiting"]
+    expected = {"path": WORKFLOW, "event": "workflow_dispatch", "head_branch": BRANCH, "head_sha": args.commit, "run_attempt": 1, "status": "waiting"}
+    problems = [f"The run has {key} {found.get(key)!r}, not {value!r}." for key, value in expected.items() if found.get(key) != value]
+    if waiting != [SIGNING_JOB] or [entry["environment"]["name"] for entry in pending] != [ENVIRONMENT]:
+        problems.append(f"The only job that waits must be {SIGNING_JOB!r}, for the {ENVIRONMENT} environment.")
+    for file in (WORKFLOW, ".github/actions/secondfire-ios-build/action.yml", "apps/secondfire/ios-testflight.py"):
+        if len({github(f"contents/{file}?ref={sha}")["sha"] for sha in (args.commit, args.reviewed)}) != 1:
+            problems.append(f"{file} is not the reviewed one. Have it reviewed again.")
+    refuse(problems)
+    answer = {"environment_ids": [pending[0]["environment"]["id"]], "state": "approved", "comment": "The owner agreed to this version."}
+    run("Approving", "gh", "api", "-X", "POST", f"repos/{REPOSITORY}/actions/runs/{args.run}/pending_deployments", "--input", "-",
+        data=json.dumps(answer).encode())
+    print("This is the reviewed signing job. Approved.")
 
 
 # --- package -------------------------------------------------------------------------------------------
@@ -364,9 +464,16 @@ def remove_keychain(path):
         raise Stop("The temporary keychain is still there.")
 
 
+def identity(target):
+    """The identifier and the program that were checked before the keys."""
+    info = read_plist(target / "Info.plist")
+    return info["CFBundleIdentifier"], target / info["CFBundleExecutable"]
+
+
 def codesign(target, cert, keychain, rights=None):
     extra = ["--entitlements", rights] if rights else []
-    run("Signing", "codesign", "--force", "--sign", cert["sha1"], "--keychain", keychain, "--timestamp=none", *extra, target)
+    run("Signing", "codesign", "--force", "--sign", cert["sha1"], "--identifier", identity(target)[0], "--keychain", keychain,
+        "--timestamp=none", *extra, target)
 
 
 def signed_problems(app, cert_der, rights, folder):
@@ -377,6 +484,10 @@ def signed_problems(app, cert_der, rights, folder):
         seen = run("Reading the permissions", "codesign", "-d", "--entitlements", "-", "--xml", target).stdout.rstrip(b"\0")
         if (plistlib.loads(seen) if seen else {}) != (rights if target == app else {}):
             problems.append("The signed permissions are not the expected ones.")
+        identifier, program = identity(target)
+        seen = run("Reading the identity", "codesign", "-d", "--verbose=2", target).stderr.decode(errors="replace").splitlines()
+        if f"Identifier={identifier}" not in seen or f"Executable={program.resolve()}" not in seen:
+            problems.append("The signature names another identifier or program.")
         run("Reading the signer", "codesign", "-d", f"--extract-certificates={folder}/signer{number}-", target)
         if Path(f"{folder}/signer{number}-0").read_bytes() != cert_der:
             problems.append("A part of the app was signed with another certificate.")
@@ -507,7 +618,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(required=True)
     for action, options in ((xcode, ()), (unsigned, ("app", "entitlements", "version", "build")), (notice, ("version", "build", "sha256")),
-                            (guard, ()), (sign, ("package", "ipa", "version", "build")), (upload, ("ipa",)), (clean, ())):
+                            (guard, ()), (approve, ("run", "commit", "reviewed")),
+                            (sign, ("package", "ipa", "version", "build")), (upload, ("ipa",)), (clean, ())):
         command = commands.add_parser(action.__name__)
         command.set_defaults(action=action)
         for option in options:

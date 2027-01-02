@@ -12,12 +12,18 @@ gh workflow run secondfire-ios-testflight.yml --ref secondfire/linea-attiva -f c
 ```
 
 1. **Build without keys**, on a standard GitHub Mac. It installs from the lockfile without a cache, builds an unsigned app, checks it and keeps it for 14 days. Third-party build code runs only here. The summary shows the commit, version, build and the package's SHA-256. Without `send` the run ends here.
-2. **Approval.** The run waits. Compare the summary with the version the owner agreed to.
+2. **Approval.** The run waits. Compare the summary with the version the owner agreed to, then use the command below.
 3. **Sign and send**, on another clean Mac, in the `testflight` environment. It repeats the checks, compares the SHA-256, signs, reads the signatures back, asks Apple to check the app, sends it and removes the keychain and key files, also after an error. It installs nothing and never opens the app.
 
-**Automation approves only after the owner has said yes to that version.** GitHub cannot enforce this: automation that uses the owner's login can technically start and approve a run. The approval is a deliberate stop, not a second person.
+**Approve only with this command, and only after the owner has said yes to that version.** Run it from a copy of the reviewed commit. It approves nothing unless the run comes from this workflow file, on this branch and commit, the signing job is the only one that waits, and the workflow, the build action and the signing script are the reviewed ones.
 
-**Only internal testers.** The API key has the Developer role. [Apple's roles table](https://developer.apple.com/help/account/access/roles/) lets it upload and manage internal groups, not external ones, TestFlight review or the App Store.
+```sh
+python3 -I apps/secondfire/ios-testflight.py approve --run <run number> --commit "$commit" --reviewed <reviewed commit>
+```
+
+**The risk that stays.** Automation uses the owner's GitHub login. It can technically start and approve a run, skip the command above, change the protections, or put another workflow on the branch that asks for the same environment. Branch protection would not stop it, because the same login can remove it. A check fails a pull request in which another workflow or job names the environment, but nothing forces that check before an approval. So the approval is a deliberate stop, not a second person.
+
+**Only internal testers.** The build carries the mark that Xcode writes for [TestFlight Internal Only](https://developer.apple.com/help/app-store-connect/test-a-beta-version/add-internal-testers/): Apple then refuses it to external testers and customers. Apple documents the option, not the mark, `TFInternalTestingOnly` in `Info.plist`. This path signs without Xcode's export, so it writes the mark before signing and refuses an app without it. For the first version, check that App Store Connect shows **Internal** under the build number before adding a tester. If it does not, add nobody and expire the build. The API key also has only the Developer role, which [cannot manage external groups](https://developer.apple.com/help/account/access/roles/).
 
 **After an error**, look in App Store Connect before starting a new run. Cancelling does not withdraw a build Apple already received.
 
@@ -55,11 +61,15 @@ gh api -X PUT "$repo/environments/testflight" --input - <<JSON
 {
   "reviewers": [{ "type": "User", "id": $(gh api user --jq .id) }],
   "prevent_self_review": false,
+  "can_admins_bypass": false,
   "deployment_branch_policy": { "protected_branches": false, "custom_branch_policies": true }
 }
 JSON
 gh api -X POST "$repo/environments/testflight/deployment-branch-policies" -f name=secondfire/linea-attiva -f type=branch
+gh api "$repo/environments/testflight" --jq '{can_admins_bypass, reviewers: [.protection_rules[].reviewers[]?.reviewer.login]}'
 ```
+
+The last command must show `false` and only the owner's account. GitHub does not document `can_admins_bypass` for this call: if it stays `true`, clear **Allow administrators to bypass configured protection rules** in the environment's settings. The signing job checks both again.
 
 | Secret                        | Content                                                         |
 | ----------------------------- | --------------------------------------------------------------- |
@@ -72,12 +82,18 @@ gh api -X POST "$repo/environments/testflight/deployment-branch-policies" -f nam
 
 Make them on the Mac that holds the Apple login and pass each file straight to `gh secret set <name> --env testflight`. A key never goes through a chat, a shared file or the repository. Team keys apply to every app of the team, so keep the role at Developer.
 
-**Turn everything off.** The first command deletes the keys from GitHub and fails the runs that wait. The second removes the manual start.
+**Turn everything off.** In this order: no new starts, stop what runs, delete the keys.
 
 ```sh
-gh api -X DELETE repos/secondfire-app/secondfire/environments/testflight
-gh workflow disable secondfire-ios-testflight.yml --repo secondfire-app/secondfire
+repo=repos/secondfire-app/secondfire
+flow=$repo/actions/workflows/secondfire-ios-testflight.yml
+active() { gh api "$flow/runs?per_page=100" --jq '.workflow_runs[] | select(.status != "completed") | .id'; }
+gh api -X PUT "$flow/disable"
+for run in $(active); do gh api -X POST "$repo/actions/runs/$run/cancel"; done
+gh api -X DELETE "$repo/environments/testflight"
 ```
+
+Then repeat `active` until it prints nothing. If a run does not stop, use `force-cancel` in place of `cancel`. `gh api "$repo/environments/testflight"` must answer 404. Last, look in App Store Connect: a build that Apple already received stays there until you expire it.
 
 If a key may have leaked, also revoke that API key in App Store Connect and that certificate in the developer account.
 
@@ -131,5 +147,5 @@ Sources: [Apple's overview of export compliance](https://developer.apple.com/hel
 
 ## Tests
 
-- `node --test scripts/checks/secondfire-ios-build.test.mjs` signs and sends an invented app with invented keys and stand-ins for Apple's tools. It also checks that the workflow starts only by hand, that only the signing job can reach the keys and that actions are pinned.
+- `node --test scripts/checks/secondfire-ios-build.test.mjs` signs and sends an invented app with invented keys and stand-ins for Apple's tools. It also checks that the workflow starts only by hand, that no other workflow or job names the environment and that actions are pinned.
 - `.github/workflows/secondfire-ios-build-check.yml` is a targeted check: it builds the unsigned app and signs it with invented keys and Apple's real tools, only on pull requests that touch the listed build files, dependencies or native parts. Changes to app screens or shared packages do not start it, so a green pull request does not prove that the package builds. It has no secrets and sends nothing.

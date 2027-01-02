@@ -50,6 +50,9 @@ jobs:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
           persist-credentials: false
+      - run: python3 -I apps/secondfire/ios-testflight.py xcode
+      # Before the long build, so a change in Apple's tools shows at once.
+      - run: python3 apps/secondfire/ios-rehearse.py tools
       - id: build
         uses: ./.github/actions/secondfire-ios-build
         with:
