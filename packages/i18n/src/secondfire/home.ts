@@ -15,6 +15,13 @@ export function clockText(at: Date): string {
   return new Intl.DateTimeFormat(locale(), { hour: "numeric", minute: "2-digit" }).format(at);
 }
 
+/** A deadline uses the minutes only when they add information. */
+export function dueTime(at: Date): string {
+  return at.getMinutes()
+    ? clockText(at)
+    : new Intl.DateTimeFormat(locale(), { hour: "numeric" }).format(at);
+}
+
 /** An hour on the line of the day: "9:00", or "9 AM" where the day has 12 hours. */
 export function hourText(hour: number): string {
   const at = new Date(2000, 0, 1, hour);

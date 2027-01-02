@@ -1,4 +1,6 @@
 import "./home.css";
+import { MailEditor } from "../decisions/revise";
+import { requestPreview } from "./request-words";
 import "../look-button.css";
 import { Trans } from "@lingui/react/macro";
 import type { DayLane, HomeTile } from "@secondfire/core/secondfire-home";
@@ -91,7 +93,7 @@ function Home() {
     failed: home.jobs.failed,
     starts: home.starts.today,
     routines: home.routines,
-    cardTitle: cardInDay,
+    cardTitle: (item) => requestPreview(item, cardInDay(item)),
     jobTitle,
     now,
   });
@@ -99,25 +101,27 @@ function Home() {
   const count = home.roster ? home.bots.length : null;
   return (
     <main ref={page} className="look-home" data-layout={layout} data-testid="look-home">
-      {count === 0 ? (
-        <NoBots home={home} now={now} />
-      ) : count === 1 || count === 2 ? (
-        <FewBots {...parts} />
-      ) : home.readings.roster.missing === "failed" ? (
-        <Unread home={home} now={now} onList={setList} />
-      ) : (
-        <ManyBots {...parts} />
-      )}
-      {list ? (
-        <HomeListDialog
-          list={list}
-          home={home}
-          now={now}
-          day={day}
-          layout={layout}
-          onClose={closeList}
-        />
-      ) : null}
+      <MailEditor now={now} cards={home.needs?.cards}>
+        {count === 0 ? (
+          <NoBots home={home} now={now} />
+        ) : count === 1 || count === 2 ? (
+          <FewBots {...parts} />
+        ) : home.readings.roster.missing === "failed" ? (
+          <Unread home={home} now={now} onList={setList} />
+        ) : (
+          <ManyBots {...parts} />
+        )}
+        {list ? (
+          <HomeListDialog
+            list={list}
+            home={home}
+            now={now}
+            day={day}
+            layout={layout}
+            onClose={closeList}
+          />
+        ) : null}
+      </MailEditor>
     </main>
   );
 }

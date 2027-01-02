@@ -396,6 +396,76 @@ describe.skipIf(!url || process.env.VERIFY_DATABASE !== "1")("Home requests (Pos
     expect(await expanded(0)).toBeNull();
   });
 
+  it("only sends the real deadline to Home for a pending approval from this run", async () => {
+    const { threadId, botId, spaceId, userId } = identity;
+    const run = await system.run.create({
+      data: {
+        threadId,
+        botId,
+        spaceId,
+        userId,
+        prompt: "Post the update",
+        status: "waiting_input",
+        trigger: "routine",
+      },
+    });
+    const deadline = new Date(Date.now() + 2 * 3600000);
+    const issue = (runId: string) =>
+      system.externalEffect.create({
+        data: {
+          spaceId,
+          runId,
+          kind: "post_update",
+          status: "intended",
+          idempotencyKey: randomUUID(),
+          request: {},
+          approvalDeadline: deadline,
+        },
+      });
+    const effect = await issue(run.id);
+    const other = await system.run.create({
+      data: {
+        threadId,
+        botId,
+        spaceId,
+        userId: member.userId,
+        prompt: "Approve an update",
+        status: "waiting_input",
+        trigger: "user",
+      },
+    });
+    const unrelated = await issue(other.id);
+    const question = (approvalEffectId: string) =>
+      ({ kind: "ask", status: "pending", text: "Publish?", approvalEffectId }) as const;
+    await createThreadMessage(system, {
+      threadId,
+      botId,
+      role: "bot",
+      runId: run.id,
+      blocks: [question(effect.id), question(unrelated.id)],
+    });
+    vi.stubEnv("SECONDFIRE_PILOT", "0");
+    reads = 0;
+    const disabled = await read(owner);
+    const usual = reads;
+    expect(disabled.items).toHaveLength(2);
+    expect(disabled.items[0]).not.toHaveProperty("approvalDeadline");
+    vi.stubEnv("SECONDFIRE_PILOT", "1");
+    reads = 0;
+    const page = await read(owner);
+    expect(reads).toBe(usual + 1);
+    expect(page.items.find((item) => item.blockIndex === 0)).toMatchObject({
+      approvalDeadline: deadline.toISOString(),
+    });
+    expect(page.items.find((item) => item.blockIndex === 1)).not.toHaveProperty("approvalDeadline");
+    const plain = await runAsTenant(owner, () =>
+      listDashboardCards(prisma, owner, { status: "pending", limit: 50 }),
+    );
+    expect(plain.items).toHaveLength(2);
+    expect(plain.items[0]).not.toHaveProperty("approvalDeadline");
+    expect((await read(member)).items).toHaveLength(0);
+  });
+
   it("finds my request behind fifty for a colleague, on Home and in the ordinary queue", async () => {
     const { threadId, botId, spaceId } = identity;
     const run = async (userId: string) =>

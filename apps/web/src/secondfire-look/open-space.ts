@@ -1,9 +1,11 @@
+import { use } from "react";
 import { useNavigate } from "react-router-dom";
 import { getSnapshot as getCallSnapshot } from "../lib/calls/call-session";
 import { speaker } from "../lib/calls/tts";
 import { queryClient, spaceQueries, useQueryUserId } from "../lib/query/query";
 import { selectedSpaceId, selectSpace } from "../lib/query/rpc";
 import { leaveOrganization } from "../lib/spaces/organizations";
+import { PendingEdit } from "./decisions/edit-navigation";
 import { useWindowSpaceId } from "./look-reads";
 import { canLeaveCall } from "./switch-call";
 
@@ -12,7 +14,10 @@ export function useOpenSpace() {
   const navigate = useNavigate();
   const userId = useQueryUserId();
   const selected = useWindowSpaceId();
-  return async (spaceId: string, path = "/app") => {
+  const pending = use(PendingEdit);
+  return async function open(spaceId: string, path = "/app") {
+    // Defer the whole switch, including the Space used by subsequent reads.
+    if (pending?.current) return pending.current(() => void open(spaceId, path));
     const from =
       selected ?? queryClient.getQueryData(spaceQueries(userId, null).me.queryKey())?.spaceId;
     if (spaceId !== from) {

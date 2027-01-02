@@ -1,0 +1,183 @@
+/* Keep the original file and the edited fields in view together. */
+@media screen {
+  .look-dialog.look-revise {
+    width: min(94vw, 80rem);
+    max-width: none;
+    height: min(94dvh, 54rem);
+    max-height: none;
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr);
+    padding: 18px 24px 24px;
+    gap: 22px;
+    color: var(--look-text);
+    background:
+      radial-gradient(900px 240px at 50% -60px, var(--look-sheen), transparent), var(--look-page);
+  }
+  .look-dialog.look-revise h2 {
+    font: 620 1.5rem / 1.875rem var(--font-sans);
+    letter-spacing: -0.025em;
+  }
+  .look-revise-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 43.5rem);
+    align-items: start;
+    justify-content: center;
+    gap: 18px;
+    min-height: 0;
+    overflow: auto;
+    padding: 2px;
+  }
+  .look-revise-layout form,
+  .look-revise-proof {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    min-width: 0;
+    padding: 14px 14px 16px;
+    border-radius: 17px;
+    background: var(--look-tile);
+    box-shadow: inset 0 0 0 1px var(--look-line-soft);
+    color: var(--look-text);
+    font: var(--look-type-row);
+  }
+  .look-revise-layout form {
+    padding: 0 12px 14px;
+    box-shadow: inset 0 0 0 1px var(--look-needs-you-edge);
+  }
+  .look-revise header {
+    display: flex;
+    gap: 15px;
+    align-items: center;
+    padding: 14px 6px 0;
+    font: var(--look-type-row);
+  }
+  .look-revise header > div {
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .look-revise header b {
+    font-weight: 600;
+  }
+  .look-revise header time {
+    font: var(--look-type-second);
+  }
+  .look-revise .look-revise-fields {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    padding: 10px;
+    border-radius: 12px;
+    background: var(--look-raised);
+  }
+  .look-revise-fields [data-slot="field"]:not(:has(textarea)) {
+    display: grid;
+    align-items: center;
+    grid-template-columns: 4.125rem minmax(0, 1fr);
+    gap: 6px;
+    padding-inline-start: 5px;
+  }
+  .look-revise-fields [data-slot="field"] + [data-slot="field"]:not(:has(textarea)) {
+    border-top: 1px solid var(--look-line);
+  }
+  .look-revise label {
+    color: var(--look-text-soft);
+    font: var(--look-type-second);
+    overflow-wrap: anywhere;
+  }
+  .look-revise :is(input, textarea) {
+    min-width: 0;
+    width: 100%;
+    border: 0;
+    padding: 10px 8px;
+    border-radius: 10px;
+    background: none;
+    color: var(--look-text);
+    font: 400 0.9375rem / 1.4 var(--font-sans);
+  }
+  .look-revise :is(input, textarea):not([readonly]):is(:hover, :focus-visible) {
+    background: var(--look-page);
+  }
+  .look-revise textarea {
+    min-height: min(20dvh, 11.25rem);
+    resize: vertical;
+    padding-block: 6px;
+    margin-top: 5px;
+    background: var(--look-page);
+    overflow-wrap: anywhere;
+  }
+  .look-revise p {
+    font: var(--look-type-second);
+    color: var(--look-text-soft);
+  }
+  .look-revise p[role="alert"] {
+    color: var(--look-frame-request, var(--look-needs-you));
+  }
+  .look-pinned-file {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 12px;
+    align-items: center;
+    margin-top: 8px;
+  }
+  .look-pinned-file > span {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 10px;
+    border-radius: 1rem;
+    background: var(--look-raised);
+    font: var(--look-type-second);
+    overflow-wrap: anywhere;
+  }
+  .look-pinned-file > p {
+    flex: 1 1 17rem;
+  }
+  .look-revise .look-actions {
+    justify-content: end;
+    margin-top: 4px;
+  }
+  .look-revise-proof {
+    height: 100%;
+    min-height: 17rem;
+    overflow: hidden;
+  }
+  .look-revise .look-revise-proof > b {
+    font: 550 0.9375rem / 1.25rem var(--font-sans);
+    overflow-wrap: anywhere;
+  }
+  .look-revise-proof :is(iframe, img) {
+    flex: 1;
+    min-height: 0;
+    width: 100%;
+    border: 0;
+    border-radius: 8px;
+    object-fit: contain;
+    object-position: top;
+  }
+  @media (min-width: 56rem) {
+    .look-revise-layout:has(.look-revise-proof) {
+      grid-template-columns: minmax(0, 43.5rem) minmax(18rem, 28.5rem);
+    }
+  }
+  @supports (position-anchor: --look-main-sheet) {
+    @media (min-width: 48rem) {
+      body:has(.look-revise) .look-sheet {
+        anchor-name: --look-main-sheet;
+      }
+      body:has(.look-revise) .look-dialog-veil {
+        background: transparent;
+      }
+      .look-dialog.look-revise {
+        position-anchor: --look-main-sheet;
+        inset: anchor(top) anchor(right) anchor(bottom) anchor(left);
+        width: auto;
+        height: auto;
+        transform: none;
+        --tw-translate-x: 0px;
+        --tw-translate-y: 0px;
+        border-radius: var(--look-radius-sheet);
+        box-shadow: inset 0 0 0 1px var(--look-line);
+      }
+    }
+  }
+}

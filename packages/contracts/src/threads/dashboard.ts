@@ -43,6 +43,7 @@ const DashboardCardItemSchema = z.object({
   title: z.string(),
   block: DashboardCardBlockSchema,
   canAnswer: z.boolean(),
+  approvalDeadline: IsoDate.optional(), // SECONDFIRE: look
 });
 export type DashboardCardItem = z.infer<typeof DashboardCardItemSchema>;
 

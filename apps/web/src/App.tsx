@@ -62,6 +62,7 @@ import { useCollectionsEnabled, useWorkspaceApps } from "./lib/use-lab"; // SECO
 import { IntegrationCallbackPage } from "./pages/integrations/IntegrationCallback";
 import { AppRailLayout } from "./pages/shell/app-rail";
 import { readShellOverlay, shellOverlayAnalyticsScreen } from "./pages/shell/shell-overlay-url";
+import { EditNavigation } from "./secondfire-look/decisions/edit-navigation"; // SECONDFIRE: look
 // SECONDFIRE: look
 import { homeRoute } from "./secondfire-look/home/home-route";
 import { isHomeAddress } from "./secondfire-look/look-address";
@@ -211,7 +212,10 @@ export function App() {
           ) : (
             // SECONDFIRE: brand
             <WebSecondfirePreferences>
-              <SessionApp />
+              {/* SECONDFIRE: look */}
+              <EditNavigation>
+                <SessionApp />
+              </EditNavigation>
             </WebSecondfirePreferences>
           )}
         </ErrorBoundary>

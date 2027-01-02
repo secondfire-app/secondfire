@@ -372,9 +372,14 @@
 
   .look-ask-whole > header {
     display: flex;
+    flex-wrap: wrap;
     align-items: baseline;
-    gap: 12px;
+    gap: 0 12px;
     margin-bottom: 10px;
+  }
+
+  .look-ask-whole > header > [role="note"] {
+    flex-basis: 100%;
   }
 
   .look-ask-whole > header > b {
