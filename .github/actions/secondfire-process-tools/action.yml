@@ -1,0 +1,31 @@
+name: Process test tools
+description: Use the same pinned age and Deno builds for both process test runs.
+inputs:
+  age:
+    description: Include the encrypted backup round trip.
+    default: "true"
+  deno:
+    description: Include the Code Mode isolation tests.
+    default: "true"
+runs:
+  using: composite
+  steps:
+    - name: Install age for the encrypted backup round trip
+      if: inputs.age == 'true'
+      shell: bash
+      run: |
+        curl -fsSL -o "$RUNNER_TEMP/age.tar.gz" \
+          "https://github.com/FiloSottile/age/releases/download/v1.3.2/age-v1.3.2-linux-amd64.tar.gz"
+        echo "cbe24006683f8eb669266162894b9a522a1af52f2665fbc63a4bb032ed26ac10  $RUNNER_TEMP/age.tar.gz" | sha256sum -c -
+        tar -xzf "$RUNNER_TEMP/age.tar.gz" -C "$RUNNER_TEMP" age/age age/age-keygen
+        echo "$RUNNER_TEMP/age" >> "$GITHUB_PATH"
+    - name: Install the app image's Deno version for Code Mode isolation tests
+      if: inputs.deno == 'true'
+      shell: bash
+      run: |
+        curl -fsSL --retry 2 -o "$RUNNER_TEMP/deno.zip" \
+          "https://github.com/denoland/deno/releases/download/v2.9.9/deno-x86_64-unknown-linux-gnu.zip"
+        echo "96d071a7efe3104f3aab665ea4cfd7be8268a9b0e1ecdb4648b0108da91dd909  $RUNNER_TEMP/deno.zip" | sha256sum -c -
+        unzip -q "$RUNNER_TEMP/deno.zip" deno -d "$RUNNER_TEMP"
+        "$RUNNER_TEMP/deno" --version
+        echo "TEST_CODE_MODE_DENO=$RUNNER_TEMP/deno" >> "$GITHUB_ENV"
