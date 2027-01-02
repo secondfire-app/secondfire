@@ -18,6 +18,12 @@ jobs:
     runs-on: xcode-27
     timeout-minutes: 90
     steps:
+      # A tag can have the same name as the branch, and GitHub then shows both runs alike.
+      - name: Refuse a tag, another branch or a repeated run
+        if: github.ref != 'refs/heads/secondfire/linea-attiva' || github.run_attempt != 1
+        run: |
+          echo "::error::Start a new run on the branch secondfire/linea-attiva."
+          exit 1
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
           persist-credentials: false

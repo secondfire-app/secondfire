@@ -22,6 +22,15 @@ describe("unsigned iPhone build", () => {
     assert.doesNotMatch(files, /secrets[.[]|environment:|: write|security |codesign|altool/);
   });
 
+  it("refuses a tag, another branch and a repeated run before anything else", () => {
+    const [first] = /steps:\n([\s\S]*?)\n {6}- uses:/.exec(workflow).slice(1);
+    assert.match(
+      first,
+      /if: github\.ref != 'refs\/heads\/secondfire\/linea-attiva' \|\| github\.run_attempt != 1\n/,
+    );
+    assert.match(first, /exit 1$/);
+  });
+
   it("pins every action and the Xcode, and uses no cache", () => {
     for (const [, name] of files.matchAll(/uses: (\S+)/g))
       if (!name.startsWith("./")) assert.match(name, /@[0-9a-f]{40}$/);

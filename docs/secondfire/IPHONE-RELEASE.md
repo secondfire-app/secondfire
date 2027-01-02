@@ -2,17 +2,17 @@
 
 How the iPhone app for TestFlight is built here, without keys, and handed to the repository that signs it. The free Apple ID build in [PHONES.md](PHONES.md) is a different app and stays as it is: this one has its own identifier, `app.secondfire.ios`, its own data and its own sign-in.
 
-**No Apple key may ever be added to this repository.** Its automation signs in to GitHub as the owner, so GitHub would take the automation's approval for the owner's. The keys, the code that uses them and the approval live in a separate public repository, under an account the automation cannot reach. That repository is not active yet.
+**No Apple key may ever be added to this repository.** The keys, the code that uses them and the approval live in a separate public repository under the owner's account. It stays off until no automation can act with that account: GitHub would take the automation's approval for the owner's. Automation works here with an access of its own.
 
 ## The path of a build
 
-1. **Build, here.** `.github/workflows/secondfire-ios-testflight.yml` starts by hand on `secondfire/linea-attiva`. On a standard GitHub Mac it installs from the lockfile without a cache, builds an unsigned app, checks it with `ios-testflight.py unsigned` and keeps it for 14 days. Its summary shows the run, the full commit, the package's SHA-256, name, identifier, version, build and Xcode.
+1. **Build, here.** `.github/workflows/secondfire-ios-testflight.yml` starts by hand on `secondfire/linea-attiva` and refuses a tag, another branch or a repeated run. On a standard GitHub Mac it installs from the lockfile without a cache, builds an unsigned app, checks it with `ios-testflight.py unsigned` and keeps it for 14 days. Its summary shows the run, the full ref, the full commit, the package's SHA-256, name, identifier, version, build and Xcode.
 2. **Review.** Someone independent of the author checks that exact commit and its build chain, following `REVIEW.md` of the signing repository.
 3. **Sign and send, there.** The owner enters the run, the commit and the SHA-256. The signing repository downloads the package of that run and refuses another repository, branch, workflow, commit, fingerprint, identifier or name on the iPhone, before the approval and again after it. It runs nothing from this repository or from the package.
 
 **Any change to the package's name, its format, the workflow's path or the branch must also be made in `policy.json` of the signing repository.** Otherwise it refuses the build. It also refuses a run started again: start a new one.
 
-**Xcode** is fixed at 27.3, build 27C47, in `ios-testflight.py`. [Apple accepts it](https://developer.apple.com/help/app-store-connect/release-notes/) since 14 December 2026. [GitHub's Mac](https://github.com/actions/runner-images/blob/main/images/macos/xcode-27-arm64-Readme.md) still calls it a release candidate, but it has the build number of the final one. When GitHub removes it, the build stops: choose another version that both pages list and change the two values together.
+**Xcode** is fixed at 27.3, build 27C47, in `ios-testflight.py`. [Apple accepts it](https://developer.apple.com/help/app-store-connect/release-notes/) since 14 December 2026. [GitHub's Mac](https://github.com/actions/runner-images/blob/main/images/macos/xcode-27-arm64-Readme.md) still calls it a release candidate, but it has the build number of the final one. When GitHub removes it, the build stops: choose another version that both pages list and change the two values together, here and in `policy.json` of the signing repository.
 
 **Numbers.** The version is `expo.version` in `apps/mobile/app.json`. The build is `<run number>.1`, so every new run increases it. Renaming the workflow file restarts the run number: raise the version in the same change.
 
@@ -83,6 +83,6 @@ Sources: [Apple's overview of export compliance](https://developer.apple.com/hel
 ## Tests
 
 - `node --test scripts/checks/secondfire-ios-build.test.mjs` checks the script on invented apps, and that the workflow starts only by hand, can reach no key and uses pinned actions.
-- `.github/workflows/secondfire-ios-build-check.yml` builds the unsigned app on pull requests that change this path. It has no secrets.
+- `.github/workflows/secondfire-ios-build-check.yml` builds the unsigned app on pull requests that change the build, its dependencies or the native parts of the app. It has no secrets.
 
 The signing repository tests its own code with invented keys and packages.

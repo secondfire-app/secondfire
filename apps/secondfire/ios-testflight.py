@@ -14,7 +14,8 @@ from pathlib import Path
 
 BUNDLE_ID = "app.secondfire.ios"
 DISPLAY_NAME = "Secondfire"
-# App Store Connect accepts this build. docs/secondfire/IPHONE-RELEASE.md says how to change it.
+# App Store Connect accepts this build. The signing repository checks it again with its own copy of these values.
+# docs/secondfire/IPHONE-RELEASE.md says how to change it.
 XCODE, XCODE_BUILD = "27.3", "27C47"
 VERSION = re.compile(r"\d+\.\d+\.\d+")
 BUILD = re.compile(r"[1-9]\d{0,8}(\.\d{1,4}){0,2}")
@@ -39,11 +40,12 @@ def read_plist(path):
 def notice(args):
     """What the reviewer checks and the signing repository asks for."""
     values = {"version": VERSION, "build": BUILD, "sha256": re.compile(r"[0-9a-f]{64}")}
-    commit, number = os.environ["GITHUB_SHA"], os.environ["GITHUB_RUN_ID"]
+    commit, number, ref = (os.environ[name] for name in ("GITHUB_SHA", "GITHUB_RUN_ID", "GITHUB_REF"))
     if (not re.fullmatch(r"[0-9a-f]{40}", commit) or not re.fullmatch(r"\d+", number)
+            or not re.fullmatch(r"refs/heads/[\w./-]+", ref)
             or not all(rule.fullmatch(getattr(args, name)) for name, rule in values.items())):
         raise Stop("A value of the notice is missing or malformed.")
-    rows = (("Run", number), ("Commit", commit), ("SHA-256", args.sha256), ("Name", DISPLAY_NAME), ("App", BUNDLE_ID),
+    rows = (("Run", number), ("Ref", ref), ("Commit", commit), ("SHA-256", args.sha256), ("Name", DISPLAY_NAME), ("App", BUNDLE_ID),
             ("Version", args.version), ("Build", args.build), ("Xcode", f"{XCODE} ({XCODE_BUILD})"))
     with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as summary:
         summary.write("### Unsigned package to review\n\n| | |\n|---|---|\n")

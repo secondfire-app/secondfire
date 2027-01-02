@@ -28,9 +28,12 @@ class Notice(unittest.TestCase):
 
             values = {"version": "1.2.3", "build": "7.1", "sha256": "b" * 64}
             self.assertEqual(write(**{**values, "sha256": ""}), 1)
+            env["GITHUB_REF"] = "refs/tags/secondfire/linea-attiva"
+            self.assertEqual(write(**values), 1)
             self.assertFalse(summary.exists())
+            env["GITHUB_REF"] = "refs/heads/secondfire/linea-attiva"
             self.assertEqual(write(**values), 0)
-            for value in ("a" * 40, "99", tool.BUNDLE_ID, *values.values()):
+            for value in ("a" * 40, "99", env["GITHUB_REF"], tool.BUNDLE_ID, *values.values()):
                 self.assertIn(f"`{value}`", summary.read_text())
 
 
