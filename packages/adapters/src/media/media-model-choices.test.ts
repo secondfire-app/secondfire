@@ -69,11 +69,14 @@ describe("media model choices", () => {
       ]),
       target,
     );
-    expect(view.image.selected).toEqual({ credentialId: "newer", modelId: "gpt-image-2" });
+    expect(view.image.selected).toEqual({
+      credentialId: "newer",
+      modelId: "gpt-image-2.6-sunburst",
+    });
     expect(view.image.options[0]).toEqual({
       credentialId: "newer",
-      modelId: "gpt-image-2",
-      label: "GPT Image 2",
+      modelId: "gpt-image-2.6-sunburst",
+      label: "GPT Image 2.6 Sunburst",
       provider: "openai",
       connectionLabel: "Work",
     });

@@ -65,7 +65,7 @@ describe("images API media generation", () => {
       );
     const provider = new OpenAIMediaGenerationProvider({
       apiKey: "fake-key",
-      imageModel: "gpt-image-2",
+      imageModel: "gpt-image-2.6-sunburst",
       fetch,
     });
     // 20 text tokens at $5 and 1,000 image tokens at $30 per million.
@@ -86,7 +86,7 @@ describe("images API media generation", () => {
     );
     const provider = new OpenAIMediaGenerationProvider({
       apiKey: "fake-key",
-      imageModel: "gpt-image-1",
+      imageModel: "gpt-image-2.6-flare",
       fetch,
     });
     expect(provider.capabilities.imageEdits).toBe(true);
@@ -94,14 +94,14 @@ describe("images API media generation", () => {
       { bytes: new Uint8Array(PNG), mimeType: "image/png" },
       { bytes: new Uint8Array(JPEG), mimeType: "image/jpeg" },
     ];
-    // 20 text tokens at $5, 500 picture tokens at $10 and 1,000 image tokens at $40 per million.
+    // 20 text tokens at $5, 500 picture tokens at $8 and 1,000 image tokens at $30 per million.
     expect(await provider.generateImage({ prompt: "fix 1", images }, context)).toMatchObject({
-      costMicros: 45_100,
+      costMicros: 34_100,
     });
     const [url, init] = fetch.mock.calls[0]!;
     expect(url).toBe("https://api.openai.com/v1/images/edits");
     expect(JSON.parse(init?.body as string)).toEqual({
-      model: "gpt-image-1",
+      model: "gpt-image-2.6-flare",
       prompt: "fix 1",
       n: 1,
       images: [
@@ -110,7 +110,7 @@ describe("images API media generation", () => {
       ],
     });
   });
-  it("prices the pictures an edit takes in on gpt-image-2 at its picture rate", async () => {
+  it("prices the pictures an edit takes in on gpt-image-2.6 at its picture rate", async () => {
     const fetch = vi.fn<typeof globalThis.fetch>().mockResolvedValueOnce(
       json({
         ...image(PNG),
@@ -123,7 +123,7 @@ describe("images API media generation", () => {
     );
     const provider = new OpenAIMediaGenerationProvider({
       apiKey: "fake-key",
-      imageModel: "gpt-image-2",
+      imageModel: "gpt-image-2.6-sunburst",
       fetch,
     });
     const images = [{ bytes: new Uint8Array(PNG), mimeType: "image/png" }];
@@ -143,7 +143,7 @@ describe("images API media generation", () => {
       );
     const provider = new OpenAIMediaGenerationProvider({
       apiKey: "fake-key",
-      imageModel: "gpt-image-2",
+      imageModel: "gpt-image-2.6-sunburst",
       fetch,
     });
     const images = [{ bytes: new Uint8Array(PNG), mimeType: "image/png" }];
@@ -159,9 +159,11 @@ describe("images API media generation", () => {
   });
   it("refuses pictures to edit on a model that cannot take them", async () => {
     const fetch = vi.fn<typeof globalThis.fetch>();
+    // A custom host is outside OpenAI's shutdown list, so this still checks the edit capability.
     const provider = new OpenAIMediaGenerationProvider({
       apiKey: "fake-key",
       imageModel: "dall-e-3",
+      baseUrl: "https://images.example.test/v1",
       fetch,
     });
     expect(provider.capabilities.imageEdits).toBe(false);
@@ -177,7 +179,7 @@ describe("images API media generation", () => {
       .mockResolvedValueOnce(json({ ...image(PNG), usage: { output_tokens: 1_000 } }));
     const provider = new OpenAIMediaGenerationProvider({
       apiKey: "fake-key",
-      imageModel: "gpt-image-2",
+      imageModel: "gpt-image-2.6-sunburst",
       fetch,
     });
     expect(await provider.generateImage({ prompt: "draw" }, context)).not.toHaveProperty(

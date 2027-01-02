@@ -34,6 +34,10 @@ import {
   providerHttpJson,
 } from "../../../network/provider-http.js";
 import type { ResolveHostname } from "../../../web/web-ssrf.js";
+import {
+  RetiredOpenAIImageError,
+  retiredOpenRouterImageRefusal,
+} from "../openai/secondfire-openai-image-guard.js"; // SECONDFIRE: image-models
 import { openRouterMediaCatalog, VIDEO_SECONDS } from "./openrouter-media-models.js";
 
 const API = "https://openrouter.ai/api/v1";
@@ -46,6 +50,11 @@ const MAX_JSON_BYTES = 100_000;
  * the generation actually cost, and that is what is charged.
  */
 const IMAGE_MICROS = new Map([
+  // OpenRouter lists these at OpenAI's token rates with no markup. The ceiling is the same
+  // published maximum output: max quality at 1024×1024, $0.21072, stored as 211_000.
+  // 2.5 is named on OpenRouter's collection, without a price read here, so it is not listed.
+  ["openai/gpt-image-2.6-sunburst", 211_000],
+  ["openai/gpt-image-2.6-flare", 211_000],
   ["openai/gpt-image-2", 211_000],
   ["openai/gpt-image-1", 250_000],
   ["openai/gpt-image-1-mini", 52_000],
@@ -127,6 +136,8 @@ export class OpenRouterMediaGenerationProvider implements MediaGenerationProvide
   generateImage(input: MediaGenerationInput, context: AdapterContext): Promise<GeneratedMedia> {
     const model = this.options.imageModel;
     if (!model) return Promise.reject(new MediaGenerationError("unsupported"));
+    const refused = retiredOpenRouterImageRefusal(model, this.options.baseUrl); // SECONDFIRE: image-models
+    if (refused) return Promise.reject(new RetiredOpenAIImageError(refused)); // SECONDFIRE: image-models
     return requestImagesApiImage(
       {
         ...this.options,

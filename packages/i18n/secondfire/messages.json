@@ -6287,6 +6287,14 @@
       "message": "Unavailable from January 14, 2027. Choose replacements here and in affected bots and routines.",
       "translation": "Dal 14 gennaio 2027 questi modelli non sono più disponibili. Sostituiscili qui e nelle impostazioni degli agenti e delle automazioni che li usano."
     },
+    "O8r2y6": {
+      "message": "{modelId} is unavailable from February 10, 2027. Confirm {replacementId} to keep making images.",
+      "translation": "{modelId} non è più disponibile dal 10 febbraio 2027. Conferma {replacementId} per continuare a creare immagini."
+    },
+    "2DqUHp": {
+      "message": "{modelId} is no longer available. Choose {replacementId} or {alternateId}.",
+      "translation": "{modelId} non è più disponibile. Scegli {replacementId} o {alternateId}."
+    },
     "WkZwgB": {
       "message": "Call voice",
       "translation": "Voce per le chiamate"

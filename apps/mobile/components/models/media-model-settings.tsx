@@ -6,7 +6,11 @@ import type {
   MediaModelsView,
   SettingsScope,
 } from "@secondfire/contracts";
-import { withConnectionName } from "@secondfire/contracts";
+import { handwrittenImageRetirement, withConnectionName } from "@secondfire/contracts"; // SECONDFIRE: image-models
+import {
+  imageModelRetirementError,
+  imageModelRetirementNotice,
+} from "@secondfire/i18n/secondfire-openai-image-retirement"; // SECONDFIRE: image-models
 import type { DataTag, QueryKey } from "@tanstack/react-query";
 import { Text, TextInput, View } from "react-native";
 import { errorText } from "../../lib/api/user-error";
@@ -118,6 +122,14 @@ export function MediaModelSettings({
     const remove = () => {
       if (!saving.pending) saving.run({ role, choice: null });
     };
+    // SECONDFIRE: image-models
+    const retirement =
+      role === "image"
+        ? (handwrittenImageRetirement(image.connection ? image.modelId : "") ??
+          view[role].retirement)
+        : undefined;
+    const retirementCopy =
+      imageModelRetirementError(retirement) ?? imageModelRetirementNotice(retirement); // SECONDFIRE: image-models
     return (
       <SettingsGroup
         key={role}
@@ -126,7 +138,7 @@ export function MediaModelSettings({
         footer={
           saving.error && saving.input?.role === role
             ? errorText(saving.error, t`Could not save model`)
-            : undefined
+            : retirementCopy
         }
       >
         {role === "image" && image.connection ? (

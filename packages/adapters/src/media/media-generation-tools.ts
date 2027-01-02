@@ -11,6 +11,7 @@ import { messageBlockForArtifact } from "@secondfire/core";
 import type { ExternalEffect, Prisma, PrismaClient } from "@secondfire/db";
 import { isUniqueViolation, readJsonColumn, releaseMediaHold } from "@secondfire/db";
 import { z } from "zod";
+import { RetiredOpenAIImageError } from "../providers/media/openai/secondfire-openai-image-guard.js"; // SECONDFIRE: image-models
 import {
   mediaPromptSchema,
   validateGeneratedMedia,
@@ -443,7 +444,7 @@ export async function generateMediaFromTool(options: {
     context.signal.throwIfAborted();
     return {
       error:
-        error instanceof MediaGenerationError
+        error instanceof MediaGenerationError || error instanceof RetiredOpenAIImageError // SECONDFIRE: image-models
           ? error.message
           : "Media generation failed. Submission may have been accepted; do not retry automatically.",
     };

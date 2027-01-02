@@ -41,6 +41,7 @@ import {
 import {
   OPENAI_IMAGE_MODELS,
   OpenAIMediaGenerationProvider,
+  openAIImageModels,
 } from "../providers/media/openai/openai-media.js";
 import {
   OPENAI_CODEX_IMAGE_MODELS,
@@ -168,10 +169,10 @@ const openAICodexImages: MediaModelList = {
 };
 const openAIImages: MediaModelList = {
   defaultModel: OPENAI_IMAGE_MODELS[0]!,
-  models: async () => OPENAI_IMAGE_MODELS.map(({ id, label }) => ({ id, label })),
+  models: async () => openAIImageModels().map(({ id, label }) => ({ id, label })), // SECONDFIRE: image-models
 };
 const openRouterImages: MediaModelList = {
-  defaultModel: { id: "openai/gpt-image-2", label: "OpenAI: GPT Image 2" },
+  defaultModel: { id: "openai/gpt-image-2.6-sunburst", label: "OpenAI: GPT Image 2.6 Sunburst" }, // SECONDFIRE: image-models
   models: () => openRouterMediaModels("images"),
 };
 const openRouterVideo: MediaModelList = {

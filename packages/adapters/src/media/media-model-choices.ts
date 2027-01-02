@@ -4,7 +4,12 @@ import type {
   MediaModelRoleView,
   MediaModelsView,
 } from "@secondfire/contracts";
-import { distinctConnectionNames } from "@secondfire/contracts";
+import {
+  distinctConnectionNames,
+  handwrittenImageRetirement, // SECONDFIRE: image-models
+  imageModelRetirement, // SECONDFIRE: image-models
+  knownOpenAIImageLabel, // SECONDFIRE: image-models
+} from "@secondfire/contracts";
 import { ClientError } from "@secondfire/core";
 import type { ModelRoleTarget, ModelRoleWriteTarget, PrismaClient } from "@secondfire/db";
 import { getModelRole, updateModelRole } from "@secondfire/db";
@@ -116,11 +121,23 @@ async function roleView(
   )
     options.unshift({
       ...selected,
-      label: selected.modelId,
+      label: knownOpenAIImageLabel(selected.modelId) ?? selected.modelId, // SECONDFIRE: image-models
       provider: choice.connection.provider,
       connectionLabel: names.get(choice.connection.id) ?? choice.connection.label,
     });
-  return { ...view, selected, ...(usesMainModel ? { usesMainModel: true } : {}) };
+  // A typed id on a compatible server is not an OpenAI connection, but it can still be one of
+  // the shutdown names. The saved id stays; the screen only asks for a confirmation.
+  const retirement =
+    role === "image"
+      ? (imageModelRetirement(choice.connection.provider, selected.modelId) ??
+        handwrittenImageRetirement(selected.modelId)) // SECONDFIRE: image-models
+      : undefined;
+  return {
+    ...view,
+    selected,
+    ...(usesMainModel ? { usesMainModel: true } : {}),
+    ...(retirement ? { retirement } : {}), // SECONDFIRE: image-models
+  };
 }
 
 /** The image and video models the member's own connections offer, and the ones bots use. */

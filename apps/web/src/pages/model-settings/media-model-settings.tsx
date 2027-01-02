@@ -1,6 +1,11 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useImageModelPicker } from "@secondfire/chat-ui/settings";
 import type { MediaModelOption, MediaModelRole, SettingsScope } from "@secondfire/contracts";
+import { handwrittenImageRetirement } from "@secondfire/contracts"; // SECONDFIRE: image-models
+import {
+  imageModelRetirementError,
+  imageModelRetirementNotice,
+} from "@secondfire/i18n/secondfire-openai-image-retirement"; // SECONDFIRE: image-models
 import {
   Button,
   DropdownMenu,
@@ -12,6 +17,7 @@ import {
 } from "@secondfire/ui-web";
 import { useQuery } from "@tanstack/react-query";
 import { MoreHorizontal } from "lucide-react";
+import { Notice } from "../../components/Notice"; // SECONDFIRE: image-models
 import { SettingsGroup } from "../../components/settings/SettingsRows";
 import { spaceQueries, useSave } from "../../lib/query/query";
 import { useSpaceRpc } from "../../lib/query/space-rpc";
@@ -101,47 +107,62 @@ export function MediaModelSettings({
             option.modelId === view.selected.modelId,
         );
     const emptyLabel = view.usesMainModel ? t`Same as main model` : t`None`;
+    const retirement =
+      role === "image"
+        ? (handwrittenImageRetirement(image.connection ? image.modelId : "") ?? view.retirement) // SECONDFIRE: image-models
+        : undefined;
+    const retirementCopy =
+      imageModelRetirementError(retirement) ?? imageModelRetirementNotice(retirement); // SECONDFIRE: image-models
+    const notice = retirementCopy ? (
+      <Notice tone={retirement?.retired ? "error" : "warning"} className="mb-4">
+        {retirementCopy}
+      </Notice>
+    ) : null;
     if (role === "image" && image.connection) {
       const choice = image.choice;
       return (
-        <SettingsGroup key={role} title={titles[role]} className="mb-8">
-          <form
-            className="grid gap-3 p-3"
-            onSubmit={(event) => {
-              event.preventDefault();
-              if (choice && !save.pending) save.run({ role, option: choice });
-            }}
-          >
-            <Label htmlFor="custom-image-model">{t`Model ID for ${image.connection.connectionLabel}`}</Label>
-            <Input
-              id="custom-image-model"
-              autoFocus
-              maxLength={200}
-              autoComplete="off"
-              value={image.modelId}
-              onChange={(event) => image.setModelId(event.target.value)}
-              disabled={save.pending}
-            />
-            <div className="flex justify-end gap-2">
-              <Button type="button" variant="ghost" disabled={save.pending} onClick={image.close}>
-                <Trans>Cancel</Trans>
-              </Button>
-              <Button type="submit" disabled={!choice || save.pending}>
-                <Trans>Save</Trans>
-              </Button>
-            </div>
-          </form>
-        </SettingsGroup>
+        <div key={role}>
+          {notice}
+          <SettingsGroup title={titles[role]} className="mb-8">
+            <form
+              className="grid gap-3 p-3"
+              onSubmit={(event) => {
+                event.preventDefault();
+                if (choice && !save.pending) save.run({ role, option: choice });
+              }}
+            >
+              <Label htmlFor="custom-image-model">{t`Model ID for ${image.connection.connectionLabel}`}</Label>
+              <Input
+                id="custom-image-model"
+                autoFocus
+                maxLength={200}
+                autoComplete="off"
+                value={image.modelId}
+                onChange={(event) => image.setModelId(event.target.value)}
+                disabled={save.pending}
+              />
+              <div className="flex justify-end gap-2">
+                <Button type="button" variant="ghost" disabled={save.pending} onClick={image.close}>
+                  <Trans>Cancel</Trans>
+                </Button>
+                <Button type="submit" disabled={!choice || save.pending}>
+                  <Trans>Save</Trans>
+                </Button>
+              </div>
+            </form>
+          </SettingsGroup>
+        </div>
       );
     }
     return (
-      <SettingsGroup
-        key={role}
-        as="ol"
-        title={titles[role]}
-        className="mb-8"
-        data-testid={`model-role-${role}`}
-      >
+      <div key={role}>
+        {notice}
+        <SettingsGroup
+          as="ol"
+          title={titles[role]}
+          className="mb-8"
+          data-testid={`model-role-${role}`}
+        >
         <li className="flex min-h-[52px] items-center gap-2.5 py-2 ps-3 pe-2">
           <RoleModelPicker
             trigger={rolePickerTrigger(shown?.label ?? emptyLabel, shown?.connectionLabel)}
@@ -202,7 +223,8 @@ export function MediaModelSettings({
             </DropdownMenu>
           ) : null}
         </li>
-      </SettingsGroup>
+        </SettingsGroup>
+      </div>
     );
   });
 }
