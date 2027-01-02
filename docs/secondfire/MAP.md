@@ -3582,7 +3582,7 @@ Whoever prepares an update can repeat locally the cases for permissions, models,
 ### Upstream hooks
 
 - `packages/adapters/src/computers/computer-idle-policy.ts` and `packages/adapters/src/mcp/oauth/mcp-oauth-reuse.ts` — Name the result types that the web type check cannot print on its own.
-- `apps/api/src/email/model-connection-email.postgres.test.ts` — Compares each queued mail with the plan period start, so a slow database does not look like a late mail.
+- `apps/api/src/email/model-connection-email.postgres.test.ts` — Compares each queued mail with the plan period start. The comparison is more precise, and the origin of the failures remains to be confirmed.
 
 ## `nightly-database` — Every database suite at night
 
