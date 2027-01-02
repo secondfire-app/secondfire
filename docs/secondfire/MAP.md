@@ -805,7 +805,7 @@ The Debian 13 agent computer starts XFCE on the first display and on additional 
 
 **Names before the rename.** Computers and servers from before the `secondfire-desktop` rename keep working with the current ones in both directions. The image links the former `/opt` folder and commands to the current ones. The runtime files in `/tmp` stay in one real folder under the former name, because older releases create it at any moment; the current name is always a link to it. Server and image run the same steps, keep the folder private to the desktop user, and refuse a second real folder, another user's folder or a link that points elsewhere, leaving the files as found. A refused folder ends the command that met it, on any display, and stops the image's boot. Restarting keeps the folder; removing the container and creating it again clears it and keeps the home. The image still starts under its former command name, which older servers look for on exe.dev. The supervisor writes the control token under both Docker labels, reads either, and refuses a computer whose two labels differ. The home keeps its existing saved-name files: both names are read, an existing file is updated in place and nothing is copied. Panel launchers and the previous default wallpaper are translated inside the session, so the stored profile still opens on the former image. Roll back the image and the server together, after closing open controls: the former server does not recognize a viewer or terminal started by this release, so on its own it does not guarantee that access closes at once.
 
-**Tests.** Run the supervisor computer spec, image, loopback and focus-or-launch tests. The last runs the Python identity and desktop-theme suite (`test_identity_state.py`), including icon alias resolution at both sizes, profile migration, rollback, user-customization preservation, a virtual environment, and a Git worktree created before each rename. Run the core home alias, Docker sandbox and attachment tests. Build and run the Chromium image with fresh, previous-default, user-customized, and reused volumes. Check a uv tool and managed Python before and after the upgrade and after returning to the former image. Check 2560 × 1600 captures and clicks against the same physical coordinates, Italian dates in Thunar and input through the desktop control endpoint and noVNC on the first and an additional display. Check the menu, Thunar’s sidebar and selections, the GTK file chooser and switching between Thunar and Chromium. Exercise the interactive VNC grant and release. Check that the desktop user can open the Applications menu: the install script restores `/etc/xdg` to 755 after BuildKit creates it with the 644 mode of the upstream `COPY --chmod`.
+**Tests.** Run the supervisor computer spec, image, loopback and focus-or-launch tests. The last runs the Python identity and desktop-theme suite with a separate configuration directory for each temporary home (`test_identity_state.py`), including icon alias resolution at both sizes, profile migration, rollback, user-customization preservation, a virtual environment, and a Git worktree created before each rename. Run the core home alias, Docker sandbox and attachment tests. Build and run the Chromium image with fresh, previous-default, user-customized, and reused volumes. Check a uv tool and managed Python before and after the upgrade and after returning to the former image. Check 2560 × 1600 captures and clicks against the same physical coordinates, Italian dates in Thunar and input through the desktop control endpoint and noVNC on the first and an additional display. Check the menu, Thunar’s sidebar and selections, the GTK file chooser and switching between Thunar and Chromium. Exercise the interactive VNC grant and release. Check that the desktop user can open the Applications menu: the install script restores `/etc/xdg` to 755 after BuildKit creates it with the 644 mode of the upstream `COPY --chmod`.
 
 **Decision.** The `Secondfire` GTK 3 theme inherits Adwaita dark and uses Graphite surfaces with `#4F5BD5` for actions and a lighter focus ring. The panel reserves the clock’s width on the left. The Applications menu reuses its launchers. Image installation expands the bundled Lucide 1.70.0 drawings into regular and symbolic SVGs for GTK, XFCE and GIO. Lucide and Feather notices (ISC and MIT) ship alongside the font license. Thunar and GTK file choosers fit the 2× display by default. Labelled tasks and the Alt+Tab list use titles because X11 clients can supply their own full-color icons. The `Secondfire` xfwm4 theme uses a fixed window menu glyph and 2× circular window controls. Inter (SIL OFL 1.1, license installed under `/usr/share/doc/secondfire-desktop/licenses/`) serves as the desktop UI font, and the approved static 2560 × 1600 Graphite dark wallpaper ships directly at `/opt/secondfire-desktop/wallpaper.png`. Share startup and appearance across displays. Keep X11, Xvfb, x11vnc and noVNC. Start XFCE without compositing, animations, a screen locker or a notification daemon. Set Italian messages and dates for graphical apps and keep machine-readable locale categories on `C.UTF-8`. Preserve the browser's independently configured locale. Use the stable mount for uv and npm install paths. Docker creates former home links with a narrowly scoped privileged command. Shells and graphical apps use the configured home. The control token lives in Docker metadata read by the supervisor. The guest verifies it against a digest.
 
@@ -819,7 +819,7 @@ On phones, Take control uses its intrinsic width beside the status. The primary 
 
 ### Secondfire files
 
-- `packages/core/src/node/secondfire-desktop.test-support.ts` — Runs the image directory setup in a private test folder, including both names used by process matchers.
+- `packages/core/src/node/secondfire-desktop.test-support.ts` — Runs the image directory setup in a private test folder, including both names used by process matchers. Scope the process list to the test's own children for stubbed screen leases and profile shutdown. The latter still discovers real child processes, including helpers and renderers.
 - `packages/core/src/skills/secondfire-screen-coordinates.ts`
 - `packages/adapters/src/computers/screens/secondfire-model-screen.ts`
 - `packages/adapters/src/computers/screens/secondfire-model-screen.test.ts`
@@ -3628,13 +3628,15 @@ Whoever prepares an update can repeat locally the cases for permissions, models,
 
 ## `nightly-database` — Every database suite at night
 
+The existing nightly caller also starts an independent job for every suite in the Vitest `processes` project. A change to that job, its tools or the list runs the whole group on the pull request. The job reports an annotation and summary on failure and stays red. This keeps the targeted approval checks on ordinary pull requests. The two runner fleets and the nightly run share the same verified tools. Each pull request keeps its affected package list and only prepares the tools those packages require. The full run uses both tools.
+
 Changes to the Pilot, Play trial-owner and onboarding email regression suites also trigger the database run on pull requests. The Pilot exercises lists through the current collection routes and tools. Store tests use the upstream expectations for legacy Play purchases without included monthly credits.
 
 A pull request runs only the PostgreSQL suites whose name contains `secondfire-`. The upstream suites were never run on our rules, so a change of ours that broke them stayed unseen. This run takes all of them, on a database made as in production, and is separate from the pull request checks.
 
 The run is red for a new failure, for a file that fails outside its tests, for a skipped suite without a reason and for a list entry whose file is gone. An error of Vitest itself, such as one while the run closes, is red even next to a known failure. The accepted cases are in `packages/testkit/src/cli/secondfire-known-suites.json`, each with why; one that passes again must leave the list, or it would hide the next failure. Every PostgreSQL run, also on pull requests, now lists the skipped suites as warnings. Before, `secondfire-pilot`, `secondfire-johnny`, `secondfire-memory-insiders` and `secondfire-restricted-previews` read as passed there without running. At night they run in a job of their own, with `SECONDFIRE_PILOT_VERIFY=1` and a database owner that is not a superuser, as they require. That job accepts no known case (`SECONDFIRE_KNOWN_SUITES=none`), so a skipped test there is red.
 
-**Activation.** GitHub starts scheduled workflows only from the default branch, which holds only the project page. The schedule is this file on `main`, added once by the owner:
+**Activation.** The schedule on `main` calls the workflow on the active product line. Both jobs use that same schedule.
 
 ```yaml
 name: Secondfire nightly database
@@ -3649,15 +3651,17 @@ jobs:
     uses: secondfire-app/secondfire/.github/workflows/secondfire-nightly-database.yml@secondfire/linea-attiva
 ```
 
-Until then the suites run only on pull requests that change the run itself. Locally: `SECONDFIRE_KNOWN_SUITES=1 pnpm test:integration`, with Docker.
+Run the database suites locally with Docker and `SECONDFIRE_KNOWN_SUITES=1 pnpm test:integration`.
 
 **Migrations.** None.
 
-**Tests.** `pnpm exec vitest run packages/testkit/src/cli/secondfire-suite`.
+**Tests.** `pnpm exec vitest run packages/testkit/src/cli/secondfire-suite` and `pnpm exec vitest run --project processes --maxWorkers=4`.
 
 ### Secondfire files
 
 - `.github/workflows/secondfire-nightly-database.yml`
+- `.github/workflows/secondfire-nightly-processes.yml` — Run all process suites on the active line at night.
+- `.github/actions/secondfire-process-tools/action.yml` — Use the verified versions of age and Deno in the runner's temporary directory.
 - `packages/db/src/database/secondfire-row-security.postgres.test.ts` — The upstream promises about row security, for our tables, policies and functions, and for our policies on upstream tables.
 - `packages/testkit/src/cli/secondfire-known-suites.json`
 - `packages/testkit/src/cli/secondfire-suite-report.ts`
@@ -3667,6 +3671,7 @@ Until then the suites run only on pull requests that change the run itself. Loca
 
 ### Upstream hooks
 
+- `.github/workflows/test-suites.yml` and `.depot/workflows/test-suites.yml` — Reuse the process test tools in both copies. Keep the two files identical.
 - `packages/testkit/src/cli/harness.ts` — Adds the reporter to the PostgreSQL run and reads its verdict. Applies our migrations with the upstream ones.
 - `vitest.config.ts` — Give every restricted-owner suite an isolated worker and a fresh database copy. This role cannot disable triggers to reset a shared database.
 - `.github/actions/start-postgres/action.yml` — Makes the saved test schema again when one of our migrations changes.

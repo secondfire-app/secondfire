@@ -50,7 +50,7 @@ import {
   terminalCommand,
 } from "./desktop-runtime.js";
 // SECONDFIRE: agent-desktop
-import { desktopFixture } from "./secondfire-desktop.test-support.js";
+import { desktopFixture, lifecycleProcesses } from "./secondfire-desktop.test-support.js";
 import { DESKTOP_ROOT_SCRIPT } from "./secondfire-desktop-root.js"; // SECONDFIRE: agent-desktop
 
 const JOINED_COMMAND = `import os, time
@@ -117,7 +117,7 @@ function fixture() {
           // Lifecycle processes are stubbed here; the opt-in Docker smoke runs the real commands.
           "flock() { :; }",
           `bash() { return ${failLifecycle ? 1 : 0}; }`,
-          script
+          lifecycleProcesses(script, [])
             // SECONDFIRE: agent-desktop
             .replaceAll("/tmp/secondfire-desktop/desktop-assignments", root)
             .replaceAll(DESKTOP_ROOT_SCRIPT, "")
@@ -1308,7 +1308,8 @@ printf 'run:2\\n4242\\ndata:application/x-ns-proxy-autoconfig;base64,QQ==\\ninst
           .replaceAll(DESKTOP_ROOT_SCRIPT, "")
           .replaceAll("/tmp/secondfire-desktop", path.join(root, "runtime"));
         waitForReady(joinedReady);
-        const result = spawnSync("bash", ["-eu", "-c", command], {
+        // SECONDFIRE: agent-desktop
+        const result = spawnSync("bash", ["-eu", "-c", lifecycleProcesses(command, children)], {
           encoding: "utf8",
           timeout: 20_000,
           env: {
