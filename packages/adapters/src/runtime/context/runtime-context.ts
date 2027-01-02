@@ -2,7 +2,8 @@ import { createHash, randomBytes } from "node:crypto";
 import type { Api, Context, Message, Model } from "@earendil-works/pi-ai";
 import type { AdapterContext, AgentRunRequest, AgentUsage } from "@secondfire/adapter-kit";
 import { DEFAULT_CONTEXT_STRATEGY } from "@secondfire/adapter-kit";
-import { getLogger } from "@secondfire/logging";
+import { getLogger } from "@secondfire/logging"; // SECONDFIRE: model-catalog
+import { inputCeilingReserve as astraCap } from "../pi/models/secondfire-astra-input.js";
 import {
   effectiveContextWindow,
   effectiveOutputReserve,
@@ -793,8 +794,8 @@ export function createRuntimeContextPolicy(
      */
     prepareContext(ctx: Context, model: Model<Api>, maxOutputTokens?: number): Context {
       // Sizes hold for one call's instructions and tools; the caller may grow its array later.
-      sizes = new WeakMap();
-      const reserve = maxOutputTokens ?? outputReserve(model);
+      sizes = new WeakMap(); // SECONDFIRE: model-catalog
+      const reserve = astraCap(model, windowOf(model), maxOutputTokens ?? outputReserve(model));
       let built = rebuild(ctx, model, reserve);
       const head = createHash("sha256")
         .update(JSON.stringify([ctx.systemPrompt ?? "", ctx.tools ?? []]))
@@ -988,9 +989,9 @@ export function createRuntimeContextPolicy(
       return makeTurnCache(request, lastRequest, sent, hash, shortenedResults.values());
     },
     remainingInputTokens(model: Model<Api>, outputTokens?: number) {
-      return decision
-        ? windowOf(model) - (outputTokens ?? outputReserve(model)) - decision.estimatedInputTokens
-        : 0;
+      // SECONDFIRE: model-catalog
+      const reserve = astraCap(model, windowOf(model), outputTokens ?? outputReserve(model));
+      return decision ? windowOf(model) - reserve - decision.estimatedInputTokens : 0;
     },
     getDecision(): RuntimeContextDecision | undefined {
       return decision ? { ...decision } : undefined;

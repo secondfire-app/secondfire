@@ -3597,6 +3597,7 @@ Whoever prepares an update can repeat locally the cases for permissions, models,
 ### Upstream hooks
 
 - `packages/adapters/src/computers/computer-idle-policy.ts` and `packages/adapters/src/mcp/oauth/mcp-oauth-reuse.ts` — Name the result types that the web type check cannot print on its own.
+- `apps/api/src/email/model-connection-email.postgres.test.ts` — Compares each queued mail with the plan period start. The comparison is more precise, and the origin of the failures remains to be confirmed.
 
 ## `nightly-database` — Every database suite at night
 
@@ -4177,9 +4178,9 @@ Pi 1.12.0 supplies current chat models. Existing choices keep their model, endpo
 
 **Migrations.** None.
 
-**Tests.** `pnpm exec vitest run secondfire-catalog.test.ts secondfire-gemini-cache-write.test.ts pi-current-models.test.ts pi-model-compat.test.ts computer-model-settings.test.ts model-provider-conformance.test.ts run-error.test.ts`.
+**Tests.** `pnpm exec vitest run secondfire-catalog.test.ts secondfire-gemini-cache-write.test.ts secondfire-astra-input.test.ts pi-current-models.test.ts pi-model-compat.test.ts computer-model-settings.test.ts model-provider-conformance.test.ts run-error.test.ts`.
 
-**Decision.** Keep 74 retired chat cards from Pi 1.7.0 and 1.11.0. Compare `dist/providers/data` by provider and ID with the new npm archive. Keep exact cards missing from the new version and remove any that return, including OpenRouter’s Particle 1 Free in 1.12.0. Retain the OpenAI API context window and supported Astra efforts. Google Flash and Robotics standard rates change on January 1, 2027. Count 3.5 Flash at the 3.6 Flash rate because Google routes the old ID there. Keep sending the saved ID. From January 12, 2027 at midnight UTC, our choice because Google names the day only, Gemini 4 Hydrogen, Helium, Neon, Carbon, and Argon on Google bill cache writes at 1.25× the standard input rate. On Vertex that rate applies only to Hydrogen, Helium, and Neon. Carbon and Argon on Vertex stay at the input rate. Reads stay at 0.05× and storage stays free. A prompt under 4,096 tokens, and the trailing 2,050 tokens of a longer prompt, stay at the input rate. The 2,050-token window is taken from the Gemini API guide. Those write tokens are removed from input, so they are counted once. The write rate is taken from the input rate when the call is counted, including a card copied before the boundary. Other models keep their prices.
+**Decision.** Keep 74 retired chat cards from Pi 1.7.0 and 1.11.0. Compare `dist/providers/data` by provider and ID with the new npm archive. Keep exact cards missing from the new version and remove any that return, including OpenRouter’s Particle 1 Free in 1.12.0. Retain the OpenAI API context window and supported Astra efforts. Google Flash and Robotics standard rates change on January 1, 2027. Count 3.5 Flash at the 3.6 Flash rate because Google routes the old ID there. Keep sending the saved ID. From January 12, 2027 at midnight UTC, our choice because Google names the day only, Gemini 4 Hydrogen, Helium, Neon, Carbon, and Argon on Google bill cache writes at 1.25× the standard input rate. On Vertex that rate applies only to Hydrogen, Helium, and Neon. Carbon and Argon on Vertex stay at the input rate. Reads stay at 0.05× and storage stays free. A prompt under 4,096 tokens, and the trailing 2,050 tokens of a longer prompt, stay at the input rate. The 2,050-token window is taken from the Gemini API guide. Those write tokens are removed from input, so they are counted once. The write rate is taken from the input rate when the call is counted, including a card copied before the boundary. Other models keep their prices. GPT-6.3 Astra on an OpenAI API key accepts 922,000 input tokens. The published window stays 1,050,000. Context is reduced once estimated input would pass 922,000, even when the caller reserves fewer than 128,000 output tokens. That figure is the maximum input on the OpenAI model page. ChatGPT sign-in and every other model keep their own window.
 
 ### Secondfire files
 
@@ -4192,12 +4193,15 @@ Pi 1.12.0 supplies current chat models. Existing choices keep their model, endpo
 - `packages/adapters/src/runtime/pi/models/secondfire-catalog.test.ts`
 - `packages/adapters/src/runtime/pi/models/secondfire-gemini-cache-write.ts`
 - `packages/adapters/src/runtime/pi/models/secondfire-gemini-cache-write.test.ts`
+- `packages/adapters/src/runtime/pi/models/secondfire-astra-input.ts`
+- `packages/adapters/src/runtime/pi/models/secondfire-astra-input.test.ts`
 - `packages/adapters/src/runtime/pi/models/secondfire-saved-models.json`
 
 ### Upstream hooks
 
 - `packages/adapters/src/runtime/pi/models/pi-model-compat.ts` and `packages/adapters/src/runtime/pi/models/pi-models.ts` — Share corrections between runtime and catalog and hide retired choices. `pi-model-compat.ts` also drops upstream's Claude 5.6 stand-in cards, because Pi 1.11.0 ships native ones, along with their test. It applies the Gemini 4 cache write rate after those copies.
 - `packages/adapters/src/runtime/pi/usage/pi-usage.ts` — Count Gemini 4 cache writes once, from the uncached prompt, and reprice that call from the input rate, including the saved price snapshot.
+- `packages/adapters/src/runtime/context/runtime-context.ts` — Keep GPT-6.3 Astra on an OpenAI API key inside 922,000 input tokens when choosing what to send. The completion limit sent to the provider is unchanged.
 - `packages/adapters/src/models/model-provider-registry.ts` — Recommend the dated DeepSeek Flash card on Baseten.
 - `packages/adapters/src/runtime/pi/pi-runtime.ts`, `packages/core/src/runs/run-error.ts` and `packages/i18n/src/run-error.ts` — Fail an unresolved request and translate its recovery message using the Italian translation overlay.
 - `packages/adapters/src/runtime/pi/pi-runtime-history-wire.test.ts`, `packages/adapters/src/runtime/pi/pi-runtime-transcript.test.ts`, `packages/adapters/src/runtime/pi/tools/pi-runtime-computer-wire.test.ts` and `packages/adapters/src/runtime/pi/models/pi-model-compat.test.ts` — Use current protocol fixtures and check the native catalog.
