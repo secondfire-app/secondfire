@@ -123,9 +123,9 @@ export class OpenRouterMediaGenerationProvider implements MediaGenerationProvide
       offline: false,
       imageEdits: Boolean(options.imageModel),
     };
-    const imageModel = options.imageModel ?? "";
+    const imageModel = options.imageModel ?? ""; // SECONDFIRE: image-models
     this.prices = {
-      imageMicros: IMAGE_MICROS.get(imageModel) ?? UNKNOWN_MODEL_PRICES.imageMicros,
+      imageMicros: IMAGE_MICROS.get(imageModel) ?? UNKNOWN_MODEL_PRICES.imageMicros, // SECONDFIRE: image-models
       videoMicros: VIDEO_MICROS.get(options.videoModel ?? "") ?? UNKNOWN_MODEL_PRICES.videoMicros,
       ...(openAIImageHoldMicros(imageModel) === undefined
         ? {}
