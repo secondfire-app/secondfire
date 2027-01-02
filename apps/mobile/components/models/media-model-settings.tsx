@@ -134,7 +134,7 @@ export function MediaModelSettings({
         footer={
           saving.error && saving.input?.role === role
             ? errorText(saving.error, t`Could not save model`)
-            : retirementCopy
+            : retirementCopy // SECONDFIRE: image-models
         }
       >
         {role === "image" && image.connection ? (

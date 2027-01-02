@@ -72,8 +72,8 @@ export async function openRouterMediaModels(
 ) {
   const models = await openRouterMediaCatalog(kind, fetcher);
   if (kind === "video") return models.filter((model) => model.durations?.includes(VIDEO_SECONDS));
-  // A shutdown id leaves the choices. A saved one stays on the screen that already has it. SECONDFIRE: image-models
-  return models.filter((model) => !retiredOpenAIImageModel(model.id));
+  // A shutdown id leaves the choices. A saved one stays on the screen that already has it.
+  return models.filter((model) => !retiredOpenAIImageModel(model.id)); // SECONDFIRE: image-models
 }
 
 async function readCatalog(kind: "images" | "video", fetcher: typeof fetch) {

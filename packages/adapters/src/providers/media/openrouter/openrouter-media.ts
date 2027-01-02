@@ -54,8 +54,9 @@ const MAX_JSON_BYTES = 100_000;
  * ceiling matches the pinned OpenAI hold. The request itself does not set size or quality:
  * OpenRouter is not given OpenAI's request fields.
  */
+// SECONDFIRE: image-models
 const IMAGE_MICROS = new Map([
-  ["openai/gpt-image-2.6-sunburst", OPENAI_IMAGE_HOLD_MICROS],
+  ["openai/gpt-image-2.6-sunburst", OPENAI_IMAGE_HOLD_MICROS], // SECONDFIRE: image-models
   ["openai/gpt-image-2.6-flare", OPENAI_IMAGE_HOLD_MICROS],
   ["openai/gpt-image-2.5-sunburst", OPENAI_IMAGE_HOLD_MICROS],
   ["openai/gpt-image-2.5-flare", OPENAI_IMAGE_HOLD_MICROS],

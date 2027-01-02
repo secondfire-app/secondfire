@@ -33,8 +33,9 @@ const API = "https://api.openai.com/v1";
  * prompt cap at the text rate. Models without token usage keep their image price.
  * https://developers.openai.com/api/docs/guides/image-generation#calculating-costs
  */
+// SECONDFIRE: image-models
 const TOKEN_26 = {
-  imageMicros: OPENAI_IMAGE_HOLD_MICROS,
+  imageMicros: OPENAI_IMAGE_HOLD_MICROS, // SECONDFIRE: image-models
   textToken: 5,
   imageToken: 8,
   outputToken: 30,
@@ -43,7 +44,7 @@ const MODELS = new Map<
   string,
   { imageMicros: number; textToken?: number; imageToken?: number; outputToken?: number }
 >([
-  ["gpt-image-2.6-sunburst", TOKEN_26],
+  ["gpt-image-2.6-sunburst", TOKEN_26], // SECONDFIRE: image-models
   ["gpt-image-2.6-flare", TOKEN_26],
   ["gpt-image-2.5-sunburst", TOKEN_26],
   ["gpt-image-2.5-flare", TOKEN_26],
@@ -61,10 +62,10 @@ export const OPENAI_IMAGE_MODELS = [
   { id: "gpt-image-2.6-flare", label: "GPT Image 2.6 Flare" },
   { id: "gpt-image-2.5-sunburst", label: "GPT Image 2.5 Sunburst" },
   { id: "gpt-image-2.5-flare", label: "GPT Image 2.5 Flare" },
-  { id: "gpt-image-2", label: "GPT Image 2" },
+  { id: "gpt-image-2", label: "GPT Image 2" }, // SECONDFIRE: image-models
 ] as const;
 
-/** Models still offered. A shutdown id drops out of the list and stays only where it was saved. */
+/** Models still offered. A shutdown id drops out of the list and stays only where it was saved. */ // SECONDFIRE: image-models
 export function openAIImageModels(now = Date.now()) {
   return OPENAI_IMAGE_MODELS.filter((model) => !retiredOpenAIImageModel(model.id, now));
 }
@@ -126,7 +127,7 @@ export class OpenAIMediaGenerationProvider implements MediaGenerationProvider {
       {
         ...this.options,
         endpoint: `${this.baseUrl}/images/${images.length ? "edits" : "generations"}`,
-        model,
+        model, // SECONDFIRE: image-models
         prompt: input.prompt,
         ...(shape || images.length
           ? {

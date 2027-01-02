@@ -60,7 +60,8 @@ async function offeredModels(
     return { models: [], accepts: (id) => Boolean(id.trim()) && !/\p{Cc}/u.test(id) };
   const read = await bestEffort(`read the ${role} model catalog`, list.models());
   const listed = read?.some((model) => model.id === list.defaultModel.id);
-  // A retired default stays what an unsaved choice already runs, but it is not offered again. SECONDFIRE: image-models
+  // A retired default stays what an unsaved choice already runs, but it is not offered again.
+  // SECONDFIRE: image-models
   const models =
     listed || !read || retiredOpenAIImageModel(list.defaultModel.id)
       ? (read ?? [list.defaultModel])

@@ -118,6 +118,7 @@ export function MediaModelSettings({
       const choice = image.choice;
       return (
         <div key={role}>
+          {/* SECONDFIRE: image-models */}
           {notice}
           <SettingsGroup title={titles[role]} className="mb-8">
             <form
@@ -152,6 +153,7 @@ export function MediaModelSettings({
     }
     return (
       <div key={role}>
+        {/* SECONDFIRE: image-models */}
         {notice}
         <SettingsGroup
           as="ol"
@@ -177,6 +179,7 @@ export function MediaModelSettings({
               providers={[]}
               disabled={save.pending}
               onPick={(picked) => {
+                // SECONDFIRE: image-models
                 if (!picked) {
                   save.run({ role, option: null });
                   return;
@@ -185,6 +188,7 @@ export function MediaModelSettings({
                   image.edit(picked.credentialId);
                   return;
                 }
+                // SECONDFIRE: image-models
                 const option = view.options.find(
                   (entry) =>
                     entry.credentialId === picked.credentialId && entry.modelId === picked.id,
@@ -209,6 +213,7 @@ export function MediaModelSettings({
                   <MoreHorizontal />
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end" className="min-w-[200px]">
+                  {/* SECONDFIRE: image-models */}
                   <DropdownMenuItem
                     variant="destructive"
                     onClick={() => save.run({ role, option: null })}
