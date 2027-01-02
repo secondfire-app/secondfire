@@ -51,20 +51,32 @@ const DROP = "20260202000000_drop_old_choice";
 const after = (name, sql) => ({ ...FIRST, [`20260301000000_${name}`]: sql });
 
 const part = process.argv[2];
-const drops = part === "drops" || part === "kept" || part === "kept-six";
+const creditListener = (target) =>
+  JSON.stringify(
+    part === "credit-return"
+      ? [
+          "perl",
+          "-MIO::Socket::INET",
+          "-e",
+          "my $server = IO::Socket::INET->new(LocalPort => $ARGV[0], Listen => 8, ReuseAddr => 1) or die $!; while (my $client = $server->accept()) { close $client; }",
+          String(target),
+        ]
+      : ["sleep", "infinity"],
+  ).replaceAll("$", () => "$$");
+const sixWaiting = part === "kept-six" || part === "credit-return";
+const drops = part === "drops" || part === "kept" || sixWaiting;
 function releases() {
   const { folders, install } = migrationFiles();
-  const { known, done } = releaseMigrations(
-    folders,
-    part === "kept-six" ? KEPT_WAITING : undefined,
-  );
+  const { known, done } = releaseMigrations(folders, sixWaiting ? KEPT_WAITING : undefined);
   const migrations = (names) =>
     Object.fromEntries(names.map((name) => [name, readFileSync(folders.get(name), "utf8")]));
   const release = migrations(known);
+  const next = { migrations: migrations([...folders.keys()]) };
   return {
     first: { migrations: release, seed: install(done), deployed: done.join(",") },
     second: { migrations: release, api: "echo patch" },
-    third: { migrations: migrations([...folders.keys()]) },
+    third: next,
+    ...(part === "credit-return" && { sick: { ...next, api: "exit 7" } }),
   };
 }
 
@@ -231,6 +243,7 @@ services:
     depends_on: { api: { condition: service_healthy } }
   caddy:
     <<: *app
+    command: ${creditListener(80)}
     ports: ["127.0.0.1:${port}:80"]
     networks: { edge: { aliases: [stack-caddy] } }
   model: { <<: *app }
@@ -250,7 +263,7 @@ services:
   door:
     image: ${helperImage}
     container_name: ${id}-door
-    command: [sleep, infinity]
+    command: ${creditListener(8080)}
     init: true
     ports: ["127.0.0.1:${port + 1}:8080"]
     volumes: ["./Caddyfile:/Caddyfile:ro", "\${SECONDFIRE_SITE_DIR:-./public}:/srv/static:ro"]

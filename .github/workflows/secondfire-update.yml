@@ -53,6 +53,7 @@ jobs:
           - drops
           - kept
           - kept-six
+          - credit-return
           - no-return
           - failures
           - apply-1

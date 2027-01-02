@@ -27,6 +27,11 @@ import {
 import { registerCallPushToken } from "../notifications/push";
 import { loadDeviceVoiceEnabled } from "../voice/device-voice";
 import {
+  confirmRealtimeMicrophone,
+  offlineCallLanguage,
+  readOfflineDictation,
+} from "../voice/secondfire-dictation-choice"; // SECONDFIRE: local-voice
+import {
   autoLanguageNeedsTranscription,
   setupWithCallAutoLanguage,
 } from "./call-language-preference";
@@ -342,12 +347,13 @@ export async function respondToMobileCall(call: IncomingBotCall, action: "answer
               call.threadId,
             )
           : undefined;
+      const offlineLanguage = await offlineCallLanguage(await readOfflineDictation()); // SECONDFIRE: local-voice
       const {
         autoLanguage,
         autoLanguageChoices,
         result: [voice, deviceVoice],
       } = localCall?.localOnly // SECONDFIRE: local-voice
-        ? await localIncomingVoice()
+        ? await localIncomingVoice(offlineLanguage)
         : await setupWithCallAutoLanguage(() =>
             Promise.all([
               rpc("voice/status", {}, { requestContext: context }),
@@ -355,7 +361,11 @@ export async function respondToMobileCall(call: IncomingBotCall, action: "answer
             ]),
           );
       const realtime = !deviceVoice && voice.realtime === true;
-      if (autoLanguage && !voice.transcribe && !realtime)
+      if (offlineLanguage && realtime) {
+        await appOnScreen(call.incomingCall.expiresAt);
+        if (!(await confirmRealtimeMicrophone())) return;
+      }
+      if (!offlineLanguage && autoLanguage && !voice.transcribe && !realtime)
         throw new Error(autoLanguageNeedsTranscription());
       if (!voice.ready && !deviceVoice) throw new Error(t`Add a voice provider in Voice settings.`);
       // SECONDFIRE: local-voice
@@ -403,8 +413,10 @@ export async function respondToMobileCall(call: IncomingBotCall, action: "answer
         botName: call.name,
         botColor: call.color,
         botAvatarSet: call.avatarSet,
+        offlineLanguage, // SECONDFIRE: local-voice
         transcribe: voice.transcribe,
         realtime,
+        realtimeMicrophoneAllowed: offlineLanguage && realtime ? true : undefined, // SECONDFIRE: local-voice
         realtimeOnly: voice.realtimeOnly,
         autoLanguage,
         autoLanguageChoices,

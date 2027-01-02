@@ -263,6 +263,8 @@ export { configuredBillingProviders } from "./providers/billing/configured.js";
 export { GooglePlayBillingProvider } from "./providers/billing/google-play/google-play-billing.js";
 export { GooglePlayEmulator } from "./providers/billing/google-play/google-play-emulator.js";
 export * from "./providers/billing/stripe/stripe-billing.js";
+// SECONDFIRE: blocked-trial
+
 export * from "./providers/cloud-agent/cursor/cursor-cloud-agent.js";
 export { T3CodeConnections } from "./providers/cloud-agent/t3code/t3code-connections.js";
 export {
@@ -419,6 +421,7 @@ export type {
   PiOAuthMeasure,
   PiOAuthPending,
 } from "./runtime/pi/models/pi-oauth-ended.js";
+export { createModelOAuthLogin } from "./runtime/pi/models/pi-oauth-login.js";
 export * from "./runtime/pi/models/pi-openai-compatible-provider.js";
 // SECONDFIRE: auto-models
 export {

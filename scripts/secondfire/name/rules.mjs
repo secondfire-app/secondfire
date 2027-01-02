@@ -194,12 +194,32 @@ const testFile =
 // Use the same compiler API as rename-code.mjs, loaded from this checkout only.
 // Parsing is lazy: most changes are imports or prose and need no syntax tree.
 const script = /\.[cm]?[jt]sx?$/;
-const requireMobile = createRequire(new URL("../../../apps/mobile/package.json", import.meta.url));
+// TypeScript 7, used by the phone app, no longer exports the compiler API. The website still
+// pins TypeScript 6, which can tell a real comment from a line that only looks like one.
+let typescript;
+function compilerApi() {
+  if (typescript) return typescript;
+  const hosts = ["../../../apps/www/package.json", "../../../apps/mobile/package.json"];
+  for (const host of hosts) {
+    try {
+      const ts = createRequire(new URL(host, import.meta.url))("typescript");
+      if (typeof ts?.createSourceFile === "function") {
+        typescript = ts;
+        return ts;
+      }
+    } catch {
+      // Try the next workspace that still ships the compiler API.
+    }
+  }
+  throw new Error(
+    "The TypeScript compiler API is missing. The website package must keep TypeScript 6.",
+  );
+}
 
 function context(file, text) {
   let parsed;
   function syntax() {
-    const ts = requireMobile("typescript");
+    const ts = compilerApi();
     parsed ??= ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true);
     return ts;
   }

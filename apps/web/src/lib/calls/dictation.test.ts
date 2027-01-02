@@ -20,6 +20,8 @@ vi.mock("./voice-consent.js", () => ({
   invalidateVoiceConsent: vi.fn(),
 }));
 
+beforeEach(() => vi.stubGlobal("localStorage", { getItem: () => null })); // SECONDFIRE: local-voice
+
 afterEach(() => {
   vi.unstubAllGlobals();
   vi.restoreAllMocks();

@@ -47,6 +47,7 @@ import { EmailApprovalDetail } from "../../components/thread/email-approval-deta
 import { EmptyState } from "../../components/ui/empty-state";
 import { LoadFailure } from "../../components/ui/load-failure";
 import { LoadingIndicator } from "../../components/ui/loading-indicator";
+import { WorkspaceAppIllustration } from "../../components/ui/workspace-app-illustration";
 import { useSpaceChanges } from "../../lib/api/roster-signals";
 import { errorText } from "../../lib/api/user-error";
 import { useSideInsets } from "../../lib/layout/side-insets";
@@ -183,11 +184,12 @@ export default function DashboardScreen() {
         />
       ) : items.length === 0 ? (
         <EmptyState
+          media={<WorkspaceAppIllustration app="dashboard" />}
           title={status === "pending" ? t`All caught up` : t`No resolved cards yet`}
           message={
             status === "pending"
-              ? t`Pending approval cards from your bots will appear here.`
-              : t`Cards you approve or answer will appear here.`
+              ? t`Nothing waiting on you. Bot approvals and questions will land here.`
+              : t`Cards you approve, answer, or dismiss will show up here.`
           }
         />
       ) : (
@@ -465,7 +467,7 @@ function MobileDashboardCard({
   const block = readableMarkdownAsk(item.block); // SECONDFIRE: reversing-marks
 
   if (block.kind === "choice") {
-    return <ChoiceCard botId={botId} block={block} onDismissed={() => void onDone()} />;
+    return <ChoiceCard botId={botId} block={block} onDone={onDone} />;
   }
   if (block.kind === "mcp_approval") {
     return (

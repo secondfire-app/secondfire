@@ -540,6 +540,9 @@ it("resumes a tool approval on the backup connection selected after overflow", a
     acceptsImages: true,
   });
   fake.stream.mockImplementation((target: Model<"openai-completions">) => respond(target, [click]));
+  f.prisma.user.findUnique.mockResolvedValue({
+    composerModelPicker: false, // SECONDFIRE: model-backup
+  } as never);
   await f.run();
   expect(fake.stream.mock.calls.map((call) => call[2].apiKey)).toEqual(["fixture-key"]);
   const action = f.effects.find((effect) => effect.kind === "browser_act");

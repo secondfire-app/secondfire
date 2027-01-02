@@ -132,7 +132,7 @@
   "apps/web/src/lib/auth/secondfire-web-alias-ui.test.ts": 1,
   "apps/web/src/lib/auth/sign-in-next.test.ts": 2,
   "apps/web/src/lib/calls/call-dictation-secondfire.ts": 1,
-  "apps/web/src/lib/calls/call-session-secondfire.test.ts": 2,
+  "apps/web/src/lib/calls/call-session-secondfire.test.ts": 1,
   "apps/web/src/lib/composer/secondfire-chat-queue.ts": 1,
   "apps/web/src/lib/platform/notification-icon.ts": 1,
   "apps/web/src/lib/platform/secondfire-browser-notice.test.ts": 1,

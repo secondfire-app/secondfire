@@ -161,7 +161,13 @@ async function runWithModel(
       findUnique: vi.fn(async () => ({ id: "member-1" })),
       findMany: vi.fn(async () => [{ userId: "user-1" }]),
     },
-    user: { findUnique: vi.fn(async () => null) },
+    user: {
+      findUnique: vi.fn(async () =>
+        switchModel
+          ? { composerModelPicker: false } // SECONDFIRE: model-backup
+          : null,
+      ),
+    },
     run: {
       findUnique: vi.fn(async () => run),
       findUniqueOrThrow: vi.fn(async (args?: { select?: { prompt?: boolean } }) =>

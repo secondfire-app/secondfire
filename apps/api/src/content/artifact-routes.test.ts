@@ -7,6 +7,11 @@ import type { Actor } from "@secondfire/contracts";
 import type { PrismaClient } from "@secondfire/db";
 import { Hono } from "hono";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import {
+  CHUNKED_UPLOAD_INIT_RATE_LIMIT,
+  CHUNKED_UPLOAD_PART_RATE_LIMIT,
+  sweepExpiredArtifactUploadParts,
+} from "./artifact-chunked-uploads.js";
 import { mountArtifactHttpRoutes } from "./artifact-routes.js";
 import { testWorkFileUploads } from "./secondfire-work-files.test-support.js"; // SECONDFIRE: work-files
 
@@ -48,9 +53,66 @@ function createHarness(maxUploadSizeBytes = 64) {
     createdAt: Date;
   }> = [];
 
+  const uploadPartRows: Array<{
+    id: string;
+    uploadId: string;
+    spaceId: string;
+    userId: string;
+    partNumber: number;
+    storageKey: string;
+    replacedStorageKey: string | null; // SECONDFIRE: upload-quota
+    writingUntil: Date | null;
+    size: number;
+    expiresAt: Date;
+    createdAt: Date;
+  }> = [];
+
+  const matchesUploadPartWhere = (
+    row: (typeof uploadPartRows)[number],
+    where: Record<string, unknown>,
+  ): boolean => {
+    if (Array.isArray(where.OR) && !where.OR.some((clause) => matchesUploadPartWhere(row, clause)))
+      // SECONDFIRE: upload-quota
+      return false;
+    for (const [key, condition] of Object.entries(where)) {
+      if (key === "OR") continue;
+      const value = row[key as keyof typeof row];
+      if (condition instanceof Date) {
+        if (!(value instanceof Date) || value.getTime() !== condition.getTime()) return false;
+      } else if (condition && typeof condition === "object") {
+        if ("in" in condition && !(condition.in as unknown[]).includes(value)) return false;
+        if ("gt" in condition && !(value instanceof Date && value > (condition.gt as Date)))
+          return false;
+        if ("lte" in condition && !(value instanceof Date && value <= (condition.lte as Date)))
+          return false;
+      } else if (value !== condition) return false;
+    }
+    return true;
+  };
+
+  let nextPartId = 0; // SECONDFIRE: upload-quota
+  const matchingParts = (where: Record<string, unknown> = {}) =>
+    uploadPartRows.filter((row) => matchesUploadPartWhere(row, where));
+
   const prisma = {
     $transaction: async <T>(fn: (tx: unknown) => Promise<T>) => fn(prisma),
-    $queryRaw: vi.fn().mockResolvedValue([]),
+    $queryRaw: vi.fn(
+      async (
+        query: TemplateStringsArray, // SECONDFIRE: upload-quota
+      ) =>
+        Array.isArray(query) && query[0]?.includes("artifact_open_upload_bytes")
+          ? [
+              {
+                bytes: BigInt(
+                  matchingParts({
+                    userId: actor.userId,
+                    OR: [{ expiresAt: { gt: new Date() } }, { writingUntil: { gt: new Date() } }],
+                  }).reduce((sum, row) => sum + row.size, 0),
+                ),
+              },
+            ]
+          : [],
+    ),
     $executeRaw: vi.fn().mockResolvedValue(1),
     space: { findUnique: vi.fn().mockResolvedValue({}) },
     spaceMember: {
@@ -110,6 +172,68 @@ function createHarness(maxUploadSizeBytes = 64) {
         return created;
       }),
     },
+    artifactUploadPart: {
+      findUnique: vi.fn(
+        async ({
+          where,
+        }: {
+          where: { uploadId_partNumber: { uploadId: string; partNumber: number } };
+        }) => {
+          const found = uploadPartRows.find(
+            (row) =>
+              row.uploadId === where.uploadId_partNumber.uploadId &&
+              row.partNumber === where.uploadId_partNumber.partNumber,
+          );
+          return found ? { ...found } : null;
+        },
+      ),
+      create: vi.fn(async ({ data }: { data: (typeof uploadPartRows)[number] }) => {
+        // SECONDFIRE: upload-quota
+        const created = {
+          ...data,
+          id: `part-${++nextPartId}`,
+          replacedStorageKey: null,
+          createdAt: new Date(),
+        };
+        uploadPartRows.push(created);
+        return created;
+      }),
+      findMany: vi.fn(async ({ where, take }: { where?: Record<string, unknown>; take?: number }) =>
+        matchingParts(where).slice(0, take),
+      ),
+      findFirst: vi.fn(
+        async ({ where }: { where: Record<string, unknown> }) => matchingParts(where)[0] ?? null,
+      ),
+      count: vi.fn(
+        async ({ where }: { where: Record<string, unknown> }) => matchingParts(where).length,
+      ),
+      aggregate: vi.fn(async ({ where }: { where: Record<string, unknown> }) => ({
+        _sum: { size: matchingParts(where).reduce((sum, row) => sum + row.size, 0) },
+      })),
+      updateMany: vi.fn(
+        async ({
+          where,
+          data,
+        }: {
+          where: Record<string, unknown>; // SECONDFIRE: upload-quota
+          data: Record<string, unknown>;
+        }) => {
+          const matched = matchingParts(where);
+          for (const row of matched) Object.assign(row, data);
+          return { count: matched.length };
+        },
+      ),
+      deleteMany: vi.fn(async ({ where = {} }: { where?: Record<string, unknown> }) => {
+        let count = 0;
+        for (let i = uploadPartRows.length - 1; i >= 0; i -= 1) {
+          if (matchesUploadPartWhere(uploadPartRows[i]!, where)) {
+            uploadPartRows.splice(i, 1);
+            count += 1;
+          }
+        }
+        return { count };
+      }),
+    },
   } as unknown as PrismaClient;
 
   const publishSpaceChange = vi.fn().mockResolvedValue(undefined);
@@ -127,7 +251,7 @@ function createHarness(maxUploadSizeBytes = 64) {
     return { app, root, artifacts };
   };
 
-  return { rows, prisma, publishSpaceChange, setup };
+  return { rows, uploadPartRows, prisma, publishSpaceChange, setup };
 }
 
 describe("artifact streaming HTTP routes", () => {
@@ -374,5 +498,319 @@ describe("artifact streaming HTTP routes", () => {
     // Only the final artifact file remains on disk; all 3 staged parts were deleted.
     const storedFiles = await readdir(path.join(root, "artifacts", "space-1"));
     expect(storedFiles).toHaveLength(1);
+    expect(harness.uploadPartRows).toHaveLength(0);
+  });
+
+  it("rejects unsupported mimeTypes at upload init and enforces per-user rate limits", async () => {
+    const harness = createHarness(64);
+    const { app } = await harness.setup(true);
+
+    const badMime = await app.request(`${ARTIFACT_HTTP_PATH}/uploads`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        botId: "bot-1",
+        name: "payload.bin",
+        mimeType: "application/octet-stream",
+        size: 10,
+      }),
+    });
+    expect(badMime.status).toBe(400);
+
+    vi.mocked(harness.prisma.$queryRaw).mockResolvedValueOnce([
+      { count: CHUNKED_UPLOAD_INIT_RATE_LIMIT.maxRequests + 1 },
+    ]);
+    const limitedInit = await app.request(`${ARTIFACT_HTTP_PATH}/uploads`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        botId: "bot-1",
+        name: "archive.zip",
+        mimeType: "application/zip",
+        size: 10,
+      }),
+    });
+    expect(limitedInit.status).toBe(429);
+
+    const okInit = await app.request(`${ARTIFACT_HTTP_PATH}/uploads`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        botId: "bot-1",
+        name: "archive.zip",
+        mimeType: "application/zip",
+        size: 4,
+      }),
+    });
+    expect(okInit.status).toBe(200);
+    const init = (await okInit.json()) as { uploadId: string; uploadToken: string };
+
+    vi.mocked(harness.prisma.$queryRaw).mockResolvedValueOnce([
+      { count: CHUNKED_UPLOAD_PART_RATE_LIMIT.maxRequests + 1 },
+    ]);
+    const limitedPart = await app.request(
+      `${ARTIFACT_HTTP_PATH}/uploads/${init.uploadId}/parts/1`,
+      {
+        method: "PUT",
+        headers: {
+          "content-type": "application/octet-stream",
+          "x-rakazo-upload-token": init.uploadToken,
+        },
+        body: "abcd",
+      },
+    );
+    expect(limitedPart.status).toBe(429);
+  });
+
+  it("replays a committed receipt and writes no file when a reservation fails", async () => {
+    // SECONDFIRE: upload-quota
+    const harness = createHarness(64);
+    const { app, root } = await harness.setup(true);
+    const initRes = await app.request(`${ARTIFACT_HTTP_PATH}/uploads`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        botId: "bot-1",
+        name: "archive.zip",
+        mimeType: "application/zip",
+        size: 4,
+      }),
+    });
+    const init = (await initRes.json()) as { uploadId: string; uploadToken: string };
+
+    const putPart = (body: string) =>
+      app.request(`${ARTIFACT_HTTP_PATH}/uploads/${init.uploadId}/parts/1`, {
+        method: "PUT",
+        headers: {
+          "content-type": "application/octet-stream",
+          "x-rakazo-upload-token": init.uploadToken,
+        },
+        body,
+      });
+
+    const first = await putPart("aaaa"); // SECONDFIRE: upload-quota
+    expect(first.status).toBe(200);
+    const receipt = await first.json();
+    const firstKey = harness.uploadPartRows[0]?.storageKey;
+    expect(firstKey).toBeTruthy();
+
+    const retry = await putPart("bbbb"); // SECONDFIRE: upload-quota
+    expect(retry.status).toBe(200);
+    expect(await retry.json()).toEqual(receipt);
+    expect(harness.uploadPartRows).toHaveLength(1);
+    expect(harness.uploadPartRows[0]?.storageKey).toBe(firstKey); // SECONDFIRE: upload-quota
+    const filesAfterRetry = await readdir(path.join(root, "artifacts", "space-1"));
+    expect(filesAfterRetry).toHaveLength(1);
+
+    expect(
+      // SECONDFIRE: upload-quota
+      (
+        await app.request(`${ARTIFACT_HTTP_PATH}/uploads/${init.uploadId}`, {
+          method: "DELETE",
+          headers: { "x-rakazo-upload-token": init.uploadToken },
+        })
+      ).status,
+    ).toBe(200);
+    vi.mocked(harness.prisma.artifactUploadPart.create).mockRejectedValueOnce(
+      new Error("db write failed"),
+    );
+    expect((await putPart("cccc")).status).toBe(500);
+    const filesAfterFailure = await readdir(path.join(root, "artifacts", "space-1"));
+    expect(filesAfterFailure).toHaveLength(0); // SECONDFIRE: upload-quota
+  });
+
+  it("cleans up staged parts on terminal /complete failure and on DELETE without receipts", async () => {
+    const harness = createHarness(64);
+    const { app, root } = await harness.setup(true);
+
+    // 1. Terminal /complete failure (e.g. bot deleted / IsolationError) removes staged blobs & rows.
+    const init1 = (await (
+      await app.request(`${ARTIFACT_HTTP_PATH}/uploads`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          botId: "bot-1",
+          name: "doc.txt",
+          mimeType: "text/plain",
+          size: 4,
+        }),
+      })
+    ).json()) as { uploadId: string; uploadToken: string };
+    const part1 = (await (
+      await app.request(`${ARTIFACT_HTTP_PATH}/uploads/${init1.uploadId}/parts/1`, {
+        method: "PUT",
+        headers: {
+          "content-type": "application/octet-stream",
+          "x-rakazo-upload-token": init1.uploadToken,
+        },
+        body: "hola",
+      })
+    ).json()) as { partNumber: number; receipt: string };
+    expect(harness.uploadPartRows).toHaveLength(1);
+
+    vi.mocked(harness.prisma.bot.findFirst).mockResolvedValueOnce(null);
+    const failedComplete = await app.request(
+      `${ARTIFACT_HTTP_PATH}/uploads/${init1.uploadId}/complete`,
+      {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          "x-rakazo-upload-token": init1.uploadToken,
+        },
+        body: JSON.stringify({ parts: [part1] }),
+      },
+    );
+    expect(failedComplete.status).toBe(404);
+    expect(harness.uploadPartRows).toHaveLength(0);
+    expect(await readdir(path.join(root, "artifacts", "space-1"))).toEqual([]);
+
+    // 2. DELETE without receipts still deletes all tracked parts and blobs.
+    const init2 = (await (
+      await app.request(`${ARTIFACT_HTTP_PATH}/uploads`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          botId: "bot-1",
+          name: "doc2.txt",
+          mimeType: "text/plain",
+          size: 8,
+          chunkSize: 4,
+        }),
+      })
+    ).json()) as { uploadId: string; uploadToken: string };
+    for (const partNumber of [1, 2]) {
+      const res = await app.request(
+        `${ARTIFACT_HTTP_PATH}/uploads/${init2.uploadId}/parts/${partNumber}`,
+        {
+          method: "PUT",
+          headers: {
+            "content-type": "application/octet-stream",
+            "x-rakazo-upload-token": init2.uploadToken,
+          },
+          body: "1234",
+        },
+      );
+      expect(res.status).toBe(200);
+    }
+    expect(harness.uploadPartRows).toHaveLength(2);
+    expect(await readdir(path.join(root, "artifacts", "space-1"))).toHaveLength(2);
+
+    const abortRes = await app.request(`${ARTIFACT_HTTP_PATH}/uploads/${init2.uploadId}`, {
+      method: "DELETE",
+      headers: { "x-rakazo-upload-token": init2.uploadToken },
+    });
+    expect(abortRes.status).toBe(200);
+    expect(harness.uploadPartRows).toHaveLength(0);
+    expect(await readdir(path.join(root, "artifacts", "space-1"))).toEqual([]);
+  });
+
+  it("sweeps expired staged upload parts and leaves unexpired parts intact", async () => {
+    const harness = createHarness(64);
+    const { app, root, artifacts } = await harness.setup(true);
+    const init = (await (
+      await app.request(`${ARTIFACT_HTTP_PATH}/uploads`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          botId: "bot-1",
+          name: "doc.txt",
+          mimeType: "text/plain",
+          size: 8,
+          chunkSize: 4,
+        }),
+      })
+    ).json()) as { uploadId: string; uploadToken: string };
+
+    for (const partNumber of [1, 2]) {
+      const res = await app.request(
+        `${ARTIFACT_HTTP_PATH}/uploads/${init.uploadId}/parts/${partNumber}`,
+        {
+          method: "PUT",
+          headers: {
+            "content-type": "application/octet-stream",
+            "x-rakazo-upload-token": init.uploadToken,
+          },
+          body: "1234",
+        },
+      );
+      expect(res.status).toBe(200);
+    }
+    // Mark part 1 as expired, keep part 2 unexpired.
+    harness.uploadPartRows[0]!.expiresAt = new Date(Date.now() - 60_000);
+
+    const removed = await sweepExpiredArtifactUploadParts({
+      prisma: harness.prisma,
+      artifacts,
+    })();
+    expect(removed).toBe(1);
+    expect(harness.uploadPartRows).toHaveLength(1);
+    expect(harness.uploadPartRows[0]?.partNumber).toBe(2);
+    expect(await readdir(path.join(root, "artifacts", "space-1"))).toHaveLength(1);
+  });
+
+  // SECONDFIRE: upload-quota
+  it("rejects a part larger than the agreed size and leaves no file", async () => {
+    const harness = createHarness(64);
+    const { app, root } = await harness.setup(true);
+    const init = (await (
+      await app.request(`${ARTIFACT_HTTP_PATH}/uploads`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          botId: "bot-1",
+          name: "archive.zip",
+          mimeType: "application/zip",
+          size: 4,
+          chunkSize: 4,
+        }),
+      })
+    ).json()) as { uploadId: string; uploadToken: string };
+    const part = await app.request(`${ARTIFACT_HTTP_PATH}/uploads/${init.uploadId}/parts/1`, {
+      method: "PUT",
+      headers: {
+        "content-type": "application/octet-stream",
+        "x-rakazo-upload-token": init.uploadToken,
+      },
+      body: "abcdefgh",
+    });
+    expect(part.status).toBe(413);
+    expect(harness.uploadPartRows).toHaveLength(0);
+    expect(await readdir(path.join(root, "artifacts", "space-1")).catch(() => [])).toEqual([]);
+  });
+
+  // SECONDFIRE: upload-quota
+  it("stops a second upload when the open bytes would pass the person's cap", async () => {
+    const harness = createHarness(6);
+    const { app, root } = await harness.setup(true);
+    const open = async () => {
+      const response = await app.request(`${ARTIFACT_HTTP_PATH}/uploads`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          botId: "bot-1",
+          name: "archive.zip",
+          mimeType: "application/zip",
+          size: 4,
+          chunkSize: 4,
+        }),
+      });
+      return (await response.json()) as { uploadId: string; uploadToken: string };
+    };
+    const first = await open();
+    const put = (upload: { uploadId: string; uploadToken: string }) =>
+      app.request(`${ARTIFACT_HTTP_PATH}/uploads/${upload.uploadId}/parts/1`, {
+        method: "PUT",
+        headers: {
+          "content-type": "application/octet-stream",
+          "x-rakazo-upload-token": upload.uploadToken,
+        },
+        body: "abcd",
+      });
+    expect((await put(first)).status).toBe(200);
+    const second = await open();
+    const refused = await put(second);
+    expect(refused.status).toBe(413);
+    expect(await refused.json()).toEqual({ error: "ATTACHMENT_UPLOAD_OPEN_QUOTA" });
+    expect(await readdir(path.join(root, "artifacts", "space-1"))).toHaveLength(1);
   });
 });

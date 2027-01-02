@@ -70,7 +70,7 @@ export async function resolveLocalCallThread(
 }
 
 /** Returns a clear local-only reason when the phone cannot handle a Restricted call, or null. */
-export async function localCallUnavailableReason(): Promise<string | null> {
+export async function localCallUnavailableReason(offlineLanguage?: string): Promise<string | null> {
   const [{ deviceLanguage, getActiveUiLocale }, { localRecognitionStatus }, { deviceVoices }] =
     await Promise.all([
       import("../i18n/i18n"),
@@ -78,7 +78,7 @@ export async function localCallUnavailableReason(): Promise<string | null> {
       import("../voice/bot-voices"),
     ]);
   const lang = recognitionLocaleTag(getActiveUiLocale(), await deviceLanguage());
-  const status = await localRecognitionStatus(lang);
+  const status = offlineLanguage ? "ready" : await localRecognitionStatus(lang);
   if (status === "missing-language") return localCallLanguageMissing;
   if (status !== "ready") return localCallRecognitionUnavailable;
   try {
@@ -89,8 +89,8 @@ export async function localCallUnavailableReason(): Promise<string | null> {
   return null;
 }
 
-export async function localIncomingVoice() {
-  const reason = await localCallUnavailableReason();
+export async function localIncomingVoice(offlineLanguage?: string) {
+  const reason = await localCallUnavailableReason(offlineLanguage);
   if (reason) throw new Error(reason);
   return {
     autoLanguage: false,

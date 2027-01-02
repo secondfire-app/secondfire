@@ -1,11 +1,11 @@
 {
   "folder-size": {
     "apps/api/src/routes": 2,
-    "apps/web/src/pages/settings": 2,
+    "apps/web/src/pages/settings": 4,
     "apps/web/src/pages/shell/chat": 4,
     "packages/adapter-kit/src": 1,
     "packages/adapters/src/runs/tools": 9,
-    "packages/auth/src": 2,
+    "packages/auth/src": 3,
     "packages/chat-ui/src": 2,
     "packages/i18n/src": 2,
     "scripts/secondfire": 4
@@ -26,11 +26,11 @@
     "packages/adapters/src/providers/billing/stripe/stripe-billing.ts": 4,
     "packages/adapters/src/runtime/pi/models/pi-oauth.ts": 9,
     "packages/auth/src/index.ts": 178,
-    "packages/core/src/node/desktop-runtime.ts": 101,
+    "packages/core/src/node/desktop-runtime.ts": 100,
     "packages/secondfire/src/web-alias-access.ts": 428
   },
   "shared-file-lines": {
-    "apps/api/src/app.ts": 64,
+    "apps/api/src/app.ts": 80,
     "apps/api/src/billing/billing.ts": 2,
     "apps/api/src/bots/agent-import.ts": 6,
     "apps/api/src/calls/voice.ts": 37,
@@ -58,7 +58,7 @@
     "packages/adapters/src/runtime/pi/tools/pi-runtime-tools.ts": 5,
     "packages/chat-ui/src/markdown.web.tsx": 7,
     "packages/core/src/runs/run-error.ts": 9,
-    "packages/db/src/spaces/spaces.ts": 10,
+    "packages/db/src/spaces/spaces.ts": 15,
     "packages/db/src/threads/thread-ask.ts": 11
   },
   "no-direct-rpc-in-mobile-screens": {

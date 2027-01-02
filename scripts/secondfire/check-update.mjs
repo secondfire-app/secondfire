@@ -7,6 +7,7 @@ import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { chmodSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync } from "node:fs";
 import { setTimeout as sleep } from "node:timers/promises";
+import { creditReturn } from "./rehearsal/credit-return.mjs";
 import { keptSix, protectedSettings, spoil } from "./rehearsal/kept-six.mjs";
 import { pilotLogin } from "./rehearsal/pending-drops.mjs";
 import {
@@ -59,6 +60,7 @@ const asides = () => databases().filter((name) => name.startsWith(`${database}_a
 
 const parts = {
   "kept-six": () => keptSix(),
+  "credit-return": () => creditReturn(),
   async forward() {
     step("Everything is checked with the site open, and nothing changes");
     assert.match(update("check", there), /Way back: open\./);

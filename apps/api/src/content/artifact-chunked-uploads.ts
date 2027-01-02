@@ -1,32 +1,60 @@
 import { randomUUID } from "node:crypto";
-import { createAdapterContext } from "@secondfire/adapter-kit";
+import { createAdapterContext } from "@secondfire/adapter-kit"; // SECONDFIRE: upload-quota
 import type { Actor } from "@secondfire/contracts";
 import {
   ARTIFACT_NAME_MAX_LENGTH,
   ATTACHMENT_UPLOAD_CHUNK_BYTES,
   ATTACHMENT_UPLOAD_CHUNK_MAX_BYTES,
   attachmentMaxBytes,
-  attachmentSizeLabel,
   hasNoNulByte,
-} from "@secondfire/contracts";
-import { AttachmentValidationError } from "@secondfire/core";
+} from "@secondfire/contracts"; // SECONDFIRE: translations
+import {
+  ATTACHMENT_UPLOAD_COMPLETION_INVALID,
+  ATTACHMENT_UPLOAD_INVALID,
+  ATTACHMENT_UPLOAD_PART_INVALID,
+  ATTACHMENT_UPLOAD_RATE_LIMITED,
+  ATTACHMENT_UPLOAD_RECEIPT_INVALID,
+  ATTACHMENT_UPLOAD_SESSION_INVALID,
+  ATTACHMENT_UPLOAD_SIZE_MISMATCH,
+  ATTACHMENT_UPLOAD_TOO_MANY_PARTS,
+  AttachmentValidationError,
+  attachmentUploadTooLarge,
+  ClientError,
+} from "@secondfire/core"; // SECONDFIRE: translations
 import { deriveKey, signedToken } from "@secondfire/core/node/signed-token";
-import { runAsTenant } from "@secondfire/db";
-import { bestEffort } from "@secondfire/logging";
+import { IsolationError, runAsTenant } from "@secondfire/db"; // SECONDFIRE: upload-quota
 import type { Context, Hono } from "hono";
 import { z } from "zod";
+import { allowSharedRate } from "../auth/shared-rate-limit.js";
 import type { isTrustedOrigin } from "../auth/trusted-origins.js";
 import { cancelBody } from "../http/http-body.js";
 import { requestBodyLimit } from "../http/request-body-limit.js";
 import { crossSiteCookieRequest } from "../http/rpc-route.js";
 import type { RouterDeps } from "../router.js";
 import { assertPointUpload } from "../threads/point-chat.js";
-import { createOwnedArtifactStream } from "./artifacts.js";
+import { createOwnedArtifactStream, resolveOwnedAttachmentMimeType } from "./artifacts.js";
+import {
+  cleanupUploadParts,
+  sweepExpiredArtifactUploadParts,
+} from "./secondfire-upload-cleanup.js"; // SECONDFIRE: upload-quota
+import { MAX_CHUNKED_PARTS, storeAgreedUploadPart } from "./secondfire-upload-quota.js"; // SECONDFIRE: upload-quota
+
+export { sweepExpiredArtifactUploadParts }; // SECONDFIRE: upload-quota
 
 const UPLOAD_TTL_MS = 2 * 60 * 60 * 1000;
 const UPLOAD_TOKEN_HEADER = "x-rakazo-upload-token";
-const MAX_PARTS = 1_000;
+const MAX_PARTS = MAX_CHUNKED_PARTS; // SECONDFIRE: upload-quota
 const MAX_UPLOAD_CONTROL_JSON_BYTES = 256 * 1024;
+
+export const CHUNKED_UPLOAD_INIT_RATE_LIMIT = {
+  maxRequests: 60,
+  windowMs: 10 * 60_000,
+} as const;
+
+export const CHUNKED_UPLOAD_PART_RATE_LIMIT = {
+  maxRequests: 600,
+  windowMs: 10 * 60_000,
+} as const;
 
 const InitUploadSchema = z
   .object({
@@ -51,6 +79,7 @@ const UploadSessionTokenSchema = z.object({
   name: z.string().min(1),
   mimeType: z.string().min(1),
   size: z.number().int().positive(),
+  chunkSize: z.number().int().min(1).max(ATTACHMENT_UPLOAD_CHUNK_MAX_BYTES), // SECONDFIRE: upload-quota
   partCount: z.number().int().min(1).max(MAX_PARTS),
   clientNonce: z.string().min(1).optional(),
   expectedThreadId: z.string().min(1).optional(),
@@ -82,13 +111,8 @@ const CompleteUploadSchema = z
   })
   .strict();
 
-const AbortUploadSchema = z
-  .object({
-    receipts: z.array(z.string().min(1)).max(MAX_PARTS).default([]),
-  })
-  .strict();
-
 async function readJsonBody(c: Context): Promise<unknown> {
+  // SECONDFIRE: upload-quota
   try {
     return await c.req.json();
   } catch {
@@ -101,11 +125,22 @@ function uploadSigningKey(env: { encryptionKey?: string; authSecret?: string }):
   return deriveKey(root, "rakazo:artifact-upload:v1");
 }
 
+function isTerminalCompleteError(error: unknown): boolean {
+  return (
+    error instanceof AttachmentValidationError ||
+    error instanceof ClientError ||
+    error instanceof IsolationError ||
+    (error as NodeJS.ErrnoException)?.code === "ENOENT"
+  );
+}
+
+// SECONDFIRE: upload-quota
 /**
  * Chunked resumable uploads under `/api/artifacts/uploads`. Each part streams through the API as
  * a bounded binary body (<= 32 MiB, under 100 MB proxy limits) and is Space-key encrypted in the
- * configured ArtifactStore, so multi-replica deployments and self-hosted local disk work without
- * shared filesystem state or database migrations.
+ * configured ArtifactStore. Staged parts are tracked in `artifact_upload_parts` so superseded
+ * retries, aborts, terminal completion failures, expired uploads, and deleted Spaces all reclaim
+ * their blobs.
  */
 export function mountChunkedArtifactUploadRoutes(
   app: Hono,
@@ -151,14 +186,35 @@ export function mountChunkedArtifactUploadRoutes(
     return token;
   }
 
-  const jsonLimit = requestBodyLimit(MAX_UPLOAD_CONTROL_JSON_BYTES);
+  async function enforceUploadRateLimit(
+    userId: string,
+    bucket: "init" | "part",
+    limit: { maxRequests: number; windowMs: number },
+  ): Promise<void> {
+    const allowed = await allowSharedRate(
+      deps.prisma,
+      `artifact-upload-${bucket}:${userId}`,
+      limit.maxRequests,
+      limit.windowMs,
+      `artifact upload ${bucket} rate limit`,
+    );
+    if (!allowed) {
+      throw new ClientError(
+        "TOO_MANY_REQUESTS",
+        ATTACHMENT_UPLOAD_RATE_LIMITED, // SECONDFIRE: translations
+      );
+    }
+  }
+
+  const jsonLimit = requestBodyLimit(MAX_UPLOAD_CONTROL_JSON_BYTES); // SECONDFIRE: upload-quota
 
   app.post(uploadsPath, jsonLimit, async (c) => {
     try {
       const auth = await requireAuth(c);
       if (auth instanceof Response) return auth;
+      await enforceUploadRateLimit(auth.userId, "init", CHUNKED_UPLOAD_INIT_RATE_LIMIT);
       const parsed = InitUploadSchema.safeParse(await readJsonBody(c));
-      if (!parsed.success) return c.json({ error: "Invalid attachment upload." }, 400);
+      if (!parsed.success) return c.json({ error: ATTACHMENT_UPLOAD_INVALID }, 400); // SECONDFIRE: translations
       const input = parsed.data;
       if (
         Boolean(input.botId) === Boolean(input.groupId) ||
@@ -166,18 +222,19 @@ export function mountChunkedArtifactUploadRoutes(
         !hasNoNulByte(input.mimeType) ||
         (input.pointSource && input.mimeType !== "image/png")
       ) {
-        return c.json({ error: "Invalid attachment upload." }, 400);
+        return c.json({ error: ATTACHMENT_UPLOAD_INVALID }, 400); // SECONDFIRE: translations
       }
       if (input.size > maxBytes) {
         return c.json(
-          { error: `Attachment exceeds the ${attachmentSizeLabel(maxBytes)} limit` },
+          { error: attachmentUploadTooLarge(maxBytes) }, // SECONDFIRE: translations
           413,
         );
       }
+      const mimeType = resolveOwnedAttachmentMimeType(input.name, input.mimeType);
       const chunkSize = Math.min(input.chunkSize ?? ATTACHMENT_UPLOAD_CHUNK_BYTES, maxBytes);
       const partCount = Math.ceil(input.size / chunkSize);
       if (partCount < 1 || partCount > MAX_PARTS) {
-        return c.json({ error: "Attachment requires too many parts." }, 400);
+        return c.json({ error: ATTACHMENT_UPLOAD_TOO_MANY_PARTS }, 400); // SECONDFIRE: translations
       }
       const botId = await runAsTenant(auth, async () => {
         const target = { botId: input.botId, groupId: input.groupId };
@@ -199,8 +256,9 @@ export function mountChunkedArtifactUploadRoutes(
         botId,
         ...(input.groupId ? { groupId: input.groupId } : {}),
         name: input.name,
-        mimeType: input.mimeType,
+        mimeType,
         size: input.size,
+        chunkSize, // SECONDFIRE: upload-quota
         partCount,
         ...(input.clientNonce ? { clientNonce: input.clientNonce } : {}),
         ...(input.expectedThreadId ? { expectedThreadId: input.expectedThreadId } : {}),
@@ -231,49 +289,20 @@ export function mountChunkedArtifactUploadRoutes(
         request.headers.get("content-type") !== "application/octet-stream" ||
         !request.body
       ) {
-        return c.json({ error: "Invalid attachment upload part." }, 400);
+        return c.json({ error: ATTACHMENT_UPLOAD_PART_INVALID }, 400); // SECONDFIRE: translations
       }
-      const chunkMax = Math.min(ATTACHMENT_UPLOAD_CHUNK_MAX_BYTES, maxBytes);
-      if (Number(request.headers.get("content-length") ?? 0) > chunkMax) {
-        return c.json({ error: "Upload chunk is too large." }, 413);
-      }
-      let size = 0;
-      const bounded = async function* () {
-        for await (const chunk of request.body!) {
-          size += chunk.byteLength;
-          if (size > chunkMax) {
-            throw new AttachmentValidationError("Upload chunk is too large.");
-          }
-          yield chunk;
-        }
-        if (size === 0) throw new AttachmentValidationError("Upload chunk is empty.");
-      };
-      const context = {
-        ...createAdapterContext(
-          auth,
-          session.botId,
-          `artifact-upload-part:${uploadId}:${partNumber}`,
-        ),
-        signal: request.signal,
-      };
-      const stored = await deps.artifacts.putStream(
-        {
-          name: `upload-part-${uploadId}-${partNumber}.bin`,
-          mimeType: "application/octet-stream",
-          bytes: bounded(),
-        },
-        context,
-      );
-      const receipt = partReceipts.sign({
-        uploadId,
-        spaceId: auth.spaceId,
-        userId: auth.userId,
+      await enforceUploadRateLimit(auth.userId, "part", CHUNKED_UPLOAD_PART_RATE_LIMIT);
+      // SECONDFIRE: upload-quota
+      return await storeAgreedUploadPart(
+        c,
+        deps,
+        auth,
+        session, // SECONDFIRE: upload-quota
         partNumber,
-        storageKey: stored.id,
-        size,
-        exp: session.exp,
-      });
-      return c.json({ partNumber, size, receipt }, 200, { "cache-control": "no-store" });
+        request, // SECONDFIRE: upload-quota
+        maxBytes,
+        (value) => partReceipts.sign(value),
+      );
     } catch (error) {
       return helpers.failure(c, error, "upload");
     } finally {
@@ -284,16 +313,20 @@ export function mountChunkedArtifactUploadRoutes(
   app.post(`${uploadsPath}/:uploadId/complete`, jsonLimit, async (c) => {
     const request = c.req.raw;
     const verifiedParts: Array<{ partNumber: number; storageKey: string; size: number }> = [];
+    let authActor: Actor | null = null;
+    let activeUploadId: string | null = null;
     let cleanupContext: ReturnType<typeof createAdapterContext> | null = null;
     try {
       const auth = await requireAuth(c);
       if (auth instanceof Response) return auth;
+      authActor = auth;
       const uploadId = c.req.param("uploadId");
+      activeUploadId = uploadId;
       const session = verifySession(c, auth, uploadId);
-      if (!session) return c.json({ error: "Invalid or expired upload session." }, 400);
+      if (!session) return c.json({ error: ATTACHMENT_UPLOAD_SESSION_INVALID }, 400); // SECONDFIRE: translations
       const parsed = CompleteUploadSchema.safeParse(await readJsonBody(c));
       if (!parsed.success || parsed.data.parts.length !== session.partCount) {
-        return c.json({ error: "Invalid attachment upload completion." }, 400);
+        return c.json({ error: ATTACHMENT_UPLOAD_COMPLETION_INVALID }, 400); // SECONDFIRE: translations
       }
       const seen = new Set<number>();
       let totalSize = 0;
@@ -307,7 +340,7 @@ export function mountChunkedArtifactUploadRoutes(
           verified.partNumber !== entry.partNumber ||
           seen.has(entry.partNumber)
         ) {
-          return c.json({ error: "Invalid attachment upload part receipt." }, 400);
+          return c.json({ error: ATTACHMENT_UPLOAD_RECEIPT_INVALID }, 400); // SECONDFIRE: translations
         }
         seen.add(entry.partNumber);
         totalSize += verified.size;
@@ -318,12 +351,12 @@ export function mountChunkedArtifactUploadRoutes(
         });
       }
       verifiedParts.sort((a, b) => a.partNumber - b.partNumber);
+      if (totalSize > maxBytes) return c.json({ error: attachmentUploadTooLarge(maxBytes) }, 413); // SECONDFIRE: translations
       if (
         totalSize !== session.size ||
-        totalSize > maxBytes ||
         verifiedParts.some((part, index) => part.partNumber !== index + 1)
       ) {
-        return c.json({ error: "Uploaded parts do not match expected size." }, 400);
+        return c.json({ error: ATTACHMENT_UPLOAD_SIZE_MISMATCH }, 400); // SECONDFIRE: translations
       }
 
       cleanupContext = createAdapterContext(
@@ -333,12 +366,24 @@ export function mountChunkedArtifactUploadRoutes(
       );
       const readContext = { ...cleanupContext, signal: request.signal };
       const combined = async function* () {
+        // SECONDFIRE: upload-quota
+        const ready = await deps.prisma.artifactUploadPart.count({
+          where: {
+            uploadId,
+            userId: auth.userId,
+            spaceId: auth.spaceId,
+            writingUntil: null,
+            expiresAt: { gt: new Date() },
+            storageKey: { in: verifiedParts.map((part) => part.storageKey) },
+          },
+        });
+        if (ready !== verifiedParts.length)
+          throw new AttachmentValidationError(ATTACHMENT_UPLOAD_PART_INVALID);
         for (const part of verifiedParts) {
           yield* deps.artifacts.getStream(part.storageKey, readContext);
         }
       };
 
-      let completed = false;
       const artifact = await runAsTenant(auth, async () => {
         const target = session.groupId ? { groupId: session.groupId } : { botId: session.botId };
         const botId = await helpers.contextBot(auth, target, session.expectedThreadId);
@@ -354,17 +399,25 @@ export function mountChunkedArtifactUploadRoutes(
           signal: request.signal,
         });
       });
-      completed = true;
       await deps.events?.publishSpaceChange?.(auth.spaceId, "artifacts");
-      for (const part of verifiedParts) {
-        await bestEffort(
-          "remove staged upload part",
-          deps.artifacts.remove(part.storageKey, cleanupContext),
-        );
-      }
-      void completed;
+      await cleanupUploadParts(
+        deps, // SECONDFIRE: upload-quota
+        auth,
+        uploadId,
+        cleanupContext,
+        verifiedParts.map((part) => part.storageKey),
+      );
       return c.json(artifact, 200, { "cache-control": "no-store" });
     } catch (error) {
+      if (authActor && activeUploadId && cleanupContext && isTerminalCompleteError(error)) {
+        await cleanupUploadParts(
+          deps, // SECONDFIRE: upload-quota
+          authActor,
+          activeUploadId,
+          cleanupContext,
+          verifiedParts.map((part) => part.storageKey),
+        );
+      }
       return helpers.failure(c, error, "upload");
     }
   });
@@ -376,27 +429,13 @@ export function mountChunkedArtifactUploadRoutes(
       const uploadId = c.req.param("uploadId");
       const session = verifySession(c, auth, uploadId);
       if (!session) return c.json({ ok: true }, 200);
-      const parsed = AbortUploadSchema.safeParse((await readJsonBody(c)) ?? {});
-      if (!parsed.success) return c.json({ ok: true }, 200);
       const context = createAdapterContext(
+        // SECONDFIRE: upload-quota
         auth,
         session.botId,
         `artifact-upload-abort:${uploadId}`,
       );
-      for (const receipt of parsed.data.receipts) {
-        const verified = partReceipts.verify(receipt);
-        if (
-          verified &&
-          verified.uploadId === uploadId &&
-          verified.spaceId === auth.spaceId &&
-          verified.userId === auth.userId
-        ) {
-          await bestEffort(
-            "remove aborted upload part",
-            deps.artifacts.remove(verified.storageKey, context),
-          );
-        }
-      }
+      await cleanupUploadParts(deps, auth, uploadId, context); // SECONDFIRE: upload-quota
       return c.json({ ok: true }, 200);
     } catch (error) {
       return helpers.failure(c, error, "upload");

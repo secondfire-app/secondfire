@@ -433,6 +433,7 @@ describePostgres("billing service (PostgreSQL)", () => {
         {
           name: "subscription_cancel_feedback",
           billingCustomerId: customerId,
+          billingProvider: emulator.describe().id,
           reason: "missing_features",
           commented: true,
         },
@@ -620,7 +621,8 @@ describePostgres("billing service (PostgreSQL)", () => {
     }
   });
 
-  it("cancels an unpaid trial whose card matches BILLING_BLOCKED_TRIAL_CARDS", async () => {
+  // SECONDFIRE: blocked-trial
+  it("holds access to an unpaid trial whose card matches BILLING_BLOCKED_TRIAL_CARDS", async () => {
     const blockedOrg = `org-blocked-card-${suffix}`;
     const blockedOwnerId = `owner-blocked-card-${suffix}`;
     const createdAt = new Date();
@@ -672,8 +674,34 @@ describePostgres("billing service (PostgreSQL)", () => {
       await guarded.sync(customerId);
 
       const synced = await billingAccountForOrganization(prisma, blockedOrg);
-      expect(synced?.status).toBe("canceled");
-      expect(sub.status).toBe("canceled");
+      expect(synced?.status).toBe("paused"); // SECONDFIRE: blocked-trial
+      expect(synced?.trialCardBlocked).toBe(true);
+      expect(sub.status).toBe("trialing");
+      await expect(guarded.status(actor)).resolves.toMatchObject({
+        access: false,
+        trialAvailable: false,
+        trialCardBlocked: true,
+      });
+
+      // SECONDFIRE: blocked-trial
+      // A replacement card alone does not release a trial under review.
+      sub.cardFunding = "credit";
+      await guarded.sync(customerId);
+      await expect(guarded.status(actor)).resolves.toMatchObject({
+        access: false,
+        trialAvailable: false,
+        trialCardBlocked: true,
+      });
+
+      // SECONDFIRE: blocked-trial
+      // The administrator resolved the subscription at the provider.
+      sub.status = "active";
+      await guarded.sync(customerId);
+      const active = await billingAccountForOrganization(prisma, blockedOrg);
+      expect(active?.trialCardBlocked).toBe(false);
+      const activeStatus = await guarded.status(actor);
+      expect(activeStatus.access).toBe(true);
+      expect(activeStatus.trialCardBlocked).toBeUndefined();
     } finally {
       await prisma.organization.deleteMany({ where: { id: blockedOrg } });
       await prisma.user.deleteMany({ where: { id: blockedOwnerId } });

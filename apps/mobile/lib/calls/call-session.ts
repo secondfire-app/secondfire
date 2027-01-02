@@ -91,6 +91,7 @@ let turnSeq = 0;
 let speechSeq = 0;
 /** Whether the provider can transcribe, so the fallback path is worth trying at all. */
 let canTranscribe = true;
+let offlineLanguage: string | undefined; // SECONDFIRE: local-voice
 /** How the microphone that is open, or last was, transcribes. */
 let autoLanguage = false;
 /** The caller's latest choice, taken up the next time the microphone opens. */
@@ -205,6 +206,7 @@ function set(patch: Partial<CallState>) {
 
 export function startCall(call: CallStart, overrides: Partial<CallDeps> = {}): string | undefined {
   if (call.session !== undefined && call.session !== currentSessionGeneration()) return undefined;
+  if (call.offlineLanguage && call.realtime && !call.realtimeMicrophoneAllowed) return undefined; // SECONDFIRE: local-voice
   endCall();
   callSessionGeneration = currentSessionGeneration();
   callId = call.answered?.callId ?? newClientId();
@@ -217,7 +219,8 @@ export function startCall(call: CallStart, overrides: Partial<CallDeps> = {}): s
   deps = { ...ownDeps(call), ...overrides };
   switchBot = call.switchBot;
   callRunId = null;
-  canTranscribe = call.transcribe ?? !autoLanguage;
+  offlineLanguage = call.offlineLanguage; // SECONDFIRE: local-voice
+  canTranscribe = !offlineLanguage && (call.transcribe ?? !autoLanguage);
   onDevice = null;
   recognitionFailures = 0;
   spokenMemory.clear();
@@ -326,7 +329,7 @@ function endOpeningHold(): void {
 
 /** A background voice/status result can enable provider fallback after the call has started. */
 export function setCallProviderTranscribe(enabled: boolean, forCallId?: string): void {
-  if (!state || (forCallId !== undefined && forCallId !== callId)) return;
+  if (!state || offlineLanguage || (forCallId !== undefined && forCallId !== callId)) return; // SECONDFIRE: local-voice
   canTranscribe = enabled;
   // Dictation can fail before the probe returns, which leaves the mic closed.
   if (enabled && state.phase === "listening" && micShut() && !state.muted) void listen();
@@ -491,7 +494,7 @@ async function openMic(): Promise<void> {
     closeTurn(controller);
     set({ muted: true, heard: "", caption: message });
   };
-  let localOnly = false;
+  let localOnly = Boolean(offlineLanguage); // SECONDFIRE: local-voice
   try {
     // SECONDFIRE: call-interrupt
     if (detectorMic.busy) {
@@ -501,12 +504,13 @@ async function openMic(): Promise<void> {
     }
     // SECONDFIRE: local-voice
     if (deps.localOnly) {
-      localOnly = await deps.localOnly(botId, controller.signal);
+      localOnly = (await deps.localOnly(botId, controller.signal)) || localOnly;
       if (!mine()) return;
     }
     if (localOnly || (!autoLanguage && onDevice !== false)) {
       const started = await deps.dictate(
         {
+          onLocalError: blockLocalMic, // SECONDFIRE: local-voice
           onInterim: (text) => {
             if (mine()) set({ heard: text });
           },
@@ -535,6 +539,7 @@ async function openMic(): Promise<void> {
         controller.signal,
         // SECONDFIRE: local-voice
         localOnly,
+        offlineLanguage,
       );
       if (!mine()) return;
       if (started) {
