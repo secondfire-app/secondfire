@@ -24,7 +24,7 @@ Without --apply it only checks.`,
   extraHelp: `
   --from-backup               The owner accepts to lose what people wrote after the backup
   --apply                     Do it`,
-  main(opts) {
+  async main(opts) {
     const last = readUpdate(opts);
     const update = updateToUndo(last);
     if (!update) throw new Error("There is no update to go back from. Nothing was changed.");
@@ -33,16 +33,16 @@ Without --apply it only checks.`,
     if (opts.fromBackup && !update.backup) throw new Error("This update has no backup.");
     // Before anything stops: a refused return leaves the current site as it was.
     const database = databaseNow(opts, update.database);
-    if (database)
+    if (opened && phase !== "returning") {
+      if (!database) throw new Error("Start PostgreSQL before checking whether you can return.");
       requireNoRestrictedCredits(database, {
         from: update.from,
         fromBackup: opts.fromBackup || update.fromBackup,
       });
-    else if (opened && phase !== "returning")
-      throw new Error("Start PostgreSQL before checking whether you can return.");
-    if (database && opened && !opts.fromBackup && phase !== "returning") {
-      const reasons = judge(database, update.needs);
-      if (reasons.length) throw new Error(tooLate(reasons, update));
+      if (!opts.fromBackup) {
+        const reasons = judge(database, update.needs);
+        if (reasons.length) throw new Error(tooLate(reasons, update));
+      }
     }
     console.log(
       opts.fromBackup || update.fromBackup
@@ -56,7 +56,7 @@ Without --apply it only checks.`,
     // A return that was interrupted counts from its own beginning.
     const closedAt = opened && phase !== "returning" ? new Date().toISOString() : update.closedAt;
     const state = { ...update, closedAt };
-    goBack(opts, state, { fromBackup: opts.fromBackup });
+    await goBack(opts, state, { fromBackup: opts.fromBackup });
     console.log(
       `The site is open again with the version from before. It was closed for ${closedFor(state)}.`,
     );

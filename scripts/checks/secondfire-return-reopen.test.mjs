@@ -38,15 +38,17 @@ function rehearsal() {
     requireList: requireListReduced,
     servicesToStart: (side, stack) => stack.active.filter((name) => !side.keepOff.includes(name)),
     startOpen: (stack, services) => opened.push([stack.side, services ?? stack.active]),
+    resetIngress: () => {},
+    requireIngress: () => {},
     writeUpdate: (_opts, state) => written.push(state),
   };
   return { image, stacks, opts, opened, written, act };
 }
 
-test("a restricted credit during the return reopens the new version and keeps the held names out", () => {
+test("a restricted credit during the return reopens the new version and keeps the held names out", async () => {
   const { image, stacks, opts, opened, written, act } = rehearsal();
   const update = { opened: true, phase: "open", from: image, held: [held], fromBackup: false };
-  reopenAfterRestrictedCredit(opts, update, stacks, act);
+  await reopenAfterRestrictedCredit(opts, update, stacks, act);
   assert.deepEqual(
     opened.map(([side]) => side),
     ["new", "door"],
@@ -58,10 +60,23 @@ test("a restricted credit during the return reopens the new version and keeps th
   assert.deepEqual(written[0].held, [held]);
 });
 
-test("a list that omits a migration this update did not hold back does not reopen", () => {
+test("an unopened front door keeps the return retryable even when Compose starts the services", async () => {
+  const { image, stacks, opts, written, act } = rehearsal();
+  const update = { opened: true, phase: "returning", from: image, held: [held] };
+  act.requireIngress = () => {
+    throw new Error("door is missing a published port");
+  };
+  await assert.rejects(
+    async () => reopenAfterRestrictedCredit(opts, update, stacks, act),
+    /door is missing a published port/,
+  );
+  assert.deepEqual(written, []);
+});
+
+test("a list that omits a migration this update did not hold back does not reopen", async () => {
   const { image, stacks, opts, opened, act } = rehearsal();
   const update = { opened: true, phase: "open", from: image, held: [], fromBackup: false };
-  assert.throws(
+  await assert.rejects(
     () => reopenAfterRestrictedCredit(opts, update, stacks, act),
     /not the list of the version in use/,
   );

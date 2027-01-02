@@ -41,6 +41,7 @@ import { loadFrontDoor, readFrontDoor } from "./cutover-lib-door.mjs";
 import { requireStore } from "./cutover-lib-files.mjs";
 import { migrationsOfImage } from "./cutover-lib-version.mjs";
 import { RestrictedCreditsError, requireNoRestrictedCredits } from "./update/credit-guard.mjs";
+import { requireIngress, resetIngress } from "./update/return-ingress.mjs";
 import { judge, plain, restoreBackup, unfinished, waitingOn } from "./update-lib-database.mjs";
 import { lock } from "./update-lib-lock.mjs";
 
@@ -143,7 +144,7 @@ export const runUpdate = ({ about, flags = {}, extraHelp, main }) =>
       delete process.env[LIST];
       const release = opts.apply ? await lock(opts) : undefined;
       try {
-        main(opts);
+        await main(opts);
       } finally {
         await release?.();
       }
@@ -570,7 +571,9 @@ export function databaseNow({ project }, { name, owner }) {
 
 const reopenActions = {
   loadFrontDoor,
+  requireIngress,
   requireList,
+  resetIngress,
   servicesToStart,
   startOpen,
   writeUpdate,
@@ -581,11 +584,22 @@ const reopenActions = {
  * stop. The fourth argument of the list check names what this update held back: a reduced list
  * calls it, and without it the call throws while the site is still closed.
  */
-export function reopenAfterRestrictedCredit(opts, update, stacks, act = reopenActions) {
+export async function reopenAfterRestrictedCredit(opts, update, stacks, act = reopenActions) {
   const nextDoor = act.loadFrontDoor(opts.next, stacks.next);
   act.requireList(opts.next, stacks.next, update.from, () => update.held ?? []);
-  act.startOpen(stacks.next, act.servicesToStart(opts.next, stacks.next));
-  if (nextDoor) act.startOpen(nextDoor);
+  const services = act.servicesToStart(opts.next, stacks.next);
+  const ingress = [{ stack: stacks.next, services: services.filter((name) => name === "caddy") }];
+  if (nextDoor) ingress.push({ stack: nextDoor, services: nextDoor.active });
+  try {
+    if (update.phase === "returning") act.resetIngress(ingress);
+    act.startOpen(stacks.next, services);
+    if (nextDoor) act.startOpen(nextDoor);
+    await act.requireIngress(ingress);
+  } catch (error) {
+    throw new Error(
+      `Could not reopen the new version. Fix the problem and repeat ${RETURN}. ${error.message}`,
+    );
+  }
   act.writeUpdate(opts, { ...update, phase: "open", fromBackup: false });
 }
 
@@ -593,7 +607,7 @@ export function reopenAfterRestrictedCredit(opts, update, stacks, act = reopenAc
  * Goes back to the version in use before the update, on the same database, and opens the site.
  * Only a database that this version cannot use is replaced with the backup, and never deleted.
  */
-export function goBack(opts, update, { fromBackup = false } = {}) {
+export async function goBack(opts, update, { fromBackup = false } = {}) {
   const stacks = loadSides(opts);
   const services = servicesInUse(opts, stacks.inUse);
   const door = loadFrontDoor(opts.inUse, stacks.inUse);
@@ -607,16 +621,15 @@ export function goBack(opts, update, { fromBackup = false } = {}) {
   // With its own settings, before the others need it.
   up(stacks.inUse, "postgres", "-d", "--wait");
   const database = databaseNow(opts, update.database);
-  try {
-    requireNoRestrictedCredits(database, {
-      from: update.from,
-      fromBackup: again,
-    });
-  } catch (error) {
-    // A credit may have been issued while the services drained after preflight.
-    if (error instanceof RestrictedCreditsError && update.opened && !update.restored)
-      reopenAfterRestrictedCredit(opts, update, stacks);
-    throw error;
+  if (update.opened) {
+    try {
+      requireNoRestrictedCredits(database, { from: update.from, fromBackup: again });
+    } catch (error) {
+      // A credit may have been issued while the services drained after preflight.
+      if (error instanceof RestrictedCreditsError && !update.restored)
+        await reopenAfterRestrictedCredit(opts, update, stacks);
+      throw error;
+    }
   }
   if (update.phase === "closing")
     query(

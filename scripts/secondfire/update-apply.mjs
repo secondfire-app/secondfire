@@ -74,7 +74,7 @@ Without --apply it only checks.`,
   --end-previous-return       The owner accepts closing the earlier return for pending drops
   --accept-no-return          The owner accepts an update without a way back
   --apply                     Do it`,
-  main(opts) {
+  async main(opts) {
     const last = readUpdate(opts);
     requireNoUpdate(last);
     const { stacks, services, doors, database, from, to, images, known, held } = inspect(opts);
@@ -186,7 +186,7 @@ Without --apply it only checks.`,
     } catch (error) {
       console.error(`STOPPED: ${error.message}`);
       console.error("Going back to the version in use, and opening the site again.");
-      goBack(opts, state);
+      await goBack(opts, state);
       throw new Error(
         `The update was not done, for the reason above. The site is open again with the version from before, after ${closedFor(state)}.`,
       );
