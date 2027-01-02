@@ -21,6 +21,7 @@ it("keeps a hidden tile in place and appends missing choices just once", () => {
     "automations",
     "working",
     "computers",
+    "callBack",
     "companyNumber",
   ]);
   expect(next.show?.finished).toBe(false);
@@ -29,6 +30,7 @@ it("keeps a hidden tile in place and appends missing choices just once", () => {
     "working",
     "computers",
     "automations",
+    "callBack",
     "companyNumber",
   ]);
   expect(orderedTiles(saved)[1]).toBe("working");
@@ -41,6 +43,7 @@ it("orders automations before computers until the person moves one", () => {
     "finished",
     "automations",
     "computers",
+    "callBack",
     "companyNumber",
   ]);
 });
@@ -69,6 +72,7 @@ it("retains choices and positions from a newer window without drawing unsupporte
     "working",
     "finished",
     "automations",
+    "callBack",
     "companyNumber",
   ]);
 });
@@ -78,6 +82,7 @@ it("uses the weekly number only as a default and keeps a chosen order", () => {
   expect(orderedTiles(weekly)).toEqual([
     "working",
     "finished",
+    "callBack",
     "companyNumber",
     "computers",
     "automations",

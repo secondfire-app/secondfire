@@ -1,7 +1,7 @@
 import { Icon } from "../icons";
 import "./bot-tile.css";
 import { Trans, useLingui } from "@lingui/react/macro";
-import type { Bot, HomeSources } from "@secondfire/contracts";
+import type { Bot, HomeCall, HomeSources } from "@secondfire/contracts";
 import { chatThreadKey, showReversingMarks } from "@secondfire/core";
 import type { HomeJob } from "@secondfire/core/secondfire-home";
 import { resultHighlights, sameDay, waitsFor } from "@secondfire/core/secondfire-home";
@@ -11,6 +11,7 @@ import { Link } from "react-router-dom";
 import { stopPilotChat } from "../../components/computers/secondfire-pilot";
 import { useSave } from "../../lib/query/query";
 import { spaceChanged } from "../../lib/query/space-changes";
+import { ActiveCall } from "../calls/call-row";
 import { useWindowSpaceId } from "../look-reads";
 import { useOnline } from "../online";
 import { resultPath } from "../results/result-list";
@@ -51,13 +52,16 @@ export function BotTile({
   const screens = home.needs?.screens.filter((screen) => screen.botId === bot.id) ?? [];
   const screen = screens[0];
   const job = home.jobs.working.find(own);
+  const call = home.atWork.find(
+    (item): item is HomeCall => "callId" in item && item.botId === bot.id,
+  );
   const failed = home.jobs.failed.filter(own);
   const stopped = waitsFor(bot, home.space);
   // Without the card page nothing says what a bot asks, but in the person's own chat it asks them.
   const waits = cards.length > 0 || !!screen || (!home.cardPage && stopped === "you");
   const known = !reading.missing && !reading.old;
   // With nothing to read about it, the bot stands in the middle with the place to write below it.
-  const centred = first || (alone && known && !waits && !job);
+  const centred = first || (alone && known && !waits && !job && !call);
   const spaceName = home.spaces.length > 1 ? (home.roster?.current.name ?? null) : null;
   const threadKey = chatThreadKey(`bot:${bot.id}`, bot.threadId);
   const card = placed && !first ? cards[0] : undefined;
@@ -93,7 +97,7 @@ export function BotTile({
             <BotFace
               bot={bot}
               size={size}
-              activity={waits ? "waiting" : job ? "working" : undefined}
+              activity={waits ? "waiting" : job || call ? "working" : undefined}
             />
           </Link>
           <div>
@@ -102,7 +106,7 @@ export function BotTile({
             </h2>
             {bot.description ? <p>{bot.description}</p> : null}
             {known || waits ? (
-              <Status waits={waits} job={job} now={now} stopped={stopped !== null} />
+              <Status waits={waits} job={call ?? job} now={now} stopped={stopped !== null} />
             ) : null}
           </div>
         </header>
@@ -127,6 +131,10 @@ export function BotTile({
               </button>
             ) : null}
           </>
+        ) : call && placed && !first ? (
+          <ul>
+            <ActiveCall home={home} call={call} />
+          </ul>
         ) : job && placed && !first ? (
           <AtWork job={job} />
         ) : placed && reading.missing === "waiting" ? (
@@ -241,12 +249,15 @@ function Status({
   stopped,
 }: {
   waits: boolean;
-  job?: HomeJob;
+  job?: HomeJob | HomeCall;
   now: Date;
   /** It waits, but the app does not know for whom. */
   stopped: boolean;
 }) {
-  const duration = workDuration(job?.run.home?.startedAt, now);
+  const duration = workDuration(
+    job && "callId" in job ? job.connectedAt : job?.run.home?.startedAt,
+    now,
+  );
   return (
     <p className="look-status" data-status={waits ? "waiting" : job ? "working" : "free"}>
       <i aria-hidden="true" />

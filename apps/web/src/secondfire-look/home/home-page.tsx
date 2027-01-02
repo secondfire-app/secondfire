@@ -11,6 +11,7 @@ import {
 import { cardInDay, jobTitle } from "@secondfire/i18n/secondfire-home";
 import { Fragment, useRef, useState } from "react";
 import { Navigate, useSearchParams } from "react-router-dom";
+import { CallTile } from "../calls/call-tile";
 import { useMinute } from "../clock";
 import { ANY_CHAT_PATH } from "../look-address";
 import { useWindowSpaceId } from "../look-reads";
@@ -69,7 +70,9 @@ function Home() {
         ? "automations"
         : params.has("computers")
           ? "computers"
-          : null;
+          : params.has("calls")
+            ? "calls"
+            : null;
   const list = fromBar ?? opened;
   const closeList = () => {
     setList(null);
@@ -136,7 +139,7 @@ function ManyBots({ home, now, layout, day, onList }: HomeParts) {
   const spaceName = spaces.length > 1 ? (roster?.current.name ?? null) : null;
   // A tile stays while it is being read, so the page does not move twice, and goes when empty.
   const has = (reading: { missing: unknown }, rows: number) => Boolean(reading.missing) || rows > 0;
-  const working = has(readings.working, jobs.working.length);
+  const working = has(readings.working, home.atWork.length);
   const results = home.results.data;
   const finished = results
     ? (results.today ?? 0) > 0
@@ -170,12 +173,16 @@ function ManyBots({ home, now, layout, day, onList }: HomeParts) {
     automations,
     companyNumber: chart,
     computers: canShowComputer && computerActivity(home).count > 0,
+    callBack: Boolean(home.calls?.followUps.length),
     // The calendar lane also owns its loading, stale and retry states.
     day: !dayKnown || day.length > 0 || Boolean(home.appointments),
   };
   const enabled = (tile: HomeTile) => !waiting && settings.show?.[tile] !== false;
-  const order = orderedTiles(settings).filter((id) =>
-    id === "companyNumber" ? !!results?.weeks : id !== "computers" || canShowComputer,
+  const order = orderedTiles(settings).filter(
+    (id) =>
+      (id !== "companyNumber" || !!results?.weeks) &&
+      (id !== "computers" || canShowComputer) &&
+      (id !== "callBack" || Boolean(home.calls)),
   );
   const shown = order.filter(
     (id) =>
@@ -210,6 +217,7 @@ function ManyBots({ home, now, layout, day, onList }: HomeParts) {
       <WeekTile home={home} onList={onList} wide={lastWide && shown.at(-1) === "companyNumber"} />
     ),
     computers: <ComputerTile home={home} onAll={() => onList("computers")} />,
+    callBack: <CallTile home={home} now={now} />,
   };
   return (
     <>

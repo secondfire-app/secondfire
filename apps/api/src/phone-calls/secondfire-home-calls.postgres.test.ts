@@ -83,6 +83,7 @@ describe.skipIf(!url || process.env.VERIFY_DATABASE !== "1")(
       } as unknown as RouterDeps);
       const calls = createRouterClient(router, { context: { actor } }).phoneCalls;
       return {
+        available: () => runAsTenant(actor, () => calls.homeAvailable()),
         read: (before?: HomeCallCursor) => runAsTenant(actor, () => calls.home({ before })),
         finish: (callId: string) => runAsTenant(actor, () => calls.finishFollowUp({ callId })),
       };
@@ -155,6 +156,7 @@ describe.skipIf(!url || process.env.VERIFY_DATABASE !== "1")(
 
     it("only returns visible cards for this caller, even for an administrator", async () => {
       const { id, messageId } = await add();
+      expect(await api().available()).toBe(true);
       const page = await api().read();
       expect(page?.calls).toMatchObject([
         {
@@ -168,8 +170,10 @@ describe.skipIf(!url || process.env.VERIFY_DATABASE !== "1")(
       expect(JSON.stringify(page)).not.toMatch(/Private|answers|toNumber|12025550129/);
       expect((await api(peer).read())?.calls).toEqual([]);
       expect(await api(peer).finish(id)).toBe(false);
+      expect(await api(owner, false).available()).toBe(false);
       expect(await api(owner, false).read()).toBeNull();
       vi.stubEnv("SECONDFIRE_PILOT", "0");
+      expect(await api().available()).toBe(false);
       expect(await api().read()).toBeNull();
       expect(await api().finish(id)).toBe(false);
       vi.stubEnv("SECONDFIRE_PILOT", "1");

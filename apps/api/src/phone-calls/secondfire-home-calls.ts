@@ -20,6 +20,9 @@ import type { RouterContext } from "../routes/context.js";
 export function homeCallRoutes({ authed, deps }: Pick<RouterContext, "authed" | "deps">) {
   const enabled = (actor: Actor) => isSecondfirePilot() && deps.phoneCalls?.enabled(actor.spaceId);
   return {
+    homeAvailable: authed.phoneCalls.homeAvailable.handler(async ({ context: { actor } }) =>
+      Boolean(enabled(actor) && (await blockAccess(deps.prisma, actor))),
+    ),
     home: authed.phoneCalls.home.handler(({ context: { actor }, input }) =>
       enabled(actor) ? readHomeCalls(deps.prisma, actor, input.before) : null,
     ),

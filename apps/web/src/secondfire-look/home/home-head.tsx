@@ -58,7 +58,7 @@ export function HomeHead({
   );
   const time = next?.from ? minuteText(next.from) : null;
   const finished = home.results.data?.today;
-  const working = readings.working.missing ? 0 : jobs.working.length;
+  const working = readings.working.missing ? 0 : home.atWork.length;
   const failed = onFailed && !readings.finished.missing ? jobs.failed.length : 0;
   return (
     <header className="look-head">

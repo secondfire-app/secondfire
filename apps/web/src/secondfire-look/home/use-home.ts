@@ -4,17 +4,21 @@ import { errorCode } from "@secondfire/core";
 import type { HomeJob } from "@secondfire/core/secondfire-home";
 import {
   appointmentRange,
+  currentPhoneCalls,
   homeAppointments,
   homeJobs,
   homeMidnight,
   homeStarts,
   isOpening,
   needsYou,
+  phoneWork,
 } from "@secondfire/core/secondfire-home";
 import type { UseQueryResult } from "@tanstack/react-query";
 import { keepPreviousData, skipToken, useQuery } from "@tanstack/react-query";
 import { useLab } from "../../lib/use-lab";
+import { usePhoneFollowUps } from "../calls/use-phone-follow-ups";
 import { cardsQuery, rosterQuery, useLookQueries } from "../look-reads";
+import { useOnline } from "../online";
 import { useResults } from "../results/use-results";
 
 /** Whether what a tile shows was read, and when. */
@@ -95,6 +99,9 @@ function useBotDay(now: Date, allResults: boolean) {
       return lists.flat();
     },
   });
+  const online = useOnline();
+  const calls = usePhoneFollowUps(bots.length > 0);
+  const knownCalls = bots.length && !roster.isError ? currentPhoneCalls(calls.data, now) : null;
   const botById = new Map(bots.map((bot) => [bot.id, bot]));
   const lastRuns = recent.data?.runs ?? NO_RUNS;
   const results = useResults(now, bots.length > 2 || lastRuns.length > 0, allResults);
@@ -112,6 +119,8 @@ function useBotDay(now: Date, allResults: boolean) {
     me: me.data,
     roster: roster.data,
     space: roster.data?.spaces.find(({ id }) => id === roster.data.current.id),
+    calls: knownCalls,
+    atWork: phoneWork(jobs.working, online && !calls.isError ? knownCalls?.live : undefined),
     spaces: roster.data?.spaces ?? NO_SPACES,
     bots,
     groups,
@@ -134,6 +143,7 @@ function useBotDay(now: Date, allResults: boolean) {
       roster: readingOf(roster),
       needs: readingOf(roster, cards),
       working: readingOf(roster, active),
+      calls: bots.length ? readingOf(roster, calls) : readingOf(roster),
       finished: readingOf(roster, recent),
       results: readingOf(roster, results),
       /** All that the tile of one bot says. */
@@ -146,9 +156,11 @@ function useBotDay(now: Date, allResults: boolean) {
 type BotDay = ReturnType<typeof useBotDay>;
 
 /** No one has given it a job yet: all it does or asks is its greeting. */
-export const isFirstDay = (bot: Bot, { readings, needs, jobs, tried }: BotDay) =>
+export const isFirstDay = (bot: Bot, { readings, needs, jobs, tried, calls }: BotDay) =>
   !readings.bot.missing &&
   !tried.has(bot.id) &&
+  !calls?.live.some((call) => call.botId === bot.id) &&
+  !calls?.followUps.some((call) => call.botId === bot.id) &&
   !needs?.screens.length &&
   jobs.working.every(({ run }) => run.trigger === "created") &&
   (needs?.cards.every(isOpening) ?? true);

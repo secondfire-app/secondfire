@@ -22,6 +22,7 @@ export type HomeCall = z.infer<typeof Call>;
 const Page = z.object({ calls: z.array(Call), before: Cursor.optional() });
 export type HomeCallPage = z.infer<typeof Page>;
 export const homeCalls = {
+  homeAvailable: oc.output(z.boolean()),
   home: oc.input(z.object({ before: Cursor.optional() })).output(Page.nullable()),
   finishFollowUp: oc.input(z.object({ callId: z.uuid() })).output(z.boolean()),
 };

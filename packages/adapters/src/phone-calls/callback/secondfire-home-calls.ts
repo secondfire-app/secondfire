@@ -1,5 +1,6 @@
 import type { HomeCall } from "@secondfire/contracts";
 import { isSecondfirePilot } from "@secondfire/core";
+import { unansweredSince } from "@secondfire/core/secondfire-home";
 import type { PhoneCall, Prisma, PrismaClient, ThreadEvents } from "@secondfire/db";
 import { contentEncryptionOf, runAsSystem, runAsSystemInTransaction } from "@secondfire/db";
 import { bestEffort } from "@secondfire/logging";
@@ -19,8 +20,6 @@ type Call = Pick<
   | "wakePending"
   | "userHangupPending"
 >;
-
-const unansweredWindow = 7 * 24 * 60 * 60 * 1000;
 
 function stateOf(call: Call, since: number): HomeCall["status"] | undefined {
   if (call.userHangupPending || call.wakePending) return;
@@ -52,7 +51,7 @@ export async function homeCallStatuses(
   const statuses = new Map<string, HomeCall["status"]>();
   if (!contentEncryptionOf(prisma)?.ring) return statuses;
   const destinations = new Map<string, string>();
-  const since = Date.now() - unansweredWindow;
+  const since = unansweredSince(Date.now());
   for (const call of calls) {
     const status = stateOf(call, since);
     if (!status) continue;

@@ -48,6 +48,7 @@ export function TileChooser({
     companyNumber: t`Completed automations`,
     automations: t`Today's automations`,
     computers: t`At the computer`,
+    callBack: t({ message: "To call back", context: "phone list" }),
     day: t({ message: "The day", context: "tile on Home" }),
   };
 

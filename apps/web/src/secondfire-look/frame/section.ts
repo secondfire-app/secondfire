@@ -19,6 +19,7 @@ export function sectionAt(pathname: string, params: URLSearchParams): SectionId 
   if (isHomeAddress(pathname, params)) {
     if (params.has("automations")) return "automations";
     if (params.has("computers")) return "computer";
+    if (params.has("calls")) return "phone";
     return "home";
   }
   const page = PAGES.find(([path]) => pathname === path || pathname.startsWith(`${path}/`));

@@ -11,6 +11,7 @@ import {
   waitText,
 } from "@secondfire/i18n/secondfire-home";
 import type { ReactNode } from "react";
+import { ActiveCall } from "../calls/call-row";
 import { Icon } from "../icons";
 import { ResultRows } from "../results/result-list";
 import { VoiceWave } from "../voice-wave";
@@ -41,7 +42,7 @@ export function WorkingTile({
   onAll: () => void;
 }) {
   const { t } = useLingui();
-  const jobs = home.jobs.working;
+  const jobs = home.atWork;
   return (
     <Tile
       title={<Trans>At work now</Trans>}
@@ -66,25 +67,29 @@ export function WorkingTile({
 export function WorkingRows({ home, now, limit }: { home: HomeModel; now: Date; limit?: number }) {
   return (
     <ul>
-      {home.jobs.working.slice(0, limit).map((job) => (
-        <Row
-          key={job.run.runId}
-          to={chatPath(job.run)}
-          face={<ChatFace run={job.run} chats={home} size={26} activity="working" />}
-          title={chatName(job.run, home)}
-          detail={<WorkingWords text={jobTitle(job)} />}
-          end={
-            <span className="look-work-time">
-              {job.run.home?.startedAt && Date.parse(job.run.home.startedAt) <= now.getTime() ? (
-                <time dateTime={job.run.home.startedAt}>
-                  {waitText(job.run.home.startedAt, now)}
-                </time>
-              ) : null}
-              <VoiceWave runId={job.run.runId} />
-            </span>
-          }
-        />
-      ))}
+      {home.atWork.slice(0, limit).map((job) =>
+        "callId" in job ? (
+          <ActiveCall key={job.callId} call={job} home={home} />
+        ) : (
+          <Row
+            key={job.run.runId}
+            to={chatPath(job.run)}
+            face={<ChatFace run={job.run} chats={home} size={26} activity="working" />}
+            title={chatName(job.run, home)}
+            detail={<WorkingWords text={jobTitle(job)} />}
+            end={
+              <span className="look-work-time">
+                {job.run.home?.startedAt && Date.parse(job.run.home.startedAt) <= now.getTime() ? (
+                  <time dateTime={job.run.home.startedAt}>
+                    {waitText(job.run.home.startedAt, now)}
+                  </time>
+                ) : null}
+                <VoiceWave runId={job.run.runId} />
+              </span>
+            }
+          />
+        ),
+      )}
     </ul>
   );
 }

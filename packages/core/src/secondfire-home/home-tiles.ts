@@ -1,5 +1,12 @@
 /** Requests stay first. The timeline always takes the full width below the other tiles. */
-const movableTiles = ["working", "finished", "automations", "computers", "companyNumber"] as const;
+const movableTiles = [
+  "working",
+  "finished",
+  "automations",
+  "computers",
+  "callBack",
+  "companyNumber",
+] as const;
 export type MovableTile = (typeof movableTiles)[number];
 export type HomeTile = MovableTile | "day";
 /** The same storage may be used by a window running a newer version. */
@@ -17,7 +24,10 @@ export function orderedTiles({ order = [] }: TileSettings) {
 /** Use the chart layout only when there are recorded completions and no saved order. */
 export function resultTileSettings(settings: TileSettings, chart: boolean): TileSettings {
   return chart && !settings.order?.length
-    ? { ...settings, order: ["working", "finished", "companyNumber", "computers", "automations"] }
+    ? {
+        ...settings,
+        order: ["working", "finished", "callBack", "companyNumber", "computers", "automations"],
+      }
     : settings;
 }
 
