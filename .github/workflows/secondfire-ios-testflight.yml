@@ -1,0 +1,11 @@
+name: Secondfire iPhone TestFlight
+on:
+  workflow_dispatch:
+permissions: {}
+jobs:
+  choose-branch:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          echo "::error::Choose the branch secondfire/linea-attiva under Use workflow from."
+          exit 1
