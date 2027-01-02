@@ -16,7 +16,12 @@ export function isHomeAddress(pathname: string, params: URLSearchParams): boolea
   return (
     !params.has("plans") &&
     [...params.keys()].every(
-      (key) => key === "requests" || key === "automations" || key === "computers" || panel.has(key),
+      (key) =>
+        key === "requests" ||
+        key === "automations" ||
+        key === "computers" ||
+        key === "calls" ||
+        panel.has(key),
     )
   );
 }

@@ -622,7 +622,7 @@ export async function assertDesktopBrand(entry, platform = "darwin") {
     // Only the two entry points importing the shared catalog can use its translation keys.
     const usesShared =
       (script === "dist/main.js" || script === "dist/mini-chat.js") &&
-      packed.text.includes('from "./main-shared.js"');
+      /from\s*"\.\/main-shared\.js"/.test(packed.text);
     const text = usesShared && shared ? `${shared.text}\n${packed.text}` : packed.text;
     assertScript(text, packed.source, rewriteSetup && found.setupRewrites);
   }

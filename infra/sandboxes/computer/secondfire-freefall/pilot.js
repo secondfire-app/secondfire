@@ -768,6 +768,8 @@ async function _pilot(operation, spec) {
 
   // What the page says at the end, for the bot to tell the person: nothing secret, no picture.
   if (operation === "report") {
+    if (document.readyState === "loading") return null;
+    if (spec.readyOnly) return true;
     const fields = [];
     const hide = [];
     let asks = false;
@@ -789,9 +791,8 @@ async function _pilot(operation, spec) {
     return {
       url: location.href.slice(0, 2000),
       title: tidy(document.title).slice(0, 200),
-      text: text.slice(0, 12000),
+      text,
       ...(asks && { asks }),
-      ...(spec.cut && text.length > 12000 && { cut: true }),
     };
   }
 

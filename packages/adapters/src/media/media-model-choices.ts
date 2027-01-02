@@ -4,7 +4,12 @@ import type {
   MediaModelRoleView,
   MediaModelsView,
 } from "@secondfire/contracts";
-import { distinctConnectionNames } from "@secondfire/contracts";
+import {
+  distinctConnectionNames,
+  imageModelRetirement, // SECONDFIRE: image-models
+  knownOpenAIImageLabel, // SECONDFIRE: image-models
+  retiredOpenAIImageModel, // SECONDFIRE: image-models
+} from "@secondfire/contracts";
 import { ClientError } from "@secondfire/core";
 import type { ModelRoleTarget, ModelRoleWriteTarget, PrismaClient } from "@secondfire/db";
 import { getModelRole, updateModelRole } from "@secondfire/db";
@@ -54,9 +59,13 @@ async function offeredModels(
   if (list === "manual")
     return { models: [], accepts: (id) => Boolean(id.trim()) && !/\p{Cc}/u.test(id) };
   const read = await bestEffort(`read the ${role} model catalog`, list.models());
-  const models = read?.some((model) => model.id === list.defaultModel.id)
-    ? read
-    : [list.defaultModel, ...(read ?? [])];
+  const listed = read?.some((model) => model.id === list.defaultModel.id);
+  // A retired default stays what an unsaved choice already runs, but it is not offered again.
+  // SECONDFIRE: image-models
+  const models =
+    listed || !read || retiredOpenAIImageModel(list.defaultModel.id)
+      ? (read ?? [list.defaultModel])
+      : [list.defaultModel, ...read];
   return {
     models,
     // Keep a pick from an earlier list when the catalog cannot be read.
@@ -116,11 +125,22 @@ async function roleView(
   )
     options.unshift({
       ...selected,
-      label: selected.modelId,
+      label: knownOpenAIImageLabel(selected.modelId) ?? selected.modelId, // SECONDFIRE: image-models
       provider: choice.connection.provider,
       connectionLabel: names.get(choice.connection.id) ?? choice.connection.label,
     });
-  return { ...view, selected, ...(usesMainModel ? { usesMainModel: true } : {}) };
+  // The provider's own server decides the warning. A compatible server is not warned here:
+  // its address stays in the secret, and the request path applies the same host check. SECONDFIRE: image-models
+  const retirement =
+    role === "image"
+      ? imageModelRetirement(choice.connection.provider, selected.modelId)
+      : undefined;
+  return {
+    ...view,
+    selected,
+    ...(usesMainModel ? { usesMainModel: true } : {}),
+    ...(retirement ? { retirement } : {}), // SECONDFIRE: image-models
+  };
 }
 
 /** The image and video models the member's own connections offer, and the ones bots use. */

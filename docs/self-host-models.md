@@ -632,7 +632,7 @@ For images only, `openai` uses the Images API (`POST /images/generations`) inste
 MEDIA_GENERATION_PROVIDER=openai
 MEDIA_GENERATION_BASE_URL=https://api.openai.com/v1
 MEDIA_GENERATION_API_KEY=replace-with-media-api-key
-MEDIA_GENERATION_IMAGE_MODEL=gpt-image-1
+MEDIA_GENERATION_IMAGE_MODEL=gpt-image-2.6-sunburst
 ```
 
 `openrouter` makes images through OpenRouter's Images API (`POST /images`) and four-second
@@ -642,7 +642,7 @@ videos through its video jobs API (`POST /videos`); set either model or both:
 MEDIA_GENERATION_PROVIDER=openrouter
 MEDIA_GENERATION_BASE_URL=https://openrouter.ai/api/v1
 MEDIA_GENERATION_API_KEY=replace-with-media-api-key
-MEDIA_GENERATION_IMAGE_MODEL=openai/gpt-image-1-mini
+MEDIA_GENERATION_IMAGE_MODEL=openai/gpt-image-2.6-sunburst
 MEDIA_GENERATION_VIDEO_MODEL=google/veo-3.1-fast
 ```
 

@@ -90,6 +90,11 @@ export function lookSignalled(queries: SpaceQueries, signal: string): Promise<vo
       queryKey: queries.mail.mailboxes.key(),
     });
   }
+  if (roster || signal === "capabilities") {
+    void refreshQueriesAfterSignal<QueryFilters>(queryClient, {
+      queryKey: queries.phoneCalls.homeAvailable.key(),
+    });
+  }
   if (roster || signal === "meetingCalendar" || signal === "capabilities") {
     void refreshQueriesAfterSignal<QueryFilters>(queryClient, {
       queryKey: queries.meetingCalendar.status.key(),
@@ -99,6 +104,22 @@ export function lookSignalled(queries: SpaceQueries, signal: string): Promise<vo
     void refreshQueriesAfterSignal<QueryFilters>(queryClient, {
       queryKey: queries.calendar.range.key(),
       predicate: (query) => query.meta?.homeAppointments === true,
+    });
+  }
+  if (roster || signal === "runs" || signal === "routines") {
+    void refreshQueriesAfterInFlight<QueryFilters>(queryClient, {
+      queryKey: queries.runs.homeResults.key(),
+    });
+  }
+  if (signal === "homeCalls") {
+    return refreshQueriesAfterInFlight<QueryFilters>(queryClient, {
+      queryKey: queries.phoneCalls.home.key(),
+    });
+  }
+  // An access change or a refusal must supersede a request still in flight.
+  if (roster || signal === "capabilities" || signal === "phoneBlocks") {
+    void refreshQueriesAfterSignal<QueryFilters>(queryClient, {
+      queryKey: queries.phoneCalls.home.key(),
     });
   }
   if (signal === "runs") {

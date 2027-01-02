@@ -58,6 +58,12 @@ export function FewBots({ home, now, layout, room, day, onList }: HomeParts) {
         </Greeting>
         <p>
           <DataTime home={home} />
+          {home.calls?.followUps.length ? (
+            <Link to="/app?calls" className="look-callback-link">
+              <Icon name="phone" size={14} />
+              <Trans context="phone list">To call back</Trans> {home.calls.followUps.length}
+            </Link>
+          ) : null}
         </p>
         {settled && !first ? <NewBotButton home={home} /> : null}
       </header>

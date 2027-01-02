@@ -1,5 +1,6 @@
 import { oc } from "@orpc/contract";
 import { z } from "zod";
+import { homeCalls } from "./secondfire-home-calls.js"; // SECONDFIRE: look
 
 /**
  * A phone call a bot places to a business for its user. Dialing until someone or something
@@ -58,6 +59,7 @@ export const PHONE_CALL_SAY_MAX_CHARS = 1000;
 
 export const phoneCallsRpc = {
   phoneCalls: {
+    ...homeCalls, // SECONDFIRE: look
     /** The call's transcript so far; re-read when the card's `lines` count changes. */
     transcript: oc.input(call).output(PhoneCallTranscript),
     /** Hangs up a call that has not ended yet. */

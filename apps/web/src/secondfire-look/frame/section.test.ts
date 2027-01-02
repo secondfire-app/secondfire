@@ -23,6 +23,7 @@ describe("sectionAt", () => {
     expect(at("/app/dashboard?card=1")).toEqual(["home", false]);
     expect(at("/app?automations")).toEqual(["automations", false]);
     expect(at("/app?computers")).toEqual(["computer", false]);
+    expect(at("/app?calls")).toEqual(["phone", false]);
     expect(at("/app/quotes?computers=quotes")).toEqual(["chat", true]);
     expect(at("/app/artifacts/file-1")).toEqual(["files", false]);
     expect(at("/app/board/list-1")).toEqual(["collections", false]);

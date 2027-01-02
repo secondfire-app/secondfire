@@ -11,6 +11,7 @@ import { messageBlockForArtifact } from "@secondfire/core";
 import type { ExternalEffect, Prisma, PrismaClient } from "@secondfire/db";
 import { isUniqueViolation, readJsonColumn, releaseMediaHold } from "@secondfire/db";
 import { z } from "zod";
+// SECONDFIRE: image-models
 import {
   mediaPromptSchema,
   validateGeneratedMedia,
@@ -19,6 +20,11 @@ import {
 import type { MediaSourceRecord } from "./media-sources.js";
 import type { OwnKeyMediaSpend } from "./media-spend.js";
 import type { MediaBilling } from "./media-usage.js";
+import {
+  heldImageMicros,
+  pinnedImageOrientation,
+  RetiredOpenAIImageError,
+} from "./secondfire-openai-image-guard.js"; // SECONDFIRE: image-models
 
 export const MEDIA_JOB_KIND = "media_generation_job";
 export const MEDIA_UNAVAILABLE = "Media generation is unavailable.";
@@ -319,7 +325,11 @@ export async function generateMediaFromTool(options: {
         : {
             status: "completed" as const,
             output: await provider.generateImage(
-              { ...mediaPromptSchema.parse(args), ...(images.length ? { images } : {}) },
+              {
+                ...mediaPromptSchema.parse(args),
+                ...(images.length ? { images } : {}),
+                ...pinnedImageOrientation(args), // SECONDFIRE: image-models
+              },
               context,
             ),
           };
@@ -409,7 +419,7 @@ export async function generateMediaFromTool(options: {
                     (provider.pricesListed?.[video ? "video" : "image"]
                       ? video
                         ? (videoMicros ?? provider.prices.videoMicros)
-                        : provider.prices.imageMicros * (1 + images.length)
+                        : heldImageMicros(provider.prices, images.length) // SECONDFIRE: image-models
                       : undefined),
                   estimated: output.output.costMicros === undefined,
                 },
@@ -443,7 +453,7 @@ export async function generateMediaFromTool(options: {
     context.signal.throwIfAborted();
     return {
       error:
-        error instanceof MediaGenerationError
+        error instanceof MediaGenerationError || error instanceof RetiredOpenAIImageError // SECONDFIRE: image-models
           ? error.message
           : "Media generation failed. Submission may have been accepted; do not retry automatically.",
     };

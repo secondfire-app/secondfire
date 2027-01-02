@@ -15,6 +15,7 @@ type Procedure = {
 }[keyof RpcClient & string];
 
 const READS: Record<ReadChangeKind, readonly Procedure[]> = {
+  homeCalls: [], // SECONDFIRE: look
   phoneBlocks: [
     ["spaceSettings", "blockedNumbers"],
     ["spaceSettings", "blockAccess"],

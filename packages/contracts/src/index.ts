@@ -115,6 +115,7 @@ export * from "./models/model-roles.js";
 export * from "./models/openai-compatible-ui.js";
 export * from "./models/provider-settings.js";
 export * from "./models/secondfire-model-sign-in.js"; // SECONDFIRE: chatgpt-app-access
+export * from "./models/secondfire-openai-image-retirement.js"; // SECONDFIRE: image-models
 export * from "./models/secondfire-openai-retirement.js"; // SECONDFIRE: model-catalog
 export * from "./models/voice.js";
 export * from "./models/voice-connection-ui.js";
@@ -129,6 +130,7 @@ export * from "./personal-location/personal-location.js";
 export * from "./personal-mail/personal-mail.js";
 export * from "./personal-notes/personal-notes.js";
 export * from "./phone-calls/phone-calls.js";
+export * from "./phone-calls/secondfire-home-calls.js"; // SECONDFIRE: look
 export * from "./routines/routine.js";
 export * from "./routines/routine-subscriptions.js";
 export * from "./routines/routine-watch.js";

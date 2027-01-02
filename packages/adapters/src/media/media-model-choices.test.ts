@@ -62,23 +62,31 @@ describe("media model choices", () => {
   });
 
   it("offers each connection's image models and runs the newest one's default", async () => {
-    const view = await mediaModelsView(
-      prisma([
-        { id: "newer", label: "Work" },
-        { id: "older", label: "Personal" },
-      ]),
-      target,
-    );
-    expect(view.image.selected).toEqual({ credentialId: "newer", modelId: "gpt-image-2" });
-    expect(view.image.options[0]).toEqual({
-      credentialId: "newer",
-      modelId: "gpt-image-2",
-      label: "GPT Image 2",
-      provider: "openai",
-      connectionLabel: "Work",
-    });
-    expect(view.image.options.some((option) => option.credentialId === "older")).toBe(true);
-    expect(view.video).toEqual({ options: [], selected: null });
+    vi.spyOn(Date, "now").mockReturnValue(Date.UTC(2027, 0, 2));
+    try {
+      const view = await mediaModelsView(
+        prisma([
+          { id: "newer", label: "Work" },
+          { id: "older", label: "Personal" },
+        ]),
+        target,
+      );
+      expect(view.image.selected).toEqual({
+        credentialId: "newer",
+        modelId: "gpt-image-2", // SECONDFIRE: image-models
+      });
+      expect(view.image.options[0]).toEqual({
+        credentialId: "newer",
+        modelId: "gpt-image-2.6-sunburst",
+        label: "GPT Image 2.6 Sunburst",
+        provider: "openai",
+        connectionLabel: "Work",
+      });
+      expect(view.image.options.some((option) => option.credentialId === "older")).toBe(true);
+      expect(view.video).toEqual({ options: [], selected: null });
+    } finally {
+      vi.mocked(Date.now).mockRestore();
+    }
   });
 
   it("shows the chosen model as the one bots use", async () => {

@@ -462,6 +462,7 @@ it("persists an immediate opt-out across calls in the same Space", async () => {
     { ...tx, $transaction: (fn: (client: unknown) => unknown) => fn(tx) } as never,
     owner.id,
     {} as never,
+    {},
   );
   const session = new CallbackSession(state, access, save, stop.signal);
   expect(await session.handle("stop_callbacks", {})).toBe("blocked");

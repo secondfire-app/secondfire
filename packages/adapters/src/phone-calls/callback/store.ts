@@ -1,5 +1,5 @@
 import { createHmac } from "node:crypto";
-import type { HeldLease, Prisma, PrismaClient } from "@secondfire/db";
+import type { HeldLease, Prisma, PrismaClient, ThreadEvents } from "@secondfire/db";
 import {
   advisoryLock,
   assertLeaseHeld,
@@ -9,6 +9,7 @@ import {
   recordAuditEventInTransaction,
   runAsSystem,
 } from "@secondfire/db";
+import { bestEffort } from "@secondfire/logging";
 import { updatePhoneCallCard } from "../phone-call-cards.js";
 import { readPhoneCallLines } from "../phone-call-readers.js";
 import type { Slot, State } from "./plan.js";
@@ -85,9 +86,16 @@ export type Change =
   | { kind: "answer"; index: number; value: State["answers"][number] }
   | { kind: "claim" | "booked" | "withdrawn"; slot: Slot };
 
-export function callbackStore(prisma: PrismaClient, id: string, lease: HeldLease | "ended") {
-  return (change: Change) =>
-    runAsSystem("save a callback decision", () =>
+type BlockEvents = Pick<ThreadEvents, "publishSpaceChange">;
+
+export function callbackStore(
+  prisma: PrismaClient,
+  id: string,
+  lease: HeldLease | "ended",
+  events: BlockEvents,
+) {
+  return async (change: Change) => {
+    const savedIn = await runAsSystem("save a callback decision", () =>
       prisma.$transaction(async (tx) => {
         await tx.$queryRaw`SELECT id FROM phone_calls WHERE id=${id} FOR UPDATE`;
         if (lease !== "ended") await assertLeaseHeld(tx, lease);
@@ -207,9 +215,17 @@ export function callbackStore(prisma: PrismaClient, id: string, lease: HeldLease
             break;
         }
         await tx.phoneCall.update({ where: { id }, data: { facts: state } });
-        return true;
+        return call.spaceId;
       }),
     );
+    if (!savedIn) return false;
+    if (change.kind === "stop" && events.publishSpaceChange)
+      await bestEffort(
+        "refresh the Space block list",
+        events.publishSpaceChange(savedIn, "phoneBlocks"),
+      );
+    return true;
+  };
 }
 
 export async function refreshOutcome(
@@ -240,7 +256,7 @@ export async function refreshOutcome(
 
 // A completed redirect may never acquire a second media holder.
 export async function reviewLostHandover(
-  deps: Parameters<typeof refreshOutcome>[0] & { review?: Reviewer },
+  deps: Parameters<typeof refreshOutcome>[0] & { events: BlockEvents; review?: Reviewer },
   id: string,
 ) {
   const call = await runAsSystem("read a call that ended between media holders", () =>
@@ -274,6 +290,7 @@ export async function reviewLostHandover(
     deps.prisma,
     id,
     "ended",
+    deps.events,
   )({ kind: result === "block" ? "stop" : "unchecked" });
   await refreshOutcome(deps, call);
 }

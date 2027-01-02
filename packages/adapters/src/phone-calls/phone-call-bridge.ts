@@ -46,7 +46,7 @@ import {
   phoneCallLeaseKey,
   renewPhoneCallRecovery,
 } from "./phone-call-recovery.js";
-import type { PhoneCallService } from "./phone-call-service.js";
+import type { PhoneCallService, PhoneCallServiceDeps } from "./phone-call-service.js"; // SECONDFIRE: look
 import { PHONE_CALL_ROUTES, phoneCallTopic } from "./phone-call-service.js";
 import { PhoneModelError } from "./secondfire-phone-model.js"; // SECONDFIRE: phone-model
 
@@ -60,6 +60,7 @@ export type PhoneCallOwner = {
 };
 
 export interface PhoneCallBridgeDeps {
+  events: PhoneCallServiceDeps["events"]; // SECONDFIRE: look
   review?: Reviewer; // SECONDFIRE: phone-callbacks
   connectors?: CalendarDeps["connectors"]; // SECONDFIRE: phone-callbacks
   prisma: PrismaClient;

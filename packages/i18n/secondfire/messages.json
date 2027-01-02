@@ -2401,6 +2401,149 @@
       "context": "replaces a superseded email confirmation",
       "translation": "Draft updated. Review the new request."
     },
+    "ALr8FE": {
+      "message": "Calls and people to call back",
+      "translation": "Calls and people to call back"
+    },
+    "Bb7c5l": {
+      "message": "Busy",
+      "context": "phone line",
+      "translation": "Busy"
+    },
+    "aC9YBY": {
+      "message": "No answer",
+      "context": "phone line",
+      "translation": "No answer"
+    },
+    "gn5OP5": {
+      "message": "Change requested",
+      "context": "call to return",
+      "translation": "Change requested"
+    },
+    "k0cXAP": {
+      "message": "On the phone with <0>{name}</0>",
+      "translation": "On the phone with <0>{name}</0>"
+    },
+    "eL4M_k": {
+      "message": "<0>{name}</0> is on hold",
+      "translation": "<0>{name}</0> is on hold"
+    },
+    "6aXDGo": {
+      "message": "Calling <0>{name}</0>",
+      "translation": "Calling <0>{name}</0>"
+    },
+    "OpaH4g": {
+      "message": "To call back",
+      "context": "phone list",
+      "translation": "To call back"
+    },
+    "R4MqYi": {
+      "message": "Could not update the call",
+      "translation": "Could not update the call"
+    },
+    "mC4n9p": {
+      "message": "Call marked as done",
+      "translation": "Call marked as done"
+    },
+    "mQ0jXo": {
+      "message": "This call is no longer waiting",
+      "translation": "This call is no longer waiting"
+    },
+    "Tm0R3v": {
+      "message": "Calls are unavailable in this Space.",
+      "translation": "Calls are unavailable in this Space."
+    },
+    "rQlwCm": {
+      "message": "Now",
+      "context": "phone list",
+      "translation": "Now"
+    },
+    "Rw5p4s": {
+      "message": "Mark the call with {name} as done",
+      "translation": "Mark the call with {name} as done"
+    },
+    "NGeBq7": {
+      "message": "Saving…",
+      "context": "finishing a call",
+      "translation": "Saving…"
+    },
+    "B2UWNP": {
+      "message": "Mark as done",
+      "context": "phone list",
+      "translation": "Mark as done"
+    },
+    "_2nlN0": {
+      "message": "Unanswered",
+      "context": "phone list",
+      "translation": "Unanswered"
+    },
+    "JyxAfY": {
+      "message": "Nobody is waiting for a call back.",
+      "translation": "Nobody is waiting for a call back."
+    },
+    "a2O3vI": {
+      "message": "Jobs finished today",
+      "translation": "Jobs finished today"
+    },
+    "F8D1Wr": {
+      "message": "All jobs finished today",
+      "translation": "All jobs finished today"
+    },
+    "FFv0Vh": {
+      "message": "Automation",
+      "translation": "Automation"
+    },
+    "XGwENO": {
+      "message": "Show older jobs",
+      "translation": "Show older jobs"
+    },
+    "FYfAvL": {
+      "message": "No completed jobs to show",
+      "translation": "No completed jobs to show"
+    },
+    "P9aV4j": {
+      "message": "Daily totals",
+      "translation": "Daily totals"
+    },
+    "4rR_jk": {
+      "message": "{day}, this week {done}, last week {previous}",
+      "translation": "{day}, this week {done}, last week {previous}"
+    },
+    "fjHKVY": {
+      "message": "Completed automations",
+      "translation": "Completed automations"
+    },
+    "j9tmna": {
+      "message": "Last week",
+      "translation": "Last week"
+    },
+    "BnE1Mf": {
+      "message": "this week",
+      "context": "completed automations",
+      "translation": "this week"
+    },
+    "W0xcIg": {
+      "message": "Last week, {previousTotal}",
+      "context": "completed automations",
+      "translation": "Last week, {previousTotal}"
+    },
+    "jVBlWC": {
+      "message": "Automations completed this week",
+      "translation": "Automations completed this week"
+    },
+    "Ymyl2o": {
+      "message": "Automations completed last week",
+      "translation": "Automations completed last week"
+    },
+    "9D89t5": {
+      "message": "{finished, plural, one {finished today} other {finished today}}",
+      "translation": "{finished, plural, one {finished today} other {finished today}}"
+    },
+    "l7masJ": {
+      "message": "Needs a wider window",
+      "context": "Home tile that does not fit",
+      "translation": "Needs a wider window"
+    },
     "zyINrJ": {
       "message": "Preparing to send…",
       "translation": "Preparing to send…"
@@ -6493,6 +6636,14 @@
       "message": "Unavailable from January 14, 2027. Choose replacements here and in affected bots and routines.",
       "translation": "Dal 14 gennaio 2027 questi modelli non sono più disponibili. Sostituiscili qui e nelle impostazioni degli agenti e delle automazioni che li usano."
     },
+    "Gi1y2L": {
+      "message": "{modelId} is unavailable from February 10, 2027. Choose {replacementId} to keep making images.",
+      "translation": "{modelId} non è più disponibile dal 10 febbraio 2027. Scegli {replacementId} per continuare a creare immagini."
+    },
+    "2DqUHp": {
+      "message": "{modelId} is no longer available. Choose {replacementId} or {alternateId}.",
+      "translation": "{modelId} non è più disponibile. Scegli {replacementId} o {alternateId}."
+    },
     "WkZwgB": {
       "message": "Call voice",
       "translation": "Voce per le chiamate"
@@ -8384,6 +8535,149 @@
     "3FpLjH": {
       "message": "The open uploads limit has been reached. Finish or cancel other uploads and try again.",
       "translation": "Hai raggiunto il limite per i caricamenti in corso. Completa o annulla gli altri invii, poi riprova."
+    },
+    "ALr8FE": {
+      "message": "Calls and people to call back",
+      "translation": "Telefonate e persone da richiamare"
+    },
+    "Bb7c5l": {
+      "message": "Busy",
+      "context": "phone line",
+      "translation": "Occupato"
+    },
+    "aC9YBY": {
+      "message": "No answer",
+      "context": "phone line",
+      "translation": "Nessuna risposta"
+    },
+    "gn5OP5": {
+      "message": "Change requested",
+      "context": "call to return",
+      "translation": "Modifica richiesta"
+    },
+    "k0cXAP": {
+      "message": "On the phone with <0>{name}</0>",
+      "translation": "Al telefono con <0>{name}</0>"
+    },
+    "eL4M_k": {
+      "message": "<0>{name}</0> is on hold",
+      "translation": "<0>{name}</0> è in attesa"
+    },
+    "6aXDGo": {
+      "message": "Calling <0>{name}</0>",
+      "translation": "Sta chiamando <0>{name}</0>"
+    },
+    "OpaH4g": {
+      "message": "To call back",
+      "context": "phone list",
+      "translation": "Da richiamare"
+    },
+    "R4MqYi": {
+      "message": "Could not update the call",
+      "translation": "Non è stato possibile aggiornare la telefonata"
+    },
+    "mC4n9p": {
+      "message": "Call marked as done",
+      "translation": "Telefonata segnata come fatta"
+    },
+    "mQ0jXo": {
+      "message": "This call is no longer waiting",
+      "translation": "Questa telefonata non è più in attesa"
+    },
+    "Tm0R3v": {
+      "message": "Calls are unavailable in this Space.",
+      "translation": "Le telefonate non sono disponibili in questo Space."
+    },
+    "rQlwCm": {
+      "message": "Now",
+      "context": "phone list",
+      "translation": "Adesso"
+    },
+    "Rw5p4s": {
+      "message": "Mark the call with {name} as done",
+      "translation": "Segna come fatta la telefonata con {name}"
+    },
+    "NGeBq7": {
+      "message": "Saving…",
+      "context": "finishing a call",
+      "translation": "Salvo…"
+    },
+    "B2UWNP": {
+      "message": "Mark as done",
+      "context": "phone list",
+      "translation": "Segna come fatto"
+    },
+    "_2nlN0": {
+      "message": "Unanswered",
+      "context": "phone list",
+      "translation": "Senza risposta"
+    },
+    "JyxAfY": {
+      "message": "Nobody is waiting for a call back.",
+      "translation": "Nessuno aspetta una tua chiamata."
+    },
+    "a2O3vI": {
+      "message": "Jobs finished today",
+      "translation": "Lavori finiti oggi"
+    },
+    "F8D1Wr": {
+      "message": "All jobs finished today",
+      "translation": "Tutti i lavori finiti oggi"
+    },
+    "FFv0Vh": {
+      "message": "Automation",
+      "translation": "Automazione"
+    },
+    "XGwENO": {
+      "message": "Show older jobs",
+      "translation": "Mostra altri lavori"
+    },
+    "FYfAvL": {
+      "message": "No completed jobs to show",
+      "translation": "Nessun lavoro finito da mostrare"
+    },
+    "P9aV4j": {
+      "message": "Daily totals",
+      "translation": "Totali per giorno"
+    },
+    "4rR_jk": {
+      "message": "{day}, this week {done}, last week {previous}",
+      "translation": "{day}, questa settimana {done}, la scorsa {previous}"
+    },
+    "fjHKVY": {
+      "message": "Completed automations",
+      "translation": "Automazioni concluse"
+    },
+    "j9tmna": {
+      "message": "Last week",
+      "translation": "La settimana scorsa"
+    },
+    "BnE1Mf": {
+      "message": "this week",
+      "context": "completed automations",
+      "translation": "questa settimana"
+    },
+    "W0xcIg": {
+      "message": "Last week, {previousTotal}",
+      "context": "completed automations",
+      "translation": "Quella scorsa, {previousTotal}"
+    },
+    "jVBlWC": {
+      "message": "Automations completed this week",
+      "translation": "Automazioni concluse questa settimana"
+    },
+    "Ymyl2o": {
+      "message": "Automations completed last week",
+      "translation": "Automazioni concluse la settimana scorsa"
+    },
+    "9D89t5": {
+      "message": "{finished, plural, one {finished today} other {finished today}}",
+      "translation": "{finished, plural, one {finito oggi} other {finiti oggi}}"
+    },
+    "l7masJ": {
+      "message": "Needs a wider window",
+      "context": "Home tile that does not fit",
+      "translation": "Non entra in questa finestra"
     },
     "zyINrJ": {
       "message": "Preparing to send…",

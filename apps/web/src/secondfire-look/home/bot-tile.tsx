@@ -2,18 +2,20 @@ import { useDecisionStage } from "../decisions/later";
 import { Icon } from "../icons";
 import "./bot-tile.css";
 import { Trans, useLingui } from "@lingui/react/macro";
-import type { Bot, HomeSources } from "@secondfire/contracts";
-import { chatThreadKey } from "@secondfire/core";
+import type { Bot, HomeCall, HomeSources } from "@secondfire/contracts";
+import { chatThreadKey, showReversingMarks } from "@secondfire/core";
 import type { HomeJob } from "@secondfire/core/secondfire-home";
-import { waitsFor } from "@secondfire/core/secondfire-home";
+import { resultHighlights, sameDay, waitsFor } from "@secondfire/core/secondfire-home";
 import { endedText, jobResult, jobTitle } from "@secondfire/i18n/secondfire-home";
 import { cn } from "@secondfire/ui-web";
 import { Link } from "react-router-dom";
 import { stopPilotChat } from "../../components/computers/secondfire-pilot";
 import { useSave } from "../../lib/query/query";
 import { spaceChanged } from "../../lib/query/space-changes";
+import { ActiveCall } from "../calls/call-row";
 import { useWindowSpaceId } from "../look-reads";
 import { useOnline } from "../online";
+import { resultPath } from "../results/result-list";
 import { VoiceWave } from "../voice-wave";
 import { botColor } from "./day-tile";
 import type { HomeParts } from "./home-page";
@@ -51,6 +53,9 @@ export function BotTile({
   const screens = home.needs?.screens.filter((screen) => screen.botId === bot.id) ?? [];
   const screen = screens[0];
   const job = home.jobs.working.find(own);
+  const call = home.atWork.find(
+    (item): item is HomeCall => "callId" in item && item.botId === bot.id,
+  );
   const failed = home.jobs.failed.filter(own);
   const stopped = waitsFor(bot, home.space);
   // Without the card page nothing says what a bot asks, but in the person's own chat it asks them.
@@ -59,7 +64,7 @@ export function BotTile({
     cards.some((card) => !phase(card)) || !!screen || (!home.cardPage && stopped === "you");
   const known = !reading.missing && !reading.old;
   // With nothing to read about it, the bot stands in the middle with the place to write below it.
-  const centred = first || (alone && known && !waits && !job);
+  const centred = first || (alone && known && !waits && !job && !call);
   const spaceName = home.spaces.length > 1 ? (home.roster?.current.name ?? null) : null;
   const threadKey = chatThreadKey(`bot:${bot.id}`, bot.threadId);
   const card = placed && !first ? cards[0] : undefined;
@@ -96,7 +101,7 @@ export function BotTile({
             <BotFace
               bot={bot}
               size={size}
-              activity={waits ? "waiting" : job ? "working" : undefined}
+              activity={waits ? "waiting" : job || call ? "working" : undefined}
             />
           </Link>
           <div>
@@ -105,7 +110,7 @@ export function BotTile({
             </h2>
             {bot.description ? <p>{bot.description}</p> : null}
             {(known || waits) && !(centred && card) ? (
-              <Status waits={waits} job={job} now={now} stopped={stopped !== null} />
+              <Status waits={waits} job={call ?? job} now={now} stopped={stopped !== null} />
             ) : null}
           </div>
         </header>
@@ -130,6 +135,10 @@ export function BotTile({
               </button>
             ) : null}
           </>
+        ) : call && placed && !first ? (
+          <ul>
+            <ActiveCall home={home} call={call} />
+          </ul>
         ) : job && placed && !first ? (
           <AtWork job={job} />
         ) : placed && reading.missing === "waiting" ? (
@@ -140,7 +149,13 @@ export function BotTile({
       {centred ? write : null}
       <div className="look-bot-past">
         {centred ? <Elsewhere home={home} /> : null}
-        <Finished jobs={home.jobs.finished.filter(own).slice(0, 3)} now={now} />
+        <Finished
+          home={home}
+          bot={bot}
+          jobs={home.jobs.finished.filter(own).slice(0, 3)}
+          now={now}
+          onAll={() => onList("finished")}
+        />
         {failed.length > 0 ? <FailedLine failed={failed} home={home} onOpen={onFailed} /> : null}
       </div>
       {centred ? null : write}
@@ -157,26 +172,71 @@ function Elsewhere({ home }: { home: HomeModel }) {
   ) : null;
 }
 
-function Finished({ jobs, now }: { jobs: readonly HomeJob[]; now: Date }) {
-  if (jobs.length === 0) return null;
+function Finished({
+  home,
+  bot,
+  jobs,
+  now,
+  onAll,
+}: {
+  home: HomeModel;
+  bot: Bot;
+  jobs: readonly HomeJob[];
+  now: Date;
+  onAll: () => void;
+}) {
+  const latest = resultHighlights(
+    home.results.data?.items.filter((item) => item.botId === bot.id) ?? [],
+    3,
+  );
+  const old = jobs.map((job) => {
+    const title = jobTitle(job);
+    const result = jobResult(job);
+    return {
+      id: job.run.runId,
+      title,
+      detail: result === title ? "" : result,
+      at: job.run.updatedAt,
+      to: chatPath(job.run),
+    };
+  });
+  const items = latest.map((job) => ({
+    id: job.runId,
+    title: job.label || bot.name,
+    detail: old.find((item) => item.id === job.runId)?.detail ?? "",
+    at: job.completedAt,
+    to: resultPath(job),
+  }));
+  for (const row of old) {
+    if (items.length >= 3) break;
+    if (
+      !items.some((item) => item.id === row.id) &&
+      (!latest.length || !sameDay(new Date(row.at), now))
+    )
+      items.push(row);
+  }
+  if (!items.length) return null;
   return (
     <div className="look-done">
       <h3>
         <Trans>Finished jobs</Trans>
+        {latest.length > 0 && (home.results.data?.today ?? 0) > latest.length ? (
+          <button className="look-all" type="button" onClick={onAll}>
+            <Trans context="all the finished chats">All</Trans>
+          </button>
+        ) : null}
       </h3>
       <ul>
-        {jobs.map((job) => {
-          const requested = jobTitle(job);
-          const result = jobResult(job);
+        {items.map((job) => {
           return (
-            <li key={job.run.runId}>
-              <Link className="look-row" to={chatPath(job.run)}>
+            <li key={job.id}>
+              <Link className="look-row" to={job.to}>
                 <Icon name="check" />
                 <span className="look-row-text">
-                  <b>{requested}</b>
-                  {requested !== result ? <span>{result}</span> : null}
+                  <b>{showReversingMarks(job.title)}</b>
+                  {job.detail ? <span>{showReversingMarks(job.detail)}</span> : null}
                 </span>
-                <time dateTime={job.run.updatedAt}>{endedText(job.run.updatedAt, now)}</time>
+                <time dateTime={job.at}>{endedText(job.at, now)}</time>
               </Link>
             </li>
           );
@@ -193,12 +253,15 @@ function Status({
   stopped,
 }: {
   waits: boolean;
-  job?: HomeJob;
+  job?: HomeJob | HomeCall;
   now: Date;
   /** It waits, but the app does not know for whom. */
   stopped: boolean;
 }) {
-  const duration = workDuration(job?.run.home?.startedAt, now);
+  const duration = workDuration(
+    job && "callId" in job ? job.connectedAt : job?.run.home?.startedAt,
+    now,
+  );
   return (
     <p className="look-status" data-status={waits ? "waiting" : job ? "working" : "free"}>
       <i aria-hidden="true" />

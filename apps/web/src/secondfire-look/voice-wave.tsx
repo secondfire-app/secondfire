@@ -1,10 +1,10 @@
 import { useSyncExternalStore } from "react";
 import { callVoicePlaying, subscribe } from "../lib/calls/call-session";
 
-/** A caption, ringing or a call in the same chat cannot stand in for incoming sound. */
-export function VoiceWave({ runId }: { runId?: string }) {
+/** An answered external call or audio in this exact chat session. Never infer either from text. */
+export function VoiceWave({ runId, connected }: { runId?: string; connected?: boolean }) {
   const audible = useSyncExternalStore(subscribe, () => callVoicePlaying(runId));
-  return audible ? (
+  return (connected ?? audible) ? (
     <span className="look-wave" aria-hidden="true">
       <i />
       <i />

@@ -21,6 +21,7 @@ export type LookColors = {
   line: string;
   lineSoft: string;
   lineStrong: string;
+  barFill: string;
   /** The light a pointer leaves on a row, and the light at the top of a page. */
   sheen: string;
   text: string;
@@ -62,6 +63,7 @@ export const lookDark = {
   line: "rgba(255, 255, 255, 0.082)",
   lineSoft: "rgba(255, 255, 255, 0.055)",
   lineStrong: "rgba(255, 255, 255, 0.15)",
+  barFill: "#47474D",
   sheen: "rgba(255, 255, 255, 0.05)",
   text: "#F4F4F5",
   textSoft: "#BCBCC4",
@@ -98,6 +100,7 @@ export const lookLight = {
   line: "rgba(24, 24, 34, 0.1)",
   lineSoft: "rgba(24, 24, 34, 0.07)",
   lineStrong: "rgba(24, 24, 34, 0.18)",
+  barFill: "#D3D3D9",
   sheen: "rgba(255, 255, 255, 0.9)",
   text: "#18181B",
   textSoft: "#4C4C55",

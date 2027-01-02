@@ -193,6 +193,7 @@ export function standInServer({
   const answers: Record<string, (input: Record<string, string>) => unknown> = {
     me: () => me,
     "spaces/list": () => ({ current: space, spaces, firstBotDue: newcomer }),
+    "phoneCalls/homeAvailable": () => false,
     "dashboard/homeSources": () => ({ mail: false, calendar: false, invoices: false }),
     "dashboard/list": ({ home }) => ({
       items: cards,
@@ -200,6 +201,7 @@ export function standInServer({
       bots: [],
       ...(home && { home: { takeovers: [] } }),
     }),
+    "runs/homeResults": () => null,
     "runs/list": ({ filter }) => ({ runs: filter === "active" ? active : recent }),
     "routines/listForMentions": () =>
       bots.map(({ id }) => ({ botId: id, routines: routines[id] ?? [] })),

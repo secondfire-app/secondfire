@@ -2,6 +2,7 @@ import type { AgentToolResult } from "@earendil-works/pi-agent-core";
 import type { AgentRunRequest } from "@secondfire/adapter-kit";
 import { DEFAULT_CONTEXT_STRATEGY } from "@secondfire/adapter-kit";
 import { isVerbatimMcpResult } from "../../../mcp/verbatim-mcp-result.js";
+import { pilotPreview } from "../../../runs/tools/freefall/saved-results/pilot-preview.js"; // SECONDFIRE: freefall-engine
 import { shortenToolResultText } from "../../context/context-selection.js";
 import { VERBATIM_TOOL_RESULTS } from "../../context/replayed-tool-results.js";
 import { shortenJsonLists } from "../../context/shorten-lists.js";
@@ -32,6 +33,9 @@ export function serializeToolResult(
     const shortening = text.length > TOOL_RESULT_TEXT_LIMIT;
     const recoveryNotice = handling?.(text, shortening);
     if (!shortening) return text;
+    // SECONDFIRE: freefall-engine
+    const preview = pilotPreview(name, args, text, TOOL_RESULT_TEXT_LIMIT, recoveryNotice);
+    if (preview) return preview;
     if ((strategy ?? DEFAULT_CONTEXT_STRATEGY) === "current" && !recoveryNotice)
       return clipToolResultText(text);
     const shortened = shortenToolResultText(

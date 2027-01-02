@@ -25,6 +25,8 @@ export function TileChooser({
   order,
   buttonRef,
   filled,
+  omitted,
+  totals,
   requests,
 }: {
   settings: TileSettings;
@@ -32,6 +34,8 @@ export function TileChooser({
   order: MovableTile[];
   buttonRef: Ref<HTMLButtonElement>;
   filled: Record<HomeTile, boolean>;
+  omitted: readonly HomeTile[];
+  totals?: boolean;
   requests: boolean;
 }) {
   const { t } = useLingui();
@@ -40,9 +44,11 @@ export function TileChooser({
   const [announcement, announce] = useState("");
   const names: Record<HomeTile, string> = {
     working: t`At work now`,
-    finished: t`Last finished chats`,
+    finished: totals ? t`Jobs finished today` : t`Last finished chats`,
+    companyNumber: t`Completed automations`,
     automations: t`Today's automations`,
     computers: t`At the computer`,
+    callBack: t({ message: "To call back", context: "phone list" }),
     day: t({ message: "The day", context: "tile on Home" }),
   };
 
@@ -55,7 +61,11 @@ export function TileChooser({
     return {
       name: names[tile],
       checked: settings.show?.[tile] !== false,
-      empty: !filled[tile],
+      hint: omitted.includes(tile)
+        ? t({ message: "Needs a wider window", context: "Home tile that does not fit" })
+        : !filled[tile]
+          ? t({ message: "when needed", context: "an empty Home tile" })
+          : null,
       onChange: (checked: boolean) =>
         save({ ...settings, show: { ...settings.show, [tile]: checked } }),
     };
@@ -168,7 +178,7 @@ function TileChoice({
   children,
   name,
   checked,
-  empty,
+  hint,
   onChange,
   onStart,
   onEnd,
@@ -179,7 +189,7 @@ function TileChoice({
   children?: React.ReactNode;
   name: string;
   checked: boolean;
-  empty: boolean;
+  hint: string | null;
   onChange: (checked: boolean) => void;
   onStart?: DragEventHandler<HTMLFieldSetElement>;
   onEnd?: () => void;
@@ -225,17 +235,13 @@ function TileChoice({
           {children ?? <span aria-hidden="true" />}
           <FieldLabel htmlFor={id}>
             {name}
-            {empty && checked ? (
-              <span id={`${id}-hint`}>
-                <Trans context="an empty Home tile">when needed</Trans>
-              </span>
-            ) : null}
+            {hint && checked ? <span id={`${id}-hint`}>{hint}</span> : null}
           </FieldLabel>
         </div>
         <Switch
           id={id}
           aria-label={name}
-          aria-describedby={empty && checked ? `${id}-hint` : undefined}
+          aria-describedby={hint && checked ? `${id}-hint` : undefined}
           checked={checked}
           onCheckedChange={onChange}
         />

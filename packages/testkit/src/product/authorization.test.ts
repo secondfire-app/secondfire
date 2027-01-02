@@ -1047,6 +1047,9 @@ describeAuthorization("API authorization and resource isolation", () => {
       ["autoReview/get"],
       ["autoReview/set"],
       ["spaceSettings/browser"],
+      ["phoneCalls/homeAvailable"], // SECONDFIRE: look
+      ["phoneCalls/home"], // SECONDFIRE: look
+      ["phoneCalls/finishFollowUp"], // SECONDFIRE: look
       ["spaceSettings/blockAccess"],
       ["spaceSettings/blockedNumbers"],
       ["spaceSettings/changeBlock"], // SECONDFIRE: phone-callbacks
