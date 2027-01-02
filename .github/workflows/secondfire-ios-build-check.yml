@@ -1,6 +1,8 @@
 name: Secondfire iPhone build check
 
 # Builds the package of the TestFlight workflow on pull requests. It has no secrets and sends nothing.
+# A targeted check: the list names the files most likely to break the build. App screens, shared packages and
+# anything else not listed do not start it, so only the TestFlight workflow builds every commit that is sent.
 on:
   pull_request:
     paths:

@@ -2,7 +2,7 @@
 
 How the iPhone app for TestFlight is built here, without keys, and handed to the repository that signs it. The free Apple ID build in [PHONES.md](PHONES.md) is a different app and stays as it is: this one has its own identifier, `app.secondfire.ios`, its own data and its own sign-in.
 
-**No Apple key may ever be added to this repository.** The keys, the code that uses them and the approval live in a separate public repository under the owner's account. It stays off until no automation can act with that account: GitHub would take the automation's approval for the owner's. Automation works here with an access of its own.
+**No Apple key may ever be added to this repository.** The keys, the code that uses them and the approval live in a separate public repository under the owner's account. No key goes there until no automation can act with that account: GitHub would take the automation's approval for the owner's. Automation works here with an access of its own.
 
 ## The path of a build
 
@@ -83,6 +83,6 @@ Sources: [Apple's overview of export compliance](https://developer.apple.com/hel
 ## Tests
 
 - `node --test scripts/checks/secondfire-ios-build.test.mjs` checks the script on invented apps, and that the workflow starts only by hand, can reach no key and uses pinned actions.
-- `.github/workflows/secondfire-ios-build-check.yml` builds the unsigned app on pull requests that change the build, its dependencies or the native parts of the app. It has no secrets.
+- `.github/workflows/secondfire-ios-build-check.yml` is a targeted check: it builds the unsigned app only on pull requests that touch the listed build files, dependencies or native parts. Changes to app screens or shared packages do not start it, so a green pull request does not prove that the package builds. It has no secrets.
 
 The signing repository tests its own code with invented keys and packages.
