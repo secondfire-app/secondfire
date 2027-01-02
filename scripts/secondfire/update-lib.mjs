@@ -208,17 +208,34 @@ const mountsOf = (stack, services) =>
 const KEYS = /^(ENCRYPTION_|MASTER_KEY|BETTER_AUTH_SECRET$|SECRET_STORE$|CONTENT_ENCRYPTION$)/;
 
 /**
- * The migrations of the version in use, once the new environment file is known to hold them all.
+ * The migrations of the version in use, once the new environment file is known to hold them.
  * Without that list, the second start of the new version removes what the other one still reads.
+ * A function in place of the name may name migrations that were held back and never ran. Those may
+ * stay off the list. Callers that pass the image name still require every migration.
  */
 export function requireList({ envFile }, stack, image, name = image) {
-  const known = [...migrationsOfImage(image).keys()].sort();
-  const list = stack.services.migrate.environment?.[LIST] ?? "";
-  if (list.split(",").sort().join() !== known.join())
+  const waiting = typeof name === "function" ? name : null;
+  return acceptDeployedList({
+    envFile,
+    listed: stack.services.migrate.environment?.[LIST] ?? "",
+    present: [...migrationsOfImage(image).keys()],
+    waiting,
+    label: waiting ? image : name,
+  });
+}
+
+/** The list check, apart from reading the image, so a proof can run it without Docker. */
+export function acceptDeployedList({ envFile, listed, present, waiting, label }) {
+  const all = [...present].sort();
+  const list = listed.split(",").sort();
+  const held = waiting ? all.filter((migration) => !list.includes(migration)) : [];
+  const kept = waiting ? all.filter((migration) => !held.includes(migration)) : all;
+  const allowed = held.length ? waiting() : [];
+  if (list.join() !== kept.join() || held.some((migration) => !allowed.includes(migration)))
     throw new Error(
-      `${LIST} in ${envFile} is not the list of the version in use, "${name}". Without it, migrate removes at its second start what that version still reads. Write the list again.`,
+      `${LIST} in ${envFile} is not the list of the version in use, "${label}". Without it, migrate removes at its second start what that version still reads. Write the list again.`,
     );
-  return known;
+  return kept;
 }
 
 /**
@@ -412,6 +429,27 @@ export function databaseNow({ project }, { name, owner }) {
   return postgres && { name, owner, postgres };
 }
 
+const reopenActions = {
+  loadFrontDoor,
+  requireList,
+  servicesToStart,
+  startOpen,
+  writeUpdate,
+};
+
+/**
+ * Opens the new version again. A return that has already closed the site calls this when it must
+ * stop. The fourth argument of the list check names what this update held back: a reduced list
+ * calls it, and without it the call throws while the site is still closed.
+ */
+export function reopenAfterRestrictedCredit(opts, update, stacks, act = reopenActions) {
+  const nextDoor = act.loadFrontDoor(opts.next, stacks.next);
+  act.requireList(opts.next, stacks.next, update.from, () => update.held ?? []);
+  act.startOpen(stacks.next, act.servicesToStart(opts.next, stacks.next));
+  if (nextDoor) act.startOpen(nextDoor);
+  act.writeUpdate(opts, { ...update, phase: "open", fromBackup: false });
+}
+
 /**
  * Goes back to the version in use before the update, on the same database, and opens the site.
  * Only a database that this version cannot use is replaced with the backup, and never deleted.
@@ -435,13 +473,8 @@ export function goBack(opts, update, { fromBackup = false } = {}) {
     requireNoRestrictedCredits(database);
   } catch (error) {
     // A credit may have been issued while the services drained after preflight.
-    if (error instanceof RestrictedCreditsError && update.opened && !update.restored) {
-      const nextDoor = loadFrontDoor(opts.next, stacks.next);
-      requireList(opts.next, stacks.next, update.from);
-      startOpen(stacks.next, servicesToStart(opts.next, stacks.next));
-      if (nextDoor) startOpen(nextDoor);
-      writeUpdate(opts, { ...update, phase: "open", fromBackup: false });
-    }
+    if (error instanceof RestrictedCreditsError && update.opened && !update.restored)
+      reopenAfterRestrictedCredit(opts, update, stacks);
     throw error;
   }
   if (update.phase === "closing")
