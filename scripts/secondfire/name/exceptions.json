@@ -1694,6 +1694,7 @@
   "packages/adapters/src/runtime/pi/models/pi-models.ts": "1 3ce7bda649d18c75a8e78bcad4706bfb25a0613a70051112c3bc82fb0a383859 existing configuration or constant",
   "packages/adapters/src/runtime/pi/models/pi-openai-compatible-provider.test.ts": "32 d3ec829972c8ecadee6c226f91539f2d7b42d63823b0eb9786489cea690dec7c existing client or data fixture",
   "packages/adapters/src/runtime/pi/models/pi-openai-compatible-provider.ts": "1 429693eaabd2b8c2e476a7b71191089fb838fd6a3c6e50e344e0f58a11e7f577 existing configuration or constant",
+  "packages/adapters/src/runtime/pi/models/secondfire-astra-input.test.ts": "2 430620bc65ca1de6921b6aa741af35ac4b3ea7da5ed61dfc877c795e72ec454b existing client or data fixture",
   "packages/adapters/src/runtime/pi/models/secondfire-dynamic-catalog.test-support.ts": "1 3e43e6b70242fabf27925b3bb75a6560624ad609369352e46c88cf296def8b66 existing client or data fixture",
   "packages/adapters/src/runtime/pi/models/secondfire-dynamic-catalog.test.ts": "17 12ff318ef642b1f894eeb02fc8f632a296fd6138c0ece1626491860b3aefcb88 existing client or data fixture",
   "packages/adapters/src/runtime/pi/pi-runtime-attachments.test.ts": "8 1c4fa3aca4a0aab7308415f36d98b3ba91809e9820b99b352452d95914e3c942 existing client or data fixture",
