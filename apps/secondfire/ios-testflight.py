@@ -166,6 +166,8 @@ def program_problems(app):
     programs, problems, identifiers = {app / Path(APP).stem: 2}, [], {BUNDLE_ID.casefold()}
     for place in (app, *frameworks(app)):
         problems += [f"{place.name} has the layout of a Mac app or an old one: {path.name!r}." for path in place.glob("*") if path.name.casefold() in LAYOUTS]
+        # On a Mac, Info-macos.plist comes before the Info.plist checked here.
+        problems += [f"{place.name} has a second description: {path.name!r}." for path in place.glob("*") if re.fullmatch(r"info-.*\.plist", path.name.casefold())]
     for framework in frameworks(app):
         name = framework.stem
         if framework.suffix != ".framework" or not (framework / "Info.plist").is_file():

@@ -159,6 +159,8 @@ class App(unittest.TestCase):
             {"files": {"Frameworks/Invented.framework/Versions/A/file": b"x"}},
             {"files": {"Frameworks/Invented.framework/Info.plist": plistlib.dumps({**FRAMEWORK, "CFBundleIdentifier": tool.BUNDLE_ID})}},
             {"files": {"Contents/Info.plist": plistlib.dumps({"CFBundleIdentifier": "com.example.other"})}},
+            {"files": {"INFO-macOS.plist": plistlib.dumps({"CFBundleIdentifier": "com.example.other"})}},
+            {"files": {"Frameworks/Invented.framework/Info-macos.plist": plistlib.dumps(FRAMEWORK)}},
             {"updates": True},
             {"version": "1.2.4"},
             {"build": "7.2"},
@@ -234,7 +236,9 @@ class Signing(unittest.TestCase):
         # A second app in the layout of a Mac, which Apple's tools would sign instead of the checked one.
         double = Job(self, [("Secondfire.app/Contents/Info.plist", stat.S_IFREG | 0o644, plistlib.dumps({**App.INFO, "CFBundleIdentifier": "com.example.other"})),
                             ("Secondfire.app/Contents/MacOS/Secondfire", stat.S_IFREG | 0o755, program(2))])
-        for jobs, expected in (([changed], "SHA-256"), (unsafe, "unsafe name"), ([signed], "must not sign"), ([double], "layout of a Mac app")):
+        # The same, with only a second description beside the checked one.
+        described = Job(self, [("Secondfire.app/Info-macos.plist", stat.S_IFREG | 0o644, plistlib.dumps({**App.INFO, "CFBundleIdentifier": "com.example.other"}))])
+        for jobs, expected in (([changed], "SHA-256"), (unsafe, "unsafe name"), ([signed], "must not sign"), ([double], "layout of a Mac app"), ([described], "second description")):
             for job in jobs:
                 # An unreadable key would be the first complaint if the keys were opened first.
                 self.assertFalse(job.signs(IOS_CERTIFICATE="not a certificate"))

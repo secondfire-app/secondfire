@@ -87,7 +87,7 @@ Make them on the Mac that holds the Apple login and pass each file straight to `
 ```sh
 repo=repos/secondfire-app/secondfire
 flow=$repo/actions/workflows/secondfire-ios-testflight.yml
-active() { gh api "$flow/runs?per_page=100" --jq '.workflow_runs[] | select(.status != "completed") | .id'; }
+active() { gh api --paginate "$flow/runs?per_page=100" --jq '.workflow_runs[] | select(.status != "completed") | .id'; }
 gh api -X PUT "$flow/disable"
 for run in $(active); do gh api -X POST "$repo/actions/runs/$run/cancel"; done
 gh api -X DELETE "$repo/environments/testflight"

@@ -116,19 +116,21 @@ def rehearse(package, version, build):
         left_nothing("a signature")
         print(visible)
 
-        # A second app in the layout of a Mac, added to the real package, with a SHA-256 that matches.
-        double = work / "double.zip"
-        shutil.copyfile(package, double)
-        with zipfile.ZipFile(double, "a") as archive:
-            archive.writestr(f"{tool.APP}/Contents/Info.plist", plistlib.dumps({"CFBundleIdentifier": "com.example.other", "CFBundleExecutable": "Other"}))
-            archive.writestr(f"{tool.APP}/Contents/MacOS/Other", "invented")
-        changes = {"PACKAGE_SHA256": hashlib.sha256(double.read_bytes()).hexdigest()}
-        second = [str(double) if part == package else part for part in command]
-        # Without keys: the refusal must come before they are read.
-        refused = subprocess.run(second, env={**environment, **changes}, capture_output=True, text=True)
-        expect(refused.returncode == 1 and "layout of a Mac app" in refused.stderr, "A package with two apps was accepted.")
-        left_nothing("a package with two apps")
-        print("Refused: a package with two apps, before any key.")
+        # A second identity that Apple's tools would prefer, added to the real package, with a SHA-256 that matches.
+        other = plistlib.dumps({"CFBundleIdentifier": "com.example.other", "CFBundleExecutable": "Other"})
+        for what, place, expected in (("a second app", "Contents/Info.plist", "layout of a Mac app"),
+                                      ("a second description", "Info-macos.plist", "second description")):
+            double = work / "double.zip"
+            shutil.copyfile(package, double)
+            with zipfile.ZipFile(double, "a") as archive:
+                archive.writestr(f"{tool.APP}/{place}", other)
+            changes = {"PACKAGE_SHA256": hashlib.sha256(double.read_bytes()).hexdigest()}
+            second = [str(double) if part == package else part for part in command]
+            # Without keys: the refusal must come before they are read.
+            refused = subprocess.run(second, env={**environment, **changes}, capture_output=True, text=True)
+            expect(refused.returncode == 1 and expected in refused.stderr, f"A package with {what} was accepted.")
+            left_nothing(f"a package with {what}")
+            print(f"Refused: a package with {what}, before any key.")
 
         # One changed file must break the signature that was just accepted.
         text("ditto", "-x", "-k", ipa, work / "changed")
