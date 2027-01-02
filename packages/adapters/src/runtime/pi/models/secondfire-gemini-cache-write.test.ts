@@ -40,29 +40,48 @@ function call(
   return normalizePiUsage(usage, model, reported);
 }
 
+const VERTEX_WRITE = new Set(["gemini-4-hydrogen", "gemini-helium", "gemini-4-neon"]);
+
 describe("Gemini 4 cache writes", () => {
-  it.each(["google", "google-vertex"] as const)(
-    "bills %s writes at 1.25× input from January 12 and leaves the other rates",
-    (provider) => {
-      const clock = vi.spyOn(Date, "now");
-      try {
-        for (const [id, input, output, cacheRead] of CARDS) {
-          const model = card(provider, id);
-          clock.mockReturnValue(WRITE_AT - 1);
-          expect(model.cost).toMatchObject({ input, output, cacheRead, cacheWrite: 0 });
-          clock.mockReturnValue(WRITE_AT);
-          expect(model.cost).toMatchObject({
-            input,
-            output,
-            cacheRead,
-            cacheWrite: input * 1.25,
-          });
-        }
-      } finally {
-        clock.mockRestore();
+  it("bills Google writes at 1.25× input from January 12 and leaves the other rates", () => {
+    const clock = vi.spyOn(Date, "now");
+    try {
+      for (const [id, input, output, cacheRead] of CARDS) {
+        const model = card("google", id);
+        clock.mockReturnValue(WRITE_AT - 1);
+        expect(model.cost).toMatchObject({ input, output, cacheRead, cacheWrite: 0 });
+        clock.mockReturnValue(WRITE_AT);
+        expect(model.cost).toMatchObject({
+          input,
+          output,
+          cacheRead,
+          cacheWrite: input * 1.25,
+        });
       }
-    },
-  );
+    } finally {
+      clock.mockRestore();
+    }
+  });
+
+  it("bills Vertex writes at 1.25× input only for Hydrogen, Helium, and Neon", () => {
+    const clock = vi.spyOn(Date, "now");
+    try {
+      for (const [id, input, output, cacheRead] of CARDS) {
+        const model = card("google-vertex", id);
+        clock.mockReturnValue(WRITE_AT - 1);
+        expect(model.cost).toMatchObject({ input, output, cacheRead, cacheWrite: 0 });
+        clock.mockReturnValue(WRITE_AT);
+        expect(model.cost).toMatchObject({
+          input,
+          output,
+          cacheRead,
+          cacheWrite: VERTEX_WRITE.has(id) ? input * 1.25 : 0,
+        });
+      }
+    } finally {
+      clock.mockRestore();
+    }
+  });
 
   it("counts a Gemini 4 write once and keeps short prompts and cache reads at their own rates", () => {
     const model = card("google", "gemini-4-hydrogen");
@@ -130,6 +149,49 @@ describe("Gemini 4 cache writes", () => {
         cacheWriteTokens: 80,
         costUsd: 0.42,
       });
+    } finally {
+      clock.mockRestore();
+    }
+  });
+
+  it("prices a write from the input rate when the card was copied before January 12", () => {
+    const clock = vi.spyOn(Date, "now");
+    try {
+      clock.mockReturnValue(WRITE_AT - 1_000);
+      const live = card("google", "gemini-4-hydrogen");
+      const copied = { ...live, cost: { ...live.cost } };
+      expect(copied.cost.cacheWrite).toBe(0);
+      clock.mockReturnValue(WRITE_AT);
+      const priced = call(copied, 10_000, 0, 100, 0, 0);
+      expect(priced).toMatchObject({
+        inputTokens: 2_050,
+        cacheReadTokens: 0,
+        cacheWriteTokens: 7_950,
+      });
+      expect(priced.costUsd).toBeCloseTo(
+        (2_050 * 1.5 + 7_950 * 1.5 * 1.25 + 100 * 7.5) / 1_000_000,
+        12,
+      );
+      expect(priced.pricingSnapshot).toMatchObject({
+        input: 1.5,
+        output: 7.5,
+        cacheRead: 0.075,
+        cacheWrite: 1.875,
+      });
+    } finally {
+      clock.mockRestore();
+    }
+  });
+
+  it("leaves Vertex Carbon tokens in the input price", () => {
+    const clock = vi.spyOn(Date, "now").mockReturnValue(WRITE_AT);
+    try {
+      const carbon = card("google-vertex", "gemini-4-carbon");
+      const total = (10_000 * 4 + 100 * 20) / 1_000_000;
+      const priced = call(carbon, 10_000, 0, 100, 0, total);
+      expect(priced).toMatchObject({ inputTokens: 10_000, cacheWriteTokens: null });
+      expect(priced.costUsd).toBeCloseTo(total, 12);
+      expect(priced.pricingSnapshot).toMatchObject({ input: 4, cacheWrite: 0 });
     } finally {
       clock.mockRestore();
     }

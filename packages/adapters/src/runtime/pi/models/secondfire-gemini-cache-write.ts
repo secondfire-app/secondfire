@@ -1,39 +1,47 @@
 import type { Api, Model, MutableModels, Usage } from "@earendil-works/pi-ai";
 
 // Gemini 4 implicit cache writes cost 1.25× the standard input rate from this instant.
+// Midnight UTC is our choice: the Google pages name the day and not a timezone.
+// If the charge starts at midnight Pacific time, writes are 25% high for eight hours.
 // Storage stays free, and Gemini 3 and earlier are unchanged.
 // https://aistudio.google.com/docs/caching
+// https://cloud.google.com/vertex-ai/generative-ai/pricing
 const GEMINI_4_CACHE_WRITE_AT = Date.UTC(2027, 0, 12);
 const WRITE_MULTIPLE = 1.25;
-// Caching stays off below this prompt, and the trailing window is always the ordinary input rate.
+// Caching stays off below this prompt. The trailing window stays at the ordinary input rate.
+// That window is taken from the Gemini API guide.
 const CACHE_FLOOR = 4_096;
 const STANDARD_TAIL = 2_050;
-const GEMINI_4 = new Set([
+// Vertex prices a write only for Hydrogen and later. Carbon and Argon are N/A there.
+const GOOGLE = new Set([
   "gemini-4-argon",
   "gemini-4-carbon",
   "gemini-4-hydrogen",
   "gemini-4-neon",
   "gemini-helium",
 ]);
+const VERTEX = new Set(["gemini-4-hydrogen", "gemini-4-neon", "gemini-helium"]);
 const PROVIDERS = ["google", "google-vertex"] as const;
 
 type Rates = Pick<Model<Api>["cost"], "input" | "output" | "cacheRead" | "cacheWrite">;
 
-function gemini4Chat(model: { id: string; type?: string }) {
-  return (model.type === undefined || model.type === "chat") && GEMINI_4.has(model.id);
+function billed(provider: string | undefined, id: string | undefined) {
+  if (id === undefined) return false;
+  if (provider === "google") return GOOGLE.has(id);
+  if (provider === "google-vertex") return VERTEX.has(id);
+  return false;
+}
+
+function gemini4Chat(provider: string, model: { id: string; type?: string }) {
+  return (model.type === undefined || model.type === "chat") && billed(provider, model.id);
 }
 
 function directGemini4(model: { id?: string; provider?: string }) {
-  return (
-    model.id !== undefined &&
-    GEMINI_4.has(model.id) &&
-    (model.provider === "google" || model.provider === "google-vertex")
-  );
+  return billed(model.provider, model.id);
 }
 
-/** Listed card until January 12, then the same card with cache writes at 1.25× input. */
-function gemini4CacheWriteCost(cost: Model<Api>["cost"]): Model<Api>["cost"] {
-  if (Date.now() < GEMINI_4_CACHE_WRITE_AT) return cost;
+/** The write price is 1.25× this card's own input price, including each tier. */
+function writeRate(cost: Model<Api>["cost"]): Model<Api>["cost"] {
   const write = (input: number) => input * WRITE_MULTIPLE;
   return {
     ...cost,
@@ -42,6 +50,12 @@ function gemini4CacheWriteCost(cost: Model<Api>["cost"]): Model<Api>["cost"] {
       ? { tiers: cost.tiers.map((tier) => ({ ...tier, cacheWrite: write(tier.input) })) }
       : {}),
   };
+}
+
+/** Listed card until January 12, then the same card with cache writes at 1.25× input. */
+function gemini4CacheWriteCost(cost: Model<Api>["cost"]): Model<Api>["cost"] {
+  if (Date.now() < GEMINI_4_CACHE_WRITE_AT) return cost;
+  return writeRate(cost);
 }
 
 function withCacheWriteRate(model: Model<Api>): Model<Api> {
@@ -60,8 +74,10 @@ export function applyGemini4CacheWriteRates(models: MutableModels) {
     const provider = models.getProvider?.(id);
     if (!provider) continue;
     const current = provider.getModels();
-    if (!current.some(gemini4Chat)) continue;
-    const cards = current.map((model) => (gemini4Chat(model) ? withCacheWriteRate(model) : model));
+    if (!current.some((model) => gemini4Chat(id, model))) continue;
+    const cards = current.map((model) =>
+      gemini4Chat(id, model) ? withCacheWriteRate(model) : model,
+    );
     const byId = new Map(cards.map((model) => [model.id, model]));
     const all = provider.getAllModels?.() ?? current;
     models.setProvider({
@@ -111,14 +127,16 @@ function priceCall(cost: Model<Api>["cost"], usage: Usage): Usage["cost"] {
 }
 
 /**
- * Move Gemini 4 tokens Pi left in the input bucket into one cache write, then price them once.
+ * Move billed Gemini 4 tokens Pi left in the input bucket into one cache write, then price them once.
+ * The write rate is 1.25× the input rate at this call, including a card copied before the boundary.
  * Google does not report the split. Reads stay reads. A prompt under 4,096 tokens is not written.
  * On a longer prompt the last 2,050 uncached tokens stay at the input rate.
+ * That window is taken from the Gemini API guide.
  */
 export function countGemini4CacheWrite(
   usage: Partial<Usage>,
   model: { id?: string; provider?: string; cost?: Model<Api>["cost"] },
-): { usage: Partial<Usage>; tokens: number } | undefined {
+): { usage: Partial<Usage>; tokens: number; cost: Model<Api>["cost"] } | undefined {
   if (!directGemini4(model) || !model.cost || Date.now() < GEMINI_4_CACHE_WRITE_AT)
     return undefined;
   if (!counted(usage.input) || !counted(usage.output) || !counted(usage.cacheRead))
@@ -127,6 +145,7 @@ export function countGemini4CacheWrite(
   if (counted(usage.cacheWrite) && usage.cacheWrite > 0) return undefined;
   const prompt = usage.input + usage.cacheRead;
   const tokens = prompt >= CACHE_FLOOR ? Math.max(0, usage.input - STANDARD_TAIL) : 0;
+  const cost = writeRate(model.cost);
   const priced: Usage = {
     input: usage.input - tokens,
     output: usage.output,
@@ -138,6 +157,6 @@ export function countGemini4CacheWrite(
     totalTokens: usage.totalTokens ?? usage.input + usage.output + usage.cacheRead,
     cost: usage.cost ?? { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0 },
   };
-  if (!usage.cost?.totalFromProvider) priced.cost = priceCall(model.cost, priced);
-  return { usage: priced, tokens };
+  if (!usage.cost?.totalFromProvider) priced.cost = priceCall(cost, priced);
+  return { usage: priced, tokens, cost };
 }

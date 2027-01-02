@@ -64,15 +64,14 @@ export function normalizePiUsage(
   // A rejected request never generated, so every token count is zero — even if the
   // error payload carries numbers. Decide this before normalizing any token field.
   const rejected = rejectedRequests.has(reported);
-  if (!rejected && usage) {
-    const cacheWrite = countGemini4CacheWrite(usage, model); // SECONDFIRE: model-catalog
-    if (cacheWrite) {
-      usage = cacheWrite.usage;
-      reported.add("cacheWriteTokens");
-      const values = reportedValues.get(reported) ?? new Map();
-      values.set("cacheWriteTokens", cacheWrite.tokens);
-      reportedValues.set(reported, values);
-    }
+  // SECONDFIRE: model-catalog
+  const geminiWrite = !rejected && usage ? countGemini4CacheWrite(usage, model) : undefined;
+  if (geminiWrite) {
+    usage = geminiWrite.usage;
+    reported.add("cacheWriteTokens");
+    const values = reportedValues.get(reported) ?? new Map();
+    values.set("cacheWriteTokens", geminiWrite.tokens);
+    reportedValues.set(reported, values);
   }
   const token = (value: number | undefined, key: keyof AgentUsage) =>
     rejected
@@ -138,7 +137,9 @@ export function normalizePiUsage(
           : costKnown
             ? "pi-catalog-estimate"
             : null,
-    pricingSnapshot: model.cost ? JSON.parse(JSON.stringify(model.cost)) : null,
+    pricingSnapshot: model.cost
+      ? JSON.parse(JSON.stringify(geminiWrite?.cost ?? model.cost)) // SECONDFIRE: model-catalog
+      : null,
     pricingVersion:
       rejected || providerCost !== undefined ? null : costKnown ? "pi-ai-1.3.0" : null,
     usageSource: rejected
