@@ -4162,9 +4162,9 @@ Pi 1.12.0 supplies current chat models. Existing choices keep their model, endpo
 
 **Migrations.** None.
 
-**Tests.** `pnpm exec vitest run secondfire-catalog.test.ts pi-current-models.test.ts pi-model-compat.test.ts computer-model-settings.test.ts model-provider-conformance.test.ts run-error.test.ts`.
+**Tests.** `pnpm exec vitest run secondfire-catalog.test.ts secondfire-gemini-cache-write.test.ts pi-current-models.test.ts pi-model-compat.test.ts computer-model-settings.test.ts model-provider-conformance.test.ts run-error.test.ts`.
 
-**Decision.** Keep 74 retired chat cards from Pi 1.7.0 and 1.11.0. Compare `dist/providers/data` by provider and ID with the new npm archive. Keep exact cards missing from the new version and remove any that return, including OpenRouter’s Particle 1 Free in 1.12.0. Retain the OpenAI API context window and supported Astra efforts. Google Flash and Robotics standard rates change on January 1, 2027. Count 3.5 Flash at the 3.6 Flash rate because Google routes the old ID there. Keep sending the saved ID.
+**Decision.** Keep 74 retired chat cards from Pi 1.7.0 and 1.11.0. Compare `dist/providers/data` by provider and ID with the new npm archive. Keep exact cards missing from the new version and remove any that return, including OpenRouter’s Particle 1 Free in 1.12.0. Retain the OpenAI API context window and supported Astra efforts. Google Flash and Robotics standard rates change on January 1, 2027. Count 3.5 Flash at the 3.6 Flash rate because Google routes the old ID there. Keep sending the saved ID. From January 12, 2027, Gemini 4 Hydrogen, Helium, Neon, Carbon, and Argon on Google and Vertex bill cache writes at 1.25× the standard input rate. Reads stay at 0.05× and storage stays free. A prompt under 4,096 tokens, and the trailing 2,050 tokens of a longer prompt, stay at the input rate. Those write tokens are removed from input, so they are counted once. Other models keep their prices.
 
 ### Secondfire files
 
@@ -4175,11 +4175,14 @@ Pi 1.12.0 supplies current chat models. Existing choices keep their model, endpo
 
 - `packages/adapters/src/runtime/pi/models/secondfire-catalog.ts`
 - `packages/adapters/src/runtime/pi/models/secondfire-catalog.test.ts`
+- `packages/adapters/src/runtime/pi/models/secondfire-gemini-cache-write.ts`
+- `packages/adapters/src/runtime/pi/models/secondfire-gemini-cache-write.test.ts`
 - `packages/adapters/src/runtime/pi/models/secondfire-saved-models.json`
 
 ### Upstream hooks
 
-- `packages/adapters/src/runtime/pi/models/pi-model-compat.ts` and `packages/adapters/src/runtime/pi/models/pi-models.ts` — Share corrections between runtime and catalog and hide retired choices. `pi-model-compat.ts` also drops upstream's Claude 5.6 stand-in cards, because Pi 1.11.0 ships native ones, along with their test.
+- `packages/adapters/src/runtime/pi/models/pi-model-compat.ts` and `packages/adapters/src/runtime/pi/models/pi-models.ts` — Share corrections between runtime and catalog and hide retired choices. `pi-model-compat.ts` also drops upstream's Claude 5.6 stand-in cards, because Pi 1.11.0 ships native ones, along with their test. It applies the Gemini 4 cache write rate after those copies.
+- `packages/adapters/src/runtime/pi/usage/pi-usage.ts` — Count Gemini 4 cache writes once, from the uncached prompt, and reprice that call.
 - `packages/adapters/src/models/model-provider-registry.ts` — Recommend the dated DeepSeek Flash card on Baseten.
 - `packages/adapters/src/runtime/pi/pi-runtime.ts`, `packages/core/src/runs/run-error.ts` and `packages/i18n/src/run-error.ts` — Fail an unresolved request and translate its recovery message using the Italian translation overlay.
 - `packages/adapters/src/runtime/pi/pi-runtime-history-wire.test.ts`, `packages/adapters/src/runtime/pi/pi-runtime-transcript.test.ts`, `packages/adapters/src/runtime/pi/tools/pi-runtime-computer-wire.test.ts` and `packages/adapters/src/runtime/pi/models/pi-model-compat.test.ts` — Use current protocol fixtures and check the native catalog.

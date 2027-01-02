@@ -30,6 +30,7 @@ import { estimateTextTokens, lowTextTokens } from "../../context/context-selecti
 import type { RejectedProviderRequest } from "../../provider-request-shape.js";
 import { withRejectedRequestCapture } from "../../provider-request-shape.js";
 import { LOCAL_PROVIDER_ID } from "../models/pi-local-provider-id.js";
+import { countGemini4CacheWrite } from "../models/secondfire-gemini-cache-write.js"; // SECONDFIRE: model-catalog
 import type { Upstream } from "./pi-cache-observation.js";
 import { cacheGateway, reportedUpstream } from "./pi-cache-observation.js";
 import {
@@ -63,6 +64,16 @@ export function normalizePiUsage(
   // A rejected request never generated, so every token count is zero — even if the
   // error payload carries numbers. Decide this before normalizing any token field.
   const rejected = rejectedRequests.has(reported);
+  if (!rejected && usage) {
+    const cacheWrite = countGemini4CacheWrite(usage, model); // SECONDFIRE: model-catalog
+    if (cacheWrite) {
+      usage = cacheWrite.usage;
+      reported.add("cacheWriteTokens");
+      const values = reportedValues.get(reported) ?? new Map();
+      values.set("cacheWriteTokens", cacheWrite.tokens);
+      reportedValues.set(reported, values);
+    }
+  }
   const token = (value: number | undefined, key: keyof AgentUsage) =>
     rejected
       ? 0

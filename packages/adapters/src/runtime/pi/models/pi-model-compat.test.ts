@@ -118,7 +118,16 @@ describe("Gemini Helium compatibility models", () => {
     const listed = [...vertex.getModels(), native];
     models.setProvider({ ...vertex, getModels: () => listed, getAllModels: () => listed });
     const result = applyPiModelCompatibility(models).getProvider("google-vertex")!.getModels();
-    expect(result.filter((model) => model.id === "gemini-helium")).toEqual([native]);
+    // SECONDFIRE: model-catalog
+    const [kept] = result.filter((model) => model.id === "gemini-helium");
+    expect(kept).toEqual({
+      ...native,
+      cost: {
+        ...native.cost,
+        cacheWrite:
+          Date.now() < Date.UTC(2027, 0, 12) ? native.cost.cacheWrite : native.cost.input * 1.25,
+      },
+    });
   });
 
   it.each([

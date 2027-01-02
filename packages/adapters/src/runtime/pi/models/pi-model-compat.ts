@@ -4,6 +4,7 @@ import { canonicalPiProviderId } from "@secondfire/contracts";
 
 import { applyCatalogCorrections } from "./secondfire-catalog.js"; // SECONDFIRE: model-catalog
 import { applyDynamicCatalogModels } from "./secondfire-dynamic-catalog.js"; // SECONDFIRE: auto-models
+import { applyGemini4CacheWriteRates } from "./secondfire-gemini-cache-write.js"; // SECONDFIRE: model-catalog
 
 /** Apply provider protocol capabilities before catalog and runtime selection. */
 export function applyPiModelCompatibility(models: MutableModels): MutableModels {
@@ -107,6 +108,7 @@ export function applyPiModelCompatibility(models: MutableModels): MutableModels 
     models.setProvider({ ...compatible, getModels: () => systemModels });
   }
   applyDynamicCatalogModels(models); // SECONDFIRE: auto-models
+  applyGemini4CacheWriteRates(models); // SECONDFIRE: model-catalog
   const getModel = models.getModel.bind(models);
   models.getModel = (provider, id) => getModel(canonicalPiProviderId(provider), id);
   const getProvider = models.getProvider?.bind(models);
