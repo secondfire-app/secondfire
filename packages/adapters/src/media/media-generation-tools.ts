@@ -11,7 +11,11 @@ import { messageBlockForArtifact } from "@secondfire/core";
 import type { ExternalEffect, Prisma, PrismaClient } from "@secondfire/db";
 import { isUniqueViolation, readJsonColumn, releaseMediaHold } from "@secondfire/db";
 import { z } from "zod";
-import { RetiredOpenAIImageError } from "../providers/media/openai/secondfire-openai-image-guard.js"; // SECONDFIRE: image-models
+import {
+  heldImageMicros,
+  pinnedImageOrientation,
+  RetiredOpenAIImageError,
+} from "../providers/media/openai/secondfire-openai-image-guard.js"; // SECONDFIRE: image-models
 import {
   mediaPromptSchema,
   validateGeneratedMedia,
@@ -320,7 +324,11 @@ export async function generateMediaFromTool(options: {
         : {
             status: "completed" as const,
             output: await provider.generateImage(
-              { ...mediaPromptSchema.parse(args), ...(images.length ? { images } : {}) },
+              {
+                ...mediaPromptSchema.parse(args),
+                ...(images.length ? { images } : {}),
+                ...pinnedImageOrientation(args), // SECONDFIRE: image-models
+              },
               context,
             ),
           };
@@ -410,7 +418,7 @@ export async function generateMediaFromTool(options: {
                     (provider.pricesListed?.[video ? "video" : "image"]
                       ? video
                         ? (videoMicros ?? provider.prices.videoMicros)
-                        : provider.prices.imageMicros * (1 + images.length)
+                        : heldImageMicros(provider.prices, images.length) // SECONDFIRE: image-models
                       : undefined),
                   estimated: output.output.costMicros === undefined,
                 },

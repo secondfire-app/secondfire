@@ -64,11 +64,17 @@ export const computerTools: ConnectorTool[] = [
   {
     name: "generate_image",
     description:
-      "Generate one image from a prompt and attach it to chat. Uses the deployment media model and may incur charges. Do not retry failed submissions automatically.",
+      "Generate one image from a prompt and attach it to chat. Uses the deployment media model and may incur charges. Set orientation to portrait for a poster or story, or landscape for a banner or wallpaper. Omit it for a square, or when editing to keep the first picture's proportions. Do not retry failed submissions automatically.", // SECONDFIRE: image-models
     inputSchema: {
       type: "object",
       properties: {
         prompt: { type: "string", minLength: 1, maxLength: 4000 },
+        orientation: {
+          type: "string",
+          enum: ["square", "portrait", "landscape"],
+          description:
+            "Choose from the request. A poster or story is portrait, a banner or wallpaper is landscape. Omit for a square, or when editing to keep the first picture's proportions.",
+        }, // SECONDFIRE: image-models
         use_attached_images: {
           type: "boolean",
           description: "Edit the attached pictures; the first is the one to change.",

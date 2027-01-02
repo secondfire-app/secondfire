@@ -4088,7 +4088,7 @@ Switches Anthropic subscription sign-in defaults to `claude-opus-5-6` (with `low
 
 ## `image-models` — Current OpenAI image models
 
-OpenAI image models follow the deprecation page read on 2027-01-02. A saved id is not rewritten. Before its shutdown date the settings screen warns and names the two replacements. On that date, at 00:00 UTC, a request to OpenAI or OpenRouter is not sent, and the error names what to choose. An unsaved choice stays `gpt-image-2`, because a new configuration cannot be told apart from one that already used that default. After 10 February 2027 the screen asks for a choice. Known OpenAI models on OpenAI's own hosts, including the regional addresses, send `1024x1024` and `quality: high`. Compatible servers are neither blocked nor warned, and those fields are not sent to them. The server log warns an operator who configured a retiring model. No migration.
+OpenAI image models follow the deprecation page and the image cost table read on 2027-01-02. A saved id is not rewritten. Before its shutdown date the settings screen warns and names the two replacements. On that date, at 00:00 UTC, a request to OpenAI or OpenRouter is not sent, and the error names what to choose. An unsaved choice on a connection created before 10 February 2027 stays `gpt-image-2`. A connection created on or after that date, with nothing saved, starts on GPT Image 2.6 Sunburst (`openai/gpt-image-2.6-sunburst` on OpenRouter). After that date an older unsaved choice asks for a replacement. Known models send one of `1024x1024`, `1024x1536` or `1536x1024`, and the quality from that model's row: `medium` for GPT Image 2 and its snapshot, `high` for 2.5 and 2.6. The same fields go to OpenRouter's own hosts. Compatible servers are neither blocked nor warned, and those fields are not sent to them. The hold is that model's 1024×1024 row plus the 4,000-character prompt cap. Each input picture adds 211000 micro-dollars. The server log warns an operator who configured a retiring model. No migration.
 
 **Activation.** Always on. The dates are compared with the server clock.
 
@@ -4096,7 +4096,7 @@ OpenAI image models follow the deprecation page read on 2027-01-02. A saved id i
 
 **Tests.** `pnpm exec vitest run packages/adapters/src/providers/media/openai/secondfire-openai-image-retirement.test.ts packages/adapters/src/providers/media/openai/openai-media.test.ts packages/adapters/src/media/media-model-choices.test.ts packages/adapters/src/media/media-sources.test.ts`.
 
-**Decision.** Keep the historical unsaved default. Do not publish an input-image token maximum OpenAI does not publish. Count the 4,000-character prompt cap at one token per character when holding the price.
+**Decision.** Keep the historical unsaved default for a connection that already exists. A new connection uses its creation date. Do not publish an input-image token maximum OpenAI does not publish. Count the 4,000-character prompt cap at one token per character. Hold the square output row, which covers the two cheaper rectangular sizes.
 
 ### Secondfire files
 
@@ -4107,9 +4107,14 @@ OpenAI image models follow the deprecation page read on 2027-01-02. A saved id i
 
 ### Upstream hooks
 
-- `packages/adapters/src/providers/media/openai/openai-media.ts` — Offers the current image models, pins size and quality on OpenAI's hosts, and holds the published ceiling.
-- `packages/adapters/src/providers/media/openrouter/openrouter-media.ts` and `packages/adapters/src/providers/media/openrouter/openrouter-media-models.ts` — Use the published ceilings and drop shutdown ids from the choices.
-- `packages/adapters/src/models/model-provider-registry.ts` — Keeps `gpt-image-2` as the unsaved image default.
+- `packages/adapters/src/providers/media/openai/openai-media.ts` — Offers the current image models, sends the priced size and that model's quality on OpenAI's hosts, and holds that model's square row.
+- `packages/adapters/src/providers/media/openrouter/openrouter-media.ts` and `packages/adapters/src/providers/media/openrouter/openrouter-media-models.ts` — Send the same size and quality on OpenRouter's hosts, use the same ceiling, and drop shutdown ids from the choices.
+- `packages/adapters/src/models/model-provider-registry.ts` — Keeps `gpt-image-2` as the list default. The creation date is applied when a connection has nothing saved.
+- `packages/adapter-kit/src/media-generation.ts` — Adds an optional orientation and a separate input-picture price.
+- `packages/adapters/src/tools/builtin-computer.tool-definition.ts` — `generate_image` can ask for a square, a portrait or a landscape.
+- `packages/adapters/src/media/media-generation-tools.ts` — Passes that orientation and holds each input picture at its own quota.
+- `packages/adapters/src/media/media-usage.ts` — Uses that quota when a hosted generation is priced.
+- `packages/adapters/src/media/media-sources.ts` — Reads `createdAt` and starts a new OpenAI or OpenRouter connection on 2.6 Sunburst.
 - `packages/adapters/src/media/media-model-choices.ts`, `apps/web/src/pages/model-settings/media-model-settings.tsx` and `apps/mobile/components/models/media-model-settings.tsx` — Show the warning from the official server only.
 - `packages/adapters/src/media/media-generation-factory.ts` — Warns at startup when the configured model is retiring.
 - `packages/adapters/src/media/images-api.ts` — Names the replacement when OpenAI answers that a listed model was not found.

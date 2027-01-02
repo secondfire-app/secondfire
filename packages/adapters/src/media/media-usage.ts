@@ -13,6 +13,7 @@ import {
   reserveMediaHold,
   unexpiredCreditBalance,
 } from "@secondfire/db";
+import { heldImageMicros } from "../providers/media/openai/secondfire-openai-image-guard.js"; // SECONDFIRE: image-models
 import type { MediaSourceDeps, ResolvedMediaSource } from "./media-sources.js";
 import { resolveRunMediaSources } from "./media-sources.js";
 import { MEDIA_REFUSALS } from "./media-usage.prompt.js";
@@ -51,8 +52,8 @@ async function priceMediaGeneration(
   inputImages = 0,
   videoMicros = provider.prices.videoMicros,
 ): Promise<{ hold: MediaHold | null } | { error: string }> {
-  // Each picture sent in is priced at most as high as one made, which bounds an edit's cost.
-  const micros = kind === "video" ? videoMicros : provider.prices.imageMicros * (1 + inputImages);
+  // A model that prices input pictures apart adds that quota. The others still bound each one by one output.
+  const micros = kind === "video" ? videoMicros : heldImageMicros(provider.prices, inputImages); // SECONDFIRE: image-models
   if (micros <= 0 || !billingConfiguration()) return { hold: null };
   const [settings, space] = await Promise.all([
     prisma.deploymentSettings.findUnique({

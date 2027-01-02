@@ -166,8 +166,10 @@ const openAICodexImages: MediaModelList = {
   defaultModel: OPENAI_CODEX_IMAGE_MODELS[0]!,
   models: async () => OPENAI_CODEX_IMAGE_MODELS.map(({ id, label }) => ({ id, label })),
 };
-// Nothing records that a connection was created after this change, so an unsaved image model
-// stays the one those connections already used. After its shutdown the screen asks for a choice. SECONDFIRE: image-models
+// The list default stays gpt-image-2. A connection created on or after 10 February 2027, with
+// nothing saved, starts on 2.6 Sunburst from its creation date. After shutdown an older unsaved
+// choice asks for a replacement.
+// SECONDFIRE: image-models
 const openAIImages: MediaModelList = {
   defaultModel: { id: "gpt-image-2", label: "GPT Image 2" },
   models: async () => openAIImageModels().map(({ id, label }) => ({ id, label })), // SECONDFIRE: image-models

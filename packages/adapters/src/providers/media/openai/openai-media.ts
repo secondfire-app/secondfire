@@ -16,9 +16,11 @@ import {
 import { UNKNOWN_MODEL_PRICES } from "../../../media/media-generation-provider.js";
 import type { ResolveHostname } from "../../../web/web-ssrf.js";
 import {
-  OPENAI_IMAGE_HOLD_MICROS,
+  OPENAI_IMAGE_INPUT_MICROS,
+  openAIImageHoldMicros,
   pinnedOpenAIImageShape,
   RetiredOpenAIImageError,
+  resolveOpenAIImageOrientation,
   retiredOfficialImageRefusal,
   retiredOpenAIImageHttpError,
 } from "./secondfire-openai-image-guard.js"; // SECONDFIRE: image-models
@@ -27,29 +29,39 @@ const API = "https://api.openai.com/v1";
 /**
  * Per model, in micro-dollars (token rates are per token, the same as dollars per million).
  * GPT Image 2, 2.5 and 2.6 share the published rates: text $5, image input $8, output $30 per
- * million. The request pins high quality at 1024×1024, the row in that table for all three
- * (1,756 output tokens, $0.05268). `auto` can cost as much as the max row ($0.21072), so high
- * does not raise the bill, and GPT Image 2 has no max tier. The hold adds the 4,000-character
- * prompt cap at the text rate. Models without token usage keep their image price.
+ * million. Each id holds the 1024×1024 output tokens of its own quality: medium for GPT Image 2
+ * and its snapshot (high there is 7,024 tokens), high for 2.5 and 2.6. The two rectangular sizes
+ * publish fewer output tokens, so the square row still covers them. The hold adds the
+ * 4,000-character prompt cap at the text rate. Each picture sent in keeps a separate 211,000.
+ * Models without token usage keep their image price.
  * https://developers.openai.com/api/docs/guides/image-generation#calculating-costs
  */
 // SECONDFIRE: image-models
-const TOKEN_26 = {
-  imageMicros: OPENAI_IMAGE_HOLD_MICROS, // SECONDFIRE: image-models
-  textToken: 5,
-  imageToken: 8,
-  outputToken: 30,
+type ImageRates = {
+  imageMicros: number;
+  inputImageMicros?: number;
+  textToken?: number;
+  imageToken?: number;
+  outputToken?: number;
 };
-const MODELS = new Map<
-  string,
-  { imageMicros: number; textToken?: number; imageToken?: number; outputToken?: number }
->([
-  ["gpt-image-2.6-sunburst", TOKEN_26], // SECONDFIRE: image-models
-  ["gpt-image-2.6-flare", TOKEN_26],
-  ["gpt-image-2.5-sunburst", TOKEN_26],
-  ["gpt-image-2.5-flare", TOKEN_26],
-  ["gpt-image-2", TOKEN_26],
-  ["gpt-image-2-2026-04-21", TOKEN_26],
+function currentImageRates(model: string): ImageRates {
+  const imageMicros = openAIImageHoldMicros(model);
+  if (imageMicros === undefined) throw new Error(`No published image row for ${model}`);
+  return {
+    imageMicros, // SECONDFIRE: image-models
+    inputImageMicros: OPENAI_IMAGE_INPUT_MICROS,
+    textToken: 5,
+    imageToken: 8,
+    outputToken: 30,
+  };
+}
+const MODELS = new Map<string, ImageRates>([
+  ["gpt-image-2.6-sunburst", currentImageRates("gpt-image-2.6-sunburst")], // SECONDFIRE: image-models
+  ["gpt-image-2.6-flare", currentImageRates("gpt-image-2.6-flare")],
+  ["gpt-image-2.5-sunburst", currentImageRates("gpt-image-2.5-sunburst")],
+  ["gpt-image-2.5-flare", currentImageRates("gpt-image-2.5-flare")],
+  ["gpt-image-2", currentImageRates("gpt-image-2")],
+  ["gpt-image-2-2026-04-21", currentImageRates("gpt-image-2-2026-04-21")],
   ["gpt-image-1", { imageMicros: 250_000, textToken: 5, imageToken: 10, outputToken: 40 }],
   ["gpt-image-1-mini", { imageMicros: 52_000, textToken: 2, imageToken: 2.5, outputToken: 8 }],
   ["dall-e-3", { imageMicros: 40_000 }],
@@ -106,6 +118,9 @@ export class OpenAIMediaGenerationProvider implements MediaGenerationProvider {
     this.prices = {
       imageMicros: this.rates?.imageMicros ?? UNKNOWN_MODEL_PRICES.imageMicros,
       videoMicros: 0,
+      ...(this.rates?.inputImageMicros === undefined
+        ? {}
+        : { inputImageMicros: this.rates.inputImageMicros }), // SECONDFIRE: image-models
     };
     this.pricesListed = { image: Boolean(this.rates), video: false };
   }
@@ -122,6 +137,7 @@ export class OpenAIMediaGenerationProvider implements MediaGenerationProvider {
       model,
       this.options.baseUrl,
       Boolean(this.options.gatewayFetch),
+      resolveOpenAIImageOrientation(input.orientation, input.images?.[0]),
     ); // SECONDFIRE: image-models
     return requestImagesApiImage(
       {

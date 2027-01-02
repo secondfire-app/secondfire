@@ -5,27 +5,159 @@ import {
   retiredOpenAIImageMessage,
   retiredOpenAIImageModel,
 } from "@secondfire/contracts";
+import { imageByteDimensions } from "../../../media/image-dimensions.js";
 
 export type { OfficialImageServer };
 
-/** High at 1024×1024 is the shared published row for GPT Image 2, 2.5 and 2.6 (1,756 output tokens). */
+/** The three sizes the price table publishes. A larger rectangle can cost fewer output tokens. */
 export const OPENAI_IMAGE_SQUARE = "1024x1024";
-export const OPENAI_IMAGE_QUALITY = "high";
+export const OPENAI_IMAGE_PORTRAIT = "1024x1536";
+export const OPENAI_IMAGE_LANDSCAPE = "1536x1024";
+const OUTPUT_MICROS = 30;
+const TEXT_MICROS = 5;
+const TEXT_CAP = 4_000;
 /**
- * Output at that row ($30 / 1M) plus the 4,000 characters the product accepts ($5 / 1M), counted
- * as one token per character. OpenAI does not publish a prompt-token maximum or an input-image
- * token maximum, so the character count is our cap, not a number from the price table.
+ * Output at the chosen quality's 1024×1024 row ($30 / 1M) plus the 4,000 characters the product
+ * accepts ($5 / 1M), counted as one token per character. OpenAI does not publish a prompt-token
+ * maximum or an input-image token maximum, so the character count is our cap. The chosen rows
+ * each publish 1,756 square output tokens, so this shared ceiling is that number.
  */
-export const OPENAI_IMAGE_HOLD_MICROS = 1_756 * 30 + 4_000 * 5;
+export const OPENAI_IMAGE_HOLD_MICROS = 1_756 * OUTPUT_MICROS + TEXT_CAP * TEXT_MICROS;
+/**
+ * What one picture sent in used to hold. OpenAI publishes no input-image token maximum, and says
+ * an edit can use more input tokens, so the output ceiling is not reused for those pictures.
+ */
+export const OPENAI_IMAGE_INPUT_MICROS = 211_000;
+/** The first moment of 10 February 2027 UTC. A connection created then has never used GPT Image 2. */
+export const OPENAI_IMAGE_NEW_CONNECTION_AT = Date.UTC(2027, 1, 10);
 
-const PINNED_IMAGE_IDS = new Set([
-  "gpt-image-2",
-  "gpt-image-2-2026-04-21",
-  "gpt-image-2.5-sunburst",
-  "gpt-image-2.5-flare",
-  "gpt-image-2.6-sunburst",
-  "gpt-image-2.6-flare",
-]);
+export type OpenAIImageOrientation = "square" | "portrait" | "landscape";
+
+type ImageRow = {
+  quality: "medium" | "high";
+  /** Output tokens at 1024×1024 for this model's pinned quality. */
+  squareTokens: number;
+  /** Output tokens at 1024×1536 or 1536×1024 for the same quality. */
+  rectangularTokens: number;
+};
+
+/** One published row per model. GPT Image 2 has no max tier; high there is 7,024 tokens. */
+const IMAGE_ROWS: Record<string, ImageRow> = {
+  "gpt-image-2": { quality: "medium", squareTokens: 1_756, rectangularTokens: 1_372 },
+  "gpt-image-2-2026-04-21": { quality: "medium", squareTokens: 1_756, rectangularTokens: 1_372 },
+  "gpt-image-2.5-sunburst": { quality: "high", squareTokens: 1_756, rectangularTokens: 1_372 },
+  "gpt-image-2.5-flare": { quality: "high", squareTokens: 1_756, rectangularTokens: 1_372 },
+  "gpt-image-2.6-sunburst": { quality: "high", squareTokens: 1_756, rectangularTokens: 1_372 },
+  "gpt-image-2.6-flare": { quality: "high", squareTokens: 1_756, rectangularTokens: 1_372 },
+};
+
+const ORIENTATION_RATIOS: Array<[OpenAIImageOrientation, number]> = [
+  ["square", 1],
+  ["portrait", 1024 / 1536],
+  ["landscape", 1536 / 1024],
+];
+
+function bareImageModel(model: string) {
+  return model.startsWith("openai/") ? model.slice("openai/".length) : model;
+}
+
+function imageRow(model: string): ImageRow | undefined {
+  return IMAGE_ROWS[bareImageModel(model)];
+}
+
+/** Published output tokens for this model's pinned quality, or undefined outside the table. */
+export function openAIImageOutputTokens(
+  model: string,
+): { square: number; rectangular: number; quality: ImageRow["quality"] } | undefined {
+  const row = imageRow(model);
+  if (!row) return undefined;
+  return { square: row.squareTokens, rectangular: row.rectangularTokens, quality: row.quality };
+}
+
+/** The square-row ceiling for this model, or undefined when the id is not in the table above. */
+export function openAIImageHoldMicros(model: string): number | undefined {
+  const tokens = openAIImageOutputTokens(model);
+  if (!tokens) return undefined;
+  return tokens.square * OUTPUT_MICROS + TEXT_CAP * TEXT_MICROS;
+}
+
+/**
+ * The output ceiling, plus each input picture at its own quota when the model sets one. A model
+ * without that quota keeps the older rule: every picture sent in costs at most one more output.
+ */
+export function heldImageMicros(
+  prices: { imageMicros: number; inputImageMicros?: number },
+  inputImages: number,
+): number {
+  const pictures = Number.isFinite(inputImages) ? Math.max(0, inputImages) : 0;
+  if (prices.inputImageMicros === undefined) return prices.imageMicros * (1 + pictures);
+  return prices.imageMicros + prices.inputImageMicros * pictures;
+}
+
+/** The field `generate_image` may set. Anything else is ignored, so a bad value still makes an image. */
+export function pinnedImageOrientation(args: {
+  orientation?: unknown;
+}): { orientation: OpenAIImageOrientation } | undefined {
+  const value = args.orientation;
+  if (value === "square" || value === "portrait" || value === "landscape")
+    return { orientation: value };
+  return undefined;
+}
+
+/** Closest of the three priced shapes. An exact tie keeps the earlier one, which is the square. */
+export function nearestOpenAIImageOrientation(
+  width: number,
+  height: number,
+): OpenAIImageOrientation {
+  const ratio = width / height;
+  let best: OpenAIImageOrientation = "square";
+  let gap = Number.POSITIVE_INFINITY;
+  for (const [name, target] of ORIENTATION_RATIOS) {
+    const next = Math.abs(ratio - target);
+    if (next < gap) {
+      gap = next;
+      best = name;
+    }
+  }
+  return best;
+}
+
+/**
+ * An explicit field wins. A new image with none is square. An edit with none follows the first
+ * picture when its header can be read, and is square when it cannot.
+ */
+export function resolveOpenAIImageOrientation(
+  requested: string | undefined,
+  image: { bytes: Uint8Array; mimeType: string } | undefined,
+): OpenAIImageOrientation {
+  const chosen = pinnedImageOrientation({ orientation: requested })?.orientation;
+  if (chosen) return chosen;
+  if (!image) return "square";
+  const dimensions = imageByteDimensions(image.bytes, image.mimeType);
+  if (!dimensions) return "square";
+  return nearestOpenAIImageOrientation(dimensions[0], dimensions[1]);
+}
+
+function openAIImageSize(orientation: OpenAIImageOrientation) {
+  if (orientation === "portrait") return OPENAI_IMAGE_PORTRAIT;
+  if (orientation === "landscape") return OPENAI_IMAGE_LANDSCAPE;
+  return OPENAI_IMAGE_SQUARE;
+}
+
+/**
+ * Nothing saved on a connection created on or after 10 February 2027 starts on 2.6 Sunburst.
+ * An older connection, a missing date, and any other provider keep the list default.
+ */
+export function unsavedOpenAIImageDefault(
+  provider: string,
+  createdAt: Date | null | undefined,
+): string | undefined {
+  if (provider !== "openai" && provider !== "openrouter") return undefined;
+  const time = createdAt instanceof Date ? createdAt.getTime() : Number.NaN;
+  if (!Number.isFinite(time) || time < OPENAI_IMAGE_NEW_CONNECTION_AT) return undefined;
+  const id = "gpt-image-2.6-sunburst";
+  return provider === "openrouter" ? `openai/${id}` : id;
+}
 
 /** The request never left, or OpenAI refused the model. The message names what to choose. */
 export class RetiredOpenAIImageError extends Error {
@@ -52,18 +184,22 @@ export function retiredOfficialImageRefusal(
 }
 
 /**
- * Size and quality for a known OpenAI image model on OpenAI's own host. A compatible server,
- * OpenRouter, and an id outside the published table do not get these fields.
+ * Size and quality for a known model on OpenAI's or OpenRouter's own host. A compatible server,
+ * a gateway, and an id outside the published table do not get these fields. The size is one of
+ * the three priced ones; the quality is that model's row.
  */
 export function pinnedOpenAIImageShape(
   model: string,
   baseUrl: string | undefined,
   gateway: boolean,
+  orientation: OpenAIImageOrientation = "square",
+  fallback: OfficialImageServer = "openai",
 ): { size: string; quality: string } | undefined {
-  if (gateway || !PINNED_IMAGE_IDS.has(model)) return undefined;
-  const server = baseUrl ? officialImageServer(baseUrl) : "openai";
-  if (server !== "openai") return undefined;
-  return { size: OPENAI_IMAGE_SQUARE, quality: OPENAI_IMAGE_QUALITY };
+  const row = imageRow(model);
+  if (gateway || !row) return undefined;
+  const server = baseUrl ? officialImageServer(baseUrl) : fallback;
+  if (server !== "openai" && server !== "openrouter") return undefined;
+  return { size: openAIImageSize(orientation), quality: row.quality };
 }
 
 /**

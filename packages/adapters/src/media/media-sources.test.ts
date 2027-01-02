@@ -6,7 +6,7 @@ import { mediaVideoProviderForSource, resolveRunMediaSources } from "./media-sou
 
 const scope = { userId: "owner", spaceId: "space" };
 
-type Connection = { id: string; provider: string };
+type Connection = { id: string; provider: string; createdAt?: Date }; // SECONDFIRE: image-models
 
 /** `connections` are newest first, as the lookup orders them. */
 function deps(
@@ -233,5 +233,47 @@ describe("run media sources", () => {
     };
     const sources = await resolveRunMediaSources(orgDeps, scope);
     expect(sources.image).toBeUndefined();
+  });
+
+  it("starts a connection created on 10 February 2027 on GPT Image 2.6 Sunburst", async () => {
+    const createdAt = new Date(Date.UTC(2027, 1, 10));
+    const sources = await resolveRunMediaSources(
+      deps({ id: "connection", provider: "openai", createdAt }),
+      scope,
+    );
+    expect((await sources.image?.())?.record).toEqual({
+      kind: "connection",
+      connectionId: "connection",
+      model: "gpt-image-2.6-sunburst", // SECONDFIRE: image-models
+    });
+    const earlier = await resolveRunMediaSources(
+      deps({ id: "connection", provider: "openai", createdAt: new Date(createdAt.getTime() - 1) }),
+      scope,
+    );
+    expect((await earlier.image?.())?.record).toMatchObject({ model: "gpt-image-2" });
+    const saved = await resolveRunMediaSources(
+      deps({ id: "connection", provider: "openai", createdAt }, [
+        { role: "image", credentialId: "connection", modelId: "gpt-image-2" },
+      ]),
+      scope,
+    );
+    expect((await saved.image?.())?.record).toMatchObject({ model: "gpt-image-2" });
+  });
+
+  it("starts a new OpenRouter connection on the prefixed 2.6 Sunburst id", async () => {
+    const sources = await resolveRunMediaSources(
+      deps({
+        id: "connection",
+        provider: "openrouter",
+        createdAt: new Date(Date.UTC(2027, 1, 10)),
+      }),
+      scope,
+    );
+    expect((await sources.image?.())?.record).toEqual({
+      kind: "connection",
+      connectionId: "connection",
+      model: "openai/gpt-image-2.6-sunburst", // SECONDFIRE: image-models
+    });
+    expect((await sources.video?.())?.record).toMatchObject({ model: "meta/muse-video-2" });
   });
 });

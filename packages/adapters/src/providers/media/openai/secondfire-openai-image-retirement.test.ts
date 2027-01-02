@@ -19,14 +19,17 @@ import { getLogger } from "@secondfire/logging";
 import { describe, expect, it, vi } from "vitest";
 import { createMediaGenerationProvider } from "../../../media/media-generation-factory.js";
 import {
+  FakeMediaGenerationProvider,
   mediaPromptSchema,
   UNKNOWN_MODEL_PRICES,
 } from "../../../media/media-generation-provider.js";
+import { generateMediaFromTool } from "../../../media/media-generation-tools.js";
 import {
   MediaModelUnavailableError,
   mediaModelsView,
   setMediaModel,
 } from "../../../media/media-model-choices.js";
+import { computerTools } from "../../../tools/builtin-computer.tool-definition.js";
 import { OPENAI_CODEX_IMAGE_MODELS } from "../openai-codex/openai-codex-media.js";
 import { OpenRouterMediaGenerationProvider } from "../openrouter/openrouter-media.js";
 import {
@@ -39,7 +42,11 @@ import {
   openAIImageModels,
 } from "./openai-media.js";
 import {
+  heldImageMicros,
   OPENAI_IMAGE_HOLD_MICROS,
+  OPENAI_IMAGE_INPUT_MICROS,
+  openAIImageHoldMicros,
+  openAIImageOutputTokens,
   RetiredOpenAIImageError,
 } from "./secondfire-openai-image-guard.js";
 
@@ -60,6 +67,24 @@ const BEFORE = Date.UTC(2027, 0, 2);
 const SHUTDOWN = Date.UTC(2027, 1, 10);
 const target: ModelRoleTarget = { userId: "owner", spaceId: "space", scope: "account" };
 const picture = { bytes: new Uint8Array(PNG), mimeType: "image/png" as const };
+
+/** A PNG header the dimension reader accepts: signature, IHDR, then an IDAT chunk. */
+function png(width: number, height: number) {
+  const ihdr = Buffer.alloc(13);
+  ihdr.writeUInt32BE(width, 0);
+  ihdr.writeUInt32BE(height, 4);
+  return new Uint8Array(
+    Buffer.concat([
+      Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]),
+      Buffer.from([0, 0, 0, 13]),
+      Buffer.from("IHDR"),
+      ihdr,
+      Buffer.alloc(4),
+      Buffer.alloc(4),
+      Buffer.from("IDAT"),
+    ]),
+  );
+}
 const json = (value: unknown) => new Response(JSON.stringify(value));
 const imageBody = (usage?: unknown) =>
   json({
@@ -79,7 +104,7 @@ function openai(model: string, fetch: typeof globalThis.fetch, baseUrl?: string)
 
 /** The saved row the settings screen already knows how to show. No model is rewritten here. */
 function prisma(
-  connections: Array<{ id: string; label: string; provider?: string }>,
+  connections: Array<{ id: string; label: string; provider?: string; createdAt?: Date }>,
   chosen: { credentialId: string; modelId: string } | null,
 ) {
   return {
@@ -237,8 +262,11 @@ describe("image spend and edits", () => {
     expect(mediaPromptSchema.safeParse({ prompt: "a".repeat(4000) }).success).toBe(true);
     expect(mediaPromptSchema.safeParse({ prompt: "a".repeat(4001) }).success).toBe(false);
     const images = [picture];
-    // Same hold the billing path uses: the ceiling for the result and for each picture sent in.
-    expect(provider.prices.imageMicros * (1 + images.length)).toBe(OPENAI_IMAGE_HOLD_MICROS * 2);
+    // The output ceiling stays the model's row. Each picture sent in adds its own quota.
+    expect(provider.prices.inputImageMicros).toBe(OPENAI_IMAGE_INPUT_MICROS);
+    expect(heldImageMicros(provider.prices, images.length)).toBe(
+      OPENAI_IMAGE_HOLD_MICROS + OPENAI_IMAGE_INPUT_MICROS,
+    );
     const edited = await provider.generateImage({ prompt: "fix", images }, context);
     // 20 text tokens at $5, 500 picture tokens at $8, 1,756 output tokens at $30, per million.
     expect(edited.costMicros).toBe(20 * 5 + 500 * 8 + 1_756 * 30);
@@ -486,6 +514,43 @@ describe("an unsaved image model stays where it was", () => {
       vi.mocked(Date.now).mockRestore();
     }
   });
+
+  it("starts a connection created on 10 February on 2.6 Sunburst and leaves an older one", async () => {
+    vi.spyOn(Date, "now").mockReturnValue(SHUTDOWN);
+    vi.mocked(updateModelRole).mockClear();
+    try {
+      const fresh = await mediaModelsView(
+        prisma([{ id: "key", label: "New", createdAt: new Date(SHUTDOWN) }], null),
+        target,
+      );
+      expect(fresh.image.selected).toEqual({
+        credentialId: "key",
+        modelId: "gpt-image-2.6-sunburst",
+      });
+      expect(fresh.image.retirement).toBeUndefined();
+      expect(updateModelRole).not.toHaveBeenCalled();
+      const older = await mediaModelsView(
+        prisma([{ id: "key", label: "Old", createdAt: new Date(SHUTDOWN - 1) }], null),
+        target,
+      );
+      expect(older.image.selected).toEqual({ credentialId: "key", modelId: "gpt-image-2" });
+      expect(older.image.retirement).toMatchObject({ retired: true });
+      const saved = await mediaModelsView(
+        prisma([{ id: "key", label: "New", createdAt: new Date(SHUTDOWN) }], {
+          credentialId: "key",
+          modelId: "gpt-image-2.5-flare",
+        }),
+        target,
+      );
+      expect(saved.image.selected).toEqual({
+        credentialId: "key",
+        modelId: "gpt-image-2.5-flare",
+      });
+      expect(updateModelRole).not.toHaveBeenCalled();
+    } finally {
+      vi.mocked(Date.now).mockRestore();
+    }
+  });
 });
 
 describe("a refusal from OpenAI names the model to choose", () => {
@@ -617,5 +682,231 @@ describe("paths this change leaves alone", () => {
     } finally {
       clearOpenRouterMediaModelsForTest();
     }
+  });
+});
+
+const IMAGE_ROWS = [
+  ["gpt-image-2", "medium", 1_756],
+  ["gpt-image-2-2026-04-21", "medium", 1_756],
+  ["gpt-image-2.5-sunburst", "high", 1_756],
+  ["gpt-image-2.5-flare", "high", 1_756],
+  ["gpt-image-2.6-sunburst", "high", 1_756],
+  ["gpt-image-2.6-flare", "high", 1_756],
+] as const;
+
+describe("each current image model is held from its own row", () => {
+  it.each(IMAGE_ROWS)(
+    "sends %s at %s and holds %i square output tokens",
+    async (model, quality, tokens) => {
+      const fetch = vi.fn<typeof globalThis.fetch>().mockResolvedValueOnce(imageBody());
+      const provider = openai(model, fetch);
+      const published = openAIImageOutputTokens(model);
+      expect(published).toEqual({ square: tokens, rectangular: 1_372, quality });
+      expect(openAIImageHoldMicros(model)).toBe(tokens * 30 + 4_000 * 5);
+      expect(provider.prices.imageMicros).toBe(tokens * 30 + 4_000 * 5);
+      expect(provider.prices.inputImageMicros).toBe(OPENAI_IMAGE_INPUT_MICROS);
+      expect(heldImageMicros(provider.prices, 2)).toBe(
+        tokens * 30 + 4_000 * 5 + OPENAI_IMAGE_INPUT_MICROS * 2,
+      );
+      await provider.generateImage({ prompt: "draw" }, context);
+      expect(JSON.parse(fetch.mock.calls[0]![1]?.body as string)).toMatchObject({
+        model,
+        size: "1024x1024",
+        quality,
+      });
+    },
+  );
+
+  it("keeps an older model's pictures on the output multiple", () => {
+    const legacy = openai("dall-e-3", vi.fn(), "https://images.example.test/v1");
+    expect(legacy.prices.inputImageMicros).toBeUndefined();
+    expect(heldImageMicros(legacy.prices, 1)).toBe(legacy.prices.imageMicros * 2);
+    const gemini = new OpenRouterMediaGenerationProvider({
+      apiKey: "fake-key",
+      imageModel: "google/gemini-2.5-flash-image",
+    });
+    expect(gemini.prices.imageMicros).toBe(40_000);
+    expect(gemini.prices.inputImageMicros).toBeUndefined();
+    expect(heldImageMicros(gemini.prices, 1)).toBe(80_000);
+  });
+});
+
+describe("OpenRouter sends the same size and quality", () => {
+  it.each([
+    ["openai/gpt-image-2", "medium", 1_756],
+    ["openai/gpt-image-2.5-sunburst", "high", 1_756],
+    ["openai/gpt-image-2.5-flare", "high", 1_756],
+    ["openai/gpt-image-2.6-sunburst", "high", 1_756],
+    ["openai/gpt-image-2.6-flare", "high", 1_756],
+  ] as const)("prices %s from its row and sends %s", async (model, quality, tokens) => {
+    const fetch = vi.fn<typeof globalThis.fetch>().mockResolvedValueOnce(imageBody());
+    const provider = new OpenRouterMediaGenerationProvider({
+      apiKey: "fake-key",
+      imageModel: model,
+      fetch,
+    });
+    expect(provider.prices.imageMicros).toBe(tokens * 30 + 4_000 * 5);
+    expect(provider.prices.inputImageMicros).toBe(OPENAI_IMAGE_INPUT_MICROS);
+    await provider.generateImage({ prompt: "draw", orientation: "landscape" }, context);
+    expect(JSON.parse(fetch.mock.calls[0]![1]?.body as string)).toMatchObject({
+      model,
+      size: "1536x1024",
+      quality,
+    });
+  });
+
+  it("sends the fields on OpenRouter's own address and omits them elsewhere", async () => {
+    const official = vi.fn<typeof globalThis.fetch>().mockResolvedValueOnce(imageBody());
+    await new OpenRouterMediaGenerationProvider({
+      apiKey: "fake-key",
+      imageModel: "openai/gpt-image-2.6-flare",
+      baseUrl: "https://www.openrouter.ai/api/v1",
+      fetch: official,
+    }).generateImage({ prompt: "draw" }, context);
+    expect(JSON.parse(official.mock.calls[0]![1]?.body as string)).toMatchObject({
+      size: "1024x1024",
+      quality: "high",
+    });
+    const custom = vi.fn<typeof globalThis.fetch>().mockResolvedValueOnce(imageBody());
+    await new OpenRouterMediaGenerationProvider({
+      apiKey: "fake-key",
+      imageModel: "openai/gpt-image-2",
+      baseUrl: "https://images.example.test/v1",
+      fetch: custom,
+    }).generateImage({ prompt: "draw", orientation: "portrait" }, context);
+    const body = JSON.parse(custom.mock.calls[0]![1]?.body as string) as Record<string, unknown>;
+    expect(body.quality).toBeUndefined();
+    expect(body.size).toBeUndefined();
+  });
+});
+
+describe("the three priced image sizes", () => {
+  it("offers portrait and landscape on the image tool", () => {
+    const tool = computerTools.find((item) => item.name === "generate_image");
+    expect(tool?.description).toContain("portrait");
+    expect(tool?.description).toContain("landscape");
+    expect(tool?.inputSchema).toMatchObject({
+      properties: { orientation: { enum: ["square", "portrait", "landscape"] } },
+    });
+  });
+
+  it("uses the requested shape, then the first picture, and stays on the square ceiling", async () => {
+    const requested = [
+      ["portrait", "1024x1536"],
+      ["landscape", "1536x1024"],
+      ["square", "1024x1024"],
+    ] as const;
+    for (const [orientation, size] of requested) {
+      const fetch = vi.fn<typeof globalThis.fetch>().mockResolvedValueOnce(imageBody());
+      const provider = openai("gpt-image-2", fetch);
+      expect(provider.prices.imageMicros).toBe(1_756 * 30 + 4_000 * 5);
+      await provider.generateImage({ prompt: "draw", orientation }, context);
+      expect(JSON.parse(fetch.mock.calls[0]![1]?.body as string)).toMatchObject({
+        size,
+        quality: "medium",
+      });
+    }
+    const measured = [
+      [png(1000, 1500), "1024x1536"],
+      [png(1500, 1000), "1536x1024"],
+      [png(1000, 1000), "1024x1024"],
+      [png(1000, 1100), "1024x1024"],
+      [png(1000, 1300), "1024x1536"],
+    ] as const;
+    for (const [bytes, size] of measured) {
+      const fetch = vi.fn<typeof globalThis.fetch>().mockResolvedValueOnce(imageBody());
+      await openai("gpt-image-2.5-flare", fetch).generateImage(
+        { prompt: "fix", images: [{ bytes, mimeType: "image/png" }] },
+        context,
+      );
+      expect(JSON.parse(fetch.mock.calls[0]![1]?.body as string)).toMatchObject({
+        size,
+        quality: "high",
+      });
+    }
+    const override = vi.fn<typeof globalThis.fetch>().mockResolvedValueOnce(imageBody());
+    await openai("gpt-image-2.6-sunburst", override).generateImage(
+      {
+        prompt: "fix",
+        orientation: "landscape",
+        images: [{ bytes: png(1000, 1500), mimeType: "image/png" }],
+      },
+      context,
+    );
+    expect(JSON.parse(override.mock.calls[0]![1]?.body as string).size).toBe("1536x1024");
+    const unread = vi.fn<typeof globalThis.fetch>().mockResolvedValueOnce(imageBody());
+    await openai("gpt-image-2.6-flare", unread).generateImage(
+      { prompt: "fix", images: [picture] },
+      context,
+    );
+    expect(JSON.parse(unread.mock.calls[0]![1]?.body as string).size).toBe("1024x1024");
+    const ignored = vi.fn<typeof globalThis.fetch>().mockResolvedValueOnce(imageBody());
+    await openai("gpt-image-2", ignored).generateImage(
+      { prompt: "draw", orientation: "wide" as "square" },
+      context,
+    );
+    expect(JSON.parse(ignored.mock.calls[0]![1]?.body as string)).toMatchObject({
+      size: "1024x1024",
+      quality: "medium",
+    });
+  });
+
+  it("passes a real orientation through the tool and holds each input picture at 211000", async () => {
+    const provider = new FakeMediaGenerationProvider();
+    Object.assign(provider, {
+      prices: { imageMicros: 72_680, videoMicros: 0, inputImageMicros: OPENAI_IMAGE_INPUT_MICROS },
+      pricesListed: { image: true, video: false },
+    });
+    const generate = vi.spyOn(provider, "generateImage");
+    const attach = vi.fn().mockResolvedValue({
+      artifactId: "artifact",
+      block: { kind: "image", artifactId: "artifact", name: "generated.png" },
+    });
+    const images = [{ bytes: new Uint8Array([1]), mimeType: "image/png" as const }];
+    const options = {
+      name: "generate_image" as const,
+      executionId: "execution",
+      provider,
+      source: { kind: "connection" as const, connectionId: "connection", model: "gpt-image-2" },
+      prisma: {
+        externalEffect: {
+          findFirst: vi.fn().mockResolvedValue(null),
+          create: vi.fn().mockResolvedValue({
+            id: "local-job",
+            status: "media_submitting",
+            request: {},
+            result: { provider: "fake" },
+          }),
+          update: vi.fn(),
+          updateMany: vi.fn().mockResolvedValue({ count: 1 }),
+          delete: vi.fn(),
+        },
+        artifact: { findFirst: vi.fn().mockResolvedValue(null) },
+      } as unknown as PrismaClient,
+      context,
+      run: { id: "run", threadId: "thread", botId: "bot", spaceId: "space", userId: "owner" },
+      attach,
+      publish: vi.fn(),
+    };
+    await generateMediaFromTool({
+      ...options,
+      args: { prompt: "a poster", orientation: "portrait" },
+      images,
+    });
+    expect(generate).toHaveBeenCalledWith(
+      expect.objectContaining({ prompt: "a poster", orientation: "portrait" }),
+      context,
+    );
+    expect(attach.mock.calls[0]![2].spend).toMatchObject({
+      costMicros: 72_680 + OPENAI_IMAGE_INPUT_MICROS,
+      estimated: true,
+    });
+    generate.mockClear();
+    await generateMediaFromTool({
+      ...options,
+      executionId: "next",
+      args: { prompt: "a poster", orientation: "4k" },
+    });
+    expect(generate.mock.calls[0]![0]).not.toHaveProperty("orientation");
   });
 });
