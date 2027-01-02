@@ -1,3 +1,4 @@
+import { localTranscriptionPreference } from "@secondfire/core"; // SECONDFIRE: local-voice
 import { deferred } from "@secondfire/core/test-async";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -34,10 +35,16 @@ const fake = vi.hoisted(() => ({
   voiceReady: true,
   deviceVoice: false,
   preferenceError: false,
+  offlinePreferenceError: false, // SECONDFIRE: local-voice
 }));
 vi.mock("expo-modules-core", () => ({ requireOptionalNativeModule: () => fake.native }));
 vi.mock("expo-secure-store", () => ({
   getItemAsync: async (key: string) => {
+    // SECONDFIRE: local-voice
+    if (key === localTranscriptionPreference.key) {
+      if (fake.offlinePreferenceError) throw new Error("Settings unavailable");
+      return null;
+    }
     if (fake.preferenceError) throw new Error("Settings unavailable");
     if (key.includes("device-voice")) return fake.deviceVoice ? "1" : null;
     return fake.autoLanguage ? "1" : null;
@@ -147,6 +154,7 @@ beforeEach(() => {
   fake.voiceReady = true;
   fake.deviceVoice = false;
   fake.preferenceError = false;
+  fake.offlinePreferenceError = false; // SECONDFIRE: local-voice
   fake.appState = "active";
   fake.platform = "android";
   fake.realtime = false;
@@ -245,6 +253,17 @@ describe("mobile incoming calls", () => {
     fake.preferenceError = true;
     const call = await ring();
     await expect(respondToMobileCall(call, "answer")).rejects.toThrow("Settings unavailable");
+    expect(fake.rpc.mock.calls.some(([path]) => path === "threads/answerCall")).toBe(false);
+    expect(fake.startCall).not.toHaveBeenCalled();
+  });
+
+  // SECONDFIRE: local-voice
+  it("refuses an incoming call before answering if the offline choice cannot be read", async () => {
+    fake.offlinePreferenceError = true;
+    const call = await ring();
+    await expect(respondToMobileCall(call, "answer")).rejects.toThrow(
+      "Could not read the dictation setting",
+    );
     expect(fake.rpc.mock.calls.some(([path]) => path === "threads/answerCall")).toBe(false);
     expect(fake.startCall).not.toHaveBeenCalled();
   });

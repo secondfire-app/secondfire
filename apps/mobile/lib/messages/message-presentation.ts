@@ -1,6 +1,6 @@
 import type { MessageBlock } from "@secondfire/contracts";
 import { AGENT_IMPORT_ASK_ACTION_ID } from "@secondfire/contracts";
-import { isRetiredImportSetup, isToolActivityBlock } from "@secondfire/core";
+import { isInvisibleTextBlock, isRetiredImportSetup, isToolActivityBlock } from "@secondfire/core";
 import {
   MAX_QUOTABLE_SOURCE_LENGTH,
   visibleTextFromMarkdown,
@@ -52,7 +52,9 @@ function isCardBlock(block: MessageBlock): boolean {
 export function messagePresentationSegments(
   blocks: readonly MessageBlock[],
 ): MessagePresentationSegment[] {
-  const content = blocks.filter((block) => !isCardBlock(block) && !isToolActivityBlock(block));
+  const content = blocks.filter(
+    (block) => !isCardBlock(block) && !isToolActivityBlock(block) && !isInvisibleTextBlock(block),
+  );
   return content.length > 0 ? [{ kind: "content", blocks: content }] : [];
 }
 
@@ -92,7 +94,10 @@ export function hasMessageSenderContent(blocks: readonly MessageBlock[]): boolea
 export function hasVisibleMessagePresentation(blocks: readonly MessageBlock[]): boolean {
   return blocks.some(
     (block) =>
-      !isToolActivityBlock(block) && !isDismissedChoice(block) && !isRetiredImportSetup(block),
+      !isToolActivityBlock(block) &&
+      !isDismissedChoice(block) &&
+      !isRetiredImportSetup(block) &&
+      !isInvisibleTextBlock(block),
   );
 }
 

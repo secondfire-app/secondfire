@@ -151,10 +151,12 @@ export class LocalArtifactStore implements ArtifactStore {
     context.signal.throwIfAborted();
     const id = randomUUID();
     assertLocalArtifactLocation(context.spaceId, id);
+    await artifact.beforeWrite?.(id); // SECONDFIRE: upload-quota
     const dir = path.join(this.root, "artifacts", context.spaceId);
     await mkdir(dir, { recursive: true });
     const key = this.keys?.encryptWrites ? await this.keys.current(context.spaceId) : undefined;
     const target = path.join(dir, id);
+    context.signal.throwIfAborted(); // SECONDFIRE: upload-quota
     const handle = await open(target, CREATE_FLAGS, 0o600);
     let size = 0;
     const counted = async function* () {

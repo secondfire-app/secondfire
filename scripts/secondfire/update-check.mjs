@@ -3,13 +3,24 @@
 import { lines, listed, runDocker } from "./cutover-lib.mjs";
 import { attachedFiles } from "./cutover-lib-files.mjs";
 import { migrationsOfImage } from "./cutover-lib-version.mjs";
+import { pendingDrops, returnToClose } from "./update/update-lib-drops.mjs";
 import {
+  dependsOnWaiting,
+  keptReturnLines,
+  keptWaiting,
+  requireRegistry,
+  sqlOfImage,
+} from "./update/update-lib-kept.mjs";
+import {
+  earlierUpdate,
   inspect,
+  LIST,
   readUpdate,
   requireNoUpdate,
   requireSpace,
   runUpdate,
   timed,
+  updateToUndo,
   writeCheck,
 } from "./update-lib.mjs";
 import {
@@ -25,15 +36,17 @@ runUpdate({
 migrations of the new version on a trial copy of the database, "update_trial", and removes it.
 Nothing else changes, and the site stays open. Run it again whenever one of the two versions, the
 settings or the migrations change.`,
-  flags: { acceptNoReturn: false },
+  flags: { acceptNoReturn: false, endPreviousReturn: false },
   extraHelp: `
+  --end-previous-return       The owner accepts closing the earlier return for pending drops
   --accept-no-return          The owner accepts an update without a way back`,
   main(opts) {
     console.log(`Docker ${runDocker(["version", "--format", "{{.Server.Version}}"])}`);
     console.log(`Compose ${runDocker(["compose", "version", "--short"])}`);
-    requireNoUpdate(readUpdate(opts));
+    const last = readUpdate(opts);
+    requireNoUpdate(last);
     const found = timed("Look at both versions", () => inspect(opts));
-    const { database, services, stacks, from, to, images, known } = found;
+    const { database, services, stacks, from, to, images, known, held } = found;
     console.log(`From ${images.from} to ${images.to}.`);
     console.log(`Database of api and worker, today and with the new files: ${database.name}`);
     console.log(attachedFiles(opts.next, opts.project, database).text);
@@ -43,28 +56,80 @@ settings or the migrations change.`,
     console.log(`Services that stay off: ${listed(off)}`);
 
     const done = applied(database);
+    const nextNames = [...migrationsOfImage(to).keys()].sort();
     const plan = planMigrations({
-      ...{ done, inUse: known, next: [...migrationsOfImage(to).keys()].sort() },
+      ...{ done, inUse: known, next: nextNames },
       deferred: deferredOfImage(to),
     });
     console.log(`Migrations that run: ${listed(plan.runs)}`);
     console.log(
       `Migrations that wait for a later update, because the version in use reads what they remove: ${listed(plan.waits)}`,
     );
+    // Only the six recorded removals may stay waiting while other migrations
+    // run. They are already limited to names waitingOn accepted. Anything
+    // else keeps the refusal below. --end-previous-return is not set here.
+    const kept = keptWaiting(held);
+    let keptRuns = false;
+    if (held.length) {
+      if (kept && plan.runs.length) {
+        const blocked = Object.entries(sqlOfImage(to, plan.runs))
+          .filter(([, text]) => dependsOnWaiting(text, kept).length)
+          .map(([name]) => name);
+        if (blocked.length)
+          throw new Error(
+            `These migrations depend on a removal that is still waiting: ${listed(blocked)}. They cannot run while those removals stay waiting.`,
+          );
+        console.log(
+          `These stay waiting. They are already recorded and were never tried: ${listed(kept)}. The migrations that run do not name them.`,
+        );
+        keptRuns = true;
+      } else if (plan.runs.length)
+        throw new Error(
+          `${LIST} leaves out migrations that wait, and then an update may run none. This one would run ${listed(plan.runs)}. Write the whole list of the version in use, or install a version without new migrations.`,
+        );
+      else
+        console.log(
+          `This update runs no migration. These were waiting and go on waiting, because ${LIST} leaves them out: ${listed(held)}`,
+        );
+    }
+    // Names and counts only. The trial below is the temporary copy.
+    requireRegistry(database, known, { runs: plan.runs, kept, imageNames: nextNames });
     if (plan.waits.includes("20270316010000_drop_legacy_boards"))
       console.log(
         "The worker copies legacy boards after opening. Check its startup and the copied lists before the next update. Returning does not sync later edits between boards and lists.",
       );
+    const closing = returnToClose(
+      pendingDrops(known, done),
+      updateToUndo(last) ?? last,
+      opts.endPreviousReturn,
+    );
+    const earlier = earlierUpdate(last, from);
     const result = timed("Try the migrations on a copy of the database", () =>
-      tryMigrations({ ...found, plan }),
+      tryMigrations({ ...found, plan, earlierNeeds: earlier?.needs }),
     );
     console.log(describeTimes(result.seconds));
     if (result.changes.length)
       console.log(
         `Note: the update changes what is already written in ${listed(result.changes)}. Going back keeps the new values.`,
       );
-    const { needs, reasons } = result;
-    writeCheck(opts, { from, to, database: database.name, applied: done, needs, reasons });
+    const { needs, reasons, checkedDrops, earlierReasons } = result;
+    const earlierPossible =
+      Boolean(earlier) && Array.isArray(earlierReasons) && !earlierReasons.length;
+    if (keptRuns && !reasons.length)
+      for (const line of keptReturnLines(earlier, earlierPossible)) console.log(line);
+    writeCheck(opts, {
+      from,
+      to,
+      database: database.name,
+      applied: done,
+      held,
+      runs: plan.runs,
+      needs,
+      reasons,
+      checkedDrops,
+      closing,
+      earlierPossible,
+    });
     if (!reasons.length) {
       console.log(
         "Way back: open. After the site opens, going back keeps what people wrote, until the next update.",

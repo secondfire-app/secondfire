@@ -4,6 +4,7 @@ import {
   SCREEN_TARGET_ENDPOINT,
   SCREEN_VISITOR_HEADER, // SECONDFIRE: freefall-engine
 } from "@secondfire/core/node/screen-capability";
+import type { PilotScreenUse } from "@secondfire/core/node/secondfire-pilot-screen"; // SECONDFIRE: freefall-engine
 import { SCREEN_KEY_HEADER } from "@secondfire/core/node/secondfire-pilot-screen"; // SECONDFIRE: freefall-engine
 import { secretEquals } from "@secondfire/core/node/secret-equals";
 import type { PrismaClient } from "@secondfire/db";
@@ -22,9 +23,14 @@ export function mountScreenTarget(
     c.header("cache-control", "no-store");
     if (!secret || !secretEquals(c.req.header("authorization"), `Bearer ${secret}`))
       return c.body(null, 403);
-    const body = await c.req.json().catch(() => null);
-    if (typeof body?.path !== "string") return c.body(null, 403);
-    const capability = openScreenCapability(body.path, secret);
+    const body: unknown = await c.req.json().catch(() => null); // SECONDFIRE: freefall-engine
+    const parsed =
+      typeof body === "object" && body !== null && !Array.isArray(body)
+        ? (body as Record<string, unknown>)
+        : null;
+    const path = parsed?.path;
+    if (!parsed || typeof path !== "string") return c.body(null, 403);
+    const capability = openScreenCapability(path, secret);
     if (!capability) return c.body(null, 403);
     const { scope, target } = capability;
     // The sealed capability, not a session, names the bot and computer.
@@ -68,7 +74,13 @@ export function mountScreenTarget(
       return c.body(null, 403);
     // SECONDFIRE: freefall-engine
     const cookies = c.req.header(SCREEN_VISITOR_HEADER);
-    const visit = { ...body, cookies, key: c.req.header(SCREEN_KEY_HEADER), signedIn };
+    const visit = {
+      path,
+      use: typeof parsed.use === "string" ? (parsed.use as PilotScreenUse) : undefined,
+      cookies,
+      key: c.req.header(SCREEN_KEY_HEADER),
+      signedIn,
+    };
     const opened = await openPilotScreen(prisma, scope, visit, target.interactive);
     return opened ? c.json({ ...target, ...opened }) : c.body(null, 403);
   });

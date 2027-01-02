@@ -2,9 +2,9 @@
 import type { TransactionalEmail } from "@secondfire/adapter-kit";
 import { ANDROID_APP_STORE_URL, IOS_APP_STORE_URL } from "@secondfire/contracts";
 import { isSecondfirePilot } from "@secondfire/core"; // SECONDFIRE: brand
-import { Link, Text } from "react-email";
 import { emailText, greeting, linkStyle, message, withNodes } from "./email.js";
 import { emailCopy, hasWelcomeServices } from "./email-copy/deployment-copy.js";
+import { Link, Text } from "./email-elements.js";
 import { secondfireWelcome } from "./secondfire-welcome.js"; // SECONDFIRE: brand
 
 const APPS: Readonly<Record<string, string>> = {

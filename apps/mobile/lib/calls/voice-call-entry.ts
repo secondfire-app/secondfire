@@ -22,6 +22,7 @@ export type VoiceCallPlan =
 export type VoiceCallPlanDeps = {
   autoLanguage?: boolean;
   loadDeviceVoiceEnabled: () => Promise<boolean>;
+  offlineDictation?: boolean; // SECONDFIRE: local-voice
   dictationAvailable: () => Promise<boolean>;
   loadVoiceStatus: () => Promise<VoiceCallStatus>;
 };
@@ -43,7 +44,12 @@ export async function resolveVoiceCallPlan(
   }
 
   const autoLanguage = purpose === "call" && deps.autoLanguage;
-  if (deviceVoiceEnabled && !autoLanguage && (await deps.dictationAvailable())) {
+  if (
+    deviceVoiceEnabled && // SECONDFIRE: local-voice
+    !autoLanguage &&
+    !deps.offlineDictation &&
+    (await deps.dictationAvailable())
+  ) {
     return { kind: "device", transcribe: false };
   }
 
@@ -55,6 +61,17 @@ export async function resolveVoiceCallPlan(
     return !deviceVoiceEnabled && (await deps.dictationAvailable())
       ? { kind: "device", transcribe: false }
       : { kind: "dictation" };
+  }
+  // SECONDFIRE: local-voice
+  if (deps.offlineDictation) {
+    if (deviceVoiceEnabled) return { kind: "device", transcribe: false, ...threadScope };
+    if (!status.ready) return { kind: "settings" };
+    return {
+      kind: "provider",
+      transcribe: false,
+      ...threadScope,
+      ...(status.realtime ? { realtime: true, realtimeOnly: status.realtimeOnly } : {}),
+    };
   }
   if (deviceVoiceEnabled) {
     return status.transcribe

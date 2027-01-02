@@ -1,6 +1,6 @@
 import { supportedSpeechTag } from "@secondfire/core";
-import { Platform } from "react-native";
 import type { DictationGiveUp, SpeechRecognizer } from "./dictation";
+import { dictationPlatform } from "./dictation-platform-secondfire";
 
 type OnDeviceRecognitionStatus = "ready" | "missing-language" | "unsupported";
 
@@ -8,6 +8,8 @@ export type LocalDictationOptions = {
   localOnly?: boolean;
   beforeLocalStart?: () => Promise<boolean>;
   onLocalUnavailable?: () => void;
+  onLocalError?: (message: string) => void;
+  offline?: boolean;
 };
 
 export type DictationOptions = LocalDictationOptions & {
@@ -25,6 +27,8 @@ export type DictationOptions = LocalDictationOptions & {
 export type OnDeviceRecognizer = {
   supportsOnDeviceRecognition?(): boolean;
   supportsRequiredOnDeviceRecognition?(lang: string): boolean;
+  /** Local adapters prove the same language the listener will start. */
+  proveLocalLanguage?(lang: string): Promise<string | undefined>;
   getPermissionsAsync?(): Promise<{ granted: boolean }>;
   getSupportedLocales(options: Record<string, never>): Promise<{
     locales: string[];
@@ -33,12 +37,12 @@ export type OnDeviceRecognizer = {
 };
 
 export async function localRecognitionStatusFor(
-  load: () => Promise<SpeechRecognizer>,
+  load: (lang?: string) => Promise<SpeechRecognizer>,
   supportedLocales: (recognizer: SpeechRecognizer) => Promise<string[]>,
   preferredLang = "en-US",
 ): Promise<OnDeviceRecognitionStatus> {
   try {
-    const recognizer = await load();
+    const recognizer = await load(preferredLang);
     if (!recognizer.isRecognitionAvailable()) return "unsupported";
     const lang = supportedSpeechTag(preferredLang || "en-US", await supportedLocales(recognizer));
     return await onDeviceRecognitionStatus(recognizer, lang);
@@ -76,11 +80,17 @@ async function onDeviceRecognitionStatus(
   lang: string,
 ): Promise<OnDeviceRecognitionStatus> {
   try {
-    if (Platform.OS === "ios") {
+    // SECONDFIRE: local-voice
+    if (recognizer.proveLocalLanguage) {
+      return (await recognizer.proveLocalLanguage(lang)) ? "ready" : "unsupported";
+    }
+    if (dictationPlatform().OS === "ios") {
       return recognizer.supportsRequiredOnDeviceRecognition?.(lang) ? "ready" : "unsupported";
     }
     // The pinned Expo library creates a dedicated recognizer starting at Android 13.
-    if (Platform.OS !== "android" || !(Number(Platform.Version) >= 33)) return "unsupported";
+    if (dictationPlatform().OS !== "android" || !(Number(dictationPlatform().Version) >= 33)) {
+      return "unsupported";
+    }
     if (!recognizer.supportsOnDeviceRecognition?.()) return "unsupported";
     const { installedLocales = [] } = await recognizer.getSupportedLocales({});
     const installed = supportedSpeechTag(lang, installedLocales);
@@ -92,10 +102,13 @@ async function onDeviceRecognitionStatus(
 
 async function onDeviceLanguage(recognizer: SpeechRecognizer, lang: string) {
   try {
-    if (Platform.OS === "ios")
+    // SECONDFIRE: local-voice
+    if (recognizer.proveLocalLanguage) return await recognizer.proveLocalLanguage(lang);
+    if (dictationPlatform().OS === "ios")
       return recognizer.supportsRequiredOnDeviceRecognition?.(lang) ? lang : undefined;
     // The pinned Expo library creates a dedicated recognizer starting at Android 13.
-    if (Platform.OS !== "android" || !(Number(Platform.Version) >= 33)) return;
+    if (dictationPlatform().OS !== "android" || !(Number(dictationPlatform().Version) >= 33))
+      return;
     if (!recognizer.supportsOnDeviceRecognition?.()) return;
     const { installedLocales = [] } = await recognizer.getSupportedLocales({});
     const installed = supportedSpeechTag(lang, installedLocales);

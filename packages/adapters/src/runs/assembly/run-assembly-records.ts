@@ -98,6 +98,7 @@ import type { HistoryReach } from "./run-instructions.prompt.js";
 import { BOT_DIRECTORY_LIMIT } from "./run-instructions.prompt.js";
 import { turnSemanticMemory } from "./secondfire-guest-memory.js"; // SECONDFIRE: guests
 import type { OrganizationMemoryTurn } from "./secondfire-memory-turn.js"; // SECONDFIRE: memory
+import { selectorBlocksBackup } from "./secondfire-model-backup.js"; // SECONDFIRE: model-backup
 import { waitingQuestionCount } from "./secondfire-open-question-context.js"; // SECONDFIRE: single-turn-chat
 
 // A user run cannot have recorded turn state before its first fenced lease.
@@ -601,7 +602,7 @@ export async function loadRunRecords(
     modelChoice,
     policy,
     modelLocked: Boolean(policy.model),
-    composerModelPicker: runUser.ok && runUser.value?.composerModelPicker === true,
+    composerModelPicker: selectorBlocksBackup(runUser), // SECONDFIRE: model-backup
     // A saved turn can't switch models midway, so a lock set since it started ends it.
     lockedTurnError:
       policy.model &&
@@ -708,8 +709,14 @@ export async function connectRun(
   if (hold.fence !== 1 || hold.current.startedAt != null)
     await bestEffort(
       "tool questions",
-      expireRunToolQuestions(deps.prisma, { id: runId, spaceId: run.spaceId }, (threadId, seq) =>
-        deps.events.notify(threadId, seq),
+      expireRunToolQuestions(
+        deps.prisma,
+        { id: runId, spaceId: run.spaceId },
+        async (threadId, seq) => {
+          await deps.events.notify(threadId, seq);
+          // The attempt's own run signal went out before this card closed.
+          await deps.events.publishSpaceChange?.(run.spaceId, "runs");
+        },
       ),
     );
 
@@ -766,16 +773,18 @@ export type PreloadedRunMetadata = {
 export function loadRunTeammates(
   prisma: RunHold["deps"]["prisma"],
   spaceId: string,
-  botId: string,
+  bot: { id: string; access: string },
   groupId: string | null | undefined,
 ) {
-  return groupId
+  // Restricted bots can neither send nor receive bot messages.
+  return groupId || bot.access === "selected"
     ? Promise.resolve([])
     : prisma.bot.findMany({
         where: {
           spaceId,
           archivedAt: null,
-          id: { not: botId },
+          id: { not: bot.id },
+          access: { not: "selected" },
           thread: { isNot: null },
         },
         select: { id: true, name: true, description: true },
@@ -818,7 +827,7 @@ export async function preloadRunMetadata(
             select: { name: true },
           })
         : null,
-      loadRunTeammates(deps.prisma, run.spaceId, bot.id, conversationThread.groupId),
+      loadRunTeammates(deps.prisma, run.spaceId, bot, conversationThread.groupId),
       loadRunOtherGroups(deps.prisma, run.spaceId, bot.id, conversationThread.groupId),
       helperToolAllowed("stop_subagent", run.trigger) && !records.nonOwnerChatRun
         ? bestEffort(

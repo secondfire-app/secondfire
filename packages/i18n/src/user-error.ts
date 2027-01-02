@@ -19,6 +19,7 @@ import {
 } from "@secondfire/core";
 // SECONDFIRE: chat-send-queue
 import { chatQueueErrorText } from "./secondfire/chat-send-queue.js";
+import { codedErrorText } from "./secondfire/coded-errors.js"; // SECONDFIRE: translations
 // SECONDFIRE: bot-computer-defaults
 import { computerChoiceErrorText } from "./secondfire/computer-defaults.js";
 import { dashboardRefusalText } from "./secondfire/dashboard-refusals.js"; // SECONDFIRE: translations
@@ -66,6 +67,7 @@ export function errorText(error: unknown, fallback = t`Something went wrong. Try
     speechRetirementError(message) ?? // SECONDFIRE: local-voice
     voiceServiceErrorText(message) ?? // SECONDFIRE: local-voice
     voiceAccountErrorText(error) ??
+    codedErrorText(error) ?? // SECONDFIRE: translations
     userErrorMessage(error, { fallback, offline: t`Could not reach the server` })
   );
 }

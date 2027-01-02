@@ -1,5 +1,5 @@
 import type { BillingProvider, BillingSubscriptionSnapshot } from "@secondfire/adapter-kit";
-import { getLogger } from "@secondfire/logging";
+import { holdTrialForReview } from "./secondfire-trial-review.js"; // SECONDFIRE: blocked-trial
 
 const CARD_FUNDINGS = new Set(["credit", "debit", "prepaid", "unknown"]);
 const COUNTRY_CODE = /^[a-z]{2}$/;
@@ -55,22 +55,16 @@ export function isBlockedTrialCard(
   );
 }
 
-/** Cancels an unpaid trial when its card matches `rules`, then returns the refreshed snapshot. */
+// SECONDFIRE: blocked-trial
+/** Keeps an ineligible trial on hold locally for manual billing review. */
 export async function loadAllowedSubscription(
   provider: BillingProvider,
   customerId: string,
   rules: readonly BlockedTrialCardRule[] | undefined,
-): Promise<BillingSubscriptionSnapshot | null> {
+): Promise<{ snapshot: BillingSubscriptionSnapshot | null; trialCardBlocked: boolean }> {
   const live = await provider.getCustomerSubscription(customerId);
-  if (live && live.status === "trialing" && !live.paidAt && isBlockedTrialCard(live, rules)) {
-    getLogger().warn("blocked trial card cancelled", {
-      "billing.customer_id": customerId,
-      ...(live.cardBrand ? { "billing.card_brand": live.cardBrand } : {}),
-      ...(live.cardFunding ? { "billing.card_funding": live.cardFunding } : {}),
-      ...(live.cardCountry ? { "billing.card_country": live.cardCountry } : {}),
-    });
-    await provider.cancelCustomerSubscriptions(customerId);
-    return provider.getCustomerSubscription(customerId);
-  }
-  return live;
+  // SECONDFIRE: blocked-trial
+  if (live && live.status === "trialing" && !live.paidAt && isBlockedTrialCard(live, rules))
+    return holdTrialForReview(customerId, live);
+  return { snapshot: live, trialCardBlocked: false };
 }

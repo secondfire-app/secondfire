@@ -179,26 +179,58 @@ if arguments.count == 3 && arguments[1] == "--live" {
 }
 // SECONDFIRE: local-voice
 let localOnly = arguments.count == 3 && arguments[2] == "--local-only"
-guard arguments.count == 2 || localOnly, let speech = recognizer(for: arguments[1]) else {
+guard arguments.count == 2 || localOnly else {
   end(error: "language-not-supported")
 }
-// SECONDFIRE: local-voice
-guard !localOnly || speech.supportsOnDeviceRecognition else { end(error: "language-not-supported") }
-guard speech.isAvailable else { end(error: "service-not-allowed") }
+let requestedLanguage = arguments[1]
 
-let session = Session()
-Thread.detachNewThread {
-  while let line = readLine() {
-    if line == "stop" { DispatchQueue.main.async { session.stop() } }
+func startLegacySession() {
+  guard let speech = recognizer(for: requestedLanguage) else {
+    end(error: "language-not-supported")
   }
-  DispatchQueue.main.async { session.cancel() }
-}
-authorizeSpeech { speechAllowed in
-  guard speechAllowed else { end(error: "not-allowed") }
-  authorizeMicrophone { microphoneAllowed in
-    guard microphoneAllowed else { end(error: "not-allowed") }
-    // SECONDFIRE: local-voice
-    DispatchQueue.main.async { session.start(speech, localOnly: localOnly) }
+  // SECONDFIRE: local-voice
+  guard !localOnly || speech.supportsOnDeviceRecognition else { end(error: "language-not-supported") }
+  guard speech.isAvailable else { end(error: "service-not-allowed") }
+  let session = Session()
+  Thread.detachNewThread {
+    while let line = readLine() {
+      if line == "stop" { DispatchQueue.main.async { session.stop() } }
+    }
+    DispatchQueue.main.async { session.cancel() }
+  }
+  authorizeSpeech { speechAllowed in
+    guard speechAllowed else { end(error: "not-allowed") }
+    authorizeMicrophone { microphoneAllowed in
+      guard microphoneAllowed else { end(error: "not-allowed") }
+      // SECONDFIRE: local-voice
+      DispatchQueue.main.async { session.start(speech, localOnly: localOnly) }
+    }
   }
 }
+
+#if compiler(>=6.2)
+if #available(macOS 26, *) {
+  Task {
+    if let locale = await StreamingAnalyzerSession.installedLocale(for: requestedLanguage) {
+      let analyzerSession = StreamingAnalyzerSession()
+      Thread.detachNewThread {
+        while let line = readLine() {
+          if line == "stop" { DispatchQueue.main.async { analyzerSession.stop() } }
+        }
+        DispatchQueue.main.async { analyzerSession.cancel() }
+      }
+      authorizeMicrophone { microphoneAllowed in
+        guard microphoneAllowed else { end(error: "not-allowed") }
+        DispatchQueue.main.async { analyzerSession.start(locale: locale) }
+      }
+    } else {
+      DispatchQueue.main.async { startLegacySession() }
+    }
+  }
+} else {
+  startLegacySession()
+}
+#else
+startLegacySession()
+#endif
 dispatchMain()

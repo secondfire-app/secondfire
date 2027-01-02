@@ -5,10 +5,18 @@ import {
   resolveAppearance, // SECONDFIRE: brand
   UI_APPEARANCE_STORAGE_KEY,
 } from "@secondfire/ui-tokens";
+import type { CustomThemeDefinition, UiThemeSelection } from "@secondfire/ui-tokens/custom-theme";
+import { tokensForThemeSelection } from "@secondfire/ui-tokens/custom-theme";
 import * as SecureStore from "expo-secure-store";
 import type { ColorSchemeName } from "react-native";
 import { Appearance } from "react-native";
 import { tokensForAppearance } from "./secondfire-tokens"; // SECONDFIRE: brand
+import {
+  getCachedCustomTheme,
+  getCachedThemePreference,
+  loadThemePreference,
+  subscribeTheme,
+} from "./ui-theme";
 
 export type { AppearancePreference, ResolvedAppearance };
 
@@ -25,15 +33,25 @@ export function getCachedAppearancePreference(): AppearancePreference {
 }
 
 export async function loadAppearancePreference(): Promise<AppearancePreference> {
-  try {
-    const stored = await SecureStore.getItemAsync(UI_APPEARANCE_STORAGE_KEY);
-    memoryPreference = normalizeAppearancePreference(stored);
-  } catch {
-    memoryPreference = memoryPreference ?? "system";
-  }
+  const [storedAppearance] = await Promise.all([
+    readStoredAppearance(),
+    loadThemePreference({ emit: false }),
+  ]);
+  memoryPreference =
+    storedAppearance !== null
+      ? normalizeAppearancePreference(storedAppearance)
+      : (memoryPreference ?? "system");
   applyNativeColorScheme(memoryPreference);
   listeners.emit();
   return memoryPreference;
+}
+
+async function readStoredAppearance(): Promise<string | null> {
+  try {
+    return await SecureStore.getItemAsync(UI_APPEARANCE_STORAGE_KEY);
+  } catch {
+    return null;
+  }
 }
 
 export async function setAppearancePreference(
@@ -57,12 +75,23 @@ export function resolveMobileAppearance(
 export function mobileTokens(
   preference: AppearancePreference = getCachedAppearancePreference(),
   scheme?: ColorSchemeName | null,
+  theme: UiThemeSelection = getCachedThemePreference(),
+  custom: CustomThemeDefinition = getCachedCustomTheme(),
 ) {
-  return tokensForAppearance(resolveMobileAppearance(preference, scheme));
+  const appearance = resolveMobileAppearance(preference, scheme);
+  // SECONDFIRE: brand
+  // The starting palette stays Secondfire, including the pilot colors.
+  if (theme === "default") return tokensForAppearance(appearance);
+  return tokensForThemeSelection(theme, appearance, custom);
 }
 
 export function subscribeAppearance(listener: () => void): () => void {
-  return listeners.subscribe(listener);
+  const unsubAppearance = listeners.subscribe(listener);
+  const unsubTheme = subscribeTheme(listener);
+  return () => {
+    unsubAppearance();
+    unsubTheme();
+  };
 }
 
 async function persistAppearancePreference(

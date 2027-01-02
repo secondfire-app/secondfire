@@ -1,5 +1,6 @@
 import type {
   AdapterContext,
+  BrowserEgressRoute,
   CommandRequest,
   ComputerActionRequest,
   ComputerFileEntry,
@@ -39,7 +40,7 @@ import {
 import { managedHomePrefix } from "@secondfire/core/node/desktop-runtime"; // SECONDFIRE: agent-desktop
 import { boundedSandboxCommandTimeoutMs } from "@secondfire/core/node/sandbox-command";
 import { resolveSupervisorToken } from "@secondfire/core/node/secrets-guard";
-import { outgoingCorrelationHeaders } from "@secondfire/logging";
+import { getLogger, outgoingCorrelationHeaders } from "@secondfire/logging";
 import { sandboxCommandArgv } from "../../../computers/sandbox/sandbox-command-environment.js";
 import {
   isSandboxGoneError,
@@ -363,6 +364,48 @@ export class DockerSandboxProvider implements SandboxProvider {
     if (body.stdout) yield { type: "stdout", data: body.stdout };
     if (body.stderr) yield { type: "stderr", data: body.stderr };
     yield { type: "exit", code: body.code };
+  }
+
+  async configureBrowserEgress(
+    computer: ComputerRef,
+    route: BrowserEgressRoute,
+    context: AdapterContext,
+  ): Promise<boolean> {
+    if (!context.screenLeaseId) return false;
+    const signal = deadlineSignal(60_000, context.signal);
+    const res = await this.send(`/computers/${computer.id}/browser-egress`, {
+      method: "POST",
+      headers: { ...this.headers(context, computer.botId), "content-type": "application/json" },
+      body: JSON.stringify({
+        relay: route.relay,
+        hosts: route.hosts,
+        ticket: route.ticket,
+      }),
+      signal,
+    });
+    if (!res.ok) {
+      const detail = await safeBody(res, signal);
+      if (res.status === 404) {
+        if (
+          detail.includes("computer not found") ||
+          (await this.containerRunning(computer, context)) === false
+        ) {
+          throw sandboxGoneError(computer);
+        }
+        // An older supervisor that predates this endpoint leaves the browser on its default route.
+        return false;
+      }
+      if ((await this.containerRunning(computer, context)) === false) {
+        throw sandboxGoneError(computer);
+      }
+      throw new Error("Could not confirm the desktop browser route was installed.");
+    }
+    const body = await readSandboxJson<{ active?: boolean; operatorProxy?: boolean }>(res, signal);
+    if (body.operatorProxy) {
+      getLogger().warn("computer.browser_routing_operator_proxy", { kind: computer.kind });
+      return false;
+    }
+    return body.active === true;
   }
 
   async pageBrowser(
@@ -697,6 +740,7 @@ export class DockerSandboxProvider implements SandboxProvider {
             ...(context.keepScreenWarm && !context.cancelRunWork && !context.signal.aborted
               ? { "x-rakazo-preserve-screen": "1" }
               : {}),
+            ...(context.browserEgressActive ? { "x-rakazo-browser-egress-active": "1" } : {}),
           },
           signal: deadline.signal,
         }),

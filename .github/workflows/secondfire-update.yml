@@ -11,6 +11,7 @@ on:
       - docs/secondfire/UPSTREAM
       - docs/secondfire/update-and-return.md
       - scripts/secondfire/update-*
+      - scripts/secondfire/update/**
       - scripts/secondfire/check-update.mjs
       - scripts/secondfire/cutover-lib*.mjs
       - scripts/secondfire/cutover-check-backup.mjs
@@ -48,6 +49,11 @@ jobs:
       matrix:
         part:
           - forward
+          - hold
+          - drops
+          - kept
+          - kept-six
+          - credit-return
           - no-return
           - failures
           - apply-1

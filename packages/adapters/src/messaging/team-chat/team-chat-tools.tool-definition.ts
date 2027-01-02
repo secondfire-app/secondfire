@@ -1,4 +1,4 @@
-import type { ConnectorTool } from "@secondfire/adapter-kit";
+import type { ConnectorTool, OutgoingDraftDescriptor } from "@secondfire/adapter-kit";
 import { OUTGOING_DRAFT_FILES_MAX, OutgoingDraftFile } from "@secondfire/contracts"; // SECONDFIRE: business-files
 import { z } from "zod";
 
@@ -33,6 +33,14 @@ const broadcastTeamChatReplyTool: ConnectorTool = {
   inputSchema: z.toJSONSchema(broadcastTeamChatReplyArgs, { io: "input" }),
 };
 
+export const REPLY_BUSINESS_CHAT_DRAFT: OutgoingDraftDescriptor = {
+  kind: "message",
+  source: "Telegram",
+  keys: { to: "to", body: "message" },
+  fixedRecipient: true,
+  limits: { requireBody: true },
+};
+
 const replyBusinessChatTool: ConnectorTool = {
   name: REPLY_BUSINESS_CHAT,
   description: [
@@ -41,12 +49,7 @@ const replyBusinessChatTool: ConnectorTool = {
     "Name each file with its id, name, type, and size. Then reply NO_RESPONSE.",
   ].join(" "), // SECONDFIRE: business-files
   inputSchema: z.toJSONSchema(replyBusinessChatArgs, { io: "input" }),
-  outgoingDraft: {
-    kind: "message",
-    source: "Telegram",
-    keys: { to: "to", body: "message" },
-    // SECONDFIRE: business-files
-  },
+  outgoingDraft: REPLY_BUSINESS_CHAT_DRAFT,
 };
 
 const getTeamChatMessageLinkTool: ConnectorTool = {

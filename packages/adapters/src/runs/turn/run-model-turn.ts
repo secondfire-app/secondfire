@@ -665,6 +665,7 @@ function modelTurnRequest(
           messageId: currentTurnMessage?.id,
           hasImages: Boolean(currentTurnImages?.length),
           computerAvailable: turn.computer.computerAvailable,
+          computerKind: turn.computer.computerKind,
           resumeAnswerReplyContexts,
           callTurns, // SECONDFIRE: call-answer
         },

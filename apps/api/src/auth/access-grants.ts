@@ -127,6 +127,7 @@ export async function applyAccessGrants(
       await reconcileCreditPurchase(prisma, organizationId, {
         id: `grant_${grant.id}`,
         amountCents: grant.creditCents,
+        allowedKinds: grant.allowedKinds,
       });
     await prisma.$transaction(async (tx) => {
       const applied = await tx.accessGrant.updateMany({

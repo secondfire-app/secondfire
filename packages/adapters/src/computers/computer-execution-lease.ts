@@ -17,7 +17,6 @@ import {
   computerLeaseTopic,
   computerServesBot,
   expireComputerExecutionLeases,
-  isUniqueViolation,
   lockRows,
   runsOnComputer,
   withTransactionRetry,
@@ -168,18 +167,11 @@ export async function acquireDedicatedScreenLeaseFence(
     prisma.$transaction(async (tx) => {
       // Fail fast if worker ownership or assignment is changing.
       await lockOwnedRun(tx, input);
-      // SECONDFIRE: dedicated-screen-lock
-      // A caller that skipped the bot must leave the computer for the caller holding the bot.
-      const [lockedBot] = await lockRows(tx, { bots: input.botId }, { wait: "skipLocked" });
-      if (!lockedBot) throw new ComputerBusyError();
-      const [lockedComputer] = await lockRows(
-        tx,
-        { computers: input.computerId },
-        {
-          wait: "skipLocked", // SECONDFIRE: dedicated-screen-lock
-        },
-      );
-      if (!lockedComputer) throw new ComputerBusyError();
+      // One at a time: locking the computer after missing the bot can make both runs lose.
+      for (const row of [{ bots: input.botId }, { computers: input.computerId }]) {
+        const [locked] = await lockRows(tx, row, { wait: "skipLocked" });
+        if (!locked) throw new ComputerBusyError();
+      }
       // A member's computer for a private bot is no bot's link, so its own row names the bot.
       const assignedBot = await tx.bot.findFirst({
         where: {
@@ -241,27 +233,26 @@ export async function acquireDedicatedScreenLeaseFence(
         select: { leaseFence: true },
       });
       const fence = Math.max(input.runFence, latest?.leaseFence ?? 0) + 1;
-      try {
-        const created = await tx.computerExecutionLease.create({
-          data: {
+      const [created] = await tx.computerExecutionLease.createManyAndReturn({
+        data: [
+          {
             computerId: input.computerId,
             botId: input.botId,
             runId: input.runId,
             fence,
             expiresAt,
           },
-          select: { fence: true },
-        });
-        return {
-          computerId: input.computerId,
-          botId: input.botId,
-          runId: input.runId,
-          fence: created.fence,
-        };
-      } catch (error) {
-        if (isUniqueViolation(error)) throw new ComputerBusyError();
-        throw error;
-      }
+        ],
+        skipDuplicates: true,
+        select: { fence: true },
+      });
+      if (!created) throw new ComputerBusyError();
+      return {
+        computerId: input.computerId,
+        botId: input.botId,
+        runId: input.runId,
+        fence: created.fence,
+      };
     }),
   );
 }
@@ -390,31 +381,30 @@ export async function acquireComputerExecutionLease(
           ownsRun,
         );
       }
-      try {
-        const created = await tx.computerExecutionLease.create({
-          data: {
+      const [created] = await tx.computerExecutionLease.createManyAndReturn({
+        data: [
+          {
             computerId: input.computerId,
             botId: input.botId,
             runId: input.runId,
             fence: 1,
             expiresAt,
           },
-          select: { fence: true },
-        });
-        return validateAcquiredComputerLease(
-          tx,
-          {
-            computerId: input.computerId,
-            botId: input.botId,
-            runId: input.runId,
-            fence: created.fence,
-          },
-          ownsRun,
-        );
-      } catch (error) {
-        if (isUniqueViolation(error)) throw new ComputerBusyError();
-        throw error;
-      }
+        ],
+        skipDuplicates: true,
+        select: { fence: true },
+      });
+      if (!created) throw new ComputerBusyError();
+      return validateAcquiredComputerLease(
+        tx,
+        {
+          computerId: input.computerId,
+          botId: input.botId,
+          runId: input.runId,
+          fence: created.fence,
+        },
+        ownsRun,
+      );
     }),
   );
 }
