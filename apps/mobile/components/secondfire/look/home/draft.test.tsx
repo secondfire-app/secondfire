@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { useIsFocused } from "expo-router";
-import { act } from "react";
+import { act, useEffect } from "react";
 import { createRoot } from "react-dom/client";
 import { expect, it, vi } from "vitest";
 import { files } from "../../../../lib/composer/composer-disk.test-support";
@@ -15,10 +15,26 @@ vi.mock("../../../../lib/api/api", () => ({ currentApiBase: () => "https://app.e
 const app = vi.hoisted(() => ({ active: true }));
 vi.mock("../../../../lib/platform/app-foreground", () => ({ useAppForeground: () => app.active }));
 
-it("restores text and mentions from chat before an edit on the still-mounted first day", () => {
+it("restores text and mentions saved during a pause in chat", () => checkReturn("pause"));
+it("restores the last edit when chat saves on the same commit as Home regains focus", () =>
+  checkReturn("close"));
+
+function checkReturn(save: "pause" | "close") {
   const bot = { id: "guide", threadId: "private" };
   const scope = composerDraftScope("reader", bot.id, undefined, bot.threadId)!;
   const root = createRoot(document.createElement("div"));
+  const mention = { kind: "bot" as const, id: "orders", name: "Orders" };
+  const bindings = [{ start: 2, end: 9, mention }];
+  function Chat() {
+    // Returning before the typing delay expires flushes the draft in the composer's cleanup.
+    useEffect(
+      () => () => {
+        writeComposerDraft(scope, "B @Orders", bindings);
+      },
+      [],
+    );
+    return null;
+  }
   let field: ReturnType<typeof useHomeDraft>;
   function Home() {
     field = useHomeDraft("reader", bot, "Example");
@@ -26,7 +42,14 @@ it("restores text and mentions from chat before an edit on the still-mounted fir
   }
   function draw(focused: boolean) {
     vi.mocked(useIsFocused).mockReturnValue(focused);
-    act(() => root.render(<Home />));
+    act(() =>
+      root.render(
+        <>
+          <Home />
+          {!focused && save === "close" && <Chat />}
+        </>,
+      ),
+    );
   }
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   try {
@@ -35,10 +58,10 @@ it("restores text and mentions from chat before an edit on the still-mounted fir
     act(() => field.change("A"));
     expect(readComposerDraft(scope).text).toBe("A");
     draw(false);
-    const mention = { kind: "bot" as const, id: "orders", name: "Orders" };
-    const bindings = [{ start: 2, end: 9, mention }];
-    writeComposerDraft(scope, "B @Orders", bindings);
+    if (save === "pause") writeComposerDraft(scope, "B @Orders", bindings);
+    else expect(readComposerDraft(scope).text).toBe("A");
     draw(true);
+    expect(readComposerDraft(scope).text).toBe("B @Orders");
     expect(field!.text).toBe("B @Orders");
     act(() => field.change(`${field.text}!`));
     expect(readComposerDraft(scope)).toEqual({ text: "B @Orders!", bindings });
@@ -53,4 +76,4 @@ it("restores text and mentions from chat before an edit on the still-mounted fir
     files.clear();
     vi.unstubAllGlobals();
   }
-});
+}

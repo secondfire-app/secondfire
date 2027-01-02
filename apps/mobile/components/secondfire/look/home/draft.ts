@@ -1,6 +1,6 @@
 import { updateComposerMentionBindings } from "@secondfire/core";
 import { useIsFocused } from "expo-router";
-import { useLayoutEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import type { MobileBot } from "../../../../lib/api/mobile-types";
 import type { ComposerDraft } from "../../../../lib/composer/composer-draft";
 import {
@@ -19,7 +19,7 @@ export function useHomeDraft(
   const [draft, setDraft] = useState<ComposerDraft>();
   const focused = useIsFocused();
   const foreground = useAppForeground();
-  useLayoutEffect(() => {
+  useEffect(() => {
     if (!focused || !foreground) return;
     const saved = readComposerDraft(scope);
     // An emptied draft must stay empty, even when an example is available.
