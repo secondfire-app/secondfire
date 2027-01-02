@@ -129,6 +129,7 @@ export * from "./personal-location/personal-location.js";
 export * from "./personal-mail/personal-mail.js";
 export * from "./personal-notes/personal-notes.js";
 export * from "./phone-calls/phone-calls.js";
+export * from "./phone-calls/secondfire-home-calls.js"; // SECONDFIRE: look
 export * from "./routines/routine.js";
 export * from "./routines/routine-subscriptions.js";
 export * from "./routines/routine-watch.js";

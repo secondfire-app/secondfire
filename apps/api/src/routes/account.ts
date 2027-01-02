@@ -3,13 +3,11 @@ import { SecretStoreUnavailableError } from "@secondfire/adapter-kit";
 import {
   changeUserTimezone,
   createReleaseFreshness,
-  deviceWorkScope,
   effectiveModelRole,
+  // SECONDFIRE: look
   hasHostedModelCredits,
   isAutoReviewCheckerConfigured,
   mainProviderReviewModel,
-  meetingCalendarScope,
-  nativeCalendarScope,
   PushSessionEndedError,
   validateCreditOfferingChoice,
 } from "@secondfire/adapters";
@@ -40,7 +38,7 @@ import {
   listAuditEvents,
   listVoicePreferences,
   newestVoiceCredentialOrder,
-  pageChangesScope,
+  // SECONDFIRE: look
   personalModelIn,
   readEffectiveApprovalRules,
   removeApprovalRule,
@@ -48,7 +46,6 @@ import {
   runAsTenant,
   saveApprovalRule,
   saveAutoReviewPreference,
-  vaultChangesScope,
   voicePreferenceTarget,
 } from "@secondfire/db";
 import { getLogger } from "@secondfire/logging";
@@ -91,6 +88,7 @@ import {
 } from "../calls/voice-models.js";
 import { recordCreditsChoice, startModelConnect } from "../models/model-connect-analytics.js";
 import type { RouterDeps } from "../router.js";
+import { separateMemberChanges } from "../spaces/secondfire-member-changes.js"; // SECONDFIRE: look
 import { updaterRoutes } from "../updater/updater-routes.js";
 import type { RouterContext } from "./context.js";
 import type { ChangeScopes } from "./notification-resume.js";
@@ -556,31 +554,9 @@ export function accountRoutes(ctx: RouterContext) {
           [integrationInventoryScope(userId), new Set(["integrationInventory"])],
         ]);
         if (!context.spacePaused) {
+          // SECONDFIRE: look
           const local = new Set(SpaceChangeKind.options);
-          scopes.set(spaceId, local);
-          const separate = (kind: SpaceChangeKind, scope?: string) => {
-            local.delete(kind);
-            if (scope) scopes.set(scope, new Set([kind]));
-          };
-          separate("integrationInventory");
-          separate("pages", pageChangesScope(userId));
-          separate(
-            "meetingCalendar",
-            deps.meetingCalendar ? meetingCalendarScope(spaceId, userId) : undefined,
-          );
-          separate(
-            "nativeCalendar",
-            context.nativeSessionId
-              ? nativeCalendarScope({ spaceId, userId, sessionId: context.nativeSessionId })
-              : undefined,
-          );
-          separate(
-            "deviceWork",
-            context.nativeSessionId && !context.desktopDevice ? deviceWorkScope(userId) : undefined,
-          );
-          // A person can still disconnect a vault after a deployment disables its provider.
-          separate("vault", vaultChangesScope(userId));
-          separate("preferences", accountPreferencesChangesScope(userId));
+          separateMemberChanges(scopes, local, context, !!deps.meetingCalendar, !!input?.homeCalls);
           scopes.get(accountPreferencesChangesScope(userId))?.add("memory");
           scopes.get(accountPreferencesChangesScope(userId))?.add("chatQueue"); // SECONDFIRE: chat-send-queue
           scopes.get(accountPreferencesChangesScope(userId))?.add("windowWatch"); // SECONDFIRE: own-window-watch
