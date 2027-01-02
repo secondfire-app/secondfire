@@ -3,7 +3,12 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import { useTimeout } from "@secondfire/chat-ui/hooks";
 import type { DashboardCardItem } from "@secondfire/contracts";
 import { returnTimes, sameDay } from "@secondfire/core/secondfire-home";
-import { cardTitle, dueTime, startText } from "@secondfire/i18n/secondfire-home";
+import {
+  approvalDeadlineText,
+  cardTitle,
+  dueTime,
+  startText,
+} from "@secondfire/i18n/secondfire-home";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -127,19 +132,10 @@ export function usePastDue(now: Date, deadline?: string, lead = 0) {
 }
 
 export function WhenDue({ now, deadline }: { now: Date; deadline: string }) {
-  const { t } = useLingui();
   const expired = usePastDue(now, deadline);
-  const due = new Date(deadline);
-  const time = sameDay(due, now) ? dueTime(due) : startText(due, now);
   return (
     <time className="look-deadline" dateTime={deadline}>
-      {expired ? (
-        <Trans context="an approval request">Expired</Trans>
-      ) : sameDay(due, now) ? (
-        t`Due ${ph({ time })}`
-      ) : (
-        t`Due on ${ph({ when: time })}`
-      )}
+      {approvalDeadlineText(deadline, now, expired)}
     </time>
   );
 }

@@ -6,6 +6,7 @@ import type { ViewStyle } from "react-native";
 import { StyleSheet, Text, View } from "react-native";
 import { native, useThemedStyles } from "../../lib/native/native";
 import { NativeSymbol } from "../native/native-symbol";
+import { usePhoneLook } from "../secondfire/look/context"; // SECONDFIRE: look
 import { BotAvatar } from "./bot-avatar";
 
 export interface GroupAvatarMember {
@@ -24,6 +25,7 @@ export const GroupAvatar = memo(function GroupAvatar({
   size?: number;
 }) {
   const styles = useThemedStyles(createGroupAvatarStyles);
+  const pair = usePhoneLook(); // SECONDFIRE: look
   const firstMember = members[0];
   if (!firstMember) {
     return (
@@ -61,8 +63,9 @@ export const GroupAvatar = memo(function GroupAvatar({
     );
   }
 
-  const layout = groupAvatarLayout(members);
-  const miniSize = Math.round(size * layout.scale);
+  // SECONDFIRE: look
+  const layout = groupAvatarLayout(pair ? members.slice(0, 2) : members);
+  const miniSize = Math.round(size * (pair ? 0.62 : layout.scale));
   const place = (slot: GroupAvatarSlot): ViewStyle => ({
     ...(slot.x === "end"
       ? { right: 0 }

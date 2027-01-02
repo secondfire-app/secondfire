@@ -71,7 +71,8 @@ export function homeJobs({
   active: readonly RunActivityRow[];
   recent: readonly RunActivityRow[];
   bots: readonly HomeChat[];
-  groups: readonly Pick<Group, ChatFields>[];
+  groups: readonly (Pick<Group, Exclude<ChatFields, "threadId">> &
+    Partial<Pick<Group, "threadId">>)[];
   routines: readonly BotRoutines[];
   now: Date;
 }): Record<"working" | "finished" | "failed", HomeJob[]> {

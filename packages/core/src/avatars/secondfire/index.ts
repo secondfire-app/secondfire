@@ -260,3 +260,41 @@ export function eyeArcs(shape: number, gaze: "finished" | "paused") {
     return `M${(x - 2).toFixed(2)} ${end}Q${x.toFixed(2)} ${(y - rise * 2.4).toFixed(2)} ${(x + 2).toFixed(2)} ${end}`;
   });
 }
+
+export type PortraitEntry = { source: string; value: string; paused?: boolean; status: string };
+export type PortraitRoster = ReadonlyMap<string, PortraitEntry>;
+type PortraitSpace = {
+  id: string;
+  paused?: boolean;
+  bots: readonly (PortraitBot & { status: string })[];
+};
+
+/** Prefer the current roster over a summary of the same Space. Neither client fetches faces. */
+export function portraitRoster({
+  spaces,
+  current,
+}: {
+  spaces: readonly PortraitSpace[];
+  current: PortraitSpace;
+}): PortraitRoster {
+  const result = new Map<string, PortraitEntry>();
+  for (const space of [...spaces.filter(({ id }) => id !== current.id), current]) {
+    for (const bot of space.bots) {
+      result.set(bot.id, {
+        source: bot.color,
+        value: portraitValue(bot),
+        paused: space.paused,
+        status: bot.status,
+      });
+    }
+  }
+  return result;
+}
+
+export function portraitArt(value: string, identity: string) {
+  const art = flameArt(value, identity, 32);
+  const phase = shippedHash(identity) % 5000;
+  const rgb = Number.parseInt(expandHex(art.color), 16);
+  const pale = (rgb >> 16) * 0.3 + ((rgb >> 8) & 255) * 0.59 + (rgb & 255) * 0.11 > 225;
+  return { ...art, phase, pale, eyeY: flameShapes[art.shape]!.eyeCenters[0]![1] };
+}

@@ -1,6 +1,7 @@
 import { i18n } from "@lingui/core";
 import { beforeEach, describe, expect, it } from "vitest";
 import {
+  approvalDeadlineText,
   clockText,
   dateText,
   endedText,
@@ -19,6 +20,15 @@ const plain = (text: string) => text.replace(/\s/g, " ");
 describe("the words of time on Home", () => {
   beforeEach(() => speak("it"));
 
+  it("distinguishes an elapsed deadline from one today or tomorrow", () => {
+    const deadline = (due: Date) => approvalDeadlineText(due.toISOString(), NOW);
+    expect([NOW, at(12, 17), at(13, 9, 25)].map(deadline)).toEqual([
+      "Expired",
+      "Due 17",
+      "Due on tomorrow 9:25",
+    ]);
+  });
+
   it("writes an hour without the zero in front, as people say it", () => {
     expect([at(12, 9, 40), at(12, 0, 5), at(12, 20, 0)].map(clockText)).toEqual([
       "9:40",
@@ -26,9 +36,11 @@ describe("the words of time on Home", () => {
       "20:00",
     ]);
     expect(hourText(9)).toBe("9:00");
+    expect(hourText(20, "compact")).toBe("20");
     speak("en");
     expect(plain(clockText(at(12, 9, 40)))).toBe("9:40 AM");
     expect(plain(hourText(9))).toBe("9 AM");
+    expect(plain(hourText(20, "compact"))).toBe("8 PM");
   });
 
   it("wishes a good morning for as long as each language does", () => {

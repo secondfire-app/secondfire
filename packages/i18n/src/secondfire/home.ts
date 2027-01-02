@@ -22,11 +22,11 @@ export function dueTime(at: Date): string {
     : new Intl.DateTimeFormat(locale(), { hour: "numeric" }).format(at);
 }
 
-/** An hour on the line of the day: "9:00", or "9 AM" where the day has 12 hours. */
-export function hourText(hour: number): string {
+/** Compact ticks omit zero minutes and keep the day period on a 12-hour clock. */
+export function hourText(hour: number, style: "full" | "compact" = "full"): string {
   const at = new Date(2000, 0, 1, hour);
   const format = new Intl.DateTimeFormat(locale(), { hour: "numeric" });
-  return format.resolvedOptions().hour12 ? format.format(at) : clockText(at);
+  return style === "compact" || format.resolvedOptions().hour12 ? format.format(at) : clockText(at);
 }
 
 export function greetingText(now: Date, name: string): string {
@@ -66,4 +66,20 @@ export function waitText(since: string, now: Date): string {
   if (count === 0) return t({ message: "now", context: "how long a request has waited" });
   if (unit === "minutes") return t`${ph({ count })} min`;
   return unit === "hours" ? t`${ph({ count })} h` : t`${ph({ count })} d`;
+}
+
+export function approvalDeadlineText(
+  deadline: string,
+  now: Date,
+  expired = Date.parse(deadline) <= now.getTime(),
+) {
+  if (expired) return t({ message: "Expired", context: "an approval request" });
+  const due = new Date(deadline);
+  if (sameDay(due, now)) return t`Due ${ph({ time: dueTime(due) })}`;
+  return t`Due on ${ph({ when: startText(due, now) })}`;
+}
+
+/** Wait for the first full minute of a measured job before saying how long it has taken. */
+export function workDuration(started: string | undefined, now: Date) {
+  return started && now.getTime() - Date.parse(started) >= 60_000 ? waitText(started, now) : null;
 }

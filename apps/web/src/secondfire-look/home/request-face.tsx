@@ -1,5 +1,5 @@
 import type { DashboardCardItem, MessageBlock } from "@secondfire/contracts";
-import type { FeaturedConnectorId } from "@secondfire/core";
+import { requestDrawing } from "@secondfire/core/secondfire-home";
 import type { CardSubject } from "@secondfire/i18n/secondfire-home";
 import { cardSubject } from "@secondfire/i18n/secondfire-home";
 import type { AppMarkName } from "@secondfire/secondfire-brand/look-app-marks";
@@ -8,35 +8,8 @@ import { AppLogo } from "../../components/integrations/AppLogo";
 import { AppMark } from "../icons";
 import { useReviewedMail } from "./mail-files";
 
-const marks: Record<CardSubject["kind"], AppMarkName | null> = {
-  email: "mail",
-  message: "message",
-  post: "website",
-  payment: "bank",
-  note: null,
-};
-const connected = new Map<string, AppMarkName>(
-  Object.entries({
-    gmail: "mail",
-    "google-calendar": "calendar",
-    "google-drive": "folder",
-    slack: "message",
-    notion: "note",
-  } satisfies Record<FeaturedConnectorId, AppMarkName>),
-);
-
-/** A badge names the actual destination. A name in the question is never evidence of one. */
 export function requestMark(block: MessageBlock, subject = cardSubject(block)): AppMarkName | null {
-  if (block.kind === "app_connect") {
-    return connected.get(block.provider.toLowerCase().replaceAll("_", "-")) ?? "key";
-  }
-  if (block.kind === "mcp_approval") return "key";
-  if (block.kind === "ask") {
-    if (block.input === "secret" || block.credential || block.oneTimeCode) return "key";
-    if (block.emailRecipients || block.emailEnvelope) return "mail";
-    if (block.site) return "website";
-  }
-  return subject && marks[subject.kind];
+  return requestDrawing(block, subject?.kind);
 }
 
 export function RequestFace({
