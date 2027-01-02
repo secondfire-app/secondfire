@@ -1,20 +1,22 @@
 import { useLingui } from "@lingui/react/macro";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@secondfire/ui-web";
-import type { ReactNode } from "react";
+import type { ReactNode, RefObject } from "react";
 import { useRef } from "react";
 import { Icon } from "../icons";
 
-/** Keep focus on the same close control for a list of links and for a document reader. */
+/** Lists and readers start on Close. An editor can instead start at its field. */
 export function HomeDialog({
   className,
   title,
   testId,
+  initialFocus,
   onClose,
   children,
 }: {
   className: string;
   title: ReactNode;
   testId?: string;
+  initialFocus?: RefObject<HTMLElement | null>;
   onClose: () => void;
   children: ReactNode;
 }) {
@@ -32,7 +34,7 @@ export function HomeDialog({
         className={`look-dialog ${className}`}
         data-testid={testId}
         showCloseButton={false}
-        initialFocus={closeButton}
+        initialFocus={initialFocus ?? closeButton}
       >
         <DialogHeader className="pr-7">
           <DialogTitle>{title}</DialogTitle>

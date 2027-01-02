@@ -2,6 +2,7 @@ export * from "./home-appointments.js";
 export * from "./home-calls.js";
 export * from "./home-cards.js";
 export * from "./home-day.js";
+export * from "./home-decisions.js";
 export * from "./home-jobs.js";
 export * from "./home-results.js";
 export * from "./home-tiles.js";

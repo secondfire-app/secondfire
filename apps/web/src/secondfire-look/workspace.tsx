@@ -6,6 +6,7 @@ import { applyAccountCapabilities } from "../lib/bootstrap";
 import { queryClient, spaceQueries, useQueryUserId } from "../lib/query/query";
 import { SPACE_SELECTED_EVENT, selectedSpaceId } from "../lib/query/rpc";
 import { SpaceRpcProvider } from "../lib/query/space-rpc";
+import { Decisions } from "./decisions/undo";
 import { LookFailed } from "./frame/frame-slot";
 import { showsChats } from "./frame/section";
 import { HomeFiles, useHomeFiles } from "./home-files";
@@ -29,7 +30,9 @@ export function Workspace() {
       <Portraits value={portraits}>
         <SwitchCall />
         <HomeFiles value={files}>
-          <Outlet />
+          <Decisions>
+            <Outlet />
+          </Decisions>
         </HomeFiles>
       </Portraits>
     </SpaceRpcProvider>

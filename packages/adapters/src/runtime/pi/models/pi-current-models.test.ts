@@ -184,6 +184,12 @@ describe("current model compatibility", () => {
         recommended: false,
       });
       const model = modelsForRequest({ model: { provider, id } }, provider).getModel(provider, id);
+      // SECONDFIRE: model-catalog
+      const cacheWrite =
+        (provider === "google" || provider === "google-vertex") &&
+        Date.now() >= Date.UTC(2027, 0, 12)
+          ? 1.875
+          : cost.cacheWrite;
       expect(model).toMatchObject({
         id,
         name,
@@ -192,7 +198,7 @@ describe("current model compatibility", () => {
         reasoning: true,
         contextWindow: 1_048_576,
         maxTokens,
-        cost,
+        cost: { ...cost, cacheWrite }, // SECONDFIRE: model-catalog
       });
       expect(model?.input).toContain("image");
       expect(getSupportedThinkingLevels(model!)).toEqual(thinkingLevels);

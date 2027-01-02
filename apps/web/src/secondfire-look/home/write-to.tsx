@@ -1,5 +1,6 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import type { Bot, DashboardCardItem, HomeSources } from "@secondfire/contracts";
+import { showReversingMarks } from "@secondfire/core";
 import {
   cardTitle,
   firstJobDraft,
@@ -18,6 +19,7 @@ import { Icon } from "../icons";
 import { readWindowString, writeWindowString } from "../look-choice";
 import { useChatDraft } from "./chat-draft";
 import { useDraftDictation } from "./draft-dictation";
+import { requestPreview } from "./request-words";
 
 /** The box of the bot's own chat: what is written here waits there too. Only the chat sends. */
 export function WriteTo({
@@ -60,7 +62,7 @@ export function WriteTo({
   };
   const { name } = bot;
   const offers = opening
-    ? openingOffers(opening)
+    ? openingOffers(opening).map(showReversingMarks)
     : first && sources
       ? firstJobIdeas(bot, sources)
       : [];
@@ -90,7 +92,7 @@ export function WriteTo({
       {first ? (
         <FieldLabel htmlFor={id} className="look-write-title">
           {opening ? (
-            cardTitle(opening)
+            requestPreview(opening, cardTitle(opening))
           ) : proposal ? (
             <Trans>Your first task is ready. Change it as you like</Trans>
           ) : (

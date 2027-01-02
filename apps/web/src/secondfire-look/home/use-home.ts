@@ -17,6 +17,7 @@ import type { UseQueryResult } from "@tanstack/react-query";
 import { keepPreviousData, skipToken, useQuery } from "@tanstack/react-query";
 import { useLab } from "../../lib/use-lab";
 import { usePhoneFollowUps } from "../calls/use-phone-follow-ups";
+import { useDecisionStage } from "../decisions/later";
 import { cardsQuery, rosterQuery, useLookQueries } from "../look-reads";
 import { useOnline } from "../online";
 import { useResults } from "../results/use-results";
@@ -181,6 +182,7 @@ function denied(error: unknown) {
 
 export function useHome(now: Date, allResults = false) {
   const day = useBotDay(now, allResults);
+  const phase = useDecisionStage(now);
   const queries = useLookQueries();
   const [bot] = day.bots;
   const calendar = useLab("calendar");
@@ -232,7 +234,14 @@ export function useHome(now: Date, allResults = false) {
         reading,
       }
     : null;
-  return { ...day, appointments };
+  // Keep the original order within each group. A reminder must never hide an active question.
+  const later = (card: NonNullable<typeof day.needs>["cards"][number]) =>
+    Number(phase(card) === "later");
+  const needs = day.needs && {
+    ...day.needs,
+    cards: day.needs.cards.toSorted((a, b) => later(a) - later(b)),
+  };
+  return { ...day, needs, appointments };
 }
 
 export type HomeModel = ReturnType<typeof useHome>;
