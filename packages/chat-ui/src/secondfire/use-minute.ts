@@ -9,8 +9,8 @@ function subscribe(listener: () => void) {
   const wait = () => {
     timer = setTimeout(
       () => {
-        listener();
         wait();
+        listener();
       },
       MINUTE - (Date.now() % MINUTE),
     );
@@ -19,8 +19,10 @@ function subscribe(listener: () => void) {
   return () => clearTimeout(timer);
 }
 
-/** The time to the minute, so a page draws again only when the clock on it changes. */
-export function useMinute(): Date {
-  const minute = useSyncExternalStore(subscribe, currentMinute);
+const paused = () => () => {};
+
+/** Both Home screens tick on the minute and read the current minute on resume. */
+export function useMinute(active = true): Date {
+  const minute = useSyncExternalStore(active ? subscribe : paused, currentMinute);
   return useMemo(() => new Date(minute), [minute]);
 }
