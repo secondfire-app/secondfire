@@ -1,28 +1,37 @@
 name: Secondfire iPhone TestFlight
 
-# Builds the iPhone app without keys. Read docs/secondfire/IPHONE-RELEASE.md first.
-# No key may ever be added here: a separate repository checks, signs and sends this package.
+# Builds the iPhone app and, only when asked, signs and sends it. Read docs/secondfire/IPHONE-RELEASE.md first.
+# The testflight environment holds the keys. GitHub gives them only to this branch, and only after an approval.
 on:
   workflow_dispatch:
+    inputs:
+      commit:
+        description: Full commit to build. It must be the last one of the branch.
+        required: true
+        type: string
+      send:
+        description: After the build, ask for approval to sign and send to TestFlight
+        type: boolean
+        default: false
 
 permissions:
   contents: read
 
-concurrency:
-  group: secondfire-ios-testflight
-  cancel-in-progress: false
-
 jobs:
+  # Runs third-party build code, so it never sees a key.
   build:
     name: Build without keys
     runs-on: xcode-27
     timeout-minutes: 90
+    outputs:
+      version: ${{ steps.build.outputs.version }}
+      sha256: ${{ steps.build.outputs.sha256 }}
     steps:
       # A tag can have the same name as the branch, and GitHub then shows both runs alike.
-      - name: Refuse a tag, another branch or a repeated run
-        if: github.ref != 'refs/heads/secondfire/linea-attiva' || github.run_attempt != 1
+      - name: Refuse a tag, another branch, another commit or a repeated run
+        if: github.ref != 'refs/heads/secondfire/linea-attiva' || github.run_attempt != 1 || inputs.commit != github.sha
         run: |
-          echo "::error::Start a new run on the branch secondfire/linea-attiva."
+          echo "::error::Start a new run on the branch secondfire/linea-attiva, with its last commit written in full."
           exit 1
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
@@ -44,3 +53,57 @@ jobs:
           BUILD: ${{ github.run_number }}.${{ github.run_attempt }}
           SHA256: ${{ steps.build.outputs.sha256 }}
         run: python3 apps/secondfire/ios-testflight.py notice --version "$VERSION" --build "$BUILD" --sha256 "$SHA256"
+
+  # A clean Mac that installs nothing and never opens the app it signs.
+  sign:
+    name: Sign and send to TestFlight
+    needs: build
+    if: inputs.send
+    runs-on: xcode-27
+    timeout-minutes: 45
+    environment: testflight
+    concurrency:
+      group: testflight
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+          sparse-checkout: apps/secondfire
+      # Also stops this job when GitHub runs it again without the first one.
+      - name: Check who may reach the keys
+        run: python3 -I apps/secondfire/ios-testflight.py guard
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - run: python3 -I apps/secondfire/ios-testflight.py xcode
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: iphone-unsigned
+          path: ${{ runner.temp }}/unsigned
+      - name: Sign and check
+        id: sign
+        env:
+          VERSION: ${{ needs.build.outputs.version }}
+          BUILD: ${{ github.run_number }}.${{ github.run_attempt }}
+          PACKAGE_SHA256: ${{ needs.build.outputs.sha256 }}
+          IOS_CERTIFICATE_KEY: ${{ secrets.IOS_CERTIFICATE_KEY }}
+          IOS_CERTIFICATE: ${{ secrets.IOS_CERTIFICATE }}
+          IOS_PROFILE: ${{ secrets.IOS_PROFILE }}
+        run: >-
+          python3 -I apps/secondfire/ios-testflight.py sign
+          --package "$RUNNER_TEMP/unsigned/secondfire-iphone-unsigned.zip" --ipa "$RUNNER_TEMP/Secondfire.ipa"
+          --version "$VERSION" --build "$BUILD"
+      - name: Send to TestFlight
+        env:
+          IPA_SHA256: ${{ steps.sign.outputs.ipa_sha256 }}
+          APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+          APP_STORE_CONNECT_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+          APP_STORE_CONNECT_KEY: ${{ secrets.APP_STORE_CONNECT_KEY }}
+        run: python3 -I apps/secondfire/ios-testflight.py upload --ipa "$RUNNER_TEMP/Secondfire.ipa"
+      - name: Remove the keychain and key files
+        if: always()
+        # Without the script the job stopped before it wrote any file.
+        run: "[ ! -f apps/secondfire/ios-testflight.py ] || python3 -I apps/secondfire/ios-testflight.py clean"

@@ -2867,7 +2867,7 @@ The update feed contains the ZIP, its blockmap and the manifest. The DMG is for 
 
 For a manual rehearsal, reuse one preview branch with `git push origin HEAD:refs/heads/secondfire/apple-preview/builds` so both jobs can reuse their caches. Keep future pull requests on separate branches. A newer run on the same ref cancels the previous one. Once the workflow is on the default branch, Actions → Secondfire Apple previews → Run workflow also works.
 
-**iPhone on TestFlight.** `SECONDFIRE_IOS_TESTFLIGHT=1` with `SECONDFIRE_IOS_BUILD_NUMBER` configures one signed target, `app.secondfire.ios`, without extensions or over-the-air updates. A separate repository, out of the automation's reach, checks and signs the package: see [IPHONE-RELEASE.md](IPHONE-RELEASE.md). Run `node --test scripts/checks/secondfire-ios-build.test.mjs`.
+**iPhone on TestFlight.** `SECONDFIRE_IOS_TESTFLIGHT=1` with `SECONDFIRE_IOS_BUILD_NUMBER` configures one signed target, `app.secondfire.ios`, without extensions or over-the-air updates. A manual GitHub run builds it without keys and, after an approval, signs and sends it: see [IPHONE-RELEASE.md](IPHONE-RELEASE.md). Run `node --test scripts/checks/secondfire-ios-build.test.mjs`.
 
 **Do not open the preview on a Mac where you use Secondfire.** Even in Downloads, it shares your profile and may request access to the same Keychain item. Inspect the two one-day test ZIPs without launching them. The Mac job checks the ad hoc signature and four arm64 helpers after extraction. The unsigned iPhone device build uses a sample identifier and reduced capabilities. Both jobs check that updates are off. Neither uses Apple credentials or publishes a release.
 
@@ -2891,8 +2891,8 @@ For iOS over-the-air updates, set `RAKAZO_UPDATES_URL=https://secondfire.app/api
 
 - `.github/workflows/secondfire-mac-signing.yml`
 - `.github/workflows/secondfire-apple-preview.yml`
-- `.github/workflows/secondfire-ios-testflight.yml` builds the iPhone app without keys, by hand.
-- `.github/workflows/secondfire-ios-build-check.yml` builds it on pull requests.
+- `.github/workflows/secondfire-ios-testflight.yml` builds the iPhone app by hand and, after an approval, signs and sends it.
+- `.github/workflows/secondfire-ios-build-check.yml` builds it on pull requests and signs it with invented keys.
 - `.github/actions/secondfire-ios-build/action.yml` builds the unsigned iPhone app for both.
 - `scripts/checks/secondfire-ios-build.test.mjs`
 - `.github/workflows/secondfire-mobile-ota.yml`
@@ -2925,8 +2925,9 @@ For iOS over-the-air updates, set `RAKAZO_UPDATES_URL=https://secondfire.app/api
 - `apps/secondfire/docker-compose.desktop-downloads.yml`
 - `apps/secondfire/docker-compose.mobile-updates.yml`
 - `apps/secondfire/electron-builder.mjs`
-- `apps/secondfire/ios-testflight.py` chooses Xcode, checks the unsigned iPhone app and writes what to review.
+- `apps/secondfire/ios-testflight.py` checks, signs and sends the iPhone app.
 - `apps/secondfire/ios-testflight.test.py`
+- `apps/secondfire/ios-rehearse.py` signs with invented keys, only on GitHub's Macs.
 - `apps/secondfire/mac-display-names.mjs` localizes the Mac bundle and renames the Electron helpers before signing.
 - `apps/secondfire/mac-keychain-list.mjs` keeps the signing keychain on the search list only while packaging.
 - `apps/secondfire/mac-keychain-list.test.mjs`

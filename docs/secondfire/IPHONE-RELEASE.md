@@ -1,24 +1,33 @@
 # Secondfire for iPhone on TestFlight
 
-How the iPhone app for TestFlight is built here, without keys, and handed to the repository that signs it. The free Apple ID build in [PHONES.md](PHONES.md) is a different app and stays as it is: this one has its own identifier, `app.secondfire.ios`, its own data and its own sign-in.
-
-**No Apple key may ever be added to this repository.** The keys, the code that uses them and the approval live in a separate public repository under the owner's account. No key goes there until no automation can act with that account: GitHub would take the automation's approval for the owner's. Automation works here with an access of its own.
+How the iPhone app is built, signed and sent to TestFlight from GitHub. The free Apple ID build in [PHONES.md](PHONES.md) is a different app and stays as it is: this one has its own identifier, `app.secondfire.ios`, its own data and its own sign-in.
 
 ## The path of a build
 
-1. **Build, here.** `.github/workflows/secondfire-ios-testflight.yml` starts by hand on `secondfire/linea-attiva` and refuses a tag, another branch or a repeated run. On a standard GitHub Mac it installs from the lockfile without a cache, builds an unsigned app, checks it with `ios-testflight.py unsigned` and keeps it for 14 days. Its summary shows the run, the full ref, the full commit, the package's SHA-256, name, identifier, version, build and Xcode.
-2. **Review.** Someone independent of the author checks that exact commit and its build chain, following `REVIEW.md` of the signing repository.
-3. **Sign and send, there.** The owner enters the run, the commit and the SHA-256. The signing repository downloads the package of that run and refuses another repository, branch, workflow, commit, fingerprint, identifier or name on the iPhone, before the approval and again after it. It runs nothing from this repository or from the package.
+`.github/workflows/secondfire-ios-testflight.yml` starts only by hand, on `secondfire/linea-attiva`, with the full commit to build. It refuses a tag, another branch, a commit that is not the last one of the branch and a run started again. Nothing is ever repeated by itself.
 
-**Any change to the package's name, its format, the workflow's path or the branch must also be made in `policy.json` of the signing repository.** Otherwise it refuses the build. It also refuses a run started again: start a new one.
+```sh
+commit=$(gh api repos/secondfire-app/secondfire/commits/secondfire%2Flinea-attiva --jq .sha)
+gh workflow run secondfire-ios-testflight.yml --ref secondfire/linea-attiva -f commit="$commit" -f send=true
+```
 
-**Xcode** is fixed at 27.3, build 27C47, in `ios-testflight.py`. [Apple accepts it](https://developer.apple.com/help/app-store-connect/release-notes/) since 14 December 2026. [GitHub's Mac](https://github.com/actions/runner-images/blob/main/images/macos/xcode-27-arm64-Readme.md) still calls it a release candidate, but it has the build number of the final one. When GitHub removes it, the build stops: choose another version that both pages list and change the two values together, here and in `policy.json` of the signing repository.
+1. **Build without keys**, on a standard GitHub Mac. It installs from the lockfile without a cache, builds an unsigned app, checks it and keeps it for 14 days. Third-party build code runs only here. The summary shows the commit, version, build and the package's SHA-256. Without `send` the run ends here.
+2. **Approval.** The run waits. Compare the summary with the version the owner agreed to.
+3. **Sign and send**, on another clean Mac, in the `testflight` environment. It repeats the checks, compares the SHA-256, signs, reads the signatures back, asks Apple to check the app, sends it and removes the keychain and key files, also after an error. It installs nothing and never opens the app.
+
+**Automation approves only after the owner has said yes to that version.** GitHub cannot enforce this: automation that uses the owner's login can technically start and approve a run. The approval is a deliberate stop, not a second person.
+
+**Only internal testers.** The API key has the Developer role. [Apple's roles table](https://developer.apple.com/help/account/access/roles/) lets it upload and manage internal groups, not external ones, TestFlight review or the App Store.
+
+**After an error**, look in App Store Connect before starting a new run. Cancelling does not withdraw a build Apple already received.
+
+**Xcode** is fixed at 27.3, build 27C47, in `ios-testflight.py`. [Apple accepts it](https://developer.apple.com/help/app-store-connect/release-notes/) since 14 December 2026. [GitHub's Mac](https://github.com/actions/runner-images/blob/main/images/macos/xcode-27-arm64-Readme.md) still calls it a release candidate, but it has the build number of the final one. When GitHub removes it, the build stops: choose another version that both pages list and change the two values together.
 
 **Numbers.** The version is `expo.version` in `apps/mobile/app.json`. The build is `<run number>.1`, so every new run increases it. Renaming the workflow file restarts the run number: raise the version in the same change.
 
 ### The entry on the default branch
 
-GitHub shows **Run workflow** only for a file that is also on the default branch, `main`. Put this one there, under the same path. It holds no logic, and the run uses the file of the branch chosen in **Use workflow from**.
+GitHub shows **Run workflow** only for a file that is also on the default branch, `main`. This one is there, under the same path. It holds no logic, and the run uses the file of the branch chosen in **Use workflow from**. `main` cannot sign: the environment does not accept it.
 
 ```yaml
 name: Secondfire iPhone TestFlight
@@ -33,6 +42,46 @@ jobs:
           echo "::error::Choose the branch secondfire/linea-attiva under Use workflow from."
           exit 1
 ```
+
+## The environment and its keys
+
+The keys exist only as secrets of the GitHub environment `testflight`, never of the repository or the organization. GitHub gives them to a job of `secondfire/linea-attiva` after the approval. Pull requests, forks, tags and every other branch cannot reach them.
+
+**Protect the environment before adding a key.** A run with `send` creates it without protections if it is missing. The signing job then refuses to go on, but a key added to it would be open to every branch.
+
+```sh
+repo=repos/secondfire-app/secondfire
+gh api -X PUT "$repo/environments/testflight" --input - <<JSON
+{
+  "reviewers": [{ "type": "User", "id": $(gh api user --jq .id) }],
+  "prevent_self_review": false,
+  "deployment_branch_policy": { "protected_branches": false, "custom_branch_policies": true }
+}
+JSON
+gh api -X POST "$repo/environments/testflight/deployment-branch-policies" -f name=secondfire/linea-attiva -f type=branch
+```
+
+| Secret                        | Content                                                         |
+| ----------------------------- | --------------------------------------------------------------- |
+| `IOS_CERTIFICATE_KEY`         | Private key of the Apple Distribution certificate, PEM          |
+| `IOS_CERTIFICATE`             | The certificate, `.cer` in base64                               |
+| `IOS_PROFILE`                 | App Store Connect profile for `app.secondfire.ios`, in base64   |
+| `APP_STORE_CONNECT_KEY`       | Team API key with the **Developer** role, the text of the `.p8` |
+| `APP_STORE_CONNECT_KEY_ID`    | Its key id                                                      |
+| `APP_STORE_CONNECT_ISSUER_ID` | The issuer id of the team                                       |
+
+Make them on the Mac that holds the Apple login and pass each file straight to `gh secret set <name> --env testflight`. A key never goes through a chat, a shared file or the repository. Team keys apply to every app of the team, so keep the role at Developer.
+
+**Turn everything off.** The first command deletes the keys from GitHub and fails the runs that wait. The second removes the manual start.
+
+```sh
+gh api -X DELETE repos/secondfire-app/secondfire/environments/testflight
+gh workflow disable secondfire-ios-testflight.yml --repo secondfire-app/secondfire
+```
+
+If a key may have leaked, also revoke that API key in App Store Connect and that certificate in the developer account.
+
+**Renewal.** Certificate and profile last about a year, and the log warns 30 days before. Each TestFlight build lasts at most 90 days.
 
 ## First version
 
@@ -50,7 +99,7 @@ Today's app as one target: chat, voice messages, photos, files, calendar and dic
 
 App Groups use `group.app.secondfire.ios`, which the app itself also needs.
 
-**Register one identifier:** `app.secondfire.ios`, explicit, with **Push Notifications** only. Adding a capability later invalidates the profile: make a new profile with the same certificate and replace the signing secret in the signing repository.
+**Register one identifier:** `app.secondfire.ios`, explicit, with **Push Notifications** only. Adding a capability later invalidates the profile: make a new profile with the same certificate and replace `IOS_PROFILE`.
 
 **Notifications.** The app is signed for production push, but messages do not arrive as notifications yet. Upstream sends message alerts through Expo's push service, which needs an Expo project and Apple's push key stored there. Without one, the app sends no token. Calls, live activities and the Mac already use the server's own `ApnsClient`. The proposed next change sends iPhone message alerts the same way, without a third party. It will need an APNs key kept only on the server. The site on the Home Screen can use [web push](web-push.md) meanwhile.
 
@@ -82,7 +131,5 @@ Sources: [Apple's overview of export compliance](https://developer.apple.com/hel
 
 ## Tests
 
-- `node --test scripts/checks/secondfire-ios-build.test.mjs` checks the script on invented apps, and that the workflow starts only by hand, can reach no key and uses pinned actions.
-- `.github/workflows/secondfire-ios-build-check.yml` is a targeted check: it builds the unsigned app only on pull requests that touch the listed build files, dependencies or native parts. Changes to app screens or shared packages do not start it, so a green pull request does not prove that the package builds. It has no secrets.
-
-The signing repository tests its own code with invented keys and packages.
+- `node --test scripts/checks/secondfire-ios-build.test.mjs` signs and sends an invented app with invented keys and stand-ins for Apple's tools. It also checks that the workflow starts only by hand, that only the signing job can reach the keys and that actions are pinned.
+- `.github/workflows/secondfire-ios-build-check.yml` is a targeted check: it builds the unsigned app and signs it with invented keys and Apple's real tools, only on pull requests that touch the listed build files, dependencies or native parts. Changes to app screens or shared packages do not start it, so a green pull request does not prove that the package builds. It has no secrets and sends nothing.

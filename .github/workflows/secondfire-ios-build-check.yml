@@ -1,6 +1,7 @@
 name: Secondfire iPhone build check
 
-# Builds the package of the TestFlight workflow on pull requests. It has no secrets and sends nothing.
+# Builds the package of the TestFlight workflow on pull requests and signs it with invented keys on a disposable
+# Mac. It names no environment, so it can reach no real key, and it sends nothing.
 # A targeted check: the list names the files most likely to break the build. App screens, shared packages and
 # anything else not listed do not start it, so only the TestFlight workflow builds every commit that is sent.
 on:
@@ -42,6 +43,9 @@ jobs:
     name: Build unsigned
     runs-on: xcode-27
     timeout-minutes: 90
+    outputs:
+      version: ${{ steps.build.outputs.version }}
+      sha256: ${{ steps.build.outputs.sha256 }}
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
@@ -56,3 +60,22 @@ jobs:
           path: ${{ steps.build.outputs.archive }}
           if-no-files-found: error
           retention-days: 1
+  rehearse:
+    name: Sign with invented keys
+    needs: build
+    runs-on: xcode-27
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+          sparse-checkout: apps/secondfire
+      - run: python3 -I apps/secondfire/ios-testflight.py xcode
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: iphone-unsigned-test-only-${{ github.sha }}
+          path: ${{ runner.temp }}/unsigned
+      - env:
+          VERSION: ${{ needs.build.outputs.version }}
+          PACKAGE_SHA256: ${{ needs.build.outputs.sha256 }}
+        run: python3 apps/secondfire/ios-rehearse.py "$RUNNER_TEMP/unsigned/secondfire-iphone-unsigned.zip" "$VERSION" 1.1
