@@ -1,11 +1,11 @@
 import type { Actor } from "@secondfire/contracts";
+import { ARTIFACT_NAME_MAX_LENGTH, attachmentMaxBytes, hasNoNulByte } from "@secondfire/contracts"; // SECONDFIRE: translations
 import {
-  ARTIFACT_NAME_MAX_LENGTH,
-  attachmentMaxBytes,
-  attachmentSizeLabel,
-  hasNoNulByte,
-} from "@secondfire/contracts";
-import { AttachmentValidationError, ClientError } from "@secondfire/core";
+  ATTACHMENT_UPLOAD_INVALID,
+  AttachmentValidationError,
+  attachmentUploadTooLarge,
+  ClientError,
+} from "@secondfire/core"; // SECONDFIRE: translations
 import { createGroupRepos, createRepos, IsolationError, runAsTenant } from "@secondfire/db";
 import { getLogger, warnExpectedFailure } from "@secondfire/logging";
 import type { Context, Hono } from "hono";
@@ -17,6 +17,7 @@ import type { RouterDeps } from "../router.js";
 import { failedOnDatabaseOutage } from "../rpc-errors.js";
 import { assertShownThread } from "../threads/chat-moved.js";
 import { assertPointUpload } from "../threads/point-chat.js";
+import { mountChunkedArtifactUploadRoutes } from "./artifact-chunked-uploads.js";
 import { createOwnedArtifactStream, openArtifactStream } from "./artifacts.js";
 
 const ARTIFACT_PATH = "/api/artifacts";
@@ -76,11 +77,16 @@ export function mountArtifactHttpRoutes(
     return botId;
   }
 
+  mountChunkedArtifactUploadRoutes(app, ARTIFACT_PATH, deps, authenticate, env, {
+    contextBot,
+    failure,
+  });
+
   /** The bot or group a request names, if any; null when it names both, or a NUL byte. */
   function readTarget(c: Context) {
     // Postgres refuses NUL in text, which would surface as a server error.
     const values = [...Object.values(c.req.query()), c.req.param("artifactId") ?? ""];
-    if (!values.every(hasNoNulByte)) return null;
+    if (!values.every((value) => value === undefined || hasNoNulByte(value))) return null;
     const botId = c.req.query("botId") || undefined;
     const groupId = c.req.query("groupId") || undefined;
     return botId && groupId ? null : { botId, groupId };
@@ -111,10 +117,10 @@ export function mountArtifactHttpRoutes(
         (pointSource && mimeType !== "image/png") ||
         (clientNonce?.length ?? 0) > 200
       )
-        return c.json({ error: "Invalid attachment upload." }, 400);
+        return c.json({ error: ATTACHMENT_UPLOAD_INVALID }, 400); // SECONDFIRE: translations
       if (Number(request.headers.get("content-length") ?? 0) > maxBytes)
         return c.json(
-          { error: `Attachment exceeds the ${attachmentSizeLabel(maxBytes)} limit` },
+          { error: attachmentUploadTooLarge(maxBytes) }, // SECONDFIRE: translations
           413,
         );
       const artifact = await runAsTenant(actor, async () => {

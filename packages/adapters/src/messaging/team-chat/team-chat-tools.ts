@@ -6,12 +6,17 @@ import type {
 } from "@secondfire/adapter-kit";
 import { BOT_MESSAGE_MAX_HOPS, deadlineSignal, redactSecrets } from "@secondfire/core";
 import type { PrismaClient } from "@secondfire/db";
+import { isSpaceOwner } from "@secondfire/db";
 import { bestEffort, getLogger } from "@secondfire/logging";
 import type { RunContext } from "../../runs/assembly/run-context.js";
 import type { ToolCall, ToolHandlers } from "../../runs/tools/run-tool-gate.js";
 import { MessagingSendError } from "../chat-sdk-surface.js";
 import { MESSAGING_SEND_TIMEOUT_MS } from "../messaging-platform-descriptor.js";
 import { splitOutboundBody } from "../messaging-platforms.js";
+import {
+  readApprovedBusinessFiles,
+  sendApprovedBusinessFiles,
+} from "./secondfire-business-files.js"; // SECONDFIRE: business-files
 import {
   businessChatRecipient,
   isTelegramBusinessConversation,
@@ -566,8 +571,10 @@ async function broadcastReply(ctx: RunContext, call: ToolCall) {
 
 async function replyBusinessChat(ctx: RunContext, call: ToolCall) {
   const input = replyBusinessChatArgs.safeParse(call.args);
-  const message = input.success ? redactSecrets(input.data.message, ctx.secrets).trim() : "";
-  if (!message) return call.finish({ error: "message is required." });
+  const message = input.success ? redactSecrets(input.data.message ?? "", ctx.secrets).trim() : "";
+  const files = input.success ? (input.data.files ?? []) : []; // SECONDFIRE: business-files
+  if (!input.success || (!message && files.length === 0))
+    return call.finish({ error: "message is required." });
   const scope = await runScope(ctx);
   if (
     !scope ||
@@ -592,14 +599,27 @@ async function replyBusinessChat(ctx: RunContext, call: ToolCall) {
   const { conversation, surface } = scope;
   const threadId = conversation.conversationId;
   const key = `${businessReplyKeyPrefix(conversation.id, ctx.run.id)}${call.effectKey}`;
+  const context = adapterContext(ctx, REPLY_BUSINESS_CHAT);
+  const ready = await readApprovedBusinessFiles(ctx.deps, {
+    // SECONDFIRE: business-files
+    spaceId: ctx.run.spaceId,
+    threadId,
+    sourceMessageId,
+    files,
+    context,
+    approvedRequest:
+      call.applied?.effect.status === "approved" ? call.applied.effect.request : undefined,
+  });
+  if (!ready.ok) return call.finish({ error: ready.error });
   const parts = splitOutboundBody(scope.outbound, message);
   const keys = parts.map((_, index) => (index === 0 ? key : `${key}#${index + 1}`));
   const sent = new Map<string, SentPart>(
-    (
-      await ctx.deps.prisma.messagingOutbound.findMany({
-        where: { idempotencyKey: { in: keys }, status: "sent", providerHandle: { not: null } },
-        select: { id: true, idempotencyKey: true, providerHandle: true },
-      })
+    (keys.length === 0 // SECONDFIRE: business-files
+      ? []
+      : await ctx.deps.prisma.messagingOutbound.findMany({
+          where: { idempotencyKey: { in: keys }, status: "sent", providerHandle: { not: null } },
+          select: { id: true, idempotencyKey: true, providerHandle: true },
+        })
     ).map((row) => [row.idempotencyKey, row]),
   );
   if (sent.has(key)) ctx.state.teamChatBroadcastSent = true;
@@ -616,7 +636,7 @@ async function replyBusinessChat(ctx: RunContext, call: ToolCall) {
           idempotencyKey,
           botName: ctx.bot.name,
         },
-        adapterContext(ctx, REPLY_BUSINESS_CHAT),
+        context, // SECONDFIRE: business-files
       );
     } catch (error) {
       getLogger().warn("business chat reply not sent", { error });
@@ -654,7 +674,33 @@ async function replyBusinessChat(ctx: RunContext, call: ToolCall) {
     sent.set(idempotencyKey, row ?? { id: null, idempotencyKey, providerHandle: result.handle });
     if (index === 0) ctx.state.teamChatBroadcastSent = true;
   }
-  const first = sent.get(key)!;
+  const filed = await sendApprovedBusinessFiles({
+    // SECONDFIRE: business-files
+    prisma: ctx.deps.prisma,
+    surface,
+    context,
+    signal: ctx.context.signal,
+    threadId,
+    botName: ctx.bot.name,
+    sourceMessageId,
+    key,
+    ready: ready.ready,
+  });
+  const text = sent.get(key);
+  if (!filed.ok) {
+    const partial =
+      text ??
+      (filed.first ? { ...filed.first, idempotencyKey: key, providerHandle: null } : undefined);
+    return broadcastStopped(ctx, call, partial, {
+      error: filed.error,
+      ...(filed.uncertain ? { uncertain: true } : {}),
+    });
+  }
+  if (text || filed.first) ctx.state.teamChatBroadcastSent = true;
+  const first =
+    text ??
+    (filed.first ? { ...filed.first, idempotencyKey: key, providerHandle: null } : undefined);
+  if (!first) return call.finish({ error: "message is required." });
   return call.finish({ ok: true, ...messageId(first) });
 }
 
@@ -848,11 +894,7 @@ async function deleteMessage(ctx: RunContext, call: ToolCall) {
 async function deletesAnyPost(ctx: RunContext): Promise<boolean> {
   if (ctx.source.messagingChannelRun) return false;
   if (ctx.bot.userId === ctx.run.userId) return true;
-  const member = await ctx.deps.prisma.spaceMember.findUnique({
-    where: { spaceId_userId: { spaceId: ctx.run.spaceId, userId: ctx.run.userId } },
-    select: { role: true },
-  });
-  return member?.role === "owner";
+  return isSpaceOwner(ctx.deps.prisma, ctx.run);
 }
 
 const NOT_YOURS = "Only the person this post was written for or the bot's owner can delete it.";

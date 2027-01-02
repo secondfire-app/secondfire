@@ -1,7 +1,7 @@
 import { ORPCError } from "@orpc/server";
 import type { Actor, RoutineHistory, RoutineRun, RoutineRunCursor } from "@secondfire/contracts";
 import { ROUTINE_HISTORY_PAGE_SIZE } from "@secondfire/contracts";
-import { runFailureError } from "@secondfire/core";
+import { keysetPage, keysetTake, runFailureError } from "@secondfire/core";
 import type { PrismaClient } from "@secondfire/db";
 import {
   memberVisibleWhere,
@@ -59,12 +59,12 @@ export async function listRoutineRuns(
       completedAt: true,
     },
     orderBy: [{ createdAt: "desc" }, { id: "desc" }],
-    take: limit + 1,
+    take: keysetTake(limit),
   });
-  const runs = rows.slice(0, limit);
-  const last = runs.at(-1);
-  const nextCursor =
-    rows.length > limit && last ? { id: last.id, createdAt: last.createdAt.toISOString() } : null;
+  const { items: runs, nextCursor } = keysetPage(rows, limit, (last) => ({
+    id: last.id,
+    createdAt: last.createdAt.toISOString(),
+  }));
   // Routine runs can finish silently. A chat link opens the first message a run posted.
   const messages = runs.length
     ? await prisma.$queryRaw<Array<{ id: string; runId: string; threadId: string }>>(Prisma.sql`

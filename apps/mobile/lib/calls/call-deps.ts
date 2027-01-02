@@ -62,6 +62,7 @@ export type DictationHandlers = {
   onInterim: (text: string) => void;
   onFinal: (text: string) => void;
   onGiveUp: (reason: DictationGiveUp) => void;
+  onLocalError?: (message: string) => void; // SECONDFIRE: local-voice
 };
 
 /** Everything that touches the device or the server, so the loop stays testable. */
@@ -72,6 +73,7 @@ export type CallDeps = {
     handlers: DictationHandlers,
     signal: AbortSignal,
     localOnly?: boolean,
+    offlineLanguage?: string,
   ) => Promise<boolean>;
   /** Rechecks the call's thread before choosing a microphone path in the pilot. */
   localOnly?: (botId: string, signal: AbortSignal) => Promise<boolean>;
@@ -396,13 +398,20 @@ async function dictateTurn(
   handlers: DictationHandlers,
   signal: AbortSignal,
   localOnly?: boolean,
+  offlineLanguage?: string,
 ): Promise<boolean> {
-  if (!localOnly && !(await dictation.available())) return false;
-  const lang = recognitionLocaleTag(getActiveUiLocale(), await deviceLanguage());
+  if (!localOnly && !(await dictation.available(false))) return false;
+  const lang = offlineLanguage ?? recognitionLocaleTag(getActiveUiLocale(), await deviceLanguage());
   // SECONDFIRE: local-voice
   if (localOnly)
-    return listenForLocalCall(dictation.listen, { ...handlers, signal, lang, call: true });
-  await dictation.listen({ ...handlers, signal, lang, call: true });
+    return listenForLocalCall(dictation.listen, {
+      ...handlers,
+      signal,
+      lang,
+      call: true,
+      offline: Boolean(offlineLanguage),
+    });
+  await dictation.listen({ ...handlers, signal, lang, call: true, offline: false });
   return true;
 }
 

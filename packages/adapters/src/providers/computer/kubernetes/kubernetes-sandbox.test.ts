@@ -653,7 +653,10 @@ describe("KubernetesSandboxProvider", () => {
           containers: [
             {
               name: "computer",
-              volumeMounts: [{ name: "home", mountPath: "/home/rakazo", subPath: "homes/bot-a" }],
+              // SECONDFIRE: agent-desktop
+              volumeMounts: [
+                { name: "home", mountPath: "/home/.workspace", subPath: "homes/bot-a" },
+              ],
             },
           ],
         },
@@ -725,7 +728,10 @@ describe("KubernetesSandboxProvider", () => {
           containers: [
             {
               name: "computer",
-              volumeMounts: [{ name: "home", mountPath: "/home/rakazo", subPath: "homes/bot-a" }],
+              // SECONDFIRE: agent-desktop
+              volumeMounts: [
+                { name: "home", mountPath: "/home/.workspace", subPath: "homes/bot-a" },
+              ],
             },
           ],
         },
@@ -927,8 +933,9 @@ describe("KubernetesSandboxProvider", () => {
             {
               name: "computer",
               resources: { limits: limit ? { "ephemeral-storage": limit } : {} },
+              // SECONDFIRE: agent-desktop
               volumeMounts: mountsHome
-                ? [{ name: "home", mountPath: "/home/rakazo", subPath: "homes/bot-a" }]
+                ? [{ name: "home", mountPath: "/home/.workspace", subPath: "homes/bot-a" }]
                 : [],
             },
           ],
@@ -952,7 +959,8 @@ describe("KubernetesSandboxProvider", () => {
     ])("reads a limit of %s from the running pod", async (limit, limitBytes) => {
       const { storage, command } = await measure(limited(limit));
       expect(storage).toEqual({ usedBytes: 2052n * 1024n, limitBytes });
-      expect(command).toContain("/home/rakazo");
+      // SECONDFIRE: agent-desktop
+      expect(command).toContain("/home/.workspace");
       // The scan ends in the pod itself, not only for the caller.
       expect(command).toEqual(expect.arrayContaining(["timeout", "5s", "du"]));
     });
@@ -960,7 +968,8 @@ describe("KubernetesSandboxProvider", () => {
     it("leaves out a mounted home, which is on its own volume", async () => {
       const { storage, command } = await measure(limited("8Gi", true));
       expect(storage?.usedBytes).toBe(2052n * 1024n);
-      expect(command).not.toContain("/home/rakazo");
+      // SECONDFIRE: agent-desktop
+      expect(command).not.toContain("/home/.workspace");
     });
 
     it("measures nothing for a pod without a limit", async () => {

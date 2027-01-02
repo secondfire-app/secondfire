@@ -13,6 +13,7 @@ import {
   conversationRunsWhere,
   createThreadMessageInTransaction,
   expireComputerExecutionLeases,
+  lockRows,
   THREAD_LOCK_TRANSACTION_OPTIONS,
   transientRunEventsWhere,
 } from "@secondfire/db";
@@ -139,7 +140,7 @@ export function cancelThreadRuns(
         ? { spaceId: actor.spaceId, botId: pilotRuns.botId, id: { in: pilotRuns.runIds } }
         : conversationRunsWhere(target.threadId);
   return async (tx: Prisma.TransactionClient) => {
-    await tx.$queryRaw`SELECT id FROM threads WHERE id = ${target.threadId} FOR UPDATE`;
+    await lockRows(tx, { threads: target.threadId });
     const where = { ...work, ...caller, status: runStatusSources("cancelled") }; // SECONDFIRE: continuous-voice
     const stoppedAt = new Date();
     const cancelled = selectedRun // SECONDFIRE: look

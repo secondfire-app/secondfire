@@ -1,10 +1,19 @@
 #!/usr/bin/env node
 // Opens the site on the new version, once it was tested.
-import { loadStack, requireTested, servicesToStart, startOpen } from "./cutover-lib.mjs";
+import { listed, loadStack, requireTested, servicesToStart, startOpen } from "./cutover-lib.mjs";
 import { requireDatabase } from "./cutover-lib-database.mjs";
 import { loadFrontDoor } from "./cutover-lib-door.mjs";
+import { migrationsOfImage } from "./cutover-lib-version.mjs";
+import {
+  keptReturnLines,
+  keptWaiting,
+  requireRegistry,
+  stillWaiting,
+} from "./update/update-lib-kept.mjs";
 import {
   closedFor,
+  databaseNow,
+  LIST,
   RETURN,
   readUpdate,
   requireList,
@@ -33,8 +42,24 @@ Without --apply it only checks.`,
     requireTested(update, stack, door, `${RETURN}, then the update again`);
     requireDatabase(stack, update.database);
     // Opening runs migrate once more, with the environment file as it is now.
-    requireList(opts.next, stack, update.from);
+    const tested = update.held ?? [];
+    const { held, known } = requireList(opts.next, stack, update.from, () => tested);
+    if (held.join() !== tested.join())
+      throw new Error(
+        `${LIST} in ${opts.next.envFile} is not the one of the test. Opening would now run ${listed(tested)}. Write it as it was.`,
+      );
     const services = servicesToStart(opts.next, stack);
+    const database = () => {
+      const found = databaseNow(opts, update.database);
+      if (!found) throw new Error("PostgreSQL is not running.");
+      return found;
+    };
+    requireRegistry(database(), known, {
+      runs: [],
+      kept: keptWaiting(held),
+      imageNames: [...migrationsOfImage(stack.services.migrate.image).keys()],
+    });
+    stillWaiting(database(), update.held ?? []);
     if (!opts.apply) {
       console.log("Would open the site on the new version. Repeat with --apply.");
       return;
@@ -45,6 +70,7 @@ Without --apply it only checks.`,
       startOpen(stack, services);
       if (door) startOpen(door);
     });
+    stillWaiting(database(), update.held ?? []);
     writeUpdate(opts, { ...update, phase: "open", opened: true });
     console.log(`The site is open on the new version. It was closed for ${closedFor(update)}.`);
     console.log(
@@ -52,5 +78,7 @@ Without --apply it only checks.`,
         ? "There is no way back that keeps what people write from now on."
         : `Until the next update, ${RETURN} goes back and keeps what people write.`,
     );
+    if (keptWaiting(update.held ?? []) && !update.accepted.length)
+      for (const line of keptReturnLines(update.earlier, update.earlierPossible)) console.log(line);
   },
 });

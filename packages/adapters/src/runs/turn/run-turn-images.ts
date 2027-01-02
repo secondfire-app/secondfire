@@ -10,6 +10,7 @@ import { blocksToAgentHistoryText, textWithoutQuoteComments } from "@secondfire/
 // SECONDFIRE: call-answer
 import type { CallTurnMessage } from "../../calls/secondfire-call-turns.js";
 import { interruptedReply } from "../../calls/secondfire-call-turns.js";
+import { sandboxKindCapabilities } from "../../computers/sandbox/sandbox-kind-capabilities.js";
 import { MODEL_IMAGE_MAX_RAW_BYTES, prepareImageForModel } from "../../media/tool-result-image.js";
 import { listCurrentTurnFiles } from "../../storage/thread-artifacts.js";
 import { currentTurnFilesInstruction } from "../../storage/thread-artifacts.prompt.js";
@@ -377,6 +378,7 @@ export async function claimRunSteering(
     messageId?: string;
     hasImages: boolean;
     computerAvailable?: boolean;
+    computerKind?: string;
     resumeAnswerReplyContexts?: ReadonlyMap<string, string>;
     callTurns?: CallTurnMessage[]; // SECONDFIRE: call-answer
   },
@@ -393,7 +395,10 @@ export async function claimRunSteering(
         context.signal,
       );
       if (files.length) pendingTurnFiles.push(item.blocks);
-      const filesInstruction = currentTurnFilesInstruction(files);
+      const filesInstruction = currentTurnFilesInstruction(
+        files,
+        sandboxKindCapabilities(currentTurn.computerKind).maxFileBytes,
+      );
       const answerReplyContext = currentTurn.resumeAnswerReplyContexts?.get(item.messageId);
       const reply =
         answerReplyContext === undefined

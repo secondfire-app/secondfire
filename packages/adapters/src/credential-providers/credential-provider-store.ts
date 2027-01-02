@@ -8,7 +8,7 @@ import {
 } from "@secondfire/contracts";
 import { ClientError } from "@secondfire/core";
 import type { HeldLease, Prisma, PrismaClient } from "@secondfire/db";
-import { assertLeaseHeld } from "@secondfire/db";
+import { advisoryLock, assertLeaseHeld, credentialProviderLock } from "@secondfire/db";
 import { bestEffort, getLogger } from "@secondfire/logging";
 import { z } from "zod";
 import { vaultProvider } from "../providers/credential/configured.js";
@@ -91,7 +91,7 @@ async function readParsed<T>(
 }
 
 const lockKind = (tx: Pick<PrismaClient, "$queryRaw">, userId: string, kind: string) =>
-  tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtext(${`${kind}${userId}`}))::text AS "lock"`;
+  advisoryLock(tx, credentialProviderLock(kind, userId));
 
 /**
  * Replaces the row of this kind, so there is one at most. `limit` makes it a create that fails

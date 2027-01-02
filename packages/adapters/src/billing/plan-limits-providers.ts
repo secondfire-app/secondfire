@@ -1,7 +1,6 @@
 import type { OAuthCredential } from "@earendil-works/pi-ai";
 import type { PlanLimitWindow } from "@secondfire/contracts";
-import { readBoundedJsonResponse } from "@secondfire/core";
-import { bestEffort } from "@secondfire/logging";
+import { cancelResponseBody, readBoundedJsonResponse } from "@secondfire/core";
 import { oauthCredentialAccountId } from "../runtime/pi/models/model-auth-resolution.js";
 
 const MAX_BYTES = 64 * 1024;
@@ -79,7 +78,7 @@ async function getJson(
     signal,
   });
   if (!response.ok) {
-    await bestEffort("cancel unread response body", response.body?.cancel());
+    cancelResponseBody(response);
     throw new Error(`http ${response.status}`);
   }
   return readBoundedJsonResponse(response, MAX_BYTES, signal);

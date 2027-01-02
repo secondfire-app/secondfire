@@ -1,5 +1,4 @@
 import type { RpcPath } from "@secondfire/contracts";
-import { appContract } from "@secondfire/contracts";
 import { displayIdentityResult, identitySource } from "@secondfire/core";
 import { identityLabels } from "@secondfire/i18n/identity-display";
 import { bestEffort } from "@secondfire/logging/best-effort";
@@ -64,9 +63,12 @@ type Schema = {
   };
 };
 
+let appContractPromise: Promise<typeof import("@secondfire/contracts/app-contract")> | undefined;
+
 /** The procedure's output schema in the shared contract, which a saved answer must still match. */
-function outputSchema(proc: RpcPath): Schema | undefined {
-  let node: unknown = appContract;
+async function outputSchema(proc: RpcPath): Promise<Schema | undefined> {
+  appContractPromise ??= import("@secondfire/contracts/app-contract");
+  let node: unknown = (await appContractPromise).appContract;
   for (const part of proc.split("/")) node = (node as Record<string, unknown> | undefined)?.[part];
   return (node as { "~orpc"?: { outputSchema?: Schema } } | undefined)?.["~orpc"]?.outputSchema;
 }
@@ -122,7 +124,7 @@ async function seed(query: Query, meta: RpcReadMeta): Promise<void> {
 }
 
 async function paint(query: Query, meta: RpcReadMeta, undisturbed: () => boolean) {
-  const schema = outputSchema(meta.proc);
+  const schema = await outputSchema(meta.proc);
   const user = schema && (await verifiedUser(meta, false));
   if (!schema || !user || query.state.data !== undefined || !isCurrent(meta)) return;
   const space = resolvedSpace(meta, user);
@@ -153,7 +155,7 @@ async function paint(query: Query, meta: RpcReadMeta, undisturbed: () => boolean
 }
 
 async function save(query: Query, meta: RpcReadMeta, data: unknown): Promise<void> {
-  if (!outputSchema(meta.proc)) return;
+  if (!(await outputSchema(meta.proc))) return;
   const started = ++saves;
   latestSave.set(query.queryHash, started);
   const user = await verifiedUser(meta, true);

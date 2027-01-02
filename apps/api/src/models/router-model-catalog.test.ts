@@ -452,7 +452,7 @@ describe("codex live catalog", () => {
       },
       codexCatalog: { read: vi.fn(async () => [liveModel(spark)]) },
     } as unknown as RouterDeps;
-    const handler = new RPCHandler(createRouter(deps));
+    const handler = appHandler(deps);
 
     const response = await call(handler, "models/setDefault", {
       provider: "openai-codex",
@@ -508,7 +508,7 @@ describe("codex live catalog", () => {
       },
       codexCatalog: { read: vi.fn(async () => [liveModel(luna)]) },
     } as unknown as RouterDeps;
-    const handler = new RPCHandler(createRouter(deps));
+    const handler = appHandler(deps);
 
     const response = await call(handler, "models/setDefault", {
       provider: "openai-codex",
@@ -558,7 +558,7 @@ describe("codex live catalog", () => {
       },
       codexCatalog: { read: vi.fn(async () => [liveModel(luna)]) },
     } as unknown as RouterDeps;
-    const handler = new RPCHandler(createRouter(deps));
+    const handler = appHandler(deps);
 
     const rejected = await call(handler, "models/setDefault", {
       provider: "openai-codex",

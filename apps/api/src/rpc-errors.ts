@@ -14,7 +14,7 @@ import {
 } from "@secondfire/adapter-kit";
 import { ComputerRecoveryRequiredError } from "@secondfire/adapters";
 import { ConnectionSetupError } from "@secondfire/contracts";
-import { ClientError } from "@secondfire/core";
+import { ClientError, errorMessage } from "@secondfire/core";
 import { databaseOutage, IsolationError, ProviderTransactionBusyError } from "@secondfire/db";
 import { enrichLogContext, getLogContext, getLogger, wasReportedError } from "@secondfire/logging";
 import { markExpectedFailure } from "@secondfire/logging/hono";
@@ -175,7 +175,7 @@ export function handleRpcError(
   // The client went away mid-request, so whatever failed next has no one waiting for it.
   if (signal?.aborted && !(error instanceof ORPCError)) {
     getLogger().warn(`rpc ${path.join("/")} client disconnected`, {
-      reason: error instanceof Error ? error.message : String(error),
+      reason: errorMessage(error),
     });
     markExpectedFailure();
     return;

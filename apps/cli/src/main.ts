@@ -2,6 +2,7 @@ import { stdin, stdout } from "node:process";
 import { createInterface } from "node:readline/promises";
 import { parseArgs } from "node:util";
 import type { PublicTask } from "@secondfire/contracts";
+import { errorMessage } from "@secondfire/core";
 import { ApiError, createClient } from "./client.js";
 import { loadConfig, saveConfig } from "./config.js";
 import { printChat, terminalText } from "./output.js";
@@ -147,7 +148,7 @@ main(process.argv.slice(2)).then(
     const message =
       error instanceof ApiError
         ? `${terminalText(error.message)} (${terminalText(String(error.status))})`
-        : terminalText(error instanceof Error ? error.message : String(error));
+        : terminalText(errorMessage(error));
     // SECONDFIRE: brand
     process.stderr.write(`Secondfire: ${message}\n`);
     process.exitCode = 1;

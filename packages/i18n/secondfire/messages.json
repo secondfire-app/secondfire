@@ -1341,6 +1341,36 @@
       "context": "computer command preview",
       "translation": "Freefall asks before this one."
     },
+    "OpS6cx": {
+      "message": "This press may be part of sending a message.",
+      "context": "computer command preview",
+      "translation": "This press may be part of sending a message."
+    },
+    "gVTS6h": {
+      "message": "This press may be part of sending a form.",
+      "context": "computer command preview",
+      "translation": "This press may be part of sending a form."
+    },
+    "27q8V4": {
+      "message": "This press may be part of publishing something.",
+      "context": "computer command preview",
+      "translation": "This press may be part of publishing something."
+    },
+    "UobiZy": {
+      "message": "This press may be part of making a booking.",
+      "context": "computer command preview",
+      "translation": "This press may be part of making a booking."
+    },
+    "bZhpfG": {
+      "message": "This press may send or pay for something.",
+      "context": "computer command preview",
+      "translation": "This press may send or pay for something."
+    },
+    "cef9Cf": {
+      "message": "Freefall's own check sees a risk here.",
+      "context": "computer command preview",
+      "translation": "Freefall's own check sees a risk here."
+    },
     "rAziAv": {
       "message": "Space",
       "context": "keyboard key",
@@ -5291,6 +5321,36 @@
       "context": "computer command preview",
       "translation": "Freefall chiede prima di farlo."
     },
+    "OpS6cx": {
+      "message": "This press may be part of sending a message.",
+      "context": "computer command preview",
+      "translation": "Questo clic può far parte dell'invio di un messaggio."
+    },
+    "gVTS6h": {
+      "message": "This press may be part of sending a form.",
+      "context": "computer command preview",
+      "translation": "Questo clic può far parte dell'invio di un modulo."
+    },
+    "27q8V4": {
+      "message": "This press may be part of publishing something.",
+      "context": "computer command preview",
+      "translation": "Questo clic può far parte di una pubblicazione."
+    },
+    "UobiZy": {
+      "message": "This press may be part of making a booking.",
+      "context": "computer command preview",
+      "translation": "Questo clic può far parte di una prenotazione."
+    },
+    "bZhpfG": {
+      "message": "This press may send or pay for something.",
+      "context": "computer command preview",
+      "translation": "Questo clic può inviare o pagare qualcosa."
+    },
+    "cef9Cf": {
+      "message": "Freefall's own check sees a risk here.",
+      "context": "computer command preview",
+      "translation": "Il controllo di Freefall vede un rischio qui."
+    },
     "rAziAv": {
       "message": "Space",
       "context": "keyboard key",
@@ -7885,6 +7945,302 @@
       "message": "Draft updated. Review the new request.",
       "context": "replaces a superseded email confirmation",
       "translation": "Bozza modificata. Controlla la nuova richiesta."
+    },
+    "ggmjet": {
+      "message": "All skills",
+      "translation": "Tutte le competenze"
+    },
+    "tkvFGD": {
+      "message": "Chosen skills",
+      "translation": "Competenze scelte"
+    },
+    "W2ZhU8": {
+      "message": "Ask bot to check permissions",
+      "translation": "Chiedi al bot di controllare i permessi"
+    },
+    "j9NjeW": {
+      "message": "Ask bot to clean up",
+      "translation": "Chiedi al bot di pulire"
+    },
+    "XHNywk": {
+      "message": "The proxy at this address could not reach your computer",
+      "translation": "Il proxy a questo indirizzo non è riuscito a raggiungere il tuo computer"
+    },
+    "mf7d5M": {
+      "message": "Backup skipped. Some workspace files couldn’t be read.",
+      "translation": "Backup saltato. Non è stato possibile leggere alcuni file dello spazio di lavoro."
+    },
+    "AhvbJI": {
+      "message": "Check file permissions before replacing this computer. Recent changes may be missing from the backup.",
+      "translation": "Controlla i permessi dei file prima di sostituire questo computer. Le modifiche recenti potrebbero mancare nel backup."
+    },
+    "BTe2ee": {
+      "message": "Check which workspace files the backup cannot read. Report only file types and ownership, without showing private data. Suggest a safe fix. Ask before changing files, permissions or services.",
+      "translation": "Controlla quali file dello spazio di lavoro il backup non riesce a leggere. Indica solo i tipi di file e i proprietari, senza mostrare dati privati. Suggerisci una correzione sicura. Chiedi prima di cambiare file, permessi o servizi."
+    },
+    "DcLaew": {
+      "message": "Custom theme",
+      "translation": "Tema personalizzato"
+    },
+    "GtJbUa": {
+      "message": "Background",
+      "translation": "Sfondo"
+    },
+    "qiN9NB": {
+      "message": "Surface",
+      "translation": "Superficie"
+    },
+    "Eax_et": {
+      "message": "Accent",
+      "translation": "Accento"
+    },
+    "gWhtwS": {
+      "message": "Paper",
+      "translation": "Carta"
+    },
+    "Utp0Ef": {
+      "message": "Nord",
+      "translation": "Nord"
+    },
+    "kFLJqR": {
+      "message": "Forest",
+      "translation": "Foresta"
+    },
+    "us39LV": {
+      "message": "Dusk",
+      "translation": "Crepuscolo"
+    },
+    "MnUrtL": {
+      "message": "Sharp",
+      "translation": "Netto"
+    },
+    "MbHby_": {
+      "message": "Offline dictation",
+      "translation": "Dettatura non in linea"
+    },
+    "6hzXIo": {
+      "message": "Offline speech model",
+      "translation": "Modello di dettatura non in linea"
+    },
+    "zKa0jR": {
+      "message": "Remove downloaded model",
+      "translation": "Rimuovi il modello scaricato"
+    },
+    "Y2I6O9": {
+      "message": "Use system speech",
+      "translation": "Usa il riconoscimento del sistema"
+    },
+    "NO9dCh": {
+      "message": "Close offline dictation setup",
+      "translation": "Chiudi la preparazione della dettatura non in linea"
+    },
+    "MC8Tu8": {
+      "message": "Downloading model…",
+      "translation": "Scaricamento del modello…"
+    },
+    "MQSYft": {
+      "message": "Downloading offline speech model…",
+      "translation": "Scaricamento del modello di dettatura non in linea…"
+    },
+    "viVDOV": {
+      "message": "Downloading model ({0} / {1})…",
+      "translation": "Scaricamento del modello ({0} / {1})…"
+    },
+    "4mcJLB": {
+      "message": "Downloading offline speech model ({0} / {1})…",
+      "translation": "Scaricamento del modello di dettatura non in linea ({0} / {1})…"
+    },
+    "MyVDS3": {
+      "message": "This language is not supported by the offline speech model yet.",
+      "translation": "Questa lingua non è ancora supportata dal modello di dettatura non in linea."
+    },
+    "JdujGq": {
+      "message": "Could not download the offline speech model.",
+      "translation": "Non è stato possibile scaricare il modello di dettatura non in linea."
+    },
+    "SZtC-N": {
+      "message": "Could not download the offline speech model",
+      "translation": "Non è stato possibile scaricare il modello di dettatura non in linea"
+    },
+    "j_dtEn": {
+      "message": "Download an offline speech model (~{sizeMb} MB) to transcribe on this device without Apple or Google speech. You can change this anytime in Voice settings.",
+      "translation": "Scarica un modello di dettatura non in linea (circa {sizeMb} MB) per trascrivere su questo dispositivo senza il riconoscimento di Apple o Google. Puoi cambiarlo quando vuoi nelle impostazioni Voce."
+    },
+    "wJda6O": {
+      "message": "Download an offline speech model (~{sizeMb} MB) to transcribe on this device without Apple, Windows, or a remote server. You can change this anytime in Voice settings.",
+      "translation": "Scarica un modello di dettatura non in linea (circa {sizeMb} MB) per trascrivere su questo dispositivo senza Apple, Windows o un server remoto. Puoi cambiarlo quando vuoi nelle impostazioni Voce."
+    },
+    "4v5JTJ": {
+      "message": "Nothing waiting on you. Bot approvals and questions will land here.",
+      "translation": "Non c’è nulla in attesa. Le approvazioni e le domande dei bot compariranno qui."
+    },
+    "i8p6P8": {
+      "message": "Cards you approve, answer, or dismiss will show up here.",
+      "translation": "Le schede che approvi, a cui rispondi o che scarti compariranno qui."
+    },
+    "MVM4Lj": {
+      "message": "No pending cards from this bot.",
+      "translation": "Nessuna scheda in attesa da questo bot."
+    },
+    "76MrQb": {
+      "message": "No resolved cards from this bot yet.",
+      "translation": "Nessuna scheda risolta da questo bot per ora."
+    },
+    "ou-b70": {
+      "message": "Show all bots",
+      "translation": "Mostra tutti i bot"
+    },
+    "nijBe2": {
+      "message": "Check your email for the deletion code",
+      "translation": "Controlla la tua email per il codice di eliminazione"
+    },
+    "oZyG4C": {
+      "message": "Continue with Google",
+      "translation": "Continua con Google"
+    },
+    "mdeIOH": {
+      "message": "Resend code",
+      "translation": "Invia di nuovo il codice"
+    },
+    "gPWxAr": {
+      "message": "You're out of Rakazo credits, which pay for computer time.",
+      "translation": "Hai esaurito i crediti di Secondfire, che pagano il tempo al computer."
+    },
+    "NoNn3a": {
+      "message": "You're out of this month's included usage, which pays for computer time.",
+      "translation": "Hai esaurito l’uso incluso di questo mese, che paga il tempo al computer."
+    },
+    "6PXkS6": {
+      "message": "Prompt cache reset",
+      "translation": "Cache del prompt azzerata"
+    },
+    "Ni8k9m": {
+      "message": "Switching models means the next reply may take longer and use more tokens.",
+      "translation": "Cambiare modello può far durare di più la risposta successiva e usare più token."
+    },
+    "CPfur-": {
+      "message": "Try again later.",
+      "translation": "Riprova più tardi."
+    },
+    "jzYFVO": {
+      "message": "The provider rejected your credentials or quota. Check your key or billing, then save to reconnect.",
+      "translation": "Il fornitore ha rifiutato le credenziali o la quota. Controlla la chiave o la fatturazione, poi salva per riconnetterti."
+    },
+    "5Rf9e8": {
+      "message": "AI included. Bring your own AI anytime.",
+      "translation": "IA inclusa. Puoi usare una tua IA quando vuoi."
+    },
+    "EmLk7m": {
+      "message": "That card isn’t eligible for a free trial, so your trial was cancelled at $0. Choose a plan below to subscribe immediately.",
+      "translation": "Questa carta non può avere una prova gratuita, quindi la prova è stata annullata a 0 $. Scegli un piano qui sotto per abbonarti subito."
+    },
+    "nt3Dij": {
+      "message": "Too many attachment uploads. Wait a few minutes and try again.",
+      "translation": "Troppe richieste di caricamento degli allegati. Attendi qualche minuto e riprova."
+    },
+    "EUEQIc": {
+      "message": "The attachment upload is not valid.",
+      "translation": "Il caricamento dell'allegato non è valido."
+    },
+    "n66lDF": {
+      "message": "The attachment exceeds the size limit.",
+      "translation": "L'allegato supera il limite di dimensione."
+    },
+    "62778B": {
+      "message": "The attachment needs too many parts.",
+      "translation": "L'allegato ha bisogno di troppe parti."
+    },
+    "gYa8fg": {
+      "message": "The attachment part is not valid.",
+      "translation": "La parte dell'allegato non è valida."
+    },
+    "QGLkBw": {
+      "message": "The upload piece is too large.",
+      "translation": "Il pezzo caricato è troppo grande."
+    },
+    "SemrUQ": {
+      "message": "The upload piece is empty.",
+      "translation": "Il pezzo caricato è vuoto."
+    },
+    "yAq3JT": {
+      "message": "The upload session is not valid or has expired.",
+      "translation": "La sessione di caricamento non è valida o è scaduta."
+    },
+    "mjFUSy": {
+      "message": "The attachment upload could not be finished.",
+      "translation": "Non è stato possibile completare il caricamento dell'allegato."
+    },
+    "8ZIBgF": {
+      "message": "The attachment part receipt is not valid.",
+      "translation": "La ricevuta della parte dell'allegato non è valida."
+    },
+    "lPD6cs": {
+      "message": "The uploaded parts do not match the expected size.",
+      "translation": "Le parti caricate non corrispondono alla dimensione prevista."
+    },
+    "VrBkt2": {
+      "message": "This browser cannot verify the offline speech model.",
+      "translation": "Questo browser non può verificare il modello di dettatura non in linea."
+    },
+    "CUXJqZ": {
+      "message": "The offline speech model failed its integrity check.",
+      "translation": "Il controllo del modello di dettatura non in linea non è riuscito."
+    },
+    "iQzdIy": {
+      "message": "This browser cannot unpack the offline speech model.",
+      "translation": "Questo browser non può aprire il modello di dettatura non in linea."
+    },
+    "IvPN0D": {
+      "message": "The unpacked offline speech model exceeds the size limit.",
+      "translation": "Il modello di dettatura non in linea aperto supera il limite di dimensione."
+    },
+    "8m2U8m": {
+      "message": "The downloaded offline speech model exceeds the expected size.",
+      "translation": "Il modello di dettatura non in linea scaricato supera la dimensione prevista."
+    },
+    "tnEVCp": {
+      "message": "The offline speech model is not available.",
+      "translation": "Il modello di dettatura non in linea non è disponibile."
+    },
+    "oy2YmK": {
+      "message": "The offline speech model is unavailable on this device.",
+      "translation": "Il modello di dettatura non in linea non è disponibile su questo dispositivo."
+    },
+    "J_nKjC": {
+      "message": "Could not read the dictation setting. Check Voice settings and try again.",
+      "translation": "Impossibile leggere l’impostazione della dettatura. Controlla le impostazioni Voce e riprova."
+    },
+    "yCF9Tt": {
+      "message": "The offline speech model could not start. Check the model in Voice settings.",
+      "translation": "Impossibile avviare il modello vocale offline. Controlla il modello nelle impostazioni Voce."
+    },
+    "HcRpVT": {
+      "message": "The offline speech model does not support this language. Choose a supported language in Voice settings.",
+      "translation": "Il modello vocale offline non supporta questa lingua. Scegli una lingua supportata nelle impostazioni Voce."
+    },
+    "DUZ-Gp": {
+      "message": "Could not download the offline speech model. Check your connection and try again.",
+      "translation": "Impossibile scaricare il modello vocale offline. Controlla la connessione e riprova."
+    },
+    "cZthwO": {
+      "message": "A live call sends microphone audio to the voice provider. Start a live call?",
+      "translation": "Una chiamata in tempo reale invia l’audio del microfono al fornitore della voce. Avviare la chiamata?"
+    },
+    "BG_euU": {
+      "message": "Start live call",
+      "translation": "Avvia chiamata in tempo reale"
+    },
+    "vNsJti": {
+      "message": "Your card is not eligible for a free trial. The trial is on hold for manual review.",
+      "translation": "La tua carta non è valida per la prova gratuita. La prova è sospesa in attesa di una verifica manuale."
+    },
+    "9Pe6Nn": {
+      "message": "The attachment exceeds the {limit} limit.",
+      "translation": "L’allegato supera il limite di {limit}."
+    },
+    "3FpLjH": {
+      "message": "The open uploads limit has been reached. Finish or cancel other uploads and try again.",
+      "translation": "Hai raggiunto il limite per i caricamenti in corso. Completa o annulla gli altri invii, poi riprova."
     },
     "a2O3vI": {
       "message": "Jobs finished today",

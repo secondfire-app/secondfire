@@ -24,6 +24,7 @@ import {
   BROWSER_STILL_RUNNING_EXIT,
   browserCloseProgram,
   browserProfilePathForScreen,
+  clearStaleBrowserEgressCommand,
   configureBrowserEgressCommand,
   DEFAULT_DESKTOP_ENV,
   desktopControlCommand,
@@ -31,12 +32,14 @@ import {
   desktopUrl,
   desktopWorkCommand,
   ensureScreenCommand,
+  installBrowserEgressCommand,
   interactiveScreenCommand,
   MAX_DESKTOP_DISPLAY,
   managedDesktopCommand,
   quiesceBrowserProfilesCommand,
   releaseDesktopCommand,
   resetDesktopRuntimeCommand,
+  retireBrowserEgressCommand,
   screenDisplayArgv,
   screenPorts,
   shellQuote,
@@ -46,7 +49,8 @@ import {
   TERMINAL_MENU_COMMAND,
   terminalCommand,
 } from "./desktop-runtime.js";
-// These tests bring their own folder; the script that finds the real one has its own test.
+// SECONDFIRE: agent-desktop
+import { desktopFixture } from "./secondfire-desktop.test-support.js";
 import { DESKTOP_ROOT_SCRIPT } from "./secondfire-desktop-root.js"; // SECONDFIRE: agent-desktop
 
 const JOINED_COMMAND = `import os, time
@@ -204,6 +208,54 @@ describe("shared Linux desktop lifecycle", () => {
     expect(f.run(releaseDesktopCommand("a", undefined, env)).status).toBe(0);
     expect(existsSync(marker)).toBe(true);
     expect(f.release("a", "run:3").status).toBe(0);
+    expect(existsSync(marker)).toBe(false);
+  });
+
+  it("installs, fences, clears stale, and retires browser egress without a .slot file", () => {
+    const f = fixture();
+    const bin = path.join(f.root, "bin");
+    mkdirSync(bin, { recursive: true });
+    writeFileSync(path.join(bin, "rakazo-browser"), "#!/bin/sh\nexit 0\n");
+    chmodSync(path.join(bin, "rakazo-browser"), 0o755);
+    writeFileSync(
+      path.join(bin, "rakazo-browser-egress"),
+      `#!/bin/sh
+if [ "$1" = "--stop" ]; then
+  printf '%s %s\\n' "$2" "$3" >> ${shellQuote(path.join(f.root, "stopped.log"))}
+  exit 0
+fi
+printf 'run:2\\n4242\\ndata:application/x-ns-proxy-autoconfig;base64,QQ==\\ninst-2\\n' > "$1"
+`,
+    );
+    chmodSync(path.join(bin, "rakazo-browser-egress"), 0o755);
+    const withBin = (cmd: string) => `PATH=${shellQuote(bin)}:"$PATH"\n${cmd}`;
+
+    expect(f.run(withBin(installBrowserEgressCommand("a", "run:2", env))).status).toBe(0);
+    const marker = path.join(
+      f.root,
+      readdirSync(f.root).find((entry) => entry.startsWith("browser-egress-"))!,
+    );
+    expect(readFileSync(marker, "utf8")).toContain("run:2\n4242\n");
+
+    // Stale lease cannot overwrite, clear, or retire a newer marker.
+    expect(f.run(withBin(installBrowserEgressCommand("a", "run:1", env))).status).toBe(75);
+    expect(f.run(withBin(clearStaleBrowserEgressCommand("a", "run:1", env))).status).toBe(75);
+    expect(f.run(withBin(retireBrowserEgressCommand("a", "run:1", env))).status).toBe(75);
+    expect(existsSync(marker)).toBe(true);
+
+    // Matching lease leaves the live marker intact during screen setup.
+    expect(f.run(withBin(clearStaleBrowserEgressCommand("a", "run:2", env))).status).toBe(0);
+    expect(existsSync(marker)).toBe(true);
+
+    // A newer cloud lease clears the stale marker and stops its daemon.
+    expect(f.run(withBin(clearStaleBrowserEgressCommand("a", "other:3", env))).status).toBe(0);
+    expect(existsSync(marker)).toBe(false);
+    expect(readFileSync(path.join(f.root, "stopped.log"), "utf8")).toContain("4242 inst-2");
+
+    // Re-install and retire on matching lease.
+    expect(f.run(withBin(installBrowserEgressCommand("a", "run:2", env))).status).toBe(0);
+    expect(existsSync(marker)).toBe(true);
+    expect(f.run(withBin(retireBrowserEgressCommand("a", "run:2", env))).status).toBe(0);
     expect(existsSync(marker)).toBe(false);
   });
   it("keeps the viewer slot and only stops the browser when retiring a route", () => {
@@ -790,6 +842,8 @@ describe("shared Linux desktop lifecycle", () => {
     (imageMenu, managed) => {
       const root = mkdtempSync(path.join(tmpdir(), "desktop-menu-test-"));
       roots.push(root);
+      // SECONDFIRE: agent-desktop
+      const { runtime, relocate } = desktopFixture(root);
       if (imageMenu !== "missing") {
         writeFileSync(
           path.join(root, "image-menu"),
@@ -805,16 +859,14 @@ describe("shared Linux desktop lifecycle", () => {
           { mode: imageMenu === "readable" ? 0o644 : 0 },
         );
       }
-      const script = (
+      // SECONDFIRE: agent-desktop
+      const script = relocate(
         managed
           ? managedDesktopCommand("bot", "run:1", env, "token")
-          : ensureScreenCommand(0, "bot", "token", env)
-      )
+          : ensureScreenCommand(0, "bot", "token", env),
+      ) // SECONDFIRE: agent-desktop
         .replaceAll("/etc/rakazo/fluxbox/menu", path.join(root, "image-menu"))
         .replaceAll("/tmp/fluxbox-home-", path.join(root, "flux-"))
-        // SECONDFIRE: agent-desktop
-        .replaceAll(DESKTOP_ROOT_SCRIPT, "")
-        .replaceAll("/tmp/secondfire-desktop", root)
         .replaceAll("/usr/share/novnc", root);
       const result = spawnSync(
         "bash",
@@ -828,7 +880,7 @@ describe("shared Linux desktop lifecycle", () => {
         { encoding: "utf8", timeout: 5000 },
       );
       expect(result.status, result.stderr).toBe(0);
-      const launcher = path.join(root, "browser-launch-20");
+      const launcher = path.join(runtime, "browser-launch-20"); // SECONDFIRE: agent-desktop
       expect(readFileSync(path.join(root, "flux-20/.fluxbox/menu"), "utf8")).toBe(
         imageMenu === "readable"
           ? [
@@ -1404,7 +1456,6 @@ describe("shared Linux desktop lifecycle", () => {
       chmodSync(path.join(bin, "rakazo-browser"), 0o755);
       const command = ensureScreenCommand(0, "bot", "token", screenEnv)
         // SECONDFIRE: agent-desktop
-        .replaceAll(DESKTOP_ROOT_SCRIPT, "")
         .replaceAll("/tmp/secondfire-desktop", path.join(root, "runtime"))
         .replaceAll("/usr/share/novnc", root);
       const cdpChecked = command.indexOf("\nfi\n", command.indexOf("CDP not ready")) + 4;
@@ -1539,7 +1590,8 @@ describe("shared Linux desktop lifecycle", () => {
     roots.push(root);
     const bin = path.join(root, "bin");
     const libexec = path.join(root, "libexec");
-    const runtime = path.join(root, "rt");
+    // SECONDFIRE: agent-desktop
+    const { runtime, relocate: atDesktop } = desktopFixture(root);
     const recordBin = path.join(root, "record-bin");
     const browserLog = path.join(root, "browser-log");
     const portalLog = path.join(root, "portal-log");
@@ -1548,7 +1600,7 @@ describe("shared Linux desktop lifecycle", () => {
     const dbusSendLog = path.join(root, "dbus-send-log");
     const pidLog = path.join(root, "pid-log");
     const recorderLog = path.join(root, "recorder-log");
-    mkdirSync(runtime);
+    // SECONDFIRE: agent-desktop
     const gateway = net.createServer();
     await new Promise<void>((resolve) => gateway.listen(0, "127.0.0.1", resolve));
     const gatewayAddress = gateway.address();
@@ -1767,11 +1819,9 @@ describe("shared Linux desktop lifecycle", () => {
     };
     delete runEnv.DBUS_SESSION_BUS_ADDRESS;
     const relocate = (script: string) =>
-      script
+      // SECONDFIRE: agent-desktop
+      atDesktop(script)
         .replaceAll("/usr/libexec", libexec)
-        // SECONDFIRE: agent-desktop
-        .replaceAll(DESKTOP_ROOT_SCRIPT, "")
-        .replaceAll("/tmp/secondfire-desktop", runtime)
         .replaceAll("/usr/share/novnc", root)
         .replaceAll("/tmp/fluxbox-home-", path.join(root, "flux-"));
     const run = (script: string, displayUp: boolean) =>

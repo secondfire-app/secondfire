@@ -1,6 +1,6 @@
-import { randomBytes } from "node:crypto";
 import type { PairedPhoneSession } from "@secondfire/contracts";
 import { MAX_PAIRED_DEVICE_NAME_LENGTH, PHONE_PAIRING_CODE_PATTERN } from "@secondfire/contracts";
+import { mintToken } from "@secondfire/core/node/opaque-token";
 import type { PrismaClient } from "@secondfire/db";
 import type { BetterAuthPlugin } from "better-auth";
 import { APIError, createAuthEndpoint, sessionMiddleware } from "better-auth/api";
@@ -108,7 +108,7 @@ export function phonePairing(
               code: "PAIRED_PHONE_CANNOT_PAIR",
             });
           }
-          const code = randomBytes(32).toString("base64url");
+          const code = mintToken();
           const now = Date.now();
           const expiresAt = new Date(now + PHONE_PAIRING_CODE_TTL_MS);
           const payload: StoredPairingPayload = {

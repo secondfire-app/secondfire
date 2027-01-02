@@ -8,6 +8,7 @@ import type {
   DecisionProvider,
 } from "@secondfire/adapter-kit";
 import { DecisionProviderError } from "@secondfire/adapter-kit";
+import { deadlineSignal } from "@secondfire/core";
 import {
   autoReviewMinConfidence,
   autoReviewTimeoutMs,
@@ -78,10 +79,7 @@ export class DecisionAutoReviewProvider implements AutoReviewProvider {
         },
         {
           ...context,
-          signal: AbortSignal.any([
-            context.signal,
-            AbortSignal.timeout(this.options.timeoutMs ?? autoReviewTimeoutMs()),
-          ]),
+          signal: deadlineSignal(this.options.timeoutMs ?? autoReviewTimeoutMs(), context.signal),
         },
       );
       const answer = result.answers.decision;

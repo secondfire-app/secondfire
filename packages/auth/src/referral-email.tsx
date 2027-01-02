@@ -1,9 +1,9 @@
 /** @jsxRuntime automatic */
 import type { TransactionalEmail } from "@secondfire/adapter-kit";
 import { INVITED_TRIAL_WEEKS } from "@secondfire/contracts";
-import { Link, Text } from "react-email";
 import { emailText, greeting, linkStyle, message } from "./email.js";
 import { emailCopy } from "./email-copy/deployment-copy.js";
+import { Link, Text } from "./email-elements.js";
 
 export function referralEmail(
   user: { email: string; name: string },

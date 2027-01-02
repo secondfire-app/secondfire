@@ -1,7 +1,7 @@
-import { timingSafeEqual } from "node:crypto";
 import { sandboxKindCapabilities } from "@secondfire/adapters";
 import { LOCAL_COMPUTER_HOST_PATH, LOCAL_SETTINGS_TOKEN_HEADER } from "@secondfire/contracts";
 import { LOCAL_SIGNUP_COOKIE, localSignupKey } from "@secondfire/core/node/local-signup";
+import { secretEquals } from "@secondfire/core/node/secret-equals";
 import type { PrismaClient } from "@secondfire/db";
 import { runAsSystem } from "@secondfire/db";
 import { bestEffort } from "@secondfire/logging";
@@ -13,13 +13,7 @@ export function validLocalSettingsToken(
   expected: string | undefined,
   supplied: string | undefined,
 ): boolean {
-  return Boolean(
-    expected &&
-      supplied &&
-      /^[a-f0-9]{64}$/.test(expected) &&
-      /^[a-f0-9]{64}$/.test(supplied) &&
-      timingSafeEqual(Buffer.from(expected), Buffer.from(supplied)),
-  );
+  return Boolean(expected && /^[a-f0-9]{64}$/.test(expected) && secretEquals(supplied, expected));
 }
 
 /** Accepts a signup only from the desktop app's own window, the one place its cookie is set. */

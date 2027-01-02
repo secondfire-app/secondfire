@@ -182,6 +182,27 @@ it.each([false, true])(
   },
 );
 
+// SECONDFIRE: local-voice
+it("keeps the chosen voice output while the on-device engine owns input", async () => {
+  const fakes = {
+    ...deps({ deviceVoice: false, dictation: true, status: { ready: true, transcribe: true } }),
+    autoLanguage: true,
+    offlineDictation: true,
+    dictationAvailable: async () => {
+      throw new Error("The system recognizer must not be probed");
+    },
+  };
+  await expect(resolveVoiceCallPlan(fakes)).resolves.toEqual({
+    // SECONDFIRE: local-voice
+    kind: "provider",
+    transcribe: false,
+  });
+  await expect(
+    // SECONDFIRE: local-voice
+    resolveVoiceCallPlan({ ...fakes, loadDeviceVoiceEnabled: async () => true }),
+  ).resolves.toEqual({ kind: "device", transcribe: false });
+});
+
 describe("probeProviderTranscribe", () => {
   it("is true only when the provider is ready to transcribe", async () => {
     const loadVoiceStatus = vi.fn(async () => ({ ready: true, transcribe: true }));

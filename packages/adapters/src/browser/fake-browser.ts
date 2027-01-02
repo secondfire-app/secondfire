@@ -11,6 +11,7 @@ import type {
   BrowserSnapshotResult,
   ComputerRef,
 } from "@secondfire/adapter-kit";
+import { errorMessage } from "@secondfire/core";
 import { fetchSafeWebText } from "../web/web-ssrf.js";
 import { PageBrowserSessionStore, pageBrowserSessionKey } from "./page-browser-session.js";
 
@@ -87,7 +88,7 @@ export class FakeBrowserProvider implements BrowserProvider {
         url,
         title: "",
         fallback: "computer_act",
-        error: error instanceof Error ? error.message : String(error),
+        error: errorMessage(error),
       };
     }
   }

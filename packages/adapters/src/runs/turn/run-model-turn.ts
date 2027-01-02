@@ -260,6 +260,7 @@ function modelTurnRequest(
   const { computerInstruction, workspaceInstruction } = turn.computerInstructions;
   const {
     agentSkillsLine,
+    secondfireSkillAvailable,
     botDirectory,
     hasHistoricalContext,
     pluginLine,
@@ -435,6 +436,7 @@ function modelTurnRequest(
       botDirectory,
       pluginLine,
       agentSkillsLine,
+      secondfireSkillAvailable,
       taughtSkillsLine,
       replyGuidance: runReplyGuidance(run.trigger, replyMode),
       // These runs get a narrow tool set, so guidance names only the tools they have.
@@ -663,6 +665,7 @@ function modelTurnRequest(
           messageId: currentTurnMessage?.id,
           hasImages: Boolean(currentTurnImages?.length),
           computerAvailable: turn.computer.computerAvailable,
+          computerKind: turn.computer.computerKind,
           resumeAnswerReplyContexts,
           callTurns, // SECONDFIRE: call-answer
         },

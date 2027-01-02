@@ -2,7 +2,12 @@ import { createORPCClient } from "@orpc/client";
 import { RPCLink } from "@orpc/client/fetch";
 import type { ContractRouterClient } from "@orpc/contract";
 import type { AppContract, ProductEvent } from "@secondfire/contracts";
-import { displayIdentityEvent, displayIdentityResult, spaceRequestHeaders } from "@secondfire/core";
+import {
+  createListeners,
+  displayIdentityEvent,
+  displayIdentityResult,
+  spaceRequestHeaders,
+} from "@secondfire/core";
 import { identityLabels } from "@secondfire/i18n/identity-display";
 import { clientCorrelationHeaders, responseCorrelation } from "@secondfire/logging/monitoring";
 import { bindWindowSpace, windowSpace } from "../../secondfire-look/window-space"; // SECONDFIRE: look
@@ -73,14 +78,11 @@ export function withSpaceHeaders(
   return spaceRequestHeaders(new Headers(init), spaceId, expectedUserId);
 }
 
-const responseListeners = new Set<(response: Response) => void>();
+const responseListeners = createListeners<Response>();
 
 /** Every API reply, for the build handshake; RPC callers still get their own result. */
 export function onRpcResponse(listener: (response: Response) => void): () => void {
-  responseListeners.add(listener);
-  return () => {
-    responseListeners.delete(listener);
-  };
+  return responseListeners.subscribe(listener);
 }
 
 const link = new RPCLink<RpcClientContext>({
@@ -116,7 +118,7 @@ const link = new RPCLink<RpcClientContext>({
       if (selection === spaceId || (selection === null && path.join("/") === "spaces/list"))
         void leaveUnavailableSpace(spaceId, selection);
     }
-    for (const listener of responseListeners) listener(response);
+    responseListeners.emit(response);
     return response;
   },
 });

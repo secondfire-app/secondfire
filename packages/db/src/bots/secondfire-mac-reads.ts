@@ -74,7 +74,7 @@ export async function macReadAllowed(
   return Boolean(once) || (await macReadConsent(store, runId)) === "given";
 }
 
-/** Ends every yes of a person, or for a bot. The next read asks again. */
+/** Revoke read permission for the person or bot. */
 async function endMacReads(
   tx: Sql,
   owner: { userId: string; spaceId?: string } | { botId: string },

@@ -5,6 +5,8 @@ import { APP_LOCALE_LABELS, avatarDesignerRequest } from "@secondfire/core";
 import { appIconLabel } from "@secondfire/i18n/app-icon";
 import { avatarRequestText } from "@secondfire/i18n/avatar-label";
 import { serverAdminCopy } from "@secondfire/i18n/server-admin";
+import { isUiThemeId } from "@secondfire/ui-tokens";
+import { defaultCustomTheme } from "@secondfire/ui-tokens/custom-theme";
 import * as Clipboard from "expo-clipboard";
 import * as Notifications from "expo-notifications";
 import { useFocusEffect, useIsFocused, useNavigation, useRouter } from "expo-router";
@@ -21,6 +23,7 @@ import {
   SettingsSwitch,
 } from "../../components/settings/settings-group";
 import { SettingsScreen } from "../../components/settings/settings-screen";
+import { ThemePicker } from "../../components/settings/theme-picker";
 import { currentApiBase, selectedSpaceId, subscribeSpaceSelection } from "../../lib/api/api";
 import type { MobileMe } from "../../lib/api/mobile-types";
 import { useLiveStream } from "../../lib/api/roster-signals";
@@ -28,6 +31,12 @@ import { loadSessionToken } from "../../lib/api/session";
 import { errorText } from "../../lib/api/user-error";
 import { appIconRead } from "../../lib/appearance/app-icon";
 import { getCachedAppearancePreference } from "../../lib/appearance/appearance"; // SECONDFIRE: brand
+import {
+  getCachedThemePreference,
+  hasSavedCustomTheme,
+  setCustomTheme,
+  setThemePreference,
+} from "../../lib/appearance/ui-theme";
 import { readComposerDraft, writeComposerDraft } from "../../lib/composer/composer-draft";
 import {
   setComposerEnterToSendPreference,
@@ -143,6 +152,7 @@ export default function General() {
   const { data: appIcon } = useScreenQuery(appIconRead, { enabled: showAppIconPicker });
   const appearance = getCachedAppearancePreference();
   const saveTheme = useSaveTheme(); // SECONDFIRE: brand
+  const theme = getCachedThemePreference();
   const enterToSend = useComposerHardwareEnterPreference();
   const chatSaveDisabled = loadingAccount || chatSave.pending;
   const deviceStreamReplies = useSyncExternalStore(
@@ -317,6 +327,23 @@ export default function General() {
           </View>
         </SettingsGroup>
       ) : null}
+      {/* SECONDFIRE: flames */}
+      <SettingsGroup>
+        <View style={{ paddingHorizontal: 16, paddingVertical: 4 }}>
+          <ThemePicker
+            label={t`Theme`}
+            value={theme}
+            onChange={(next) => void setThemePreference(next)}
+            onCustom={() => {
+              if (!hasSavedCustomTheme() && isUiThemeId(theme)) {
+                void setCustomTheme(defaultCustomTheme(theme));
+              }
+              void setThemePreference("custom");
+              router.push("/appearance/custom-theme");
+            }}
+          />
+        </View>
+      </SettingsGroup>
 
       {admin ? (
         <SettingsGroup>

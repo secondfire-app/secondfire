@@ -10,10 +10,12 @@ import { messagingSendJob, messagingSendJobKey, RetryJobLaterError } from "@seco
 import type { DatabaseOutage, Prisma, PrismaClient, ThreadEvents } from "@secondfire/db";
 import {
   accountDeactivated,
+  advisoryLock,
   crossSpaceCommunicationAllowed,
   databaseCapacityBackoffMs,
   databaseOutage,
   isDatabaseUnavailable,
+  messagingOutboundLock,
   runAsSystem,
   spacePaused,
 } from "@secondfire/db";
@@ -29,6 +31,7 @@ import {
 } from "./messaging-delivery-status.js";
 import { attachmentLoader, fileArtifactId } from "./outbound-files.js";
 import { protectedOutboundSource } from "./secondfire-outbound-source.js"; // SECONDFIRE: data-levels
+import { businessQueueHoldsFile } from "./team-chat/secondfire-business-files.js"; // SECONDFIRE: business-files
 
 /**
  * Margin under vendor consecutive-outbound caps (sendblue enforces one hard):
@@ -407,9 +410,7 @@ export class MessagingOutboundQueue {
           await this.retryLater(row, claimedAt, failure?.retryAfterMs ?? null, own, outcome.error);
           return;
         }
-        getLogger().warn("messaging outbound failed", {
-          reason: outcome.error instanceof Error ? outcome.error.message : String(outcome.error),
-        });
+        getLogger().warn("messaging outbound failed", { error: outcome.error });
         await this.settle(row, claimedAt, { kind: "failed" }, outcome.attachmentName);
         continue;
       }
@@ -578,7 +579,9 @@ export class MessagingOutboundQueue {
       await this.deps.jobs.cancelIn(tx, messagingSendJobKey(row.id));
       if (
         outcome.kind === "failed" &&
-        (attachmentName || (row.kind === "team" && fileArtifactId(row.idempotencyKey)))
+        (attachmentName || (row.kind === "team" && fileArtifactId(row.idempotencyKey))) &&
+        // A Business file that never left does not get a notice in the contact's chat.
+        !(row.threadId && businessQueueHoldsFile(row.threadId)) // SECONDFIRE: business-files
       ) {
         // The reply's text went out on its own rows; say the file did not follow instead of
         // dropping it silently. Keyed so it is recorded once, and given the file's place so the
@@ -788,6 +791,7 @@ export class MessagingOutboundQueue {
     if (!row.threadId) return { kind: "failed" };
     const provider = providerOfThreadId(row.threadId);
     const file = fileArtifactId(row.idempotencyKey) !== null;
+    if (file && businessQueueHoldsFile(row.threadId)) return { kind: "failed" }; // SECONDFIRE: business-files
     const group = row.kind === "group" || row.kind === "intro";
     const source =
       row.sourceMessageId && (group || file)
@@ -922,9 +926,8 @@ export class MessagingOutboundQueue {
 }
 
 /**
- * Every writer and sender of one conversation serializes here: on the person's messaging
- * identity or the group's channel row, which the previous release locks too, and on an advisory
- * lock for threads with no such row (team chat). Always in that order.
+ * Every writer and sender of one conversation serializes here: on the messaging identity or
+ * channel row, and on an advisory lock for threads with no such row (team chat), in that order.
  */
 export async function lockLane(tx: Prisma.TransactionClient, lane: OutboundLane): Promise<Date> {
   if (lane.identityId === null)
@@ -932,9 +935,8 @@ export async function lockLane(tx: Prisma.TransactionClient, lane: OutboundLane)
   else
     await tx.$queryRaw`SELECT id FROM messaging_identities WHERE id = ${lane.identityId} FOR UPDATE`;
   // Stop receipts must use the same clock as inbound arrivals, even across different hosts.
-  const [{ now }] = await tx.$queryRaw<[{ now: Date }]>`SELECT clock_timestamp() AS "now"
-    FROM pg_advisory_xact_lock(hashtextextended(${`messaging_outbound:${laneKey(lane)}`}, 0))`;
-  return now;
+  await advisoryLock(tx, messagingOutboundLock(laneKey(lane)));
+  return (await tx.$queryRaw<[{ now: Date }]>`SELECT clock_timestamp() AS "now"`)[0].now;
 }
 
 function laneKey(lane: OutboundLane): string {

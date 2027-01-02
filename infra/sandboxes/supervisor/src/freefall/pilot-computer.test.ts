@@ -729,7 +729,7 @@ describe("a server and a supervisor of different versions", () => {
     expect(beside()).toEqual([]);
     const reply = await ask("bot-1", "bot-1", start);
     const { id } = beside()[0]!;
-    const knows = ["sign-ins", "files", "person", "slow", "wrong", "passage"];
+    const knows = ["sign-ins", "files", "person", "slow", "wrong", "passage", "cut"];
     expect(reply).toEqual({
       ok: true,
       computer: { id, botId: "pilot-bot-1", boot: `${id}-start`, knows },

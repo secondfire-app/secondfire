@@ -1,8 +1,9 @@
-import { createHmac, timingSafeEqual } from "node:crypto";
 import { createSocket } from "node:dgram";
 import { lookup } from "node:dns/promises";
 import { networkInterfaces } from "node:os";
-import { isTimeoutError } from "@secondfire/core";
+import { cancelResponseBody, isTimeoutError } from "@secondfire/core";
+import { secretEquals } from "@secondfire/core/node/secret-equals";
+import { deriveKey } from "@secondfire/core/node/signed-token";
 import { getLogger } from "@secondfire/logging";
 import { z } from "zod";
 import type { HostComputerRequest } from "../../computers/host/host-computer-protocol.js";
@@ -34,15 +35,11 @@ export class UserDeviceOfflineError extends Error {
 
 /** API and worker share ENCRYPTION_KEY; forwarding uses a key derived from it for this purpose only. */
 export function userDeviceForwardSecret(encryptionKey: string): string {
-  return createHmac("sha256", encryptionKey).update("rakazo:user-device-forward:v1").digest("hex");
+  return deriveKey(encryptionKey, "rakazo:user-device-forward:v1").toString("hex");
 }
 
 export function validUserDeviceForwardSecret(expected: string, header: string | null | undefined) {
-  const supplied = /^Bearer (.+)$/.exec(header ?? "")?.[1];
-  if (!supplied) return false;
-  const a = Buffer.from(expected);
-  const b = Buffer.from(supplied);
-  return a.length === b.length && timingSafeEqual(a, b);
+  return secretEquals(/^Bearer (.+)$/.exec(header ?? "")?.[1], expected);
 }
 
 /** The local address this host sends from to reach `host`. A UDP connect only picks the route; nothing is sent. */
@@ -173,7 +170,7 @@ export class DesktopDeviceForwarder {
       throw new Error(FORWARD_FAILED_MESSAGE, { cause: error });
     }
     if (!response.ok || !response.body) {
-      await response.body?.cancel();
+      cancelResponseBody(response);
       if (response.status === 409) throw new UserDeviceOfflineError();
       getLogger().warn("user device request forward failed", {
         "device.id": route.deviceId,
@@ -209,7 +206,7 @@ export class DesktopDeviceForwarder {
             ...(reason ? { revokeReason: reason } : {}),
             durationMs: Math.round(performance.now() - started),
           });
-        await response.body?.cancel();
+        cancelResponseBody(response);
       })
       .catch((error) =>
         getLogger().warn("user device disconnect forward failed", {

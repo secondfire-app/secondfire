@@ -395,6 +395,17 @@ describe("resolveDuplicateEffectGate", () => {
       resolveDuplicateEffectGate({ status: "uncertain", result }, "destination.write"),
     ).toEqual({ action: "return", result });
   });
+
+  // SECONDFIRE: freefall-engine
+  it.each(["completed", "uncertain"])(
+    "leaves out what Freefall's model said in a %s job of an earlier version",
+    (status) => {
+      const result = { ok: true, done: ["opened the order"], page: { text: "Order 12" } };
+      const old = { status, result: { ...result, said: "Shall I send the note?" } };
+      expect(resolveDuplicateEffectGate(old, "pilot_work")).toEqual({ action: "return", result });
+      expect(resolveDuplicateEffectGate(old, "send_email")).toMatchObject({ result: old.result });
+    },
+  );
 });
 
 describe("uncertainEffectResult", () => {

@@ -14,7 +14,6 @@
     --font-weight-normal: 400;
     --font-weight-medium: 530;
     --font-weight-semibold: 590;
-    --radius: 10px;
     --look-radius-tile: 15px;
     --look-radius-menu: 14px;
     --look-radius-sheet: 12px;
@@ -62,7 +61,11 @@
     --look-tracking-bar-name: -0.014em;
   }
 
-  html[data-look="new"][data-theme="dark"] {
+  html[data-look="new"]:not([data-ui-theme])[data-theme] {
+    --radius: 10px;
+  }
+
+  html[data-look="new"]:not([data-ui-theme])[data-theme="dark"] {
     --look-frame: #0e0e10;
     --look-page: #18181b;
     --look-tile: #212124;
@@ -137,7 +140,7 @@
     --scrollbar: rgba(255, 255, 255, 0.15);
   }
 
-  html[data-look="new"][data-theme="light"] {
+  html[data-look="new"]:not([data-ui-theme])[data-theme="light"] {
     --look-frame: #e9e9ec;
     --look-page: #f6f6f7;
     --look-tile: #ffffff;
@@ -210,5 +213,47 @@
     --working-dot: #1f7a48;
     --overlay: rgba(24, 24, 34, 0.32);
     --scrollbar: rgba(24, 24, 34, 0.18);
+  }
+
+  html[data-look="new"][data-ui-theme] {
+    --look-frame: var(--sidebar);
+    --look-page: var(--background);
+    --look-tile: var(--card);
+    --look-tile-top: var(--dialog);
+    --look-raised: var(--muted);
+    --look-raised-strong: var(--secondary);
+    --look-field: var(--background);
+    --look-line: var(--border);
+    --look-line-soft: color-mix(in srgb, var(--foreground) 8%, transparent);
+    --look-line-strong: var(--input);
+    --look-bar-fill: color-mix(in srgb, var(--foreground) 18%, var(--card));
+    --look-sheen: color-mix(in srgb, var(--foreground) 6%, transparent);
+    --look-text: var(--foreground);
+    --look-text-soft: var(--muted-foreground);
+    --look-text-faint: var(--faint-foreground);
+    --look-decide: var(--primary);
+    --look-decide-hover: var(--primary-hover);
+    --look-decide-text: var(--primary-foreground);
+    --look-needs-you: var(--warning);
+    --look-needs-you-dot: var(--warning);
+    --look-needs-you-edge: color-mix(in srgb, var(--warning) 45%, transparent);
+    --look-needs-you-wash: var(--background);
+    --look-needs-you-glow: color-mix(in srgb, var(--warning) 12%, var(--background));
+    --look-needs-you-fill: color-mix(in srgb, var(--warning) 15%, var(--background));
+    --look-remove: var(--destructive);
+    --look-remove-fill: color-mix(in srgb, var(--destructive) 15%, transparent);
+    --look-remove-edge: color-mix(in srgb, var(--destructive) 40%, transparent);
+    --look-done: var(--success);
+    --look-neutral: var(--muted-foreground);
+    --look-hatch: color-mix(in srgb, var(--foreground) 3%, transparent);
+    --look-bubble: var(--chat-user);
+    --look-scrim: var(--overlay);
+    --look-shadow: 0 24px 70px color-mix(in srgb, var(--foreground) 25%, transparent);
+    --look-focus: var(--ring);
+  }
+
+  html[data-look="new"][data-ui-theme]:not([data-ui-theme="custom"])[data-theme="light"] {
+    --look-frame-heading: color-mix(in srgb, var(--foreground) 75%, transparent);
+    --look-frame-request: color-mix(in srgb, var(--warning) 55%, var(--foreground));
   }
 }

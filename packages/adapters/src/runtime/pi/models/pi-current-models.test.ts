@@ -6,9 +6,18 @@ import { listPiCatalog } from "./pi-models.js";
 
 describe("current model compatibility", () => {
   it.each([
-    ["openai", "openai-responses", 1_050_000],
-    ["openai-codex", "openai-codex-responses", 272_000],
-  ] as const)("offers GPT-6.3 Astra through %s", (provider, api, contextWindow) => {
+    // SECONDFIRE: model-catalog
+    // Pi records the 272,000 long-context threshold as the window. The catalog
+    // correction publishes OpenAI's 1,050,000 window, and Codex drops "minimal".
+    ["openai", "openai-responses", 1_050_000, ["low", "medium", "high", "xhigh", "max"]],
+    [
+      "openai-codex",
+      "openai-codex-responses",
+      272_000,
+      // SECONDFIRE: model-catalog
+      ["low", "medium", "high", "xhigh", "max"],
+    ],
+  ] as const)("offers GPT-6.3 Astra through %s", (provider, api, contextWindow, thinkingLevels) => {
     const id = "gpt-6.3-astra";
     const entries = listPiCatalog().filter(
       (entry) => entry.provider === provider && entry.id === id,
@@ -16,7 +25,7 @@ describe("current model compatibility", () => {
     expect(entries).toHaveLength(1);
     expect(entries[0]).toMatchObject({
       images: true,
-      thinkingLevels: ["low", "medium", "high", "xhigh", "max"],
+      thinkingLevels,
       recommended: false,
     });
     const models = modelsForRequest({ model: { provider, id } }, provider);
@@ -136,7 +145,7 @@ describe("current model compatibility", () => {
       "gemini-helium",
       "Gemini Helium",
       "google-generative-ai",
-      ["minimal", "low", "medium", "high"],
+      ["minimal", "low", "medium", "high", "xhigh"],
       65_536,
       { input: 1.5, output: 7.5, cacheRead: 0.075, cacheWrite: 0 },
     ],
@@ -145,7 +154,7 @@ describe("current model compatibility", () => {
       "gemini-helium",
       "Gemini Helium",
       "google-vertex",
-      ["minimal", "low", "medium", "high"],
+      ["minimal", "low", "medium", "high", "xhigh"],
       65_536,
       { input: 1.5, output: 7.5, cacheRead: 0.075, cacheWrite: 0 },
     ],
