@@ -71,6 +71,19 @@ function matchesTurn(saved: NonNullable<ReturnType<typeof savedSend>>, turn: Arg
   return stableJsonValue({ ...saved.args, to, subject, body }) === value;
 }
 
+/** Tell the bot which parts of its proposal differ from the approved version, without
+ * copying the recipient, the owner's words or any file into the result. */
+export function reportMailEdits(request: unknown, result: unknown) {
+  if (!isRecord(result) || "error" in result || result.isError) return result;
+  const saved = savedSend(request);
+  if (!saved?.original) return result;
+  const { args, original } = saved;
+  const fields = ["to", "subject", "body"].filter(
+    (field) => stableJsonValue(original[field]) !== stableJsonValue(args[field]),
+  );
+  return fields.length ? { ...result, emailFieldsChangedByUser: fields } : result;
+}
+
 // Other connectors restore the old arguments on replay. A changed Gmail message needs a new card.
 export async function retireChangedSend(
   ctx: RunContext,

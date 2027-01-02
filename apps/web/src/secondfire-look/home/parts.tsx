@@ -47,7 +47,7 @@ export function BotFace({
   size,
   activity,
 }: {
-  bot: Bot | undefined;
+  bot: Pick<Bot, "id" | "color" | "avatarSet" | "isPrimary" | "status"> | undefined;
   size: number;
   activity?: "working" | "waiting" | "finished";
 }) {

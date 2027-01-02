@@ -1,8 +1,11 @@
 import { Trans } from "@lingui/react/macro";
 import type { DashboardCardItem } from "@secondfire/contracts";
+import { homeSendTarget } from "@secondfire/core/secondfire-home";
 import { BotAvatar, Button, Spinner } from "@secondfire/ui-web";
 import { Portraits } from "@secondfire/ui-web/secondfire-avatar";
 import { Suspense, useContext } from "react";
+import type { AskCardProps } from "../components/messages/AskCard";
+import { AskCard } from "../components/messages/AskCard";
 import { RequestFace, ReviewFiles } from "./look-parts";
 
 /** An expired link must never turn into a different decision, even on a narrow screen. */
@@ -59,10 +62,13 @@ export function QueueFace({
   );
 }
 
-export function QueueFiles({ card }: { card: DashboardCardItem }) {
-  return useContext(Portraits) && card.canAnswer && card.status === "pending" ? (
-    <Suspense fallback={null}>
-      <ReviewFiles card={card} />
+export function QueueAsk({ card, ...props }: AskCardProps & { card: DashboardCardItem }) {
+  // An editable fallback would lose its draft when the attachment tools arrive.
+  return useContext(Portraits) && homeSendTarget(card) ? (
+    <Suspense fallback={<Spinner />}>
+      <ReviewFiles card={card}>{(review) => <AskCard {...props} review={review} />}</ReviewFiles>
     </Suspense>
-  ) : null;
+  ) : (
+    <AskCard {...props} />
+  );
 }

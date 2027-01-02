@@ -14,6 +14,7 @@ import { lazyComponent } from "../../lib/platform/preload-recovery";
 import { useLab } from "../../lib/use-lab";
 import { ChatList } from "../chats/chat-list";
 import { chatListReplacesSidebar } from "../chats/replaces-sidebar";
+import { useCompanyRequests } from "../company/use-company-requests";
 import { cardsQuery, rosterQuery, useLookQueries, useWindowSpaceId } from "../look-reads";
 import { watchLookMotion } from "../motion";
 import { CreditsNotice } from "./credits-notice";
@@ -42,8 +43,10 @@ export function LookFrame() {
   const roster = rosterRead.data;
   const cardPage = useLab("dashboard");
   const cards = useQuery({ ...cardsQuery(queries), enabled: cardPage });
+  const company = useCompanyRequests(queries, cardPage, rosterRead.isError ? undefined : roster);
   const showCount =
     section !== "home" && cardPage && !cards.isError && roster && !rosterRead.isError;
+  const local = showCount && cards.data ? needsYou(cards.data) : null;
   useEffect(() => {
     // The chats apply the account their own first read brings.
     if (me && !chats) applyAccountCapabilities(me);
@@ -59,7 +62,7 @@ export function LookFrame() {
         spaces={spaces}
         currentSpaceId={currentSpaceId}
         canCreateSpace={me !== undefined && !me.webAliasRestricted}
-        waiting={showCount && cards.data ? needsYou(cards.data) : null}
+        waiting={local ? local.count + company.links.length : 0}
       />
       <SectionBar section={section} person={user ?? {}} />
       <ChatList />

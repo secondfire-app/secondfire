@@ -5,6 +5,7 @@ import { ClientError } from "@secondfire/core";
 import {
   createOrganizationWithDefaultSpace,
   lockWorkspaceSetup,
+  personalOrganizationSlug, // SECONDFIRE: look
   spaceCreationOptions,
 } from "../account/bootstrap-user.js";
 import { GUEST_ROLE, isOwnerRole, LIVE_ORGANIZATION as LIVE } from "../billing/billing.js";
@@ -99,6 +100,7 @@ export async function listMemberOrganizations(
       select: {
         id: true,
         name: true,
+        slug: true, // SECONDFIRE: look
         ...organizationPolicySelect,
         spaces: { where: { isDefault: true }, select: { id: true }, take: 1 },
         members: { where: { userId: actor.userId }, select: { role: true }, take: 1 },
@@ -146,6 +148,10 @@ export async function listMemberOrganizations(
       return {
         id: organization.id,
         name: organization.name,
+        // SECONDFIRE: look
+        ...(role === "owner" && organization.slug === personalOrganizationSlug(actor.userId)
+          ? { fromSignup: true }
+          : {}),
         // Another member's default Space is not theirs: they land in their own.
         defaultSpaceId:
           landing.find((membership) => membership.spaceId === defaultSpaceId)?.spaceId ??

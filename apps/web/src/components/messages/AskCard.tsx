@@ -202,6 +202,7 @@ function approvalActionLabel(
 export type AskCardProps = {
   block: AskBlock;
   chatMessage?: ThreadMessage; // SECONDFIRE: look
+  review?: { files: React.ReactNode; marked: boolean }; // SECONDFIRE: look
   canAnswer: boolean;
   answerIsSeparate?: boolean;
   canDismiss: boolean;
@@ -241,6 +242,7 @@ export function AskCard(props: AskCardProps) {
 function PromptAskCard({
   block: rawBlock, // SECONDFIRE: freefall-engine
   chatMessage, // SECONDFIRE: look
+  review, // SECONDFIRE: look
   canAnswer,
   answerIsSeparate,
   onAnswer,
@@ -260,7 +262,9 @@ function PromptAskCard({
     () => block.instructionUpdate?.after ?? "",
   );
   // SECONDFIRE: reversing-marks
-  const marked = markdownAskHasMarks(freefallPreview(rawBlock)) || hasReversingMarks(answer);
+  // SECONDFIRE: look
+  const marked =
+    review?.marked || markdownAskHasMarks(freefallPreview(rawBlock)) || hasReversingMarks(answer);
   // A warned card hides none of its text behind a button.
   // SECONDFIRE: reversing-marks
   const email = block.emailEnvelope
@@ -952,6 +956,8 @@ function PromptAskCard({
           {error}
         </p>
       ) : null}
+      {/* SECONDFIRE: look */}
+      {review?.files}
     </ChatCard>
   );
 }

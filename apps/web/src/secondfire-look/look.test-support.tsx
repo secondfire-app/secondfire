@@ -195,6 +195,7 @@ export function standInServer({
     "spaces/list": () => ({ current: space, spaces, firstBotDue: newcomer }),
     "phoneCalls/homeAvailable": () => false,
     "dashboard/homeSources": () => ({ mail: false, calendar: false, invoices: false }),
+    "dashboard/companyRequests": () => ({ sources: [] }),
     "dashboard/list": ({ home }) => ({
       items: cards,
       pendingCount: cards.length,
@@ -293,7 +294,7 @@ export function standInServer({
     requests,
     calls,
     /** Tells every open page that something changed, as the server does after a write. */
-    signal(frame: { type: string; alert?: ChatAlert }) {
+    signal(frame: { type: string; alert?: ChatAlert; chatOnly?: true }) {
       const event = `event: message\ndata: ${JSON.stringify({ json: frame })}\n\n`;
       for (const stream of streams) stream.enqueue(new TextEncoder().encode(event));
     },

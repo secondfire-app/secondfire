@@ -5,7 +5,7 @@ import { Id, IsoDate } from "../ids.js";
 
 const Cursor = z.object({ completedAt: IsoDate, runId: Id });
 export type HomeResultCursor = z.infer<typeof Cursor>;
-const Result = Cursor.extend({
+export const HomeResultSchema = Cursor.extend({
   botId: Id,
   threadId: Id,
   groupId: Id.nullable(),
@@ -14,7 +14,7 @@ const Result = Cursor.extend({
   label: z.string(),
   automated: z.boolean(),
 });
-export type HomeResult = z.infer<typeof Result>;
+export type HomeResult = z.infer<typeof HomeResultSchema>;
 
 const Query = z.object({
   timezone: TimeZoneSchema,
@@ -25,7 +25,7 @@ export type HomeResultsQuery = z.infer<typeof Query>;
 
 const Page = z.object({
   day: z.iso.date(),
-  items: z.array(Result),
+  items: z.array(HomeResultSchema),
   before: Cursor.optional(),
   // Older pages only add rows. The first page carries counts for the whole interval.
   totals: z

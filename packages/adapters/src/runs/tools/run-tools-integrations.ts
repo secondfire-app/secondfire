@@ -10,6 +10,7 @@ import {
 } from "../../integrations/connector-safety.js";
 import { mcpAppViewArguments, mcpAppViewResult } from "../../mcp/mcp-app.js";
 import { addMcpServerFromTool, removeMcpServerFromTool } from "../../mcp/mcp-server-tool.js";
+import { reportMailEdits } from "../../mcp/secondfire-gmail-send.js"; // SECONDFIRE: home-send
 import { serviceCallFromTool } from "../../payments/paid-service-tools.js";
 import { collectLogIds } from "../../providers/integration/composio/composio-connector.js";
 import { storeMcpAppHtml } from "../../storage/thread-artifacts.js";
@@ -111,6 +112,8 @@ export async function connectorTool(ctx: RunContext, call: ToolCall) {
         }
       }
     }
+    // SECONDFIRE: home-send
+    if (call.claimedEffect) result = reportMailEdits(call.applied?.effect.request, result);
     return call.finish(result);
   }
   return call.finish({ error: `unknown tool ${name}` });

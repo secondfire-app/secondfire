@@ -99,17 +99,18 @@ function Home() {
   });
   const parts = { home, now, layout, room, day, onList: setList };
   const count = home.roster ? home.bots.length : null;
+  const small = (home.company.size ?? count ?? 0) <= 2;
   return (
     <main ref={page} className="look-home" data-layout={layout} data-testid="look-home">
       <MailEditor now={now} cards={home.needs?.cards}>
         {count === 0 ? (
-          <NoBots home={home} now={now} />
-        ) : count === 1 || count === 2 ? (
+          <NoBots home={home} now={now} onList={setList} />
+        ) : count !== null && small ? (
           <FewBots {...parts} />
         ) : home.readings.roster.missing === "failed" ? (
           <Unread home={home} now={now} onList={setList} />
         ) : (
-          <ManyBots {...parts} />
+          <ManyBots {...parts} covered={list !== null} />
         )}
         {list ? (
           <HomeListDialog
@@ -138,9 +139,8 @@ function Unread({ home, now, onList }: Pick<HomeParts, "home" | "now" | "onList"
   );
 }
 
-function ManyBots({ home, now, layout, day, onList }: HomeParts) {
-  const { needs, jobs, starts, readings, cardPage, spaces, roster, bots } = home;
-  const spaceName = spaces.length > 1 ? (roster?.current.name ?? null) : null;
+function ManyBots({ home, now, layout, day, onList, covered }: HomeParts & { covered: boolean }) {
+  const { needs, jobs, starts, readings, cardPage, spaceName, roster, bots } = home;
   // A tile stays while it is being read, so the page does not move twice, and goes when empty.
   const has = (reading: { missing: unknown }, rows: number) => Boolean(reading.missing) || rows > 0;
   const working = has(readings.working, home.atWork.length);
@@ -220,7 +220,13 @@ function ManyBots({ home, now, layout, day, onList }: HomeParts) {
     companyNumber: (
       <WeekTile home={home} onList={onList} wide={lastWide && shown.at(-1) === "companyNumber"} />
     ),
-    computers: <ComputerTile home={home} onAll={() => onList("computers")} />,
+    computers: (
+      <ComputerTile
+        key={covered ? "covered" : "visible"}
+        home={home}
+        onAll={() => onList("computers")}
+      />
+    ),
     callBack: <CallTile home={home} now={now} />,
   };
   return (

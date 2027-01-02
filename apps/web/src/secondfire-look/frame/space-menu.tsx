@@ -16,6 +16,7 @@ import {
   DropdownMenuTrigger,
 } from "@secondfire/ui-web";
 import { landingSpaceId, useOrganizations } from "../../lib/spaces/organizations";
+import { useSpaceName } from "../company/space-names";
 import { Icon } from "../icons";
 import { openNewSpace } from "../look-dialogs";
 import { useOpenSpace } from "../open-space";
@@ -35,16 +36,19 @@ export function SpaceMenu({
   const openSpace = useOpenSpace();
   const openSettings = useOpenSettings();
   const { organizations, activeOrganizationId } = useOrganizations();
+  const displayName = useSpaceName();
   const current = spaces.find((space) => space.id === currentSpaceId);
-  const company = organizations.find((item) => item.id === activeOrganizationId)?.name;
+  const spaceName = current && displayName(current.id, current.name);
+  const active = organizations.find((item) => item.id === activeOrganizationId);
+  const company = active && displayName(active.id, active.name);
   const otherCompanies = organizations.filter((item) => item.id !== activeOrganizationId);
   const waitsElsewhere = spaces.some((space) => space.id !== currentSpaceId && waitsInSpace(space));
   return (
     <DropdownMenu>
       <DropdownMenuTrigger className="look-space app-no-drag" data-testid="look-space-menu">
         <SecondfireLogo size={20} />
-        {company && company !== current?.name ? <b>{company}</b> : null}
-        <span>{current?.name}</span>
+        {company && company !== spaceName ? <b>{company}</b> : null}
+        <span>{spaceName}</span>
         {waitsElsewhere ? (
           <i className="look-dot">
             <span className="sr-only">
@@ -64,7 +68,7 @@ export function SpaceMenu({
             <DropdownMenuRadioItem key={space.id} value={space.id} closeOnClick>
               {space.shared === false ? <Icon name="lock" /> : <Icon name="layers" />}
               <span className="look-menu-text">
-                <b>{space.name}</b>
+                <b>{displayName(space.id, space.name)}</b>
                 <SpaceLine space={space} />
               </span>
               {space.id !== currentSpaceId && waitsInSpace(space) ? (
@@ -101,7 +105,7 @@ export function SpaceMenu({
                 <DropdownMenuItem key={item.id} onClick={() => openSpace(landingSpaceId(item))}>
                   <Icon name="briefcase" />
                   <span className="look-menu-text">
-                    <b>{item.name}</b>
+                    <b>{displayName(item.id, item.name)}</b>
                   </span>
                 </DropdownMenuItem>
               ))}

@@ -1077,6 +1077,8 @@
   "apps/web/src/pwa/service-worker.test.ts": "11 ef40b1bdb84a8d472b276b8196e766b08a5ca8b865f717568669803503da63a7 existing client or data fixture",
   "apps/web/src/pwa/service-worker.ts": "2 3db9cc5e55da7a86552a0678ed587233a031b2f8e9531b6e47250635a265a985 installed app, origin or deep link, persisted identifier or shared protocol",
   "apps/web/src/pwa/sw.ts": "4 9aec7db78c739e722fc427e9062dcf21f4b1223c6037beb48c2a015b9ff5a955 existing configuration or constant",
+  "apps/web/src/secondfire-look/computer/watch-job.test.tsx": "1 fee82eada2c5205e2328f0e7712f9bf9411dfc5c97f521be9b0cc67cce6437de existing client or data fixture",
+  "apps/web/src/secondfire-look/computer/watch-job.tsx": "1 ae1e888430e50113e5eb0cdbb2854bc173337eab2e80690125877b9f1aade573 persisted identifier or shared protocol",
   "apps/web/src/secondfire-look/look-choice.test.tsx": "2 25474c6fb1f3049981e584272458d7f39f94c0318ca42f65a4d6ef0b8dec0c42 existing client or data fixture",
   "apps/web/src/secondfire-look/look-first-paint.test.ts": "1 087e1b960af00f2ceada5c4bec023213970c1b90a8d529a6aa4f77f6676544aa existing client or data fixture",
   "apps/web/src/secondfire-look/look.test-support.tsx": "2 8aa4ee4b135ed94f7e6fc2c0b8aec80133ec76d1c81d0103dd4193914b5a4ec6 existing client or data fixture",

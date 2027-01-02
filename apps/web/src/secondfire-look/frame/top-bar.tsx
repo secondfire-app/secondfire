@@ -1,6 +1,5 @@
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
 import type { Space } from "@secondfire/contracts";
-import type { NeedsYou } from "@secondfire/core/secondfire-home";
 import { Kbd } from "@secondfire/ui-web";
 import { Link } from "react-router-dom";
 import { WindowChrome } from "../../components/WindowChrome";
@@ -21,7 +20,7 @@ export function TopBar({
   currentSpaceId: string | null;
   canCreateSpace: boolean;
   /** Set where the page itself does not already show who waits. */
-  waiting: NeedsYou | null;
+  waiting: number;
 }) {
   const { t } = useLingui();
   const online = useOnline();
@@ -59,17 +58,17 @@ export function TopBar({
             <Trans>No connection</Trans>
           </span>
         )}
-        {waiting && waiting.count > 0 ? (
+        {waiting > 0 ? (
           <Link to="/app?requests" className="look-waiting app-no-drag">
             <i className="look-dot" aria-hidden="true" />
             <span>
               <Trans context="cards waiting for the person">Needs you</Trans>
             </span>
             <b>
-              {waiting.count}
+              {waiting}
               <span className="sr-only">
                 {" "}
-                <Plural value={waiting.count} one="request" other="requests" />
+                <Plural value={waiting} one="request" other="requests" />
               </span>
             </b>
           </Link>

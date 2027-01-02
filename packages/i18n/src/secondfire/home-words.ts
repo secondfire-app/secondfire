@@ -2,12 +2,14 @@ import { ph, t } from "@lingui/core/macro";
 import type { DashboardCardItem, MessageBlock } from "@secondfire/contracts";
 import { AGENT_IMPORT_ASK_ACTION_ID } from "@secondfire/contracts";
 import {
+  hasReversingMarks,
   isQuestionAskBlock,
   plainTextFromMarkdown,
+  readablePreview,
   showReversingMarks,
   showReversingMarksIn,
 } from "@secondfire/core";
-import type { HomeJob } from "@secondfire/core/secondfire-home";
+import type { HomeJob, OtherRequest } from "@secondfire/core/secondfire-home";
 import { jobRequest } from "@secondfire/core/secondfire-home";
 import { activityPreview } from "../activity.js";
 import { freefallPreview } from "../secondfire-freefall-actions.js";
@@ -208,3 +210,19 @@ export function jobTitle({ run, routine, lastWords }: HomeJob): string {
 
 /** What a finished job left in its chat: the answer, when there is one. */
 export const jobResult = (job: HomeJob): string => job.lastWords || jobTitle(job);
+
+export function otherRequestPreview(link: OtherRequest, botName?: string) {
+  const name = link.kind === "card" && link.title;
+  const text =
+    link.kind === "screen"
+      ? t`Needs you at its computer`
+      : name
+        ? link.connect
+          ? t({ message: `Connect ${name}`, context: "a request on Home" })
+          : name
+        : t`Review the request`;
+  return readablePreview(
+    { title: text, body: "" },
+    (link.kind === "card" && link.marked) || hasReversingMarks([link.spaceName, text, botName]),
+  );
+}

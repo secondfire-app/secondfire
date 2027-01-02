@@ -1,4 +1,5 @@
 import { useLingui } from "@lingui/react/macro";
+import { companyBotCount } from "@secondfire/core/secondfire-home";
 import { workspaceAppLabel } from "@secondfire/i18n/workspace-apps";
 import type { IconName } from "@secondfire/secondfire-brand/look-icons";
 import { hasPixelMenu, pixelMenu } from "@secondfire/secondfire-brand/menu";
@@ -44,9 +45,9 @@ export function useSections(open: boolean, current = "") {
   const me = useQuery({ ...queries.me.queryOptions(), enabled: false }).data;
   const roster = useQuery({ ...rosterQuery(queries), enabled: false }).data;
   const spaceId = useWindowSpaceId() ?? me?.spaceId;
-  const count = roster?.current.bots.length;
+  const count = roster && companyBotCount(roster);
   // Incoming voice and outbound telephony have independent switches. Only the Space read confirms access.
-  const voiceOnly = useVoiceSettingsOnly(count);
+  const voiceOnly = useVoiceSettingsOnly(roster?.current.bots.length);
   const links = me?.navLinks ?? [];
   const status = useMenuStatus(open && hasPixelMenu(links), spaceId);
   useBarGrowth(me?.userId, spaceId, count);

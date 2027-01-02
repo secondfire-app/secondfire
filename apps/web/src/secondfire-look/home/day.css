@@ -72,7 +72,7 @@
     align-items: center;
     gap: 9px;
     min-width: 0;
-    padding-right: 10px;
+    padding-inline-end: 10px;
   }
 
   .look-who > b {
@@ -141,7 +141,7 @@
   .look-now {
     position: absolute;
     inset: 9px 16px 0;
-    padding-left: 9.375rem;
+    padding-inline-start: 9.375rem;
     pointer-events: none;
   }
 
@@ -153,6 +153,11 @@
     position: absolute;
     inset: 0 -16px 0 auto;
     background: repeating-linear-gradient(-45deg, var(--look-hatch) 0 6px, transparent 6px 13px);
+  }
+
+  /* In RTL the name column starts at the right edge of the time axis. */
+  .look-future:dir(rtl) {
+    right: 0;
   }
 
   .look-tick {
@@ -176,7 +181,7 @@
   .look-now b {
     position: absolute;
     top: 0.46875rem;
-    left: clamp(2rem, var(--look-time), 100% - 2rem);
+    left: clamp(min(2rem, 50%), var(--look-time), 100% - 2rem);
     height: 1.3125rem;
     padding: 0 8px;
     border-radius: 7px;
@@ -265,7 +270,7 @@
 
     .look-veil,
     .look-now {
-      padding-left: 7rem;
+      padding-inline-start: 7rem;
     }
   }
 }

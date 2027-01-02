@@ -1,3 +1,4 @@
+import { OtherRequestsButton } from "../company/other-requests";
 import { useDecisionStage } from "../decisions/later";
 import { useBarGrowth } from "../frame/bar-preferences";
 import { Icon } from "../icons";
@@ -64,6 +65,7 @@ export function FewBots({ home, now, layout, room, day, onList }: HomeParts) {
               <Trans context="phone list">To call back</Trans> {home.calls.followUps.length}
             </Link>
           ) : null}
+          <OtherRequestsButton company={home.company} open={() => onList("requests")} />
         </p>
         {settled && !first ? <NewBotButton home={home} /> : null}
       </header>
@@ -105,7 +107,7 @@ export function FewBots({ home, now, layout, room, day, onList }: HomeParts) {
 
 /** What the greeting adds: the bot that waits, else the one at work. */
 function News({
-  home: { needs, jobs, bots, botById, readings },
+  home: { needs, jobs, bots, botById, readings, company },
   now,
   first,
 }: {
@@ -114,7 +116,7 @@ function News({
   first: boolean;
 }) {
   const phase = useDecisionStage(now);
-  const name = bots[0]?.name;
+  const name = showReversingMarks(bots[0]?.name ?? "");
   if (first) return <Trans context="introduces a new bot">Here is {name}.</Trans>;
   const card = needs?.cards.find((item) => !phase(item));
   const asks = card && showReversingMarks(card.botName);
@@ -126,11 +128,13 @@ function News({
   if (needs?.cards.some((item) => phase(item) === "later"))
     return <Trans>A decision for later.</Trans>;
   if (readings.bot.missing) return dateText(now);
-  const working = jobs.working[0] && botById.get(jobs.working[0].run.botId)?.name;
+  const working =
+    jobs.working[0] && showReversingMarks(botById.get(jobs.working[0].run.botId)?.name ?? "");
   if (working) return <Trans>{working} is at work.</Trans>;
-  if (needs?.cards.some((item) => phase(item) === "sending"))
+  if (!needs || company.failed || company.pending || company.links.length) return dateText(now);
+  if (needs.cards.some((item) => phase(item) === "sending"))
     return <Trans context="during the undo period">Nothing waits for you.</Trans>;
-  return needs ? <Trans>Nothing waits for you.</Trans> : dateText(now);
+  return <Trans>Nothing waits for you.</Trans>;
 }
 
 function NewBotButton({ home }: { home: HomeModel }) {
@@ -329,14 +333,15 @@ function DayLine({
 }
 
 /** A Space without bots beside others that are used. */
-export function NoBots({ home, now }: Pick<HomeParts, "home" | "now">) {
-  const elsewhere = spacesWaiting(home.spaces, home.roster?.current.id);
+export function NoBots({ home, now, onList }: Pick<HomeParts, "home" | "now" | "onList">) {
+  const elsewhere = home.cardPage ? [] : spacesWaiting(home.spaces, home.roster?.current.id);
   return (
     <>
       <header className="look-head look-head-few">
         <Greeting now={now}>{dateText(now)}</Greeting>
         <p>
           <DataTime home={home} />
+          <OtherRequestsButton company={home.company} open={() => onList("requests")} />
         </p>
       </header>
       <section className="look-tile look-empty">

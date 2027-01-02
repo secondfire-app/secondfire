@@ -65,7 +65,7 @@ export function BotTile({
   const known = !reading.missing && !reading.old;
   // With nothing to read about it, the bot stands in the middle with the place to write below it.
   const centred = first || (alone && known && !waits && !job && !call);
-  const spaceName = home.spaces.length > 1 ? (home.roster?.current.name ?? null) : null;
+  const name = showReversingMarks(bot.name);
   const threadKey = chatThreadKey(`bot:${bot.id}`, bot.threadId);
   const card = placed && !first ? cards[0] : undefined;
   const amount = cards.length + screens.length - 1;
@@ -92,7 +92,7 @@ export function BotTile({
       )}
       style={botColor(bot)}
       data-decided={centred && card ? phase(card) : undefined}
-      aria-label={bot.name}
+      aria-label={name}
       data-testid="look-bot"
     >
       {placed ? (
@@ -106,9 +106,9 @@ export function BotTile({
           </Link>
           <div>
             <h2>
-              <Link to={`/app/${bot.id}`}>{bot.name}</Link>
+              <Link to={`/app/${bot.id}`}>{name}</Link>
             </h2>
-            {bot.description ? <p>{bot.description}</p> : null}
+            {bot.description ? <p>{showReversingMarks(bot.description)}</p> : null}
             {(known || waits) && !(centred && card) ? (
               <Status waits={waits} job={call ?? job} now={now} stopped={stopped !== null} />
             ) : null}
@@ -121,7 +121,7 @@ export function BotTile({
         {card || screen ? (
           <>
             {card ? (
-              <Card card={card} bot={bot} now={now} spaceName={spaceName} own />
+              <Card card={card} bot={bot} now={now} spaceName={home.spaceName} own />
             ) : screen ? (
               <ScreenRow screen={screen} home={home} />
             ) : null}
@@ -164,6 +164,7 @@ export function BotTile({
 }
 
 function Elsewhere({ home }: { home: HomeModel }) {
+  if (home.cardPage) return null;
   const spaces = spacesWaiting(home.spaces, home.roster?.current.id);
   return spaces.length > 0 ? (
     <div className="look-nothing">
