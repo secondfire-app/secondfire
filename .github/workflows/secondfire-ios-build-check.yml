@@ -1,0 +1,40 @@
+name: Secondfire iPhone build check
+
+# Builds the package of the TestFlight workflow on pull requests. It has no secrets and sends nothing.
+on:
+  pull_request:
+    paths:
+      - ".github/actions/secondfire-ios-build/**"
+      - ".github/workflows/secondfire-ios-build-check.yml"
+      - ".github/workflows/secondfire-ios-testflight.yml"
+      - "apps/mobile/app.config.ts"
+      - "apps/mobile/app.json"
+      - "apps/mobile/secondfire-app-config.cjs"
+      - "apps/secondfire/ios-*"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: secondfire-ios-build-check-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build unsigned
+    runs-on: xcode-27
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - id: build
+        uses: ./.github/actions/secondfire-ios-build
+        with:
+          build: "1.1"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: iphone-unsigned-test-only-${{ github.sha }}
+          path: ${{ steps.build.outputs.archive }}
+          if-no-files-found: error
+          retention-days: 1
