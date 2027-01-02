@@ -1,0 +1,380 @@
+import { randomUUID } from "node:crypto";
+import type { Actor, CompanyRequestCursor } from "@secondfire/contracts";
+import { otherRequests } from "@secondfire/core/secondfire-home";
+import {
+  asSystem,
+  createDb,
+  createRepos,
+  provisionMessagingIdentity,
+  runAsSystem,
+  runAsTenant,
+} from "@secondfire/db";
+import { runWithWebAliasAccess } from "@secondfire/secondfire/web-alias-access";
+import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { readCompanyRequests } from "./secondfire-company-requests.js";
+import { readCompanyTotals } from "./secondfire-company-totals.js";
+
+const url = process.env.DATABASE_URL;
+describe.skipIf(!url || process.env.VERIFY_DATABASE !== "1")(
+  "Requests in the other Spaces of this company",
+  () => {
+    let db: ReturnType<typeof createDb>;
+    let owner: Actor;
+    let colleague: Actor;
+    let prisma: ReturnType<typeof createDb>["prisma"];
+    let system: typeof prisma;
+    const organizations: string[] = [];
+    beforeEach(async () => {
+      vi.stubEnv("SECONDFIRE_PILOT", "1");
+      db ??= createDb(url!);
+      prisma = db.prisma;
+      system = asSystem(prisma);
+      const person = async (): Promise<Actor> => {
+        const identity = await runAsSystem("Other Space test", () =>
+          provisionMessagingIdentity(prisma, {
+            provider: "test",
+            address: `company-${randomUUID()}`,
+          }),
+        );
+        organizations.push(identity.spaceId);
+        return {
+          userId: identity.userId,
+          spaceId: identity.spaceId,
+          email: "worker@example.test",
+          isDeploymentOwner: false,
+        };
+      };
+      owner = await person();
+      colleague = await person();
+    });
+    afterEach(async () => {
+      vi.unstubAllEnvs();
+      const ids = [owner.userId, colleague.userId];
+      await system.messagingIdentity.deleteMany({ where: { userId: { in: ids } } });
+      await system.organization.deleteMany({ where: { id: { in: organizations.splice(0) } } });
+      await system.user.deleteMany({ where: { id: { in: ids } } });
+    });
+    afterAll(async () => {
+      await db.prisma.$disconnect();
+      await db.pool.end();
+    });
+
+    async function addMember(person: Actor, organizationId: string, spaceId: string) {
+      await system.member.upsert({
+        where: { organizationId_userId: { organizationId, userId: person.userId } },
+        update: {},
+        create: {
+          id: randomUUID(),
+          role: "member",
+          userId: person.userId,
+          organizationId,
+          createdAt: new Date(),
+        },
+      });
+      await system.spaceMember.upsert({
+        where: { spaceId_userId: { spaceId, userId: person.userId } },
+        update: {},
+        create: {
+          id: randomUUID(),
+          role: "member",
+          userId: person.userId,
+          organizationId,
+          spaceId,
+          createdAt: new Date(),
+        },
+      });
+    }
+    async function space(name: string, creator = owner) {
+      const organizationId = creator.spaceId;
+      const spaceId = randomUUID();
+      await system.space.create({
+        data: {
+          id: spaceId,
+          name,
+          organizationId,
+          createdByUserId: creator.userId,
+        },
+      });
+      await system.spaceMember.create({
+        data: {
+          id: randomUUID(),
+          role: "owner",
+          userId: creator.userId,
+          organizationId,
+          spaceId,
+          createdAt: new Date(),
+        },
+      });
+      return { ...creator, spaceId };
+    }
+    async function bot(actor: Actor) {
+      const bot = await runAsTenant(actor, () =>
+        createRepos(prisma).createBot(actor, {
+          name: "Orders",
+          description: "",
+          instructions: "",
+          notifyOnFinish: false,
+        }),
+      );
+      return { spaceId: actor.spaceId, botId: bot.id, threadId: bot.threadId! };
+    }
+    type Source = Awaited<ReturnType<typeof bot>>;
+    async function cards(source: Source, count: number, person = owner, first = 100) {
+      const run = await system.run.create({
+        data: {
+          ...source,
+          userId: person.userId,
+          prompt: "Choose",
+          status: "waiting_input",
+          trigger: "user",
+        },
+      });
+      const createdAt = new Date("2027-01-12T10:00:00Z");
+      await system.message.createMany({
+        data: Array.from({ length: count }, (_, n) => ({
+          threadId: source.threadId,
+          botId: source.botId,
+          seq: first + n,
+          createdAt,
+          role: "bot",
+          runId: run.id,
+          blocks: [
+            {
+              kind: "ask",
+              status: "pending",
+              text: `Check ${first + n}`,
+              detail: "For the original card only",
+            },
+          ],
+        })),
+      });
+    }
+    const read = (actor: Actor, cursor?: CompanyRequestCursor) =>
+      runAsTenant(actor, () => readCompanyRequests(prisma, actor, cursor));
+    const all = (actor: Actor) => otherRequests((cursor) => read(actor, cursor));
+
+    it("keeps a warning outside a short link and never cuts through a drawn code", async () => {
+      const source = await bot(await space("Orders"));
+      await cards(source, 1);
+      const text = "A".repeat(155);
+      const { id } = await system.message.findFirstOrThrow({
+        where: { threadId: source.threadId, seq: 100 },
+        select: { id: true },
+      });
+      await system.message.update({
+        where: { id },
+        data: { blocks: [{ kind: "ask", status: "pending", text: `${text}\u202eabc.exe` }] },
+      });
+      const links = await all(owner);
+      expect(links).toEqual([expect.objectContaining({ title: text, marked: true })]);
+      expect(JSON.stringify(links)).not.toContain("\u202e");
+    });
+
+    it("uses the current company, skips the open Space and hides paused or deleting Spaces", async () => {
+      const orders = await space("Orders");
+      const external = await space("Outside", colleague);
+      await addMember(owner, colleague.spaceId, external.spaceId);
+      await cards(await bot(orders), 1);
+      await cards(await bot(external), 2);
+      await cards(await bot(owner), 3);
+      const links = await all(owner);
+      expect(links).toHaveLength(1);
+      expect(links?.[0]).toMatchObject({
+        spaceId: orders.spaceId,
+        spaceName: "Orders",
+        kind: "card",
+        title: "Check 100",
+      });
+      expect(JSON.stringify(links)).not.toContain("For the original card only");
+      expect(await all(orders)).toHaveLength(3);
+      expect(await all({ ...owner, spaceId: external.spaceId })).toEqual([]);
+      await system.space.update({ where: { id: orders.spaceId }, data: { pausedAt: new Date() } });
+      expect(await all(owner)).toEqual([]);
+      await system.space.update({
+        where: { id: orders.spaceId },
+        data: { pausedAt: null, deletingAt: new Date() },
+      });
+      expect(await all(owner)).toEqual([]);
+    });
+
+    it("can see a shared bot but never lists someone else’s answer or computer request", async () => {
+      const orders = await space("Orders");
+      await addMember(colleague, owner.spaceId, owner.spaceId);
+      const guest = { ...colleague, spaceId: owner.spaceId };
+      const source = await bot(orders);
+      await cards(source, 1);
+      await system.run.create({
+        data: {
+          ...source,
+          userId: owner.userId,
+          prompt: "Pause",
+          status: "waiting_takeover",
+          trigger: "user",
+        },
+      });
+      expect(await all(guest)).toEqual([]);
+      await addMember(colleague, owner.spaceId, source.spaceId);
+      expect(await all(guest)).toEqual([]);
+      await cards(source, 1, colleague, 102);
+      expect(await all(guest)).toMatchObject([{ kind: "card", title: "Check 102" }]);
+      expect(await all(owner)).toMatchObject([
+        { kind: "screen" },
+        { kind: "card", title: "Check 100" },
+      ]);
+      await system.$executeRaw`INSERT INTO secondfire_restricted_memory_threads (thread_id) VALUES (${source.threadId})`;
+      expect((await all(guest))?.[0]).not.toHaveProperty("title");
+      await system.bot.update({ where: { id: source.botId }, data: { archivedAt: new Date() } });
+      expect(await all(guest)).toEqual([]);
+    });
+
+    it("drops the entire set after a revocation and rejects a substituted cursor or company", async () => {
+      const source = await bot(await space("Orders"));
+      await cards(source, 101);
+      const first = await read(owner);
+      expect(first?.sources[0]?.requests).toHaveLength(100);
+      expect(first?.next).toBeDefined();
+      expect(await read(owner, { ...first!.next!, spaceId: colleague.spaceId })).toBeNull();
+      expect(await read(colleague, first!.next)).toBeNull();
+      const result = await otherRequests(async (cursor) => {
+        if (!cursor) return first;
+        await system.spaceMember.delete({
+          where: { spaceId_userId: { spaceId: source.spaceId, userId: owner.userId } },
+        });
+        return read(owner, cursor);
+      });
+      expect(result).toBeNull();
+      expect(await all(owner)).toEqual([]);
+      expect(await all({ ...owner, spaceId: source.spaceId })).toBeNull();
+    });
+
+    it("returns all 501 simultaneous requests across six Spaces without counting the active Space twice", async () => {
+      const spaces = [];
+      for (let i = 0; i < 6; i++) {
+        const source = await bot(await space(`Office ${i}`));
+        await cards(source, i === 0 ? 496 : 1);
+        spaces.push(source.spaceId);
+      }
+      const links = await all(owner);
+      expect(links?.length).toBe(501);
+      expect(new Set(links?.map((link) => link.spaceId))).toEqual(new Set(spaces));
+      expect(new Set(links?.map((link) => link.kind === "card" && link.id)).size).toBe(501);
+    }, 30_000);
+
+    const now = new Date("2027-01-12T13:20:00Z");
+    const counts = (actor: Actor, cursor?: { spaceId: string; scope: string }) =>
+      runAsTenant(actor, () =>
+        readCompanyTotals(prisma, actor, { cursor, timezone: "Europe/Rome" }, now),
+      );
+
+    it("counts people once and shows the same local day, jobs and automations in every Space", async () => {
+      const orders = await space("Orders");
+      await addMember(colleague, owner.spaceId, orders.spaceId);
+      await addMember(colleague, owner.spaceId, owner.spaceId);
+      const outside = await space("Other company", colleague);
+      await addMember(owner, colleague.spaceId, outside.spaceId);
+      const work = { ...(await bot(orders)), userId: owner.userId, prompt: "Internal" };
+      const routine = await system.routine.create({ data: { ...work, name: "Totals", crons: [] } });
+      await system.run.createMany({
+        data: [
+          {
+            ...work,
+            status: "completed",
+            completedAt: new Date("2027-01-11T23:10:00Z"),
+            trigger: "user",
+          },
+          {
+            ...work,
+            status: "completed",
+            completedAt: now,
+            trigger: "routine",
+            routineId: routine.id,
+          },
+          { ...work, status: "completed", completedAt: now, trigger: "helper" },
+          { ...work, status: "running", trigger: "user" },
+          { ...work, status: "queued", trigger: "user" },
+        ],
+      });
+      const result = await counts(owner);
+      expect(result?.day).toBe("2027-01-12");
+      expect(result?.people).toBe(2);
+      expect(result?.spaces.map((s) => s.spaceId).sort()).toEqual(
+        [owner.spaceId, orders.spaceId].sort(),
+      );
+      const row = result?.spaces.find((s) => s.spaceId === orders.spaceId);
+      expect(row).toMatchObject({ name: "Orders", today: 2, working: 1, people: 2, bots: 1 });
+      expect(row?.automations[8]).toBe(1);
+      expect(JSON.stringify(result)).not.toContain("Internal");
+
+      await system.threadRead.upsert({
+        where: { threadId_userId: { threadId: work.threadId, userId: owner.userId } },
+        update: { snoozedUntil: new Date(now.getTime() + 60000) },
+        create: {
+          threadId: work.threadId,
+          spaceId: orders.spaceId,
+          userId: owner.userId,
+          snoozedUntil: new Date(now.getTime() + 60000),
+        },
+      });
+      expect((await counts(owner))?.spaces.find((s) => s.spaceId === orders.spaceId)?.working).toBe(
+        0,
+      );
+    });
+
+    it("keeps a private bot and its results out of a colleague’s totals", async () => {
+      const orders = await space("Orders");
+      await addMember(colleague, owner.spaceId, orders.spaceId);
+      const source = await bot(orders);
+      await system.bot.update({ where: { id: source.botId }, data: { access: "selected" } });
+      await system.run.create({
+        data: {
+          ...source,
+          status: "completed",
+          completedAt: now,
+          userId: owner.userId,
+          trigger: "user",
+          prompt: "Internal",
+        },
+      });
+      const peer = await counts({ ...colleague, spaceId: orders.spaceId });
+      // Joining this organization also enrolls a member in its default Space.
+      expect(peer?.spaces.map((s) => s.spaceId).sort()).toEqual(
+        [owner.spaceId, orders.spaceId].sort(),
+      );
+      expect(peer?.spaces.find((s) => s.spaceId === orders.spaceId)).toMatchObject({
+        bots: 0,
+        today: 0,
+      });
+      expect(peer?.spaces.reduce((sum, s) => sum + s.today, 0)).toBe(0);
+      expect((await counts(orders))?.spaces.find((s) => s.spaceId === orders.spaceId)?.today).toBe(
+        1,
+      );
+    });
+
+    it("invalidates earlier totals if access changes between pages", async () => {
+      for (let i = 0; i < 5; i++) await space(`Department ${i}`);
+      const first = await counts(owner);
+      expect(first?.spaces).toHaveLength(4);
+      const page = await counts(owner, first!.next!);
+      expect(page?.spaces).toHaveLength(2);
+      expect(page?.people).toBeUndefined();
+      expect(await counts(colleague, first!.next!)).toBeNull();
+      const revoked = first!.spaces.find((s) => s.spaceId !== owner.spaceId)!;
+      await system.space.update({ where: { id: revoked.spaceId }, data: { pausedAt: now } });
+      expect(await counts(owner, first!.next!)).toBeNull();
+    });
+
+    it("stays inside the single Space allowed by an alias even for a company owner", async () => {
+      await cards(await bot(await space("Orders")), 1);
+      expect(await all(owner)).toHaveLength(1);
+      const config = {
+        host: "team.example.test",
+        origin: "https://team.example.test",
+        organizationId: owner.spaceId,
+        spaceId: owner.spaceId,
+        allowedUserIds: new Set([owner.userId]),
+      };
+      expect(await runWithWebAliasAccess(config, () => all(owner))).toEqual([]);
+      expect(await runWithWebAliasAccess(config, () => counts(owner))).toBeNull();
+    });
+  },
+);
