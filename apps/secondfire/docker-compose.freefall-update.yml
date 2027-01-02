@@ -1,0 +1,42 @@
+# SECONDFIRE: freefall-engine
+# Off unless this file is added to the others. Read docs/secondfire-freefall-updates.md#nightly-update.
+services:
+  worker:
+    environment:
+      SECONDFIRE_FREEFALL_ENGINES: /var/lib/secondfire-freefall
+    volumes:
+      # The worker starts what is here and can never write it.
+      - freefall-engines:/var/lib/secondfire-freefall:ro
+
+  # One run of the nightly step: `docker compose ... run --rm freefall-update`.
+  freefall-update:
+    profiles: [freefall-update]
+    image: ${RAKAZO_IMAGE:?Set the local Secondfire image}:${RAKAZO_IMAGE_TAG:?Set the Secondfire revision}
+    pull_policy: never
+    working_dir: /app/apps/api
+    entrypoint: ["node", "--enable-source-maps", "dist/cli/secondfire-freefall-update.js"]
+    command: ["nightly"]
+    init: true
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    environment:
+      SECONDFIRE_PILOT: "1"
+      RAKAZO_ENV_FILE: none
+      DATABASE_URL: postgres://rakazo_app:${POSTGRES_APP_PASSWORD:?Set POSTGRES_APP_PASSWORD in .env}@postgres:5432/${POSTGRES_DB:-rakazo}
+      SECONDFIRE_FREEFALL_ENGINES: /var/lib/secondfire-freefall
+      SECONDFIRE_FREEFALL_FOLLOWED: /run/freefall-followed
+    volumes:
+      - freefall-engines:/var/lib/secondfire-freefall
+      - ${SECONDFIRE_FREEFALL_FOLLOWED_FILE:?Set the file with the followed Freefall release}:/run/freefall-followed:ro
+    networks:
+      - data
+      # Downloads the official source. The app's own networks stay closed.
+      - freefall-download
+
+networks:
+  freefall-download: {}
+
+volumes:
+  freefall-engines: {}

@@ -643,3 +643,31 @@ The GitHub **Freefall navigation** check builds the server's runtime stage and r
 2. On a new release, review the upstream changes and independently verify the commit and archive SHA-256. Run the same command with `--reviewed-sha256 <digest>` in an isolated environment without credentials. A different pin stays red even when the candidate tests pass. A changed archive for the current pin also fails. Never disable verification. Check the dependency locks, licenses, protocol, owner proof, capture bounds, model destination, logging, command ordering, confirmation and cancellation semantics. Submit engine changes upstream. Adapt only the external client.
 3. Update the single pin, refresh the notice references, rebuild every affected package and re-run the check. Run `node --test packages/testkit/secondfire-navigation.mjs` with that Freefall on the Python path and Playwright Chromium available. Run the existing approval, host, supervisor, packaged notice and desktop checks in the isolated test guide. Verify a real vision model and Stop in a dedicated test deployment before enabling it.
 4. The local browser comparison replays streamed model responses over loopback. It measures the official engine and browser boundary, including session startup, without inference, Docker transport, database checks or human wait time. Compare the same route with both settings in the deployment. Worker log entries named `freefall.navigation` contain mode, verified count and elapsed milliseconds only. The first interval begins at route start. Later intervals begin at the preceding verified action. Compare only completed routes with the same count.
+
+## Nightly update
+
+Off by default. It changes only the Freefall that plans Pilot's work in the worker, never a file of Freefall and never our clients. The computer image keeps its own copy for the offline demonstration.
+
+**What it follows.** One file with one line, kept by whoever reviews releases: `vX.Y.Z <revision> <SHA-256 of the source archive>`. A line with the version alone asks for no change when the image already has it, and is refused when it names a newer one, since there is nothing to check the download against. Write the line only after the review of [Compare and upgrade](#compare-and-upgrade).
+
+**What one run does.**
+
+1. It downloads the official source of that revision and refuses it unless the SHA-256 is the recorded one, before anything in it is read.
+2. It puts the unchanged engine sources beside the libraries of the image, in a folder of its own. Nothing is installed: a release that locks other libraries waits for the next full install.
+3. It runs the offline session tests of our clients against it. When they fail, nothing of that release is kept and the previous one stays.
+4. It switches new sessions to it only while no Pilot job is open, and no job can begin during the switch. With a job open it changes nothing and tries again at the next run. A session keeps the folder it started with.
+
+`status` shows what new sessions start. `rollback` returns to the release before, also only while no job is open, and the nightly run then leaves the followed line alone until it changes. After an upgrade of Secondfire whose image is as new, the image's release is used.
+
+**Turn it on.** This needs the owner's yes. Install an image that has this mechanism, then add `apps/secondfire/docker-compose.freefall-update.yml` to the compose files, set `SECONDFIRE_FREEFALL_FOLLOWED_FILE` and recreate the worker. Schedule once a night, on the host, with the same compose files:
+
+```sh
+docker compose <the same -f files> --profile freefall-update run --rm freefall-update
+docker compose <the same -f files> --profile freefall-update run --rm freefall-update rollback
+```
+
+A run ends with `current`, `image_newer`, `held`, `activated` or `rolled_back` and status zero. `waiting` and every refusal end with status one. To turn it off, remove the schedule and the compose file and recreate the worker: the image's release is used again.
+
+The worker mounts the releases read-only. Only this one-off container writes them, and only it has a way out to download them. Tests: `pnpm exec vitest run packages/adapters/src/runs/tools/freefall/engine-releases.test.ts`, `tests/test_release.py` in the **Freefall navigation** check, and the switch against a real Pilot job in `secondfire-pilot-work.postgres.test.ts`.
+
+**Freefall 0.4.0, tried on 29 December 2026**, does not pass: when a job ends it now also sends the words it said, which the session client does not expect. The mechanism keeps 0.3.2. The client needs adapting before 0.4.0 can be followed.

@@ -389,6 +389,7 @@ export { notifyMemberMessage, notifyMemorySuggestion } from "./runs/lifecycle/ru
 export { loadRunOrigin } from "./runs/lifecycle/run-origin.js";
 export * from "./runs/lifecycle/thread-stop.js";
 export * from "./runs/lifecycle/work-activity.js";
+export * from "./runs/tools/freefall/engine-releases.js"; // SECONDFIRE: freefall-engine
 // SECONDFIRE: freefall-engine
 export {
   PilotComputerGoneError,

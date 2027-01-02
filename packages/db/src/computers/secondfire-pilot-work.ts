@@ -1,7 +1,9 @@
 import type { PilotComputer } from "@secondfire/contracts";
 import { PILOT_SITES_MAX, PilotPlanSchema } from "@secondfire/contracts";
 import { ClientError, isRecord } from "@secondfire/core";
+import type { PrismaClient } from "../database/client.js";
 import { Prisma } from "../database/client.js";
+import { runAsSystem } from "../database/row-security.js";
 import { pilotActivation } from "./secondfire-freefall-access.js";
 import type { PilotAnswer } from "./secondfire-pilot-history.js";
 import { recordPilotAnswer } from "./secondfire-pilot-history.js";
@@ -405,4 +407,21 @@ export async function endPilotWork(db: Tx, runIds: string[]) {
       AND w.steps @> jsonb_build_array(
         jsonb_build_object('login', jsonb_build_object('came', 'tried', 'grant', l.grant_id)))`;
   await db.$executeRaw`DELETE FROM pilot_work WHERE run_id = ANY(${runIds})`;
+}
+
+/**
+ * Runs the change only while no Pilot job is open, and keeps one from beginning until it is made:
+ * a yes writes its job in this table. Answers how many are open.
+ */
+export function whileNoPilotJob(db: PrismaClient, change: () => void) {
+  return runAsSystem("change Pilot's engine while no job is open", () =>
+    db.$transaction(async (tx) => {
+      await tx.$executeRaw`LOCK TABLE pilot_work IN SHARE MODE`;
+      const [open] = await tx.$queryRaw<{ jobs: number }[]>`
+        SELECT count(*)::int AS jobs FROM pilot_work w JOIN runs r ON r.id = w.run_id
+        WHERE ${PILOT_JOB_OPEN}`;
+      if (!open?.jobs) change();
+      return open?.jobs ?? 0;
+    }),
+  );
 }
