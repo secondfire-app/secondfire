@@ -479,3 +479,4 @@ Costruito dalla chat Codex dell'owner, riletto, corretto una volta, verificato e
 - Controllo 29/12/2026: Updated development notes with OpenAI voice retirement, Italian voice errors, workspace rename, CI checks, node-forge security update and Pilot browser and approval hardening (PRs 142–163).
 - Controllo 30/12/2026: Recorded v0.47.0 on the test server and in the Mac and iPhone apps. Added the optional new look, Home, preview builds and other changes that are only in the code (PRs 160–183).
 - Controllo 31/12/2026: Updated development notes for v0.48.0 and Freefall 0.4.0, chat navigation, Home counts, email corrections, call transcripts and build checks.
+- Controllo 02/01/2027: Recorded v0.47.1 on the test server and in the Mac and iPhone apps. Updated development notes for v0.49.0, Freefall 0.6.0, startup recovery and updates that keep the previous way back (PRs 214–222).

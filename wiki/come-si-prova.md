@@ -12,6 +12,9 @@ Tre prove: sul Mac, sul server di prova, sui telefoni. I clic e i comandi interi
 
 ## Testing changes after v0.47.0
 
+- Block a startup file in a test browser. Check that the page reloads once, then shows a notice with **Try again**. Go offline and check that the button waits for the connection (PR 218).
+- In a test space, choose the skills for one bot. Check that the others no longer appear in its skill picker and that a bot you did not change keeps all visible skills (PR 215).
+- Rehearse an update that leaves the six recorded removals waiting: update, return, then update again with the same reduced list. Check that invented data stays and that none of the six runs (PR 216).
 - In the new look, scroll down a page, open the chat list, search and close it. Check that the page keeps its position. Repeat with the list pinned (PR 171).
 - Run a test automation three times in one conversation. Check that the daily total and the detail list both show three runs for a user with access (PR 185).
 - Simulate a call with transcript events arriving out of order. Check the speaking order on two devices. Interrupt playback halfway and verify that the reply stays unread (PR 177).

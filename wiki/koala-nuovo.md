@@ -32,7 +32,7 @@ Il Koala di oggi, commit `f28c3ee2b` del 5/12, non si tocca: è il riferimento. 
 | `koala-nuovo/pilota` | Prima copia e gruppi del 7/12 | `40fdaef597` (8/12) |
 | `koala-nuovo/unione-1` | Unioni e giri fino ai pacchetti telefono | `78c3365f72` (8/12) |
 | `koala-nuovo/unione-2` | Unioni fino alla v0.33.0 e Guida; fermo dal 18/12 | `96a771ef35` (18/12, solo sul Mac) |
-| `secondfire/linea-attiva` | Active development branch | Includes v0.48.0, Freefall 0.4.0 and the optional new look. |
+| `secondfire/linea-attiva` | Active development branch | Includes v0.49.0, Freefall 0.6.0 and the optional new look. |
 
 I due checkout sul Mac sono `koala-nuovo-pilota` (unione-1) e `koala-nuovo-guida` (unione-2). I documenti stanno sul ramo, in inglese, nella cartella `docs/secondfire/`:
 
@@ -86,7 +86,6 @@ These changes entered the development branch after the build that runs on the te
 - Home shows today's appointments from the Secondfire calendar. It does not list events from an external calendar (PR 181).
 - The server can hold one reviewed email for five seconds so that the person can cancel it. The visible controls are not there yet (PR 169).
 - When a voice service repeats a tool request with the same identifier during a call, the work is done once (PR 183).
-- The public site serves the files that HTML previews and apps inside chats need, so they no longer stay blank (PR 175).
 - GitHub can build unsigned Mac and iPhone previews without Apple credentials. They are for checks only and do not update themselves (PR 168).
 
 - In the new look, the chat list opens over the page. You can search it, pin it or close it without losing your place (PR 171).
@@ -94,12 +93,22 @@ These changes entered the development branch after the build that runs on the te
 - Correcting a pending email creates a new request without sending the message. The old request expires immediately. The Home editor is still pending (PR 187).
 - Call transcripts follow speaking order across devices. A reply is marked as read only after the device confirms full playback of the identified line. This requires a new iPhone build (PR 177).
 - The v0.48.0 integration includes 99 upstream commits. The menu bar chat requires a new Mac build. With push previews disabled, notifications omit both message text and bot names (PR 190).
-- Pilot uses Freefall 0.4.0. Approval applies only to the plan shown on the card (PR 191).
+- Pilot uses the unmodified official Freefall 0.6.0 and stays off by default. Approval applies only to the plan shown on the card. Freefall keeps the selected model and cannot switch to another one (PRs 191 and 214).
 - The optional TestFlight workflow separates building from signing. It remains disabled (PR 193).
+- The v0.49.0 integration includes the next 116 upstream changes. You can choose which skills each bot may use. Existing bots keep all visible skills. Wait for the next upstream import before installing it (PR 215).
+- If a startup file fails to load, the web and desktop apps reload once while online. If that fails, a notice offers **Try again**. Offline, the app waits for the connection (PR 218).
+- An update can leave six recorded database removals waiting and keep the previous way back. After a return, the same reduced migration list works again. The steps are in `docs/secondfire/update-and-return.md` on the development branch (PR 216).
+
+### v0.47.1
+
+v0.47.1 has run on the test server and in the Mac and iPhone apps since 30 December 2026. It is v0.47.0 with small fixes and runs no database migrations.
+
+- The public site serves the files that HTML previews and apps inside chats need, so they no longer stay blank (PR 175).
+- Approval requests show hidden characters that reverse text. On the phone dashboard, an email approval lists every recipient (PR 182).
 
 ### v0.47.0
 
-v0.47.0 (PR 161, 139 upstream commits) has run on the test server and in the Mac and iPhone apps since 29 December 2026. The build also includes PRs 164 to 166.
+v0.47.0 (PR 161, 139 upstream commits) was installed on the test server and in the Mac and iPhone apps on 29 December 2026. The build also includes PRs 164 to 166.
 
 - An explicit ChatGPT model choice is never replaced silently. Renewing access keeps the saved model.
 - Suggestions while the bot works stay off until a person selects them.
