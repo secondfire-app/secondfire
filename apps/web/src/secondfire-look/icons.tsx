@@ -1,12 +1,13 @@
 import type { AppMarkName } from "@secondfire/secondfire-brand/look-app-marks";
 import { appMarks } from "@secondfire/secondfire-brand/look-app-marks";
 import type { DrawingPart, IconName } from "@secondfire/secondfire-brand/look-icons";
-import { icons } from "@secondfire/secondfire-brand/look-icons";
+import { drawingElement, icons, lineIcon } from "@secondfire/secondfire-brand/look-icons";
+
+import { createElement } from "react";
 
 function draw(part: DrawingPart) {
-  if ("d" in part) return <path key={part.d} {...part} />;
-  if ("r" in part) return <circle key={`${part.cx} ${part.cy} ${part.r}`} {...part} />;
-  return <rect key={`${part.x} ${part.y} ${part.width} ${part.height}`} {...part} />;
+  const { shape, key } = drawingElement(part);
+  return createElement(shape, { key, ...part });
 }
 
 export function Icon({
@@ -23,12 +24,8 @@ export function Icon({
       className={className}
       width={size}
       height={size}
-      viewBox="0 0 24 24"
-      fill="none"
+      {...lineIcon}
       stroke="currentColor"
-      strokeWidth={1.65}
-      strokeLinecap="round"
-      strokeLinejoin="round"
       aria-hidden="true"
       focusable="false"
     >

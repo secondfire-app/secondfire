@@ -84,6 +84,7 @@
       "packages/adapters/src/providers/integration/composio/calendar.ts:supportsConnectedCalendar",
       "packages/adapters/src/runs/assembly/run-context.ts:EffectState",
       "packages/adapters/src/runs/lifecycle/work-activity.ts:WorkActivityRow",
+      "packages/contracts/src/bots/bot-avatar.ts:isBotAvatarFileUrl",
       "packages/contracts/src/bots/bot-secrets.ts:luhnValid",
       "packages/core/src/bots/bot-look.ts:NewBotLook",
       "packages/core/src/calls/voice-response.ts:VoiceErrorBody",

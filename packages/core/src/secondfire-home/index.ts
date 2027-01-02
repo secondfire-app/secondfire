@@ -8,3 +8,4 @@ export * from "./home-results.js";
 export * from "./home-tiles.js";
 export * from "./home-time.js";
 export * from "./job-words.js";
+export * from "./request-drawing.js";

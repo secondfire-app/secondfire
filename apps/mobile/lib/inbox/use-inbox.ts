@@ -80,6 +80,9 @@ export function useInbox(spaceActionRef: RefObject<{ busy: boolean; recoveryId: 
           // SECONDFIRE: guests
           Pick<
             MobileMe,
+            // SECONDFIRE: look
+            | "labsAvailable"
+            | "webAliasRestricted"
             | "collectionsEnabled"
             | "botAvatarSet"
             | "labs"

@@ -13,6 +13,20 @@ export type DrawingPart = {
   | { x: number; y: number; width: number; height: number; rx: number }
 );
 
+export const lineIcon = {
+  viewBox: "0 0 24 24",
+  fill: "none",
+  strokeWidth: 1.65,
+  strokeLinecap: "round",
+  strokeLinejoin: "round",
+} as const;
+
+export function drawingElement(part: DrawingPart) {
+  if ("d" in part) return { shape: "path", key: part.d } as const;
+  if ("r" in part) return { shape: "circle", key: `${part.cx} ${part.cy} ${part.r}` } as const;
+  return { shape: "rect", key: `${part.x} ${part.y} ${part.width} ${part.height}` } as const;
+}
+
 export const icons = {
   search: [{ cx: 10.5, cy: 10.5, r: 6.2 }, { d: "M15.2 15.2 20 20" }],
   plus: [{ d: "M12 5v14M5 12h14" }],

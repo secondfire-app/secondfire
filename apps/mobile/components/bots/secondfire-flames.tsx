@@ -2,12 +2,14 @@ import { useLingui } from "@lingui/react/macro";
 import type { AvatarMotionMode, LogoAvatarActivity } from "@secondfire/core";
 import { flameArt, flameGroups, flameLook, flames, flameValue } from "@secondfire/core";
 import { useFlame } from "@secondfire/secondfire-brand/preferences";
-import { useId, useSyncExternalStore } from "react";
+import { useContext, useId, useSyncExternalStore } from "react";
 import { Pressable, Text, View } from "react-native";
 import Svg, { ClipPath, Defs, G, Path } from "react-native-svg";
 import { mobileLogoAvatarActivity as store } from "../../lib/bots/logo-avatar-activity";
 import { useSecondfireMotion } from "../../lib/bots/secondfire-motion";
 import { useMobileTokens } from "../../lib/native/native";
+import { PhonePortraits } from "../secondfire/look/context";
+import { PhonePortrait } from "../secondfire/look/portrait";
 
 type Props = {
   size: number;
@@ -20,6 +22,14 @@ type Props = {
   preview?: boolean;
 };
 export function FlameAvatar(props: Props) {
+  const portraits = useContext(PhonePortraits);
+  return portraits ? (
+    <PhonePortrait {...props} portraits={portraits} />
+  ) : (
+    <OriginalFlame {...props} />
+  );
+}
+function OriginalFlame(props: Props) {
   const active = useSecondfireMotion();
   const live = useSyncExternalStore(store.subscribe, () =>
     store.getActivity(props.identity ?? "", props.status),

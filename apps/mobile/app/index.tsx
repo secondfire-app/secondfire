@@ -31,6 +31,7 @@ import { INBOX_TOOLBAR_ROOM, InboxToolbar } from "../components/inbox/inbox-tool
 import { useOnboardingChecklist } from "../components/inbox/onboarding-checklist";
 import { PickChatPane } from "../components/inbox/pick-chat-pane";
 import { usePinnedPages } from "../components/inbox/pinned-pages-section";
+import { usePhoneTabs } from "../components/secondfire/look/home/tabs"; // SECONDFIRE: look
 import { currentApiBase } from "../lib/api/api";
 import type { MobileBot, MobileGroup } from "../lib/api/mobile-types";
 import { useRosterSignals, useSpaceChanges } from "../lib/api/roster-signals";
@@ -178,6 +179,7 @@ function Home({
     busy: false,
     recoveryId: null,
   });
+  const source = useInbox(spaceActionRef); // SECONDFIRE: look
   const {
     bots,
     unreadOverrides,
@@ -190,9 +192,7 @@ function Home({
     setSpaces,
     me,
     setMe,
-    error,
-    setError,
-    inboxLoading,
+    setError, // SECONDFIRE: look
     loadFailure,
     refreshing,
     badgeLoad,
@@ -201,7 +201,7 @@ function Home({
     creatingFirstBot,
     loadBots,
     refreshBots,
-  } = useInbox(spaceActionRef);
+  } = source; // SECONDFIRE: look
   const [initialSession] = useState(() => {
     const startup = getSettledStartupSession();
     if (startup) return startup;
@@ -452,10 +452,9 @@ function Home({
   const columnInsets = readableGutters(inboxLayoutWidth, inboxInsets);
   const compactRows =
     embedded && inboxLayoutWidth - columnInsets.left - columnInsets.right < COMPACT_LIST_WIDTH;
-  // Liquid Glass uses the native bar: glass bar items and a native menu.
-  // The list beside a chat and the share picker have no navigation bar of their own.
+  const tabs = usePhoneTabs(!embedded && !onShareSelect && !reordering); // SECONDFIRE: look
   const nativeHeader = iosAtLeast(26) && !embedded && !onShareSelect;
-  const showToolbar = nativeHeader && ready && hasSession && !reordering;
+  const showToolbar = nativeHeader && ready && hasSession && !reordering && !tabs; // SECONDFIRE: look
   const topBarRoom = nativeHeader || onShareSelect ? 0 : inboxHeaderHeight(insets.top, embedded);
   const bottomBarRoom = showToolbar
     ? INBOX_TOOLBAR_ROOM
@@ -649,7 +648,7 @@ function Home({
   );
   useInboxHeader({
     nativeHeader,
-    ready,
+    ready: ready && (!tabs || tabs.chat), // SECONDFIRE: look
     hasSession,
     reordering,
     onDoneReordering: exitReorder,
@@ -767,7 +766,7 @@ function Home({
   // With nothing to show, the failure takes the screen; over saved chats it stays one line.
   // Headings of empty saved Spaces are not chats, so they do not hide the failure.
   const showLoadFailure = Boolean(loadFailure) && inboxHasNoChats(listData);
-  const inlineError = error ?? (showLoadFailure ? null : (loadFailure?.message ?? null));
+  const inlineError = source.error ?? (showLoadFailure ? null : (loadFailure?.message ?? null)); // SECONDFIRE: look
 
   // Folds are saved per account, so wait for it before offering them.
   const activityView = !onShareSelect && activityMode && Boolean(userId);
@@ -866,7 +865,7 @@ function Home({
       <InboxErrorState
         kind={loadFailure.kind}
         message={loadFailure.message}
-        loading={inboxLoading && !refreshing}
+        loading={source.inboxLoading && !refreshing} // SECONDFIRE: look
         onRetry={() => void refreshBots()}
         onSignIn={() => void signInAgain()}
       />
@@ -912,8 +911,8 @@ function Home({
           />
         ) : (
           renderActiveItem({ item })
-        );
-  return (
+        ); // SECONDFIRE: look
+  const list = (
     <View style={styles.screen}>
       {showToolbar ? <InboxToolbar /> : null}
 
@@ -998,4 +997,5 @@ function Home({
       ) : null}
     </View>
   );
+  return tabs?.wrap(list, source, newBot, chooseInboxSpace, checklist) ?? list; // SECONDFIRE: look
 }

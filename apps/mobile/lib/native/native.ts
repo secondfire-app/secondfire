@@ -1,6 +1,7 @@
 import { useMemo, useSyncExternalStore } from "react";
 import type { ColorValue } from "react-native";
 import { Platform, PlatformColor } from "react-native";
+import { usePhoneLook } from "../../components/secondfire/look/context"; // SECONDFIRE: look
 import type { ResolvedAppearance } from "../appearance/appearance";
 import {
   getCachedAppearancePreference,
@@ -9,6 +10,7 @@ import {
   subscribeAppearance,
 } from "../appearance/appearance";
 import { translucentColor } from "../appearance/color";
+import { tokensForAppearance } from "../appearance/secondfire-tokens"; // SECONDFIRE: look
 import { getCachedThemePreference, getThemeSnapshotVersion } from "../appearance/ui-theme";
 
 function systemColor(iosName: string, fallback: string): ColorValue {
@@ -94,6 +96,9 @@ export function useThemedStyles<T>(factory: () => T): T {
 
 /** Subscribe custom surfaces to the same appearance and theme as native navigation. */
 export function useMobileTokens() {
-  useResolvedAppearance();
-  return mobileTokens();
+  const appearance = useResolvedAppearance();
+  // SECONDFIRE: look
+  return usePhoneLook() && getCachedThemePreference() === "default"
+    ? tokensForAppearance(appearance, true)
+    : mobileTokens();
 }
