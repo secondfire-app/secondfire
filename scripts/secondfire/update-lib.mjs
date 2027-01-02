@@ -6,7 +6,8 @@
 // - One command gets out of every trouble: update-return.mjs --apply. Progress is written in the
 //   Docker volume "<project>-cutover", next to the record of the move, before every change.
 // - No database is ever deleted, except the trial ones that these scripts made themselves.
-import { copyFileSync, mkdirSync, statfsSync, statSync, writeFileSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { chmodSync, copyFileSync, mkdirSync, statfsSync, statSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import {
   checkServices,
@@ -39,7 +40,7 @@ import {
 import { loadFrontDoor, readFrontDoor } from "./cutover-lib-door.mjs";
 import { requireStore } from "./cutover-lib-files.mjs";
 import { migrationsOfImage } from "./cutover-lib-version.mjs";
-import { judge, plain, restoreBackup, unfinished } from "./update-lib-database.mjs";
+import { judge, plain, restoreBackup, unfinished, waitingOn } from "./update-lib-database.mjs";
 import { lock } from "./update-lib-lock.mjs";
 
 const GB = 1024 ** 3;
@@ -77,6 +78,7 @@ const SIDE = {
 };
 const FLAGS = {
   "--apply": "apply",
+  "--end-previous-return": "endPreviousReturn",
   "--accept-no-return": "acceptNoReturn",
   "--accept-changed-files": "acceptChangedFiles",
   "--from-backup": "fromBackup",
@@ -156,8 +158,10 @@ export function timed(text, work) {
 }
 
 // What was done, in "<project>-cutover": "update-check" is the last proof, "update" the last update.
-// update: { phase, opened, closedAt, savedAt, from, to, applied, needs, accepted, database, folder,
-//           backup, tested, touched, fromBackup, restored }
+// update: { phase, opened, closedAt, savedAt, from, to, applied, held, needs, accepted, database, folder,
+//           backup, tested, touched, fromBackup, restored, images, settings, earlier }
+// "earlier" is the update before, when it was still open: once the last one is undone, that one can
+// be undone too. Records of older scripts have neither "images" nor "earlier".
 
 const UNFINISHED = ["closing", "migrating", "starting", "opening", "returning"];
 
@@ -168,6 +172,18 @@ export const readUpdate = (opts) => read(opts, "update");
 export const writeCheck = (opts, check) => writeState(opts.next, "update-check", check);
 export const writeUpdate = (opts, state) =>
   writeState(opts.next, "update", state, UNFINISHED.includes(state.phase) ? RETURN : undefined);
+
+/** The update that a return would undo now: the last one, or the one before when it was undone. */
+export const updateToUndo = (last) => (last?.phase === "returned" ? last.earlier : last);
+
+/** What a new update from this image must remember of the one that brought the image. */
+export function earlierUpdate(last, from) {
+  const update = updateToUndo(last);
+  // Only one step: every record holds the shape of a whole database.
+  return update?.phase === "open" && update.to === from
+    ? { ...update, earlier: undefined }
+    : undefined;
+}
 
 /** Refuses to begin over an update that was left halfway, or that waits closed for its test. */
 export function requireNoUpdate(update) {
@@ -189,6 +205,117 @@ export function loadSides({ project, inUse, next }) {
   return { inUse: load(inUse), next: load(next) };
 }
 
+// Do not save resolved Compose values in the record. The guide restores messaging and
+// ingress on the new side before opening. Compose can list active services in any order.
+export function pairSettings(opts, stacks, doors) {
+  const digest = createHash("sha256");
+  for (const side of ["inUse", "next"]) {
+    digest.update(
+      JSON.stringify([stacks[side], doors[side]], (key, value) => {
+        if (side === "next" && ["MESSAGING_ENABLED", "INGRESS_PROVIDER"].includes(key)) return;
+        if (key === "active" && Array.isArray(value)) return value.toSorted();
+        return value;
+      }),
+    );
+  }
+  return digest.update(JSON.stringify(opts.keepOff)).digest("hex");
+}
+
+/** Settings that open what is already saved. A changed one is named, never printed. */
+const ENCRYPTION_KEY = /^(ENCRYPTION_|CONTENT_ENCRYPTION$|MASTER_KEY)/;
+
+/** One hash per side, service and key. The value is not stored. */
+function rowsOf(side, stack, door) {
+  const services = { ...(stack?.services ?? {}), ...(door?.services ?? {}) };
+  const rows = [];
+  for (const [where, service] of Object.entries(services))
+    for (const key of Object.keys(service?.environment ?? {}).sort()) {
+      const hash = createHash("sha256")
+        .update(String(service.environment[key] ?? ""))
+        .digest("hex");
+      rows.push(`${side}\t${where}\t${key}\t${hash}`);
+    }
+  return rows;
+}
+
+/** Hashes of the resolved settings on both sides, safe to keep in the update record. */
+export function settingPrints(stacks, doors) {
+  return [
+    ...rowsOf("inUse", stacks.inUse, doors.inUse),
+    ...rowsOf("next", stacks.next, doors.next),
+  ];
+}
+
+const SIDE_NAME = { next: "the new version", inUse: "the version in use" };
+const SETTING_WARNING =
+  "Warning: a setting changed after the update. The first return uses the images and continues.";
+
+/**
+ * Names each setting whose hash changed, and which side it changed on.
+ * An encryption key is called out. The value is never included. Without the
+ * saved hashes, the warning stays generic.
+ */
+export function settingChangeLines(saved, current) {
+  if (!saved?.length || !current?.length) return [SETTING_WARNING];
+  const index = (rows) => {
+    const map = new Map();
+    for (const row of rows) {
+      const [side, where, key, hash] = row.split("\t");
+      if (hash) map.set(`${side}\t${where}\t${key}`, hash);
+    }
+    return map;
+  };
+  const before = index(saved);
+  const after = index(current);
+  const seen = new Set();
+  const lines = [];
+  for (const id of [...new Set([...before.keys(), ...after.keys()])].sort()) {
+    if (before.get(id) === after.get(id)) continue;
+    const [side, , key] = id.split("\t");
+    const mark = `${side}\t${key}`;
+    if (seen.has(mark)) continue;
+    seen.add(mark);
+    const where = SIDE_NAME[side] ?? side;
+    const kind = ENCRYPTION_KEY.test(key) ? " It is an encryption key." : "";
+    lines.push(
+      `Warning: ${key} changed on ${where}.${kind} The first return uses the images and continues.`,
+    );
+  }
+  return lines.length ? lines : [SETTING_WARNING];
+}
+
+/**
+ * Refuse the wrong pair before touching the record, even on a dry run.
+ * The first return, and one left halfway, needs the two images. A setting that
+ * changed after the update is a warning and does not stop the return. A return
+ * that already happened still needs the settings digest, so the earlier pair
+ * stays distinct.
+ */
+export function requirePair(opts, last) {
+  const update = updateToUndo(last);
+  const stacks = loadSides(opts);
+  const doors = {
+    inUse: readFrontDoor(opts.inUse),
+    next: readFrontDoor(opts.next),
+  };
+  const imagesMatch =
+    idOf(stacks.inUse.services.migrate.image) === update.from &&
+    idOf(stacks.next.services.migrate.image) === update.to;
+  const settings = pairSettings(opts, stacks, doors);
+  const settingsDiffer = Boolean(update.settings) && update.settings !== settings;
+  if (imagesMatch && (!settingsDiffer || update === last)) {
+    if (settingsDiffer)
+      for (const line of settingChangeLines(update.settingPrints, settingPrints(stacks, doors)))
+        console.log(line);
+    return;
+  }
+  const { from, to } = update.images ?? update;
+  const undone = update === last ? "" : "The last update was already undone. ";
+  throw new Error(
+    `${undone}The update to go back from went from "${from}" to "${to}". Pass the original settings of both versions. Nothing was changed.`,
+  );
+}
+
 /** The services of the version in use that must run again after a return. */
 export const servicesInUse = ({ inUse }, stack) =>
   servicesToStart({ ...inUse, keepOff: only(inUse.keepOff, stack), newServices: [] }, stack);
@@ -207,17 +334,22 @@ const mountsOf = (stack, services) =>
 const KEYS = /^(ENCRYPTION_|MASTER_KEY|BETTER_AUTH_SECRET$|SECRET_STORE$|CONTENT_ENCRYPTION$)/;
 
 /**
- * The migrations of the version in use, once the new environment file is known to hold them all.
- * Without that list, the second start of the new version removes what the other one still reads.
+ * The migrations that the new environment file says are deployed. It must hold all those of the
+ * version in use: without that list, the second start of the new version removes what the other
+ * one still reads. It may leave out only some that `waiting` returns, which held them back and
+ * never ran them. Those are `held`, and go on waiting.
  */
-export function requireList({ envFile }, stack, image, name = image) {
-  const known = [...migrationsOfImage(image).keys()].sort();
-  const list = stack.services.migrate.environment?.[LIST] ?? "";
-  if (list.split(",").sort().join() !== known.join())
+export function requireList({ envFile }, stack, image, waiting, name = image) {
+  const all = [...migrationsOfImage(image).keys()].sort();
+  const known = (stack.services.migrate.environment?.[LIST] ?? "").split(",").sort();
+  const held = all.filter((migration) => !known.includes(migration));
+  const kept = all.filter((migration) => !held.includes(migration));
+  const allowed = held.length ? waiting() : [];
+  if (known.join() !== kept.join() || held.some((migration) => !allowed.includes(migration)))
     throw new Error(
       `${LIST} in ${envFile} is not the list of the version in use, "${name}". Without it, migrate removes at its second start what that version still reads. Write the list again.`,
     );
-  return known;
+  return { known, held };
 }
 
 /**
@@ -323,7 +455,9 @@ export function inspect(opts) {
     to: stacks.next.services.migrate.image,
   };
   const [from, to] = [idOf(images.from), idOf(images.to)];
-  const known = requireList(next, stacks.next, from, images.from);
+  const { known, held } = requireList(
+    ...[next, stacks.next, from, () => waitingOn(database), images.from],
+  );
   // The check of the backup would find it with the site closed. goBack removes only a later one.
   if (query(database, `SELECT 1 FROM pg_database WHERE datname = '${BACKUP_TRIAL}'`).length)
     throw new Error(
@@ -332,7 +466,7 @@ export function inspect(opts) {
   const broken = unfinished(database);
   if (broken.length)
     throw new Error(`An earlier migration did not finish: ${listed(broken)}. Ask for help.`);
-  return { stacks, services, doors, database, from, to, images, known, before };
+  return { stacks, services, doors, database, from, to, images, known, held, before };
 }
 
 /** Free space for one more database of the same size on the Docker disk, and for the backup. */
@@ -351,31 +485,53 @@ export function requireSpace(opts, database, copies) {
 
 // Settings
 
-/** Copies the settings of the version in use: without its keys, a backup cannot be read. */
-export function saveSettings({ inUse }, stacks, doors, folder) {
-  mkdirSync(folder, { mode: 0o700 });
-  const mounted = [stacks.inUse, doors.inUse]
+/** Files of one side, resolved, that exist. Secrets stay in the copies. */
+function filesOf(side, stack, door) {
+  const mounted = [stack, door]
     .filter(Boolean)
-    .flatMap((stack) => [
-      ...Object.values(stack.services).flatMap(({ volumes = [] }) =>
+    .flatMap((one) => [
+      ...Object.values(one.services).flatMap(({ volumes = [] }) =>
         volumes.filter(({ type }) => type === "bind").map(({ source }) => source),
       ),
-      ...Object.values(stack.secrets).flatMap(({ file }) => file ?? []),
+      ...Object.values(one.secrets).flatMap(({ file }) => file ?? []),
     ]);
-  const files = [
+  return [
     ...new Set(
-      [inUse.envFile, ...inUse.composeFiles, ...inUse.frontDoorFiles, ...mounted].map((name) =>
+      [side.envFile, ...side.composeFiles, ...side.frontDoorFiles, ...mounted].map((name) =>
         path.resolve(name),
       ),
     ),
   ].filter((name) => statSync(name, { throwIfNoEntry: false })?.isFile());
+}
+
+/** One protected copy. The directory is 0700 and each file is 0600. */
+function writeSide(files, folder) {
+  mkdirSync(folder, { mode: 0o700 });
   const saved = files.map((name, index) => {
     const copy = `${String(index + 1).padStart(2, "0")}-${path.basename(name)}`;
-    copyFileSync(name, path.join(folder, copy));
+    const dest = path.join(folder, copy);
+    copyFileSync(name, dest);
+    chmodSync(dest, 0o600);
     return `${copy}  ${name}\n`;
   });
   writeFileSync(path.join(folder, "list.txt"), saved.join(""), { mode: 0o600 });
-  console.log(`Settings saved: ${files.length} files. They hold secrets.`);
+  return files.length;
+}
+
+/**
+ * Copies the settings of both versions. Without the keys of the version in
+ * use, a backup cannot be read. The new version is the sibling folder
+ * settings-next, with the same tight permissions.
+ */
+export function saveSettings(opts, stacks, doors, folder) {
+  const inUse = writeSide(filesOf(opts.inUse, stacks.inUse, doors.inUse), folder);
+  const next = writeSide(
+    filesOf(opts.next, stacks.next, doors.next),
+    path.join(path.dirname(folder), "settings-next"),
+  );
+  console.log(
+    `Settings saved: ${inUse} files of the version in use and ${next} files of the new version. They hold secrets.`,
+  );
 }
 
 // Closing and opening
@@ -420,9 +576,8 @@ export function goBack(opts, update, { fromBackup = false } = {}) {
   const services = servicesInUse(opts, stacks.inUse);
   const door = loadFrontDoor(opts.inUse, stacks.inUse);
   requireDatabase(stacks.inUse, update.database);
-  const migrate = stacks.inUse.services.migrate.image;
-  if (idOf(migrate) !== update.from)
-    throw new Error(`The files after --in-use name "${migrate}", not the version from before.`);
+  if (idOf(stacks.inUse.services.migrate.image) !== update.from)
+    throw new Error("The image of the version from before has changed.");
   const again = fromBackup || update.fromBackup;
   let state = { ...update, phase: "returning", fromBackup: again };
   writeUpdate(opts, state);
@@ -453,7 +608,11 @@ export function goBack(opts, update, { fromBackup = false } = {}) {
   });
   const left = judge(database, update.needs);
   if (left.length) throw new Error(`After the return ${listed(left)}.`);
-  writeUpdate(opts, { ...state, phase: "returned", returnedAt: new Date().toISOString() });
+  // A refusal before migrate must leave the previous return available, even after a restart.
+  writeUpdate(
+    opts,
+    state.beforeDrops ?? { ...state, phase: "returned", returnedAt: new Date().toISOString() },
+  );
 }
 
 export const tooLate = (reasons, { savedAt }) =>
