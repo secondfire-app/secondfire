@@ -7,7 +7,7 @@ import { DayHeader } from "./day-header";
 import { phoneHours, portraitWidth } from "./hours";
 import { Face } from "./parts";
 import type { PhoneDay } from "./read";
-import { type, useInk } from "./theme";
+import { dayTextScale, type, useInk } from "./theme";
 
 const pct = (value: number): `${number}%` => `${value}%`;
 const lines = [0, 1, 2, 3, 4];
@@ -18,7 +18,7 @@ export function Today({ day, bots, open }: { day: PhoneDay; bots: MobileBot[]; o
   const { firstHour, lanes, current } = phoneHours(day.day, day.now);
   if (!day.day.length) return null;
   const time = clockText(day.now);
-  const minHeight = 33 * Math.max(1, fontScale);
+  const minHeight = 33 * dayTextScale(fontScale);
   const rows = lanes.map(({ botId, nearest, spans }) => {
     const bot = bots.find((item) => item.id === botId);
     const waiting = nearest.mark.kind === "waiting";

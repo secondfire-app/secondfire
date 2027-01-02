@@ -3,13 +3,9 @@ import { showReversingMarks } from "@secondfire/core";
 import { useState } from "react";
 import { Text, TextInput, View } from "react-native";
 import type { MobileBot } from "../../../../lib/api/mobile-types";
-import {
-  composerDraftScope,
-  readComposerDraft,
-  writeComposerDraft,
-} from "../../../../lib/composer/composer-draft";
 import { presentMessageActionSheet } from "../../../../lib/messages/message-action-sheet";
 import { useResolvedAppearance } from "../../../../lib/native/native";
+import { useHomeDraft } from "./draft";
 import { Button, Face, Row } from "./parts";
 import { type, useInk } from "./theme";
 
@@ -27,18 +23,13 @@ export function Draft({ userId, bot, open, example, dismissExample, focus }: Edi
   const { t } = useLingui();
   const ink = useInk();
   const name = showReversingMarks(bot.name);
-  const [scope] = useState(() => composerDraftScope(userId, bot.id, undefined, bot.threadId));
-  const [initial] = useState(() => readComposerDraft(scope));
-  const [value, setValue] = useState<string | undefined>(initial.text || undefined);
-  const proposal = value === undefined ? example : undefined;
-  const text = value ?? proposal ?? "";
+  const { text, proposal, change: edit, available } = useHomeDraft(userId, bot, example);
   const caption = proposal
     ? t`Your first task is ready. Change it as you like`
     : t`Write to ${name}`;
   function change(next: string) {
     dismissExample?.();
-    setValue(next);
-    if (scope) writeComposerDraft(scope, next, initial.bindings);
+    edit(next);
   }
   return (
     <View style={{ gap: 12 }}>
@@ -65,7 +56,7 @@ export function Draft({ userId, bot, open, example, dismissExample, focus }: Edi
         />
       </View>
       <Button
-        disabled={!scope}
+        disabled={!available}
         label={t`Continue in chat`}
         action={() => {
           if (proposal) change(proposal);

@@ -1,9 +1,14 @@
 import { lookType, phoneLookFor } from "@secondfire/secondfire-brand/look";
+import { MAX_FONT_SCALE } from "@secondfire/ui-tokens";
 import type { TextStyle } from "react-native";
 import { useResolvedAppearance } from "../../../../lib/native/native";
 
 export function useInk() {
   return phoneLookFor(useResolvedAppearance());
+}
+
+export function dayTextScale(scale: number) {
+  return Math.min(MAX_FONT_SCALE, Math.max(1, scale));
 }
 
 /** System text keeps Dynamic Type. Native semibold and medium are the closest SF weights. */

@@ -68,6 +68,17 @@ export function waitText(since: string, now: Date): string {
   return unit === "hours" ? t`${ph({ count })} h` : t`${ph({ count })} d`;
 }
 
+export function approvalDeadlineText(
+  deadline: string,
+  now: Date,
+  expired = Date.parse(deadline) <= now.getTime(),
+) {
+  if (expired) return t({ message: "Expired", context: "an approval request" });
+  const due = new Date(deadline);
+  if (sameDay(due, now)) return t`Due ${ph({ time: dueTime(due) })}`;
+  return t`Due on ${ph({ when: startText(due, now) })}`;
+}
+
 /** Wait for the first full minute of a measured job before saying how long it has taken. */
 export function workDuration(started: string | undefined, now: Date) {
   return started && now.getTime() - Date.parse(started) >= 60_000 ? waitText(started, now) : null;

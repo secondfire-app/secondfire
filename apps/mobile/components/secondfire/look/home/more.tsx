@@ -35,7 +35,7 @@ export function More({
   const scope = showReversingMarks(space ?? "") || t({ message: "Spaces", context: "phone Home" });
   const links: Link[] = [
     { name: t`Computers`, icon: "screen", to: "/computers" },
-    { name: t`Phone calls`, icon: "phone", to: "/voice" },
+    { name: t`Voice`, icon: "phone", to: "/voice" },
     { name: t`Files`, icon: "folder", to: "/artifacts" },
     { name: t`Memory`, icon: "book", to: "/memory" },
     ...apps

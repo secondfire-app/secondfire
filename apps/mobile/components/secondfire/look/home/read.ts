@@ -9,7 +9,7 @@ import {
 } from "@secondfire/core/secondfire-home";
 import { cardInDay, jobTitle } from "@secondfire/i18n/secondfire-home";
 import { useIsFocused } from "expo-router";
-import { useSyncExternalStore } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { selectedSpaceId, subscribeSpaceSelection } from "../../../../lib/api/api";
 import { useSpaceChanges } from "../../../../lib/api/roster-signals";
 import { useAppForeground } from "../../../../lib/platform/app-foreground";
@@ -119,7 +119,8 @@ export function usePhoneDay(inbox: PhoneInbox) {
     recent.isError ||
     (cardPage && cards.isError) ||
     (bots.length > 0 && list.isError);
-  const refresh = async () => {
+  const [refreshing, setRefreshing] = useState(false);
+  const retry = async () => {
     await Promise.all([
       inbox.refreshBots(),
       active.refetch(),
@@ -138,12 +139,16 @@ export function usePhoneDay(inbox: PhoneInbox) {
     starts,
     day,
     failed,
-    refresh,
+    retry,
+    refreshing,
+    refresh: () => {
+      setRefreshing(true);
+      return retry().finally(() => setRefreshing(false));
+    },
     requestsLoading: cardPage && cards.isPending,
     workingKnown: active.isSuccess,
     jobsKnown: active.isSuccess && recent.isSuccess,
     routinesLoading: bots.length > 0 && list.isPending,
-    refreshing: active.isRefetching || recent.isRefetching || cards.isRefetching,
   };
 }
 export type PhoneDay = ReturnType<typeof usePhoneDay>;

@@ -1,10 +1,11 @@
 import { portraitRoster } from "@secondfire/core";
 import type { ReactNode } from "react";
-import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useSyncExternalStore } from "react";
 import { Platform } from "react-native";
 import { currentApiBase, subscribeApiBase } from "../../../lib/api/api";
 import { currentSessionAccount, subscribeParkedAccounts } from "../../../lib/api/server-sessions";
 import { inboxCache } from "../../../lib/inbox/inbox-cache";
+import { useAppForeground } from "../../../lib/platform/app-foreground";
 import { accountKey } from "../../../lib/preferences/all-accounts";
 import { changeChoice, phoneChoices } from "./choice";
 import { PhoneLookChoice, PhonePortraits } from "./context";
@@ -39,14 +40,14 @@ export function PhoneLookProvider({
   const key = useSyncExternalStore(available ? watchKey : noSubscription, () =>
     available ? currentKey() : null,
   );
-  const choices = useSyncExternalStore(
+  const { keys: choices, ready } = useSyncExternalStore(
     key ? phoneChoices.subscribe : noSubscription,
     phoneChoices.get,
   );
-  const [ready, setReady] = useState(false);
+  const foreground = useAppForeground();
   useEffect(() => {
-    if (key) void phoneChoices.load().then(() => setReady(true));
-  }, [key]);
+    if (key && foreground && !ready) void phoneChoices.load();
+  }, [key, foreground, ready]);
   const enabled = !!key && choices.includes(key);
   const choice = useMemo(
     () =>
@@ -55,7 +56,10 @@ export function PhoneLookProvider({
             enabled,
             change: (next: boolean) => {
               if (currentKey() === key)
-                void phoneChoices.set(changeChoice(phoneChoices.get(), key, next));
+                void phoneChoices.set({
+                  keys: changeChoice(phoneChoices.get().keys, key, next),
+                  ready: true,
+                });
             },
           }
         : null,

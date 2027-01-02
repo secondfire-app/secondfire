@@ -8,7 +8,7 @@ import type { MobileBot } from "../../../../lib/api/mobile-types";
 import { Icon } from "./drawing";
 import { Face } from "./parts";
 import type { PhoneDay } from "./read";
-import { type, useInk } from "./theme";
+import { dayTextScale, type, useInk } from "./theme";
 
 function Entry({
   bot,
@@ -39,7 +39,7 @@ function Entry({
     >
       <Text
         style={{
-          width: 60 * Math.max(1, fontScale),
+          width: 60 * dayTextScale(fontScale),
           textAlign: "right",
           fontSize: 15,
           lineHeight: 21,

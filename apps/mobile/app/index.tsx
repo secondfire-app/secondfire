@@ -193,8 +193,7 @@ function Home({
     me,
     setMe,
     setError, // SECONDFIRE: look
-    loadFailure,
-    refreshing,
+    loadFailure, // SECONDFIRE: look
     badgeLoad,
     inboxRequestId,
     inboxLoaded,
@@ -865,7 +864,7 @@ function Home({
       <InboxErrorState
         kind={loadFailure.kind}
         message={loadFailure.message}
-        loading={source.inboxLoading && !refreshing} // SECONDFIRE: look
+        loading={source.inboxLoading && !source.refreshing} // SECONDFIRE: look
         onRetry={() => void refreshBots()}
         onSignIn={() => void signInAgain()}
       />
@@ -940,7 +939,7 @@ function Home({
                 inboxInsets={inboxInsets}
                 inboxLayoutWidth={inboxLayoutWidth}
                 nativeHeader={nativeHeader}
-                refreshing={refreshing}
+                refreshing={source.refreshing} // SECONDFIRE: look
                 refreshInbox={refreshInbox}
                 topBarRoom={topBarRoom}
                 bottomBarRoom={bottomBarRoom}

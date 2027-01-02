@@ -89,8 +89,10 @@ export function Heading({
           )}
         </Pressable>
       </View>
-      <View accessibilityRole="header" style={{ marginHorizontal: 6 }}>
-        <Text style={type("greeting", ink.text)}>{greetingText(now, name)}</Text>
+      <View style={{ marginHorizontal: 6 }}>
+        <Text accessibilityRole="header" style={type("greeting", ink.text)}>
+          {greetingText(now, name)}
+        </Text>
         <Text style={type("greeting", ink.textFaint)}>{second}</Text>
       </View>
     </>

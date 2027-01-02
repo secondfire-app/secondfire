@@ -15,8 +15,10 @@ export function changeChoice(keys: readonly string[], account: string, enabled: 
   return enabled ? [...keys, account] : keys.filter((key) => key !== account);
 }
 
-export const phoneChoices = createDevicePreference<readonly string[]>({
+// A locked keychain is different from a successful read with no saved choices.
+export const phoneChoices = createDevicePreference<{ keys: readonly string[]; ready: boolean }>({
   key: "secondfire.look.ios",
-  parse: readChoices,
-  serialize: (keys) => (keys.length ? JSON.stringify(keys) : null),
+  initialValue: { keys: [], ready: false },
+  parse: (raw) => ({ keys: readChoices(raw), ready: true }),
+  serialize: ({ keys }) => (keys.length ? JSON.stringify(keys) : null),
 });

@@ -2,7 +2,12 @@ import { useLingui } from "@lingui/react/macro";
 import type { DashboardCardItem } from "@secondfire/contracts";
 import { reversingMarksWarning, showReversingMarks } from "@secondfire/core";
 import { requestDrawing } from "@secondfire/core/secondfire-home";
-import { cardSubject, cardTitle } from "@secondfire/i18n/secondfire-home";
+import {
+  approvalDeadlineText,
+  cardSubject,
+  cardTitle,
+  waitText,
+} from "@secondfire/i18n/secondfire-home";
 import type { ReactNode } from "react";
 import { useId } from "react";
 import { Text, View } from "react-native";
@@ -198,7 +203,15 @@ export function RequestDeck({
           ) : null}
         </View>
       </View>
-      <View style={{ flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 5 }}>
+      <View
+        style={{
+          flexDirection: "row",
+          alignItems: "center",
+          flexWrap: "wrap",
+          gap: 8,
+          paddingHorizontal: 5,
+        }}
+      >
         <Icon name="layers" size={16} color={ink.textSoft} />
         {space ? (
           <Text style={[type("second", ink.textSoft), { flexShrink: 1, fontWeight: "600" }]}>
@@ -207,6 +220,11 @@ export function RequestDeck({
         ) : null}
         <Text style={[type("second", ink.textSoft), { flexShrink: 1 }]}>
           {showReversingMarks(card.botName)}
+        </Text>
+        <Text style={[type("second", ink.textSoft), { marginLeft: "auto", flexShrink: 1 }]}>
+          {card.approvalDeadline
+            ? approvalDeadlineText(card.approvalDeadline, day.now)
+            : waitText(card.createdAt, day.now)}
         </Text>
       </View>
       <Button secondary action={() => review(card)} label={t`Read and decide`} />

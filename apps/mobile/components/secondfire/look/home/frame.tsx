@@ -109,7 +109,7 @@ export function PhoneHome(props: PhoneFrameProps) {
             <Button
               secondary
               label={t`Cannot refresh Home. Try again`}
-              action={() => void day.refresh()}
+              action={() => void day.retry()}
             />
           </View>
         ) : null}
