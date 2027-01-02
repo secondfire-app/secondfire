@@ -29,12 +29,6 @@ import {
   videoDurationSchema,
 } from "../../../media/media-generation-provider.js";
 import {
-  ProviderHttpError,
-  providerHttp,
-  providerHttpJson,
-} from "../../../network/provider-http.js";
-import type { ResolveHostname } from "../../../web/web-ssrf.js";
-import {
   OPENAI_IMAGE_INPUT_MICROS,
   openAIImageChargeMicros,
   openAIImageHoldMicros,
@@ -43,7 +37,13 @@ import {
   resolveOpenAIImageOrientation,
   retiredOfficialImageRefusal,
   retiredOpenAIImageHttpError,
-} from "../openai/secondfire-openai-image-guard.js"; // SECONDFIRE: image-models
+} from "../../../media/secondfire-openai-image-guard.js"; // SECONDFIRE: image-models
+import {
+  ProviderHttpError,
+  providerHttp,
+  providerHttpJson,
+} from "../../../network/provider-http.js";
+import type { ResolveHostname } from "../../../web/web-ssrf.js";
 import { openRouterMediaCatalog, VIDEO_SECONDS } from "./openrouter-media-models.js";
 
 const API = "https://openrouter.ai/api/v1";

@@ -17,30 +17,30 @@ import {
 } from "@secondfire/i18n/secondfire-openai-image-retirement";
 import { getLogger } from "@secondfire/logging";
 import { describe, expect, it, vi } from "vitest";
-import { createMediaGenerationProvider } from "../../../media/media-generation-factory.js";
-import {
-  FakeMediaGenerationProvider,
-  mediaPromptSchema,
-  UNKNOWN_MODEL_PRICES,
-} from "../../../media/media-generation-provider.js";
-import { generateMediaFromTool } from "../../../media/media-generation-tools.js";
-import {
-  MediaModelUnavailableError,
-  mediaModelsView,
-  setMediaModel,
-} from "../../../media/media-model-choices.js";
-import { computerTools } from "../../../tools/builtin-computer.tool-definition.js";
-import { OPENAI_CODEX_IMAGE_MODELS } from "../openai-codex/openai-codex-media.js";
-import { OpenRouterMediaGenerationProvider } from "../openrouter/openrouter-media.js";
-import {
-  clearOpenRouterMediaModelsForTest,
-  openRouterMediaModels,
-} from "../openrouter/openrouter-media-models.js";
 import {
   OPENAI_IMAGE_MODELS,
   OpenAIMediaGenerationProvider,
   openAIImageModels,
-} from "./openai-media.js";
+} from "../providers/media/openai/openai-media.js";
+import { OPENAI_CODEX_IMAGE_MODELS } from "../providers/media/openai-codex/openai-codex-media.js";
+import { OpenRouterMediaGenerationProvider } from "../providers/media/openrouter/openrouter-media.js";
+import {
+  clearOpenRouterMediaModelsForTest,
+  openRouterMediaModels,
+} from "../providers/media/openrouter/openrouter-media-models.js";
+import { computerTools } from "../tools/builtin-computer.tool-definition.js";
+import { createMediaGenerationProvider } from "./media-generation-factory.js";
+import {
+  FakeMediaGenerationProvider,
+  mediaPromptSchema,
+  UNKNOWN_MODEL_PRICES,
+} from "./media-generation-provider.js";
+import { generateMediaFromTool } from "./media-generation-tools.js";
+import {
+  MediaModelUnavailableError,
+  mediaModelsView,
+  setMediaModel,
+} from "./media-model-choices.js";
 import {
   heldImageMicros,
   OPENAI_IMAGE_HOLD_MICROS,
@@ -258,8 +258,7 @@ describe("image spend and edits", () => {
     );
     const provider = openai("gpt-image-2.6-sunburst", fetch);
     expect(provider.pricesListed.image).toBe(true);
-    expect(provider.prices.imageMicros).toBe(OPENAI_IMAGE_HOLD_MICROS);
-    expect(OPENAI_IMAGE_HOLD_MICROS).toBe(1_756 * 30 + 4_000 * 5);
+    expect(provider.prices.imageMicros).toBe(1_756 * 30 + 4_000 * 5);
     expect(mediaPromptSchema.safeParse({ prompt: "a".repeat(4000) }).success).toBe(true);
     expect(mediaPromptSchema.safeParse({ prompt: "a".repeat(4001) }).success).toBe(false);
     const images = [picture];
@@ -814,11 +813,10 @@ describe("OpenRouter sends the priced ratio and quality", () => {
 
 describe("a non-official host holds the unpinned ceiling", () => {
   it("uses 231000 when size and quality are not sent", async () => {
-    expect(OPENAI_IMAGE_UNPINNED_MICROS).toBe(231_000);
-    expect(OPENAI_IMAGE_UNPINNED_MICROS).toBeGreaterThanOrEqual(7_024 * 30 + 4_000 * 5);
     const fetch = vi.fn<typeof globalThis.fetch>().mockResolvedValueOnce(imageBody());
     const custom = openai("gpt-image-2", fetch, "https://images.example.test/v1");
     expect(custom.prices.imageMicros).toBe(231_000);
+    expect(custom.prices.imageMicros).toBeGreaterThanOrEqual(7_024 * 30 + 4_000 * 5);
     expect(custom.prices.inputImageMicros).toBe(OPENAI_IMAGE_INPUT_MICROS);
     await custom.generateImage({ prompt: "draw", orientation: "portrait" }, context);
     const body = JSON.parse(fetch.mock.calls[0]![1]?.body as string) as Record<string, unknown>;

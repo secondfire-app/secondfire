@@ -13,10 +13,11 @@ import {
   reserveMediaHold,
   unexpiredCreditBalance,
 } from "@secondfire/db";
-import { heldImageMicros } from "../providers/media/openai/secondfire-openai-image-guard.js"; // SECONDFIRE: image-models
+// SECONDFIRE: image-models
 import type { MediaSourceDeps, ResolvedMediaSource } from "./media-sources.js";
 import { resolveRunMediaSources } from "./media-sources.js";
 import { MEDIA_REFUSALS } from "./media-usage.prompt.js";
+import { heldImageMicros } from "./secondfire-openai-image-guard.js"; // SECONDFIRE: image-models
 
 /** What a hosted generation holds: the most the provider charges for it, before the multiple. */
 type MediaHold = { organizationId: string; micros: number };

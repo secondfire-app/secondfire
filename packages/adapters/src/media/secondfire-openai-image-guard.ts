@@ -5,14 +5,14 @@ import {
   retiredOpenAIImageMessage,
   retiredOpenAIImageModel,
 } from "@secondfire/contracts";
-import { imageByteDimensions } from "../../../media/image-dimensions.js";
+import { imageByteDimensions } from "./image-dimensions.js";
 
 export type { OfficialImageServer };
 
 /** The three sizes the price table publishes. A larger rectangle can cost fewer output tokens. */
-export const OPENAI_IMAGE_SQUARE = "1024x1024";
-export const OPENAI_IMAGE_PORTRAIT = "1024x1536";
-export const OPENAI_IMAGE_LANDSCAPE = "1536x1024";
+const OPENAI_IMAGE_SQUARE = "1024x1024";
+const OPENAI_IMAGE_PORTRAIT = "1024x1536";
+const OPENAI_IMAGE_LANDSCAPE = "1536x1024";
 const OUTPUT_MICROS = 30;
 const TEXT_MICROS = 5;
 const TEXT_CAP = 4_000;
@@ -34,9 +34,9 @@ export const OPENAI_IMAGE_UNPINNED_MICROS = 231_000;
  */
 export const OPENAI_IMAGE_INPUT_MICROS = 211_000;
 /** The first moment of 10 February 2027 UTC. A connection created then has never used GPT Image 2. */
-export const OPENAI_IMAGE_NEW_CONNECTION_AT = Date.UTC(2027, 1, 10);
+const OPENAI_IMAGE_NEW_CONNECTION_AT = Date.UTC(2027, 1, 10);
 
-export type OpenAIImageOrientation = "square" | "portrait" | "landscape";
+type OpenAIImageOrientation = "square" | "portrait" | "landscape";
 
 type ImageRow = {
   quality: "medium" | "high";
@@ -127,10 +127,7 @@ export function pinnedImageOrientation(args: {
 }
 
 /** Closest of the three priced shapes. An exact tie keeps the earlier one, which is the square. */
-export function nearestOpenAIImageOrientation(
-  width: number,
-  height: number,
-): OpenAIImageOrientation {
+function nearestOpenAIImageOrientation(width: number, height: number): OpenAIImageOrientation {
   const ratio = width / height;
   let best: OpenAIImageOrientation = "square";
   let gap = Number.POSITIVE_INFINITY;

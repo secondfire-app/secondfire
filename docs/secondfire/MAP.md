@@ -3642,8 +3642,8 @@ The list includes only upstream files that change. Brand images are new Secondfi
 | `scripts/checks/ratchets/no-vendor-names-outside-adapters.baseline.json`             | `command-lab`           | Counts one name fewer in the approval rules after the payment apps moved to the MCP catalog.                                                          |
 | `scripts/checks/ratchets/ui/no-raw-timers-and-listeners-in-components.baseline.json` | `teach-fast-input`      | Removes the listener exception for the overlay after capture moved to a plain module.                                                                 |
 | `vitest.processes.json`                                                              | `tests`                 | JSON has no comments. It registers the product tests that start processes.                                                                            |
-| `packages/adapters/src/media/media-model-choices.test.ts`                            | `image-models`          | The expectations are spread through the original suite, so one marker cannot sit beside every changed block.                                         |
-| `packages/adapters/src/providers/media/openai/openai-media.test.ts`                  | `image-models`          | The expectations are spread through the original suite, so one marker cannot sit beside every changed block.                                         |
+| `packages/adapters/src/media/media-model-choices.test.ts`                            | `image-models`          | The expectations are spread through the original suite, so one marker cannot sit beside every changed block.                                          |
+| `packages/adapters/src/providers/media/openai/openai-media.test.ts`                  | `image-models`          | The expectations are spread through the original suite, so one marker cannot sit beside every changed block.                                          |
 | `docs/self-host-models.md`                                                           | `image-models`          | The example is copied into a server env file, so a marker in the example would be copied with it.                                                     |
 | `docs/zh-CN/self-host-models.md`                                                     | `image-models`          | The translated example is copied into a server env file, so a marker in the example would be copied with it.                                          |
 | `docs/th-TH/self-host-models.md`                                                     | `image-models`          | The translated example is copied into a server env file, so a marker in the example would be copied with it.                                          |
@@ -4094,21 +4094,21 @@ OpenAI image models follow the deprecation page and the image cost table read on
 
 **Migrations.** None.
 
-**Tests.** `pnpm exec vitest run packages/adapters/src/providers/media/openai/secondfire-openai-image-retirement.test.ts packages/adapters/src/providers/media/openai/openai-media.test.ts packages/adapters/src/media/media-model-choices.test.ts packages/adapters/src/media/media-sources.test.ts`.
+**Tests.** `pnpm exec vitest run packages/adapters/src/media/secondfire-openai-image-retirement.test.ts packages/adapters/src/providers/media/openai/openai-media.test.ts packages/adapters/src/media/media-model-choices.test.ts packages/adapters/src/media/media-sources.test.ts`.
 
 **Decision.** Keep the historical unsaved default for a connection that already exists. A new connection uses its creation date. Do not publish an input-image token maximum OpenAI does not publish. Count the 4,000-character prompt cap at one token per character. Hold the square output row, which covers the two cheaper rectangular sizes. OpenRouter uses `aspect_ratio` because its cards list that field and the documented pixels stay inside the square row. A non-official host holds 231000. A gateway does not use the table.
 
 ### Secondfire files
 
 - `packages/contracts/src/models/secondfire-openai-image-retirement.ts`
-- `packages/adapters/src/providers/media/openai/secondfire-openai-image-guard.ts`
-- `packages/adapters/src/providers/media/openai/secondfire-openai-image-retirement.test.ts`
+- `packages/adapters/src/media/secondfire-openai-image-guard.ts`
+- `packages/adapters/src/media/secondfire-openai-image-retirement.test.ts`
 - `packages/i18n/src/secondfire/openai-image-retirement.ts`
 
 ### Upstream hooks
 
 - `packages/adapters/src/providers/media/openai/openai-media.ts` — Offers the current image models, sends the priced size and that model's quality on OpenAI's hosts, and holds 231000 on any other address.
-- `packages/adapters/src/providers/media/openrouter/openrouter-media.ts` and `packages/adapters/src/providers/media/openrouter/openrouter-media-models.ts` — Send `aspect_ratio` and quality on OpenRouter's hosts, use the same ceiling there, hold 231000 on another address, and drop shutdown ids from the choices.
+- `packages/adapters/src/providers/media/openrouter/openrouter-media.ts` and `packages/adapters/src/providers/media/openrouter/openrouter-media-models.ts` — Send `aspect_ratio` and quality on OpenRouter's hosts, use the same ceiling there, hold 231000 on another address, and drop shutdown ids from the choices. The shared guard lives outside both provider folders.
 - `packages/adapters/src/models/model-provider-registry.ts` — Keeps `gpt-image-2` as the list default. The creation date is applied when a connection has nothing saved.
 - `packages/adapter-kit/src/media-generation.ts` — Adds an optional orientation and a separate input-picture price.
 - `packages/adapters/src/tools/builtin-computer.tool-definition.ts` — `generate_image` can ask for a square, a portrait or a landscape.

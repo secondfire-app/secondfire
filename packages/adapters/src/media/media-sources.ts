@@ -26,7 +26,7 @@ import {
 import type { ModelProviderDefinition } from "../models/model-provider-registry.js";
 import { modelProviderDefinition, modelProviders } from "../models/model-provider-registry.js";
 import { parseModelSecret } from "../models/model-secret.js";
-import { unsavedOpenAIImageDefault } from "../providers/media/openai/secondfire-openai-image-guard.js"; // SECONDFIRE: image-models
+// SECONDFIRE: image-models
 import {
   MIN_OAUTH_VALIDITY_MS,
   oauthCredentialAccountId,
@@ -34,6 +34,7 @@ import {
 } from "../runtime/pi/models/model-auth-resolution.js";
 import { createOpenAiCompatibleFetch } from "../runtime/pi/models/pi-openai-compatible-provider.js";
 import type { MediaKind } from "./media-models.js";
+import { unsavedOpenAIImageDefault } from "./secondfire-openai-image-guard.js"; // SECONDFIRE: image-models
 
 /**
  * What made a generation, saved on its job: the run owner's own model connection, which costs

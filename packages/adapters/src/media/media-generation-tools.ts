@@ -11,11 +11,7 @@ import { messageBlockForArtifact } from "@secondfire/core";
 import type { ExternalEffect, Prisma, PrismaClient } from "@secondfire/db";
 import { isUniqueViolation, readJsonColumn, releaseMediaHold } from "@secondfire/db";
 import { z } from "zod";
-import {
-  heldImageMicros,
-  pinnedImageOrientation,
-  RetiredOpenAIImageError,
-} from "../providers/media/openai/secondfire-openai-image-guard.js"; // SECONDFIRE: image-models
+// SECONDFIRE: image-models
 import {
   mediaPromptSchema,
   validateGeneratedMedia,
@@ -24,6 +20,11 @@ import {
 import type { MediaSourceRecord } from "./media-sources.js";
 import type { OwnKeyMediaSpend } from "./media-spend.js";
 import type { MediaBilling } from "./media-usage.js";
+import {
+  heldImageMicros,
+  pinnedImageOrientation,
+  RetiredOpenAIImageError,
+} from "./secondfire-openai-image-guard.js"; // SECONDFIRE: image-models
 
 export const MEDIA_JOB_KIND = "media_generation_job";
 export const MEDIA_UNAVAILABLE = "Media generation is unavailable.";

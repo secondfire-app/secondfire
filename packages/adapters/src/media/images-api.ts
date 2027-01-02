@@ -2,7 +2,7 @@ import type { AdapterContext, GeneratedMedia, MediaSourceImage } from "@secondfi
 import { MediaGenerationError } from "@secondfire/adapter-kit";
 import { cancelResponseBody, deadlineSignal, ResponseTooLargeError } from "@secondfire/core";
 import { z } from "zod";
-import { RetiredOpenAIImageError } from "../providers/media/openai/secondfire-openai-image-guard.js"; // SECONDFIRE: image-models
+// SECONDFIRE: image-models
 import type { ResolveHostname } from "../web/web-ssrf.js";
 import { fetchSafeWebBytes, readBodyCapped } from "../web/web-ssrf.js";
 import { detectImageMimeType } from "./image-mime-type.js";
@@ -14,6 +14,7 @@ import {
   mediaPromptSchema,
   validateGeneratedMedia,
 } from "./media-generation-provider.js";
+import { RetiredOpenAIImageError } from "./secondfire-openai-image-guard.js"; // SECONDFIRE: image-models
 
 const IMAGE_DEADLINE_MS = 180_000;
 /**

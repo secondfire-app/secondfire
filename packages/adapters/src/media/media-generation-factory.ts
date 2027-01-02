@@ -1,12 +1,13 @@
 import type { MediaGenerationProvider } from "@secondfire/adapter-kit";
 import { getLogger } from "@secondfire/logging";
 import { OpenAIMediaGenerationProvider } from "../providers/media/openai/openai-media.js";
-import { retiredImageStartupWarning } from "../providers/media/openai/secondfire-openai-image-guard.js"; // SECONDFIRE: image-models
+// SECONDFIRE: image-models
 import { OpenRouterMediaGenerationProvider } from "../providers/media/openrouter/openrouter-media.js";
 import {
   FakeMediaGenerationProvider,
   FalMediaGenerationProvider,
 } from "./media-generation-provider.js";
+import { retiredImageStartupWarning } from "./secondfire-openai-image-guard.js"; // SECONDFIRE: image-models
 
 export function createMediaGenerationProvider(
   env: NodeJS.ProcessEnv = process.env,

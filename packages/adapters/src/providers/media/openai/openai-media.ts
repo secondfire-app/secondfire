@@ -14,7 +14,6 @@ import {
   requestImagesApiImage,
 } from "../../../media/images-api.js";
 import { UNKNOWN_MODEL_PRICES } from "../../../media/media-generation-provider.js";
-import type { ResolveHostname } from "../../../web/web-ssrf.js";
 import {
   OPENAI_IMAGE_INPUT_MICROS,
   openAIImageChargeMicros,
@@ -24,7 +23,8 @@ import {
   resolveOpenAIImageOrientation,
   retiredOfficialImageRefusal,
   retiredOpenAIImageHttpError,
-} from "./secondfire-openai-image-guard.js"; // SECONDFIRE: image-models
+} from "../../../media/secondfire-openai-image-guard.js"; // SECONDFIRE: image-models
+import type { ResolveHostname } from "../../../web/web-ssrf.js";
 
 const API = "https://api.openai.com/v1";
 /**
