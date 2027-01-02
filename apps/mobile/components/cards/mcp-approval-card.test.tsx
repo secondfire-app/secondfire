@@ -1,4 +1,4 @@
-// @vitest-environment jsdom
+// @vitest-environment ctrl-dom
 
 import { MCP_OAUTH_CLIENT_REQUIRED, MOBILE_MCP_OAUTH_CALLBACK_URL } from "@secondfire/contracts";
 import type { Deferred } from "@secondfire/core/test-async";

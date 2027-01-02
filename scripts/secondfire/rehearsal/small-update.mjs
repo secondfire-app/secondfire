@@ -2,8 +2,11 @@
 // it to. Each version is an image with real migration files, and a migrate that follows the rules
 // of the app: packages/db/src/database/deferred-migrations.ts. Used by check-update.mjs.
 import assert from "node:assert/strict";
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
+import { KEPT_WAITING } from "../update/update-lib-kept.mjs";
+import { migrationFiles } from "./migration-files.mjs";
+import { releaseMigrations } from "./pending-drops.mjs";
 import {
   database,
   dir,
@@ -47,13 +50,45 @@ const SECOND = {
 const DROP = "20260202000000_drop_old_choice";
 const after = (name, sql) => ({ ...FIRST, [`20260301000000_${name}`]: sql });
 
+const part = process.argv[2];
+const creditListener = (target) =>
+  JSON.stringify(
+    part === "credit-return"
+      ? [
+          "perl",
+          "-MIO::Socket::INET",
+          "-e",
+          "my $server = IO::Socket::INET->new(LocalPort => $ARGV[0], Listen => 8, ReuseAddr => 1) or die $!; while (my $client = $server->accept()) { close $client; }",
+          String(target),
+        ]
+      : ["sleep", "infinity"],
+  ).replaceAll("$", () => "$$");
+const sixWaiting = part === "kept-six" || part === "credit-return";
+const drops = part === "drops" || part === "kept" || sixWaiting;
+function releases() {
+  const { folders, install } = migrationFiles();
+  const { known, done } = releaseMigrations(folders, sixWaiting ? KEPT_WAITING : undefined);
+  const migrations = (names) =>
+    Object.fromEntries(names.map((name) => [name, readFileSync(folders.get(name), "utf8")]));
+  const release = migrations(known);
+  const next = { migrations: migrations([...folders.keys()]) };
+  return {
+    first: { migrations: release, seed: install(done), deployed: done.join(",") },
+    second: { migrations: release, api: "echo patch" },
+    third: next,
+    ...(part === "credit-return" && { sick: { ...next, api: "exit 7" } }),
+  };
+}
+
 /** Every version: its migrations, and what its api does before it serves. */
-export const VERSIONS = {
+const examples = {
   first: { migrations: FIRST },
   second: { migrations: SECOND },
   third: {
     migrations: { ...SECOND, "20260401000000_size": "ALTER TABLE notes ADD size int;" },
   },
+  // Has the migrations of the second one, and another program.
+  patch: { migrations: SECOND, api: "echo patch" },
   // Each of these leaves something that the first version cannot work with.
   gone: { migrations: after("gone", "ALTER TABLE notes DROP old_choice;") },
   type: { migrations: after("type", "ALTER TABLE notes ALTER id TYPE bigint;") },
@@ -120,6 +155,8 @@ SELECT pg_sleep(CASE WHEN current_database() = '${database}' THEN 60 ELSE 0 END)
   },
 };
 
+export const VERSIONS = drops ? releases() : examples;
+
 const MIGRATE = `#!/bin/bash
 set -euo pipefail
 sql() { psql "$DATABASE_MIGRATION_URL" -Xqtv ON_ERROR_STOP=1 "$@" | tr -d ' '; }
@@ -130,10 +167,10 @@ if [ -n "$(sql -c 'SELECT 1 FROM _prisma_migrations WHERE finished_at IS NULL')"
   echo "Error: P3009, a migration failed"
   exit 1
 fi
-old=$(sql -c 'SELECT 1 FROM _prisma_migrations LIMIT 1')
+old=$(sql -c "SELECT string_agg(migration_name, ',') FROM _prisma_migrations")
 cd /app/packages/db/prisma/migrations
 for name in *; do
-  [ -z "$(sql -c "SELECT 1 FROM _prisma_migrations WHERE migration_name = '$name'")" ] || continue
+  if [[ ",$old," == *",$name,"* ]]; then continue; fi
   if [ -n "$old" ] && [[ $(head -n 1 "$name/migration.sql") == "-- deferred"* ]]; then
     first=$(sql -c "INSERT INTO _deferred_migrations VALUES ('$name') ON CONFLICT DO NOTHING RETURNING 1")
     if [ -n "$first" ] || { [ -n "\${RAKAZO_DEPLOYED_MIGRATIONS+set}" ] && [[ ",$RAKAZO_DEPLOYED_MIGRATIONS," != *",$name,"* ]]; }; then
@@ -206,6 +243,7 @@ services:
     depends_on: { api: { condition: service_healthy } }
   caddy:
     <<: *app
+    command: ${creditListener(80)}
     ports: ["127.0.0.1:${port}:80"]
     networks: { edge: { aliases: [stack-caddy] } }
   model: { <<: *app }
@@ -225,7 +263,7 @@ services:
   door:
     image: ${helperImage}
     container_name: ${id}-door
-    command: [sleep, infinity]
+    command: ${creditListener(8080)}
     init: true
     ports: ["127.0.0.1:${port + 1}:8080"]
     volumes: ["./Caddyfile:/Caddyfile:ro", "\${SECONDFIRE_SITE_DIR:-./public}:/srv/static:ro"]
@@ -260,13 +298,21 @@ export const between = (from, to, env = {}) => [
 export const update = (script, args, refusal) => run(`update-${script}`, args, refusal);
 export const startUpdate = (script, args, options) => start(`update-${script}`, args, options);
 
+const SERVICES = ["api", "worker", "relay", "caddy", "tunnel"];
 const stack = (version, env, ...args) =>
   docker(["compose", "-p", project, "--env-file", env, "-f", files[version], ...args]);
+/** Every service starts again with the environment file as it is now, migrate too. */
+export const startAgain = (version, env) =>
+  stack(version, env, "up", "-d", "--wait", "--force-recreate", ...SERVICES);
 export const startFirst = () => {
-  const env = envFile("env-first");
-  const services = ["api", "worker", "relay", "caddy", "tunnel"];
-  stack("first", env, "up", "-d", "--wait", ...services);
+  const env = envFile("env-first", VERSIONS.first.deployed);
+  if (drops) {
+    stack("first", env, "up", "-d", "--wait", "postgres");
+    sql(`CREATE ROLE rakazo_app LOGIN;\n${VERSIONS.first.seed}`);
+  }
+  stack("first", env, "up", "-d", "--wait", ...SERVICES);
   docker(["compose", "--env-file", env, "-f", door, "up", "-d", "--wait"]);
+  if (drops) return;
   sql(`INSERT INTO notes (name) VALUES ('ada'), ('nora');
     INSERT INTO artifacts VALUES ('s1', 'f1')`);
   docker([

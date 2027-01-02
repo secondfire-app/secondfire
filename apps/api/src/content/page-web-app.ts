@@ -7,6 +7,7 @@ import {
   pageWebAppPath,
   pageWebAppUrl,
 } from "@secondfire/contracts";
+import { MINUTE_MS } from "@secondfire/core";
 import type { PrismaClient } from "@secondfire/db";
 import { IsolationError, runAsTenant } from "@secondfire/db";
 import { webDarkTokens } from "@secondfire/ui-tokens";
@@ -14,7 +15,6 @@ import type { Context, Hono } from "hono";
 import { windowCounter } from "../http/window-counter.js";
 import { getPageSummary } from "./pages.js";
 
-const MINUTE_MS = 60_000;
 const ICONS_PER_USER_PER_MINUTE = 120;
 export const PAGE_APP_HEADERS = { "cache-control": "no-store", "referrer-policy": "no-referrer" };
 /** Only an answer the owner was given is kept, briefly, in their own browser. */

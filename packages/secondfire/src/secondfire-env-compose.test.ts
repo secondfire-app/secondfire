@@ -8,6 +8,7 @@ import { johnnyEnabled, johnnyReviewer } from "./johnny/protocol.js";
 import { gatewayModels } from "./models/config.js";
 import {
   pilotEnabled,
+  pilotLiveMemoryModelAllowed,
   pilotLiveWithoutChatAllowed,
   pilotPublicMcpDirectoryAllowed,
   pilotWorkspaceAppEnabled,
@@ -46,6 +47,14 @@ describe("dual-read SECONDFIRE_* and KOALA_* runtime settings", () => {
     expect(pilotWorkspaceAppEnabled("mail")).toBe(true);
     expect(pilotWorkspaceAppEnabled("calendar")).toBe(true);
     expect(pilotWorkspaceAppEnabled("collections")).toBe(true);
+  });
+
+  it("keeps the paid model for live memory off until the installation chooses it", () => {
+    expect(pilotLiveMemoryModelAllowed()).toBe(true);
+    vi.stubEnv("SECONDFIRE_PILOT", "1");
+    expect(pilotLiveMemoryModelAllowed()).toBe(false);
+    vi.stubEnv("SECONDFIRE_LIVE_MEMORY_MODEL", "1");
+    expect(pilotLiveMemoryModelAllowed()).toBe(true);
   });
 
   it("reads live-without-chat, johnny, deliveries, gateway models, and web alias with either prefix", () => {

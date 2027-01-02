@@ -46,6 +46,11 @@ import {
   saveDeviceVoiceEnabled,
 } from "../voice/device-voice";
 import { available as dictationAvailable } from "../voice/dictation";
+import {
+  confirmRealtimeMicrophone,
+  offlineCallLanguage,
+  readOfflineDictation,
+} from "../voice/secondfire-dictation-choice"; // SECONDFIRE: local-voice
 import { speakQueue, speakText } from "../voice/voice";
 import { speakerColorFor } from "./thread-message-text";
 import { useLocalThreadVoiceCall } from "./thread-voice-secondfire"; // SECONDFIRE: local-voice
@@ -331,6 +336,8 @@ export function useThreadVoiceCall({
         }
       }
       // Only the regular voice greeting needs the profile. A live call can connect without it.
+      const offlineLanguage = await offlineCallLanguage(await readOfflineDictation()); // SECONDFIRE: local-voice
+      if (!stillHere()) return;
       const profile = loadCallCallerName(() => rpc("me"));
       const {
         autoLanguage,
@@ -341,6 +348,7 @@ export function useThreadVoiceCall({
           resolveVoiceCallPlan({
             autoLanguage,
             loadDeviceVoiceEnabled: forceDevice ? async () => true : loadDeviceVoiceEnabled,
+            offlineDictation: Boolean(offlineLanguage), // SECONDFIRE: local-voice
             dictationAvailable,
             loadVoiceStatus,
           }),
@@ -386,6 +394,10 @@ export function useThreadVoiceCall({
         );
         return;
       }
+      const realtime = plan.kind === "provider" && plan.realtime === true; // SECONDFIRE: local-voice
+      if (!stillHere() || (offlineLanguage && realtime && !(await confirmRealtimeMicrophone())))
+        return;
+      if (!stillHere()) return;
       const botName = displayName ?? t`Bot`;
       // The call keeps the Space it starts in: an organization or Space switch mid-call must
       // not move its turns, speech or hang-up to another Space.
@@ -399,8 +411,10 @@ export function useThreadVoiceCall({
         botColor: mentionBots.find((bot) => bot.id === targetBotId)?.color,
         botAvatarSet: mentionBots.find((bot) => bot.id === targetBotId)?.avatarSet,
         deviceOnly: plan.kind === "device",
+        offlineLanguage, // SECONDFIRE: local-voice
         transcribe: plan.transcribe,
-        realtime: plan.kind === "provider" && plan.realtime === true,
+        realtime,
+        realtimeMicrophoneAllowed: offlineLanguage && realtime ? true : undefined, // SECONDFIRE: local-voice
         realtimeOnly: plan.kind === "provider" && plan.realtimeOnly === true,
         autoLanguage,
         autoLanguageChoices,
@@ -416,7 +430,8 @@ export function useThreadVoiceCall({
         },
       });
       if (!startedCallId) return;
-      if (plan.kind === "device" && !plan.transcribe) {
+      if (!offlineLanguage && plan.kind === "device" && !plan.transcribe) {
+        // SECONDFIRE: local-voice
         // Once playback is fixed to the device, a recovered status can enable transcription only.
         void probeProviderTranscribe(() => rpc("voice/status"))
           .then((enabled) => {

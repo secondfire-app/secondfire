@@ -16,6 +16,7 @@ import type {
   PageBrowserResult,
 } from "@secondfire/adapter-kit";
 import { SandboxUnavailableError, SandboxUnresponsiveError } from "@secondfire/adapter-kit";
+import { deadlineSignal } from "@secondfire/core";
 import { COMPUTER_CACHE_ENV } from "@secondfire/core/node/desktop-runtime";
 import { bestEffort } from "@secondfire/logging";
 import type { RawExecEvent } from "../../../computers/sandbox/exec-computer.js";
@@ -58,6 +59,8 @@ export interface KubernetesSandboxOptions {
   podAnnotations?: Record<string, string>;
   podLabels?: Record<string, string>;
   readyTimeoutMs?: number;
+  /** `host:allowed port:blocked port`; the image starts nothing until only the first answers. */
+  networkCheck?: string;
   /**
    * Claim in the sandbox namespace that holds the Secondfire data directory. When
    * set, each Computer mounts only its own `homes/<bot id>` directory at the
@@ -244,6 +247,7 @@ export class KubernetesSandboxProvider extends ImageComputerSandbox {
   private readonly podAnnotations: Record<string, string>;
   private readonly podLabels: Record<string, string>;
   private readonly readyTimeoutMs: number;
+  private readonly networkCheck: string;
   private readonly homeClaim: string | undefined;
   private readonly homeColocateNamespace: string | undefined;
   private readonly homeColocateLabels: Record<string, string>;
@@ -260,6 +264,7 @@ export class KubernetesSandboxProvider extends ImageComputerSandbox {
     this.podAnnotations = { ...options.podAnnotations };
     this.podLabels = { ...options.podLabels };
     this.readyTimeoutMs = positiveInteger(options.readyTimeoutMs, DEFAULT_READY_TIMEOUT_MS);
+    this.networkCheck = options.networkCheck?.trim() ?? "";
     this.homeClaim = options.homeClaim?.trim() || undefined;
     this.homeColocateNamespace = options.homeColocateNamespace?.trim() || undefined;
     this.homeColocateLabels = { ...options.homeColocateLabels };
@@ -548,6 +553,7 @@ export class KubernetesSandboxProvider extends ImageComputerSandbox {
             env: [
               ...Object.entries(COMPUTER_CACHE_ENV).map(([name, value]) => ({ name, value })),
               { name: "VNC_RESOLUTION", value: "1280x800" },
+              { name: "RAKAZO_NETWORK_CHECK", value: this.networkCheck },
             ],
             ports: [{ name: "screen", containerPort: READY_PORT, protocol: "TCP" }],
             // Matches the Docker computer: no capabilities, no privilege escalation, default seccomp.
@@ -631,7 +637,7 @@ export class KubernetesSandboxProvider extends ImageComputerSandbox {
     call: (core: KubernetesSandboxSdk["core"], options: ConfigurationOptions) => Promise<T>,
   ): Promise<T> {
     signal.throwIfAborted();
-    const requestSignal = AbortSignal.any([signal, AbortSignal.timeout(REQUEST_TIMEOUT_MS)]);
+    const requestSignal = deadlineSignal(REQUEST_TIMEOUT_MS, signal);
     const request = Promise.all([loadKubernetes(), this.clients()]).then(
       ([{ Observable }, clients]) =>
         call(clients.core, {

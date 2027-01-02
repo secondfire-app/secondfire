@@ -68,6 +68,7 @@ export function ConnectionControls({
   setZeroDataRetention,
   setDaybreak,
   submitOAuthCode,
+  submittingCode,
   subscriptionSignIn,
   updateApiKey,
   zeroDataRetention,
@@ -117,6 +118,7 @@ export function ConnectionControls({
   | "setZeroDataRetention"
   | "setDaybreak"
   | "submitOAuthCode"
+  | "submittingCode"
   | "subscriptionSignIn"
   | "updateApiKey"
   | "zeroDataRetention"
@@ -175,6 +177,7 @@ export function ConnectionControls({
             codeCopied={codeCopied}
             onCopyCode={copyOAuthCode}
             pasteCode={pasteCode}
+            submittingCode={submittingCode}
             onPasteCodeChange={setPasteCode}
             onSubmitCode={() => void submitOAuthCode()}
             onPageOpened={() => reportSignInStep("page_opened")}

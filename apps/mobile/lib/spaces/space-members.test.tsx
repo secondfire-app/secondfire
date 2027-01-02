@@ -1,4 +1,4 @@
-// @vitest-environment jsdom
+// @vitest-environment ctrl-dom
 
 import type { Deferred } from "@secondfire/core/test-async";
 import { deferred, flush } from "@secondfire/core/test-async";

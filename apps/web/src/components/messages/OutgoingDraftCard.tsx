@@ -4,6 +4,7 @@ import type { MessageBlock } from "@secondfire/contracts";
 import {
   isValidOutgoingDraftValues,
   outgoingDraftAnswer,
+  outgoingDraftFileLine, // SECONDFIRE: business-files
   outgoingDraftPresentation,
 } from "@secondfire/contracts";
 import { askHasReversingMarks, hasReversingMarks, showReversingMarks } from "@secondfire/core"; // SECONDFIRE: reversing-marks
@@ -59,6 +60,7 @@ export function OutgoingDraftCard({
     hasReversingMarks([open ? values : shown, draft.source]) || askHasReversingMarks(block);
   const read = showReversingMarks; // SECONDFIRE: reversing-marks
   const toLabel = t`To`;
+  const canEditTo = open && !draft.fixedRecipient;
   const Icon = isEmail ? Mail : isPost ? Globe : MessageSquare;
   const [copying, setCopying] = useState(false);
   async function copyDraft() {
@@ -138,7 +140,7 @@ export function OutgoingDraftCard({
         {shown.kind === "post" || values.kind === "post" ? null : (
           <div className="space-y-1.5 border-b border-border pb-2">
             <div className="flex min-w-0 items-baseline gap-3">
-              {open ? (
+              {canEditTo ? (
                 <Label
                   htmlFor={`${id}-to`}
                   className="shrink-0 text-body-sm font-normal text-muted-foreground"
@@ -148,7 +150,7 @@ export function OutgoingDraftCard({
               ) : (
                 <span className="shrink-0 text-body-sm text-muted-foreground">{toLabel}</span>
               )}
-              {open ? (
+              {canEditTo ? (
                 // SECONDFIRE: reversing-marks
                 <MarkedField
                   value={values.to}
@@ -261,6 +263,14 @@ export function OutgoingDraftCard({
             ) : null}
           </div>
         )}
+        {/* SECONDFIRE: business-files */}
+        {values.kind === "message" && values.files && values.files.length > 0 ? (
+          <ul className="mt-2 space-y-1 text-body">
+            {values.files.map((file) => (
+              <li key={file.id}>{read(outgoingDraftFileLine(file))}</li>
+            ))}
+          </ul>
+        ) : null}
         <div className={isEmail ? "mt-3" : "mt-1"}>
           {open ? (
             // SECONDFIRE: reversing-marks

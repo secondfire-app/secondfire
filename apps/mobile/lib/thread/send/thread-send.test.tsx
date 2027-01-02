@@ -1,4 +1,4 @@
-// @vitest-environment jsdom
+// @vitest-environment ctrl-dom
 import type { MessageBlock } from "@secondfire/contracts";
 import { THREAD_MESSAGE_TEXT_MAX_LENGTH } from "@secondfire/contracts";
 import { deferred } from "@secondfire/core/test-async";

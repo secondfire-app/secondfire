@@ -15,10 +15,15 @@ import {
   unattendedApprovalExpireAfterMs,
 } from "@secondfire/core";
 import type { Prisma, PrismaClient } from "@secondfire/db";
-import { readMessageBlocks, runAsSystem } from "@secondfire/db";
+import {
+  advisoryLock,
+  pushUserLock,
+  readMessageBlocks,
+  runAsSystem,
+  webPushLock,
+} from "@secondfire/db";
 import { webPushCopy } from "@secondfire/i18n/web-push";
 import type { PushSubscription } from "web-push";
-import { advisoryLock } from "../../../locks/advisory-lock.js";
 import { webAlert } from "../../../notifications/secondfire-web-alert.js";
 import { credentialDigest } from "../../../secrets/credential-digest.js";
 import type { EncryptedSecretStore } from "../../../secrets/secrets.js";
@@ -104,7 +109,14 @@ export function webPayload<
     NotificationMessage,
     "sender" | "botId" | "threadId" | "groupId" | "externalConversationId" | "badge"
   >,
->(message: T, notice: Notice, locale: string | null, spaceId: string, sound: boolean) {
+>(
+  message: T,
+  notice: Notice,
+  locale: string | null,
+  spaceId: string,
+  sound: boolean,
+  previews = true,
+) {
   const copy = webPushCopy(locale);
   const name = message.sender?.name.trim().slice(0, 100) || "Bot";
   const path = message.externalConversationId
@@ -117,7 +129,7 @@ export function webPayload<
       : `/app/${encodeURIComponent(message.botId)}`;
   return {
     // SECONDFIRE: reversing-marks
-    title: warnedTitle(copy[notice.kind].replace("{bot}", () => name)),
+    title: previews ? warnedTitle(copy[notice.kind].replace("{bot}", () => name)) : copy.hidden,
     path,
     badge: message.badge,
     silent: !sound,
@@ -179,8 +191,8 @@ export class WebPushChannel {
       );
       await runAsSystem("assign web push subscription", () =>
         this.prisma.$transaction(async (tx) => {
-          await advisoryLock(tx, "web-push", id, "joined");
-          await advisoryLock(tx, "push-user", userId, "joined");
+          await advisoryLock(tx, webPushLock(id));
+          await advisoryLock(tx, pushUserLock(userId));
           const sessions = await tx.$queryRaw<
             { id: string }[]
           >`SELECT id FROM "session" WHERE id=${sessionId} AND "userId"=${userId} AND "expiresAt">CURRENT_TIMESTAMP FOR UPDATE`;
@@ -355,7 +367,8 @@ export class WebPushChannel {
     });
   }
 
-  async attempt(id: string, jobs?: JobPublisher) {
+  /** `previews` is read at each send, so a retry never shows a name that was turned off since. */
+  async attempt(id: string, jobs?: JobPublisher, previews = true) {
     return runAsSystem("attempt a web notification", async () => {
       const [row] = await this.prisma.$queryRaw<
         Delivery[]
@@ -379,6 +392,7 @@ export class WebPushChannel {
         device.locale,
         spaceId,
         sound,
+        previews,
       );
       const result = await this.send(
         device,
@@ -415,6 +429,7 @@ export class WebPushChannel {
     context: AdapterContext,
     sound: boolean,
     jobs?: JobPublisher,
+    previews = true,
   ): Promise<"delivered" | "undeliverable"> {
     const { userId, spaceId, operationId } = context;
     const completion = message.kind === "completion";
@@ -483,7 +498,7 @@ export class WebPushChannel {
           return false;
         }
       } else if (!notice.call) await delay(1500);
-      return (await Promise.all(ids.map((id) => this.attempt(id, jobs)))).some(Boolean);
+      return (await Promise.all(ids.map((id) => this.attempt(id, jobs, previews)))).some(Boolean);
     };
     if (jobs) {
       void start().catch(() => warnPush("browser", "delivery"));

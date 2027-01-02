@@ -20,6 +20,8 @@ vi.mock("./voice-consent.js", () => ({
   invalidateVoiceConsent: vi.fn(),
 }));
 
+beforeEach(() => vi.stubGlobal("localStorage", { getItem: () => null })); // SECONDFIRE: local-voice
+
 afterEach(() => {
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
@@ -2367,6 +2369,13 @@ describe("transcriptionLanguage", () => {
   it("hints the provider with the language the caller picked", () => {
     vi.stubGlobal("navigator", { language: "es-ES" });
     expect(transcriptionLanguage()).toBe("es");
+  });
+
+  it("lets the provider detect the language when only the app is in English", () => {
+    vi.stubGlobal("navigator", { language: "el-GR" });
+    expect(transcriptionLanguage()).toBeUndefined();
+    vi.stubGlobal("navigator", { language: "en-GB" });
+    expect(transcriptionLanguage()).toBe("en");
   });
 });
 

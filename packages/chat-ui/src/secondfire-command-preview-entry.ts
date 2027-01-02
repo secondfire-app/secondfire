@@ -1,3 +1,4 @@
+export { hasEngineCard, useEngineCard } from "./pilot/secondfire-engine-card.js"; // SECONDFIRE: freefall-engine
 export * from "./secondfire-command-preview.js";
 export {
   activeBotProposal,
@@ -11,4 +12,3 @@ export {
   useCurrentFreefallRules,
   withoutFreefallRule,
 } from "./secondfire-computer-proposal-state.js";
-export { hasEngineCard, useEngineCard } from "./secondfire-engine-card.js"; // SECONDFIRE: freefall-engine

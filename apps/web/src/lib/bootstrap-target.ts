@@ -1,10 +1,10 @@
 import type { AppBootstrap } from "@secondfire/contracts";
 import { isReservedAppSegment } from "@secondfire/core";
 
-export function initialBootstrapTarget(path: string, desktop: boolean) {
+export function initialBootstrapTarget(path: string, desktop: boolean, returningUser = false) {
   const pathname = path.split(/[?#]/)[0] ?? "";
   const appRoute = pathname === "/app" || pathname.startsWith("/app/");
-  if (!appRoute && !(desktop && pathname === "/")) return null;
+  if (!appRoute && !((desktop || returningUser) && pathname === "/")) return null;
   return {
     botId: appRoute ? botIdFromPath(pathname) : undefined,
     groupId: appRoute ? groupIdFromPath(pathname) : undefined,

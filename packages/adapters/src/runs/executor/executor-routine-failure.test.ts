@@ -100,7 +100,13 @@ async function failRun(scenario: Scenario) {
   let routineDeleted = false;
   const prisma = {
     spaceMember: { findUnique: vi.fn(async () => ({ id: "member-1" })) },
-    user: { findUnique: vi.fn(async () => null) },
+    user: {
+      findUnique: vi.fn(async () =>
+        scenario.switchToBackup
+          ? { composerModelPicker: false } // SECONDFIRE: model-backup
+          : null,
+      ),
+    },
     run: {
       findUnique: vi.fn(async () => run),
       findUniqueOrThrow: vi.fn(async (args?: { select?: { prompt?: boolean } }) =>

@@ -1,4 +1,4 @@
-// @vitest-environment jsdom
+// @vitest-environment ctrl-dom
 
 import { buildComposerMentionOptions, resolveComposerSendPlan } from "@secondfire/core"; // SECONDFIRE: group-mentions
 import { MAX_FONT_SCALE } from "@secondfire/ui-tokens";

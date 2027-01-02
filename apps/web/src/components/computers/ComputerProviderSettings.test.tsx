@@ -1,4 +1,4 @@
-// @vitest-environment jsdom
+// @vitest-environment ctrl-dom
 import { deferred } from "@secondfire/core/test-async";
 import type * as UiWeb from "@secondfire/ui-web";
 import { QueryClient, QueryClientProvider, useQuery } from "@tanstack/react-query";

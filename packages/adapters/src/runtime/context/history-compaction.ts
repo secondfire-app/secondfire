@@ -2,7 +2,7 @@ import type { AgentRunRequest, AgentRuntime, JobPublisher } from "@secondfire/ad
 import { historyCompactJob } from "@secondfire/adapter-kit";
 import { blocksToAgentHistoryText, botMessageContext, sliceWellFormed } from "@secondfire/core";
 import type { PrismaClient } from "@secondfire/db";
-import { recordUsage, runAsTenant, storedMessageBlocks } from "@secondfire/db";
+import { isSpaceMember, recordUsage, runAsTenant, storedMessageBlocks } from "@secondfire/db";
 import { getLogger, unwrapJobPayload } from "@secondfire/logging";
 // SECONDFIRE: data-levels
 import {
@@ -248,10 +248,7 @@ export async function compactHistory(
   if (
     requesterId &&
     requesterId !== thread.userId &&
-    !(await deps.prisma.spaceMember.findUnique({
-      where: { spaceId_userId: { spaceId: thread.spaceId, userId: requesterId } },
-      select: { id: true },
-    }))
+    !(await isSpaceMember(deps.prisma, { spaceId: thread.spaceId, userId: requesterId }))
   ) {
     return;
   }

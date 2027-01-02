@@ -1,4 +1,4 @@
-// @vitest-environment jsdom
+// @vitest-environment ctrl-dom
 
 import type { SearchHit } from "@secondfire/contracts";
 import { ContextMenuContent, ContextMenuItem } from "@secondfire/ui-web";

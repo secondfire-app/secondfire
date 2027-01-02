@@ -16,9 +16,9 @@ import time
 
 import pilot_end
 import pilot_kept
-from pilot_client import Changed, Dialog, Repeats, Unwatched, approved, family, origin
+from pilot_client import Changed, Dialog, Repeats, Unwatched, approved, origin
 from pilot_draft import Draft, body, header
-from pilot_end import WATCHED_S, Ends
+from pilot_end import READS, WATCHED_S, Ends
 from pilot_hand import Hand
 from pilot_lines import Lines
 from pilot_opened import Opened
@@ -26,7 +26,6 @@ from pilot_own import Own
 from pilot_passage import NEXT, SEND
 from pilot_send import Hidden, Login, Way
 
-READS = ("GET", "HEAD", "OPTIONS")
 # What a site asks the browser to do later, also with no page of it open. Nobody could hold that.
 LATER = ("background-sync", "periodic-background-sync", "background-fetch")
 # How long after the gesture a page may still be on its way. The supervisor gives the whole step 25 seconds.
@@ -207,7 +206,7 @@ class Gate(Ends):
         # Where the site sent the browser after it took the message, with the last answer there. `astray`: not to
         # a page that says it went well.
         self.went, self.onward, self.final, self.astray = None, None, None, None
-        self.coming, self.until = {}, 0
+        self.coming, self.replacement_loaders, self.until = {}, {}, 0
 
     # -------------------------------------------------------------------------------- as long as the job
     def open(self):
@@ -534,6 +533,8 @@ class Gate(Ends):
             if session in self.at.values() and not frame.get("parentId"):
                 self.sites_of[self.root.get(session)] = self.site_of(frame["url"], origin(frame.get("securityOrigin", "")))
             if self.ends(frame["loaderId"]):
+                if self.during and not self.yes and tab == self.target:
+                    self.replacement_loaders[tab, frame["id"]] = frame["loaderId"]
                 self.last = self.arrived = time.monotonic()
                 self.called = None
             if (session == self.main and not frame.get("parentId") and frame["loaderId"] != self.loader
@@ -621,13 +622,6 @@ class Gate(Ends):
             self.waiting.append((self.last, params, session))
             self.decide()
 
-    def ends(self, number):
-        """This page is not on its way any more. Whether it was."""
-        frames = [frame for frame, (coming, _) in self.coming.items() if coming == number]
-        for frame in frames:
-            del self.coming[frame]
-        return bool(frames)
-
     def decide(self, all_of_them=False):
         waiting, self.waiting = self.waiting, []
         for since, params, session in waiting:
@@ -641,6 +635,7 @@ class Gate(Ends):
                 continue
             asked = dict(requestId=params["requestId"])
             if self.broke(params.get("networkId")):
+                self.note_aborted_write(params, session)
                 self.refuse(asked, session)
                 continue
             late = all_of_them or time.monotonic() - since >= TELL_S
@@ -889,7 +884,7 @@ class Gate(Ends):
         writes = form or request["method"] not in READS
         # What was sent and then passed on to another site is not something of its own.
         whole = form or params.get("redirectedRequestId") in self.passed
-        known = approved(site, [*self.sites, *self.covered]) or family(site) == family(self.site)
+        known = self.knows_site(site)
         wire = None
         if self.during and isinstance(self.wire, Login):
             wire = self.wire.judge(params, session)

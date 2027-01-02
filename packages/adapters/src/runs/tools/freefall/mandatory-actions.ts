@@ -79,6 +79,7 @@ export function runsOnlyWithConsent(tool: ConnectorTool): boolean {
 /** Message ids of what a person is asked for, in `packages/i18n/secondfire/messages.json`. */
 const ASKED = {
   send_email: "grbJpt",
+  reply_business_chat: "biNGR9",
   send_mac_message: "R8MOE-",
   paid_request: "vp8gwz",
   secret_request: "wlWNez",

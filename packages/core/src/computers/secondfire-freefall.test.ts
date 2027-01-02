@@ -18,13 +18,15 @@ describe("secondfire freefall", () => {
     expect(isFreefallEnabled({ SECONDFIRE_PILOT: "1", SECONDFIRE_COMPUTER_LAB: "1" })).toBe(true);
   });
 
-  it("asks the ten actions on every Secondfire installation, whatever the lab switch says", () => {
+  it("asks the listed actions on every Secondfire installation, whatever the lab switch says", () => {
     vi.stubEnv("SECONDFIRE_PILOT", "1");
     vi.stubEnv("SECONDFIRE_COMPUTER_LAB", "");
     expect(freefallOnceOnly("send_email")).toBe(true);
+    expect(freefallOnceOnly("reply_business_chat")).toBe(true);
     expect(freefallOnceOnly("shell")).toBe(false);
     vi.stubEnv("SECONDFIRE_PILOT", "0");
     expect(freefallOnceOnly("send_email")).toBe(false);
+    expect(freefallOnceOnly("reply_business_chat")).toBe(false);
     vi.unstubAllEnvs();
   });
 

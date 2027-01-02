@@ -62,6 +62,57 @@ describe("chatAppAskText", () => {
     );
   });
 
+  it("renders a pending outgoing draft card with recipient, body, and app link", () => {
+    const appUrl = "https://app.example.test/app/c/conv-1?space=ws-1";
+    expect(
+      chatAppAskText(
+        {
+          kind: "ask",
+          text: "Telegram",
+          status: "pending",
+          approvalEffectId: "effect-1",
+          outgoingDraft: {
+            source: "Telegram",
+            keys: { to: "to", body: "message" },
+            values: { kind: "message", to: "@bob", body: "Yes, 2pm works." },
+          },
+        },
+        appUrl,
+      ),
+    ).toBe(`Telegram draft\n\nTo: @bob\n\nYes, 2pm works.\n\nAnswer in the app: ${appUrl}`);
+  });
+
+  // SECONDFIRE: business-files
+  it("names every file between the recipient and the text", () => {
+    const appUrl = "https://app.example.test/app/c/conv-1?space=ws-1";
+    expect(
+      chatAppAskText(
+        {
+          kind: "ask",
+          text: "Telegram",
+          status: "pending",
+          approvalEffectId: "effect-1",
+          outgoingDraft: {
+            source: "Telegram",
+            keys: { to: "to", body: "message" },
+            values: {
+              kind: "message",
+              to: "Bob(222)",
+              body: "",
+              files: [
+                { id: "art-1", name: "chart.png", type: "image/png", size: 4 },
+                { id: "art-2", name: "notes.txt", type: "text/plain", size: 2 },
+              ],
+            },
+          },
+        },
+        appUrl,
+      ),
+    ).toBe(
+      `Telegram draft\n\nTo: Bob(222)\n\nchart.png · image/png · 4\n\nnotes.txt · text/plain · 2\n\nAnswer in the app: ${appUrl}`,
+    );
+  });
+
   it("adds nothing for an answered question or another block", () => {
     expect(chatAppAskText({ kind: "ask", text: "Which day?", status: "answered" })).toBeUndefined();
     expect(chatAppAskText({ kind: "text", text: "Hello" })).toBeUndefined();

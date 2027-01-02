@@ -34,6 +34,8 @@ export async function approvalBlock(
   ctx: RunContext,
   call: ToolCall,
   card: ApprovalCardOptions,
+  /** What the card shows of the call, with a computer's name in place of its id. */
+  shown: ToolCall["args"],
   expiresAt?: number,
 ) {
   const { name, args, applied } = call;
@@ -41,8 +43,6 @@ export async function approvalBlock(
   const allowPermanentApprovals =
     (!card.onceOnly || card.freefallAllowAlways) &&
     (await organizationPolicyForSpace(ctx.deps.prisma, ctx.run.spaceId)).allowPermanentApprovals;
-  const shown =
-    name === "update_bot" && "previousInstructions" in args ? { ...args, botId: ctx.bot.id } : args;
   const options = {
     ...card,
     freefallAllowAlways: card.freefallAllowAlways && allowPermanentApprovals,
@@ -58,7 +58,15 @@ export async function approvalBlock(
       stamped(
         card,
         complete?.block ??
-          buildApprovalAskBlock(applied!.effect.id, name, shown, ctx.secrets, options),
+          buildApprovalAskBlock(
+            applied!.effect.id,
+            name,
+            name === "update_bot" && "previousInstructions" in args
+              ? { ...args, botId: ctx.bot.id }
+              : shown,
+            ctx.secrets,
+            options,
+          ),
         { expiresAt, fingerprints: complete?.fingerprints, holds: complete?.holds },
       ),
     ),

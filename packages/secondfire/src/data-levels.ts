@@ -178,6 +178,8 @@ export async function pilotRunHasRestrictedData(prisma: PrismaClient, request: R
   return pilotEnabled() && (await pilotRunDataLevel(prisma, request)) === "riservato";
 }
 
+export const RESERVED_DOCUMENT_ERROR = "Un documento riservato resta nell’azienda.";
+
 /** A chat file named from another turn. Reserved bytes stay in the company. */
 export async function reservedChatFileError(
   prisma: PrismaClient,
@@ -201,7 +203,7 @@ export async function reservedChatFileError(
         AND ${reservedThreadSql(Prisma.sql`r."threadId"`)}
     ) AS hit
   `;
-  return row?.hit ? "Un documento riservato resta nell’azienda." : undefined;
+  return row?.hit ? RESERVED_DOCUMENT_ERROR : undefined;
 }
 
 export async function pilotThreadArtifactMessages(prisma: PrismaClient, threadId: string) {

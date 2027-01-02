@@ -133,7 +133,7 @@ export * from "./phone-calls/secondfire-home-calls.js"; // SECONDFIRE: look
 export * from "./routines/routine.js";
 export * from "./routines/routine-subscriptions.js";
 export * from "./routines/routine-watch.js";
-export * from "./rpc/app-contract.js";
+export type * from "./rpc/app-contract.js";
 export * from "./runs/runs.js";
 export * from "./runs/secondfire-home-results.js"; // SECONDFIRE: look
 export * from "./settings-scope.js";
@@ -147,6 +147,7 @@ export * from "./text/link-label.js";
 export * from "./text/markdown-text.js";
 export * from "./text/prompt-data.js";
 export * from "./text/trim-chars.js";
+export * from "./text/try-parse-url.js";
 export * from "./threads/attachments.js";
 export * from "./threads/chart-limits.js";
 export * from "./threads/code-mode.js";
@@ -160,6 +161,7 @@ export * from "./threads/reactions.js";
 export * from "./threads/search.js";
 export { QUESTION_WAITING_ERROR_CODE } from "./threads/secondfire-chat-send-queue.js"; // SECONDFIRE: chat-send-queue
 export * from "./threads/secondfire-chat-send-queue-api.js"; // SECONDFIRE: chat-send-queue
+export * from "./threads/secondfire-dashboard-refusals.js"; // SECONDFIRE: translations
 export type { SecondfireGate } from "./threads/secondfire-gate.js"; // SECONDFIRE: command-lab
 export * from "./threads/secondfire-home-sources.js"; // SECONDFIRE: look
 export * from "./threads/thread.js";

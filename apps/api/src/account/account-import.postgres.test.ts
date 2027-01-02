@@ -61,6 +61,8 @@ function sourceRecords(): AccountExportRecord[] {
       modelId: null,
       thinkingLevel: null,
       disabledBuiltinTools: ["browser"],
+      allSkills: false,
+      allowedSkillIds: ["src-skill", "builtin:Secondfire", "src-plugin-skill"],
       teamChatAmbientEnabled: false,
       teamChatRules: "",
       crossSpaceCommunication: false,
@@ -477,6 +479,13 @@ describePostgres("account import (PostgreSQL)", () => {
     expect(child.dailyCheckIns).toBe(false);
     expect(parent.dailyCheckIns).toBe(false);
     expect(child.disabledBuiltinTools).toEqual(["browser"]);
+    const skill = await system.agentSkill.findFirstOrThrow({
+      where: { spaceId, name: "triage" },
+    });
+    expect(child.allSkills).toBe(false);
+    expect(child.allowedSkillIds).toEqual([skill.id, "builtin:Secondfire"]);
+    // A record without a limit, as in older archives, keeps every skill.
+    expect(parent.allSkills).toBe(true);
     const section = await system.botSection.findFirstOrThrow({ where: { spaceId } });
     expect(child.sectionId).toBe(section.id);
     expect(child.computer).not.toBeNull();

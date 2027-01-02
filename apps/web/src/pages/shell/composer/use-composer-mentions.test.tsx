@@ -1,4 +1,4 @@
-// @vitest-environment jsdom
+// @vitest-environment ctrl-dom
 
 import type { Bot, Routine } from "@secondfire/contracts";
 import { deferred } from "@secondfire/core/test-async";
@@ -195,5 +195,75 @@ it("reads the people of a group chat only where the address allows it", async ()
   await render(false);
   expect(f.members).toHaveBeenCalledOnce();
   expect(names()).toEqual([]);
+  act(() => root.unmount());
+});
+
+it("defers routine and member mention queries while mentionsActive is false without blocking footerLogos", async () => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  const f = fixture("space-c");
+  const membersSpy = vi.fn(async () => ({
+    members: [{ userId: "bea", name: "Bea", email: "bea@example.test" }],
+  }));
+  const catalogSpy = vi.fn(async () => [
+    {
+      slug: "github",
+      name: "GitHub",
+      logo: "https://example.test/gh.png",
+      connected: true,
+      connectorId: "gh",
+    },
+  ]);
+  const connectionsSpy = vi.fn(async () => [
+    {
+      id: "conn-1",
+      provider: "github",
+      displayName: "GitHub",
+      status: "connected",
+      connectorId: "gh",
+    },
+  ]);
+  const props = {
+    ...f.props,
+    spaceId: "space-c",
+    userId: "me",
+    bots: bots.slice(0, 5),
+    activeBot: { ...bots[0]!, conversationMode: "shared" },
+    rpc: {
+      routines: { listForMentions: f.batch, list: f.single },
+      connections: { catalog: catalogSpy, list: connectionsSpy },
+    },
+    queries: {
+      ...f.props.queries,
+      spaces: {
+        members: {
+          list: {
+            queryOptions: () => ({
+              queryKey: ["space-c", "members"],
+              queryFn: membersSpy,
+            }),
+          },
+        },
+      },
+    },
+    mentionsActive: false,
+  } as unknown as Parameters<typeof useComposerMentions>[0];
+
+  const { root, render } = mountComposer(props);
+  await render();
+  await vi.waitFor(() => {
+    expect(connectionsSpy).toHaveBeenCalledTimes(1);
+    expect(latest.footerLogos).toEqual([{ name: "GitHub", logo: "https://example.test/gh.png" }]);
+  });
+  expect(f.batch).not.toHaveBeenCalled();
+  expect(f.single).not.toHaveBeenCalled();
+  expect(membersSpy).not.toHaveBeenCalled();
+
+  await render({ ...props, mentionsActive: true });
+  await vi.waitFor(() => {
+    expect(f.batch).toHaveBeenCalledTimes(1);
+    expect(membersSpy).toHaveBeenCalledTimes(1);
+    expect(latest.composerMentionTargets.some((target) => target.kind === "person")).toBe(true);
+    expect(latest.composerMentionTargets.some((target) => target.kind === "routine")).toBe(true);
+  });
   act(() => root.unmount());
 });

@@ -1,4 +1,4 @@
-// @vitest-environment jsdom
+// @vitest-environment ctrl-dom
 
 import type { ThreadMessage } from "@secondfire/contracts";
 import { reduceThreadSnapshot } from "@secondfire/core";

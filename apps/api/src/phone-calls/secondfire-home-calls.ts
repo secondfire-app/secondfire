@@ -11,6 +11,7 @@ import type { Prisma, PrismaClient } from "@secondfire/db";
 import {
   canReadThreadBlocks,
   dashboardVisibility,
+  lockRows,
   restrictedMemoryThreadIds,
   storedMessageBlocks,
 } from "@secondfire/db";
@@ -170,14 +171,14 @@ async function readHomeCalls(
 
 async function finishFollowUp(prisma: PrismaClient, actor: Actor, callId: string) {
   return prisma.$transaction(async (tx) => {
-    const locked = await tx.$queryRaw<{ id: string }[]>`
-      SELECT id FROM phone_calls
-      WHERE id=${callId} AND "spaceId"=${actor.spaceId} AND "userId"=${actor.userId}
-        AND status='ended' AND NOT "wakePending" FOR UPDATE`;
+    const locked = await lockRows(tx, { phone_calls: callId }, { spaceId: actor.spaceId });
     if (!locked.length) return false;
     const visible = await visibleCalls(tx, actor);
     if (!visible) return false;
-    const call = await tx.phoneCall.findFirst({ where: { ...visible, id: callId }, select });
+    const call = await tx.phoneCall.findFirst({
+      where: { ...visible, id: callId, status: "ended", wakePending: false },
+      select,
+    });
     if (!call?.facts || typeof call.facts !== "object" || Array.isArray(call.facts)) return false;
     const [item] = await cards(prisma, actor, [call], tx);
     if (item?.status !== "follow_up" && item?.status !== "change") return false;

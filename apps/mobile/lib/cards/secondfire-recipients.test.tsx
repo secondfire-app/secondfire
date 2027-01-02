@@ -75,6 +75,13 @@ vi.mock("react-native-reanimated", async () => {
 vi.mock("react-native-safe-area-context", () => ({
   useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
 }));
+vi.mock("react-native-svg", () => ({
+  default: () => null,
+  Circle: () => null,
+  Line: () => null,
+  Path: () => null,
+  Rect: () => null,
+}));
 vi.mock("react-native-webview", () => ({ WebView: () => null }));
 vi.mock("@expo/ui/community/menu", () => ({
   MenuView: ({ children }: { children: ReactNode }) => children,

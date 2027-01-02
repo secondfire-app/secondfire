@@ -1,4 +1,4 @@
-// @vitest-environment jsdom
+// @vitest-environment ctrl-dom
 
 import { ChatMarkdown } from "@secondfire/chat-ui/web";
 import { flush } from "@secondfire/core/test-async";

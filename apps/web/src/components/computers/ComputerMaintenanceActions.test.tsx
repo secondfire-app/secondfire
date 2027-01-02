@@ -1,4 +1,4 @@
-// @vitest-environment jsdom
+// @vitest-environment ctrl-dom
 import type { ComputerStatus, ComputerUpdate } from "@secondfire/contracts";
 import { deferred } from "@secondfire/core/test-async";
 import type { ComponentProps } from "react";

@@ -506,7 +506,7 @@ export interface HomeExportOptions {
 
 export interface AgentHomeStore {
   describe(): AdapterDescriptor<{ revisions: boolean }>;
-  /** The most one computer save copies; unset means the default of 5 GiB and a million files. */
+  /** The most one computer save copies; unset means the default of 20 GiB and a million files. */
   readonly saveLimits?: WorkspaceExportLimits;
   checkout(botId: string, dest: string, context: AdapterContext): Promise<string>;
   commit(botId: string, src: string, context: AdapterContext): Promise<string>;
@@ -758,7 +758,11 @@ export interface BillingProvider {
   firstPaymentAt?(subscriptionId: string): Promise<Date | null>;
   /** Check the caller’s lease before each seat write, including retries after a lookup. */
   updateSeats(customerId: string, seats: number, beforeWrite?: () => Promise<void>): Promise<void>;
-  cancelCustomerSubscriptions(customerId: string): Promise<void>;
+  cancelCustomerSubscriptions(customerId: string): Promise<void>; // SECONDFIRE: blocked-trial
+  /**
+   * Cancels one unpaid trial and leaves every other plan and open checkout alone.
+   * False means that subscription is no longer an unpaid trial, so nothing was canceled.
+   */
   /**
    * Verifies the signature. `null` means the request is not authentic. An event about a payment
    * rather than a customer, such as a dispute, names the payment for `customerForPayment`.
@@ -886,6 +890,8 @@ export interface MessagingSurface {
 export interface WebSearchProvider {
   describe(): AdapterDescriptor<WebSearchCapabilities>;
   search(request: WebSearchRequest, context: AdapterContext): Promise<WebSearchHit[]>;
+  /** Search only the configured providers that cannot charge the deployment. */
+  searchFree?(request: WebSearchRequest, context: AdapterContext): Promise<WebSearchHit[]>;
 }
 
 /**

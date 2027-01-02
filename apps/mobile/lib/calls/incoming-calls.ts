@@ -27,6 +27,11 @@ import {
 import { registerCallPushToken } from "../notifications/push";
 import { loadDeviceVoiceEnabled } from "../voice/device-voice";
 import {
+  confirmRealtimeMicrophone,
+  offlineCallLanguage,
+  readOfflineDictation,
+} from "../voice/secondfire-dictation-choice"; // SECONDFIRE: local-voice
+import {
   autoLanguageNeedsTranscription,
   setupWithCallAutoLanguage,
 } from "./call-language-preference";
@@ -207,7 +212,7 @@ async function follow(controller: AbortController) {
   }
 }
 
-function setIncomingCallRoster(navigation: SpaceNavigation) {
+export function setIncomingCallRoster(navigation: SpaceNavigation) {
   if (!running) return;
   const bots = [...navigation.spaces.flatMap((space) => space.bots), ...navigation.current.bots];
   roster = new Map(bots.map((bot) => [bot.id, bot]));
@@ -342,12 +347,13 @@ export async function respondToMobileCall(call: IncomingBotCall, action: "answer
               call.threadId,
             )
           : undefined;
+      const offlineLanguage = await offlineCallLanguage(await readOfflineDictation()); // SECONDFIRE: local-voice
       const {
         autoLanguage,
         autoLanguageChoices,
         result: [voice, deviceVoice],
       } = localCall?.localOnly // SECONDFIRE: local-voice
-        ? await localIncomingVoice()
+        ? await localIncomingVoice(offlineLanguage)
         : await setupWithCallAutoLanguage(() =>
             Promise.all([
               rpc("voice/status", {}, { requestContext: context }),
@@ -355,7 +361,11 @@ export async function respondToMobileCall(call: IncomingBotCall, action: "answer
             ]),
           );
       const realtime = !deviceVoice && voice.realtime === true;
-      if (autoLanguage && !voice.transcribe && !realtime)
+      if (offlineLanguage && realtime) {
+        await appOnScreen(call.incomingCall.expiresAt);
+        if (!(await confirmRealtimeMicrophone())) return;
+      }
+      if (!offlineLanguage && autoLanguage && !voice.transcribe && !realtime)
         throw new Error(autoLanguageNeedsTranscription());
       if (!voice.ready && !deviceVoice) throw new Error(t`Add a voice provider in Voice settings.`);
       // SECONDFIRE: local-voice
@@ -403,8 +413,10 @@ export async function respondToMobileCall(call: IncomingBotCall, action: "answer
         botName: call.name,
         botColor: call.color,
         botAvatarSet: call.avatarSet,
+        offlineLanguage, // SECONDFIRE: local-voice
         transcribe: voice.transcribe,
         realtime,
+        realtimeMicrophoneAllowed: offlineLanguage && realtime ? true : undefined, // SECONDFIRE: local-voice
         realtimeOnly: voice.realtimeOnly,
         autoLanguage,
         autoLanguageChoices,
@@ -619,8 +631,8 @@ export function startIncomingCalls() {
               started = false;
             });
         }
-        // A pending answer must not wait for the roster: callerFor races it with the stream.
-        void loadRoster().catch(() => undefined);
+        // Avoid duplicating the inbox's `spaces/list` on startup and every foreground; callerFor
+        // and drainNative load the roster on demand if it has not been seeded yet.
         await drainNative();
       })
       .catch(() => undefined);

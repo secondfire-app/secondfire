@@ -161,7 +161,11 @@ async function runTurn({
   const prisma = withModelRoles(
     {
       $transaction: vi.fn(async (work: (client: typeof tx) => Promise<unknown>) => work(tx)),
-      user: { findUnique: vi.fn(async () => null) },
+      user: {
+        findUnique: vi.fn(async () => ({
+          composerModelPicker: false, // SECONDFIRE: model-backup
+        })),
+      },
       spaceMember: {
         findUnique: async () => ({
           id: "member-1",
