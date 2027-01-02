@@ -49,6 +49,7 @@ import {
 import { exportChat } from "../threads/chat-export.js";
 import { assertShownThread } from "../threads/chat-moved.js";
 import { dismissDashboardCard, listDashboardCards } from "../threads/dashboard.js";
+import { companyRequests } from "../threads/secondfire-company-requests.js"; // SECONDFIRE: look
 import { homeMail, homeSend, reviseHomeMail } from "../threads/secondfire-home-mail.js"; // SECONDFIRE: look
 import { homeSources } from "../threads/secondfire-home-sources.js"; // SECONDFIRE: look
 import { homeStop } from "../threads/secondfire-home-stop.js"; // SECONDFIRE: look
@@ -885,6 +886,7 @@ export function threadsRoutes(ctx: RouterContext) {
       }),
     },
     dashboard: {
+      companyRequests: companyRequests(ctx), // SECONDFIRE: look
       homeMail: homeMail(ctx), // SECONDFIRE: look
       homeSend: homeSend(ctx), // SECONDFIRE: home-send
       homeSources: homeSources(ctx), // SECONDFIRE: look
