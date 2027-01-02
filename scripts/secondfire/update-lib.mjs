@@ -470,7 +470,10 @@ export function goBack(opts, update, { fromBackup = false } = {}) {
   up(stacks.inUse, "postgres", "-d", "--wait");
   const database = databaseNow(opts, update.database);
   try {
-    requireNoRestrictedCredits(database);
+    requireNoRestrictedCredits(database, {
+      applied: update.applied,
+      fromBackup: again,
+    });
   } catch (error) {
     // A credit may have been issued while the services drained after preflight.
     if (error instanceof RestrictedCreditsError && update.opened && !update.restored)

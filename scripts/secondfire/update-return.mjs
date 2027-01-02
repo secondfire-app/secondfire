@@ -22,7 +22,11 @@ cannot use is replaced with the backup: by itself while the site was never open,
     if (opts.fromBackup && !update.backup) throw new Error("This update has no backup.");
     // Before anything stops: a refused return leaves the current site as it was.
     const database = databaseNow(opts, update.database);
-    if (database) requireNoRestrictedCredits(database);
+    if (database)
+      requireNoRestrictedCredits(database, {
+        applied: update.applied,
+        fromBackup: opts.fromBackup || update.fromBackup,
+      });
     else if (opened && phase !== "returning")
       throw new Error("Start PostgreSQL before checking whether you can return.");
     if (database && opened && !opts.fromBackup && phase !== "returning") {

@@ -4,7 +4,7 @@ import { acceptDeployedList, reopenAfterRestrictedCredit } from "../secondfire/u
 
 const ran = "20260101000000_ran";
 const held = "20260202000000_held";
-const list = "RAKAZO_DEPLOYED_MIGRATIONS";
+const list = "DEPLOYED_MIGRATIONS";
 
 /** The reduced-list check: an omitted migration is allowed only when `waiting` names it. */
 function requireListReduced(_side, stack, image, waiting) {

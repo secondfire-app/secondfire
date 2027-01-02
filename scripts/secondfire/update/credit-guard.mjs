@@ -2,8 +2,16 @@ import { query } from "../cutover-lib-database.mjs";
 
 export class RestrictedCreditsError extends Error {}
 
-export function requireNoRestrictedCredits(database, read = query) {
-  const [hasKinds] = read(
+/** Present when the version from before already knows restricted credit kinds. */
+const CREDIT_KINDS = "20270402000000_credit_kinds";
+
+export function requireNoRestrictedCredits(database, read = query, situation = {}) {
+  const facts = typeof read === "function" ? situation : (read ?? {});
+  const ask = typeof read === "function" ? read : query;
+  const applied = Array.isArray(facts.applied) ? facts.applied : [];
+  // That version enforces the restrictions itself. A backup restore sets this database aside.
+  if (facts.fromBackup || applied.includes(CREDIT_KINDS)) return;
+  const [hasKinds] = ask(
     database,
     `SELECT EXISTS (
       SELECT FROM information_schema.columns
@@ -12,7 +20,7 @@ export function requireNoRestrictedCredits(database, read = query) {
     )`,
   );
   if (hasKinds !== "t") return;
-  const [hasCredits] = read(
+  const [hasCredits] = ask(
     database,
     `SELECT EXISTS (
       SELECT FROM public.model_credit_lots

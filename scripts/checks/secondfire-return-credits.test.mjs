@@ -15,3 +15,34 @@ test("return stops with spendable restricted credits and keeps working with the 
   assert.doesNotThrow(() => requireNoRestrictedCredits({}, read("t", "f")));
   assert.doesNotThrow(() => requireNoRestrictedCredits({}, read("f")));
 });
+
+test("a version that knows credit kinds, or a backup restore, does not stop for restricted credits", () => {
+  const kinds = "20270402000000_credit_kinds";
+  const spendable = () => {
+    throw new Error("the credit query must not run");
+  };
+  assert.doesNotThrow(() =>
+    requireNoRestrictedCredits({}, spendable, { applied: ["earlier", kinds] }),
+  );
+  assert.doesNotThrow(() =>
+    requireNoRestrictedCredits({}, spendable, { applied: ["earlier"], fromBackup: true }),
+  );
+  assert.doesNotThrow(() =>
+    requireNoRestrictedCredits({}, { applied: [kinds], fromBackup: false }),
+  );
+  const answers = (...results) => {
+    let calls = 0;
+    return () => [results[calls++]];
+  };
+  assert.throws(
+    () => requireNoRestrictedCredits({}, answers("t", "t"), { applied: ["earlier"] }),
+    /permitted services/,
+  );
+  assert.throws(
+    () =>
+      requireNoRestrictedCredits({}, answers("t", "t"), {
+        applied: ["20270402000000_credit_kinds_note"],
+      }),
+    /permitted services/,
+  );
+});
