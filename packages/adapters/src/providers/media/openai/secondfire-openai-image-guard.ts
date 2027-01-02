@@ -24,6 +24,11 @@ const TEXT_CAP = 4_000;
  */
 export const OPENAI_IMAGE_HOLD_MICROS = 1_756 * OUTPUT_MICROS + TEXT_CAP * TEXT_MICROS;
 /**
+ * What a current model can bill when size and quality are not sent. GPT Image 2 at high and
+ * 1024×1024 is 7,024 output tokens. With the text cap that is 230,720, so 231,000 covers it.
+ */
+export const OPENAI_IMAGE_UNPINNED_MICROS = 231_000;
+/**
  * What one picture sent in used to hold. OpenAI publishes no input-image token maximum, and says
  * an edit can use more input tokens, so the output ceiling is not reused for those pictures.
  */
@@ -79,6 +84,23 @@ export function openAIImageHoldMicros(model: string): number | undefined {
   const tokens = openAIImageOutputTokens(model);
   if (!tokens) return undefined;
   return tokens.square * OUTPUT_MICROS + TEXT_CAP * TEXT_MICROS;
+}
+
+/**
+ * The square-row hold on OpenAI's or OpenRouter's own host. Any other address omits size and
+ * quality, so a current model holds the dearest published row instead. A gateway does not use
+ * this: it never claims the table.
+ */
+export function openAIImageChargeMicros(
+  model: string,
+  baseUrl: string | undefined,
+  fallback: OfficialImageServer | undefined,
+): number | undefined {
+  const row = openAIImageHoldMicros(model);
+  if (row === undefined) return undefined;
+  const server = baseUrl ? officialImageServer(baseUrl) : fallback;
+  if (server === "openai" || server === "openrouter") return row;
+  return OPENAI_IMAGE_UNPINNED_MICROS;
 }
 
 /**
@@ -145,6 +167,16 @@ function openAIImageSize(orientation: OpenAIImageOrientation) {
 }
 
 /**
+ * OpenRouter's cards list these ratios and not a pixel size. The guide shapes a bare ratio to a
+ * 1536px long edge, and 1:1 to 1024×1024, which are the three priced sizes.
+ */
+function openAIImageAspect(orientation: OpenAIImageOrientation): "1:1" | "2:3" | "3:2" {
+  if (orientation === "portrait") return "2:3";
+  if (orientation === "landscape") return "3:2";
+  return "1:1";
+}
+
+/**
  * Nothing saved on a connection created on or after 10 February 2027 starts on 2.6 Sunburst.
  * An older connection, a missing date, and any other provider keep the list default.
  */
@@ -184,9 +216,9 @@ export function retiredOfficialImageRefusal(
 }
 
 /**
- * Size and quality for a known model on OpenAI's or OpenRouter's own host. A compatible server,
- * a gateway, and an id outside the published table do not get these fields. The size is one of
- * the three priced ones; the quality is that model's row.
+ * Size and quality for a known model on OpenAI's host. OpenRouter's own host gets the same
+ * quality and the ratio its cards list, which the guide maps onto those sizes. A compatible
+ * server, a gateway, and an id outside the published table do not get these fields.
  */
 export function pinnedOpenAIImageShape(
   model: string,
@@ -194,11 +226,13 @@ export function pinnedOpenAIImageShape(
   gateway: boolean,
   orientation: OpenAIImageOrientation = "square",
   fallback: OfficialImageServer = "openai",
-): { size: string; quality: string } | undefined {
+): { size: string; quality: string } | { aspect_ratio: string; quality: string } | undefined {
   const row = imageRow(model);
   if (gateway || !row) return undefined;
   const server = baseUrl ? officialImageServer(baseUrl) : fallback;
-  if (server !== "openai" && server !== "openrouter") return undefined;
+  if (server === "openrouter")
+    return { aspect_ratio: openAIImageAspect(orientation), quality: row.quality };
+  if (server !== "openai") return undefined;
   return { size: openAIImageSize(orientation), quality: row.quality };
 }
 

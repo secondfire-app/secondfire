@@ -36,6 +36,7 @@ import {
 import type { ResolveHostname } from "../../../web/web-ssrf.js";
 import {
   OPENAI_IMAGE_INPUT_MICROS,
+  openAIImageChargeMicros,
   openAIImageHoldMicros,
   pinnedOpenAIImageShape,
   RetiredOpenAIImageError,
@@ -53,9 +54,9 @@ const MAX_JSON_BYTES = 100_000;
  * Per model, the most one image or one four-second video with its default audio costs, from
  * OpenRouter's published prices, in micro-dollars. Each response reports what the generation
  * actually cost, and that is what is charged. GPT Image 2, 2.5 and 2.6 are listed at OpenAI's
- * token rates with no markup (text $5, image input $8, image output $30 per million). OpenRouter's
- * image guide accepts a pixel size and quality for these models, so the request sends the same
- * fields as OpenAI and the ceiling is that model's own row.
+ * token rates with no markup (text $5, image input $8, image output $30 per million). Their cards
+ * list aspect_ratio, which the guide maps onto the priced sizes, so an official host sends that
+ * ratio and the model's quality. Another address omits both and holds 231,000.
  */
 // SECONDFIRE: image-models
 function currentOpenAIImageMicros(model: string) {
@@ -124,8 +125,9 @@ export class OpenRouterMediaGenerationProvider implements MediaGenerationProvide
       imageEdits: Boolean(options.imageModel),
     };
     const imageModel = options.imageModel ?? ""; // SECONDFIRE: image-models
+    const charge = openAIImageChargeMicros(imageModel, options.baseUrl, "openrouter"); // SECONDFIRE: image-models
     this.prices = {
-      imageMicros: IMAGE_MICROS.get(imageModel) ?? UNKNOWN_MODEL_PRICES.imageMicros, // SECONDFIRE: image-models
+      imageMicros: charge ?? IMAGE_MICROS.get(imageModel) ?? UNKNOWN_MODEL_PRICES.imageMicros, // SECONDFIRE: image-models
       videoMicros: VIDEO_MICROS.get(options.videoModel ?? "") ?? UNKNOWN_MODEL_PRICES.videoMicros,
       ...(openAIImageHoldMicros(imageModel) === undefined
         ? {}

@@ -45,6 +45,7 @@ import {
   heldImageMicros,
   OPENAI_IMAGE_HOLD_MICROS,
   OPENAI_IMAGE_INPUT_MICROS,
+  OPENAI_IMAGE_UNPINNED_MICROS,
   openAIImageHoldMicros,
   openAIImageOutputTokens,
   RetiredOpenAIImageError,
@@ -719,6 +720,7 @@ describe("each current image model is held from its own row", () => {
 
   it("keeps an older model's pictures on the output multiple", () => {
     const legacy = openai("dall-e-3", vi.fn(), "https://images.example.test/v1");
+    expect(legacy.prices.imageMicros).toBe(40_000);
     expect(legacy.prices.inputImageMicros).toBeUndefined();
     expect(heldImageMicros(legacy.prices, 1)).toBe(legacy.prices.imageMicros * 2);
     const gemini = new OpenRouterMediaGenerationProvider({
@@ -731,7 +733,7 @@ describe("each current image model is held from its own row", () => {
   });
 });
 
-describe("OpenRouter sends the same size and quality", () => {
+describe("OpenRouter sends the priced ratio and quality", () => {
   it.each([
     ["openai/gpt-image-2", "medium", 1_756],
     ["openai/gpt-image-2.5-sunburst", "high", 1_756],
@@ -748,11 +750,33 @@ describe("OpenRouter sends the same size and quality", () => {
     expect(provider.prices.imageMicros).toBe(tokens * 30 + 4_000 * 5);
     expect(provider.prices.inputImageMicros).toBe(OPENAI_IMAGE_INPUT_MICROS);
     await provider.generateImage({ prompt: "draw", orientation: "landscape" }, context);
-    expect(JSON.parse(fetch.mock.calls[0]![1]?.body as string)).toMatchObject({
+    const body = JSON.parse(fetch.mock.calls[0]![1]?.body as string) as Record<string, unknown>;
+    expect(body).toMatchObject({
       model,
-      size: "1536x1024",
+      aspect_ratio: "3:2",
       quality,
     });
+    expect(body.size).toBeUndefined();
+  });
+
+  it("sends the three documented ratios and not a pixel size", async () => {
+    const ratios = [
+      ["square", "1:1"],
+      ["portrait", "2:3"],
+      ["landscape", "3:2"],
+    ] as const;
+    for (const [orientation, aspect] of ratios) {
+      const fetch = vi.fn<typeof globalThis.fetch>().mockResolvedValueOnce(imageBody());
+      await new OpenRouterMediaGenerationProvider({
+        apiKey: "fake-key",
+        imageModel: "openai/gpt-image-2",
+        fetch,
+      }).generateImage({ prompt: "draw", orientation }, context);
+      const body = JSON.parse(fetch.mock.calls[0]![1]?.body as string) as Record<string, unknown>;
+      expect(body.aspect_ratio).toBe(aspect);
+      expect(body.quality).toBe("medium");
+      expect(body.size).toBeUndefined();
+    }
   });
 
   it("sends the fields on OpenRouter's own address and omits them elsewhere", async () => {
@@ -763,20 +787,77 @@ describe("OpenRouter sends the same size and quality", () => {
       baseUrl: "https://www.openrouter.ai/api/v1",
       fetch: official,
     }).generateImage({ prompt: "draw" }, context);
-    expect(JSON.parse(official.mock.calls[0]![1]?.body as string)).toMatchObject({
-      size: "1024x1024",
+    const officialBody = JSON.parse(official.mock.calls[0]![1]?.body as string) as Record<
+      string,
+      unknown
+    >;
+    expect(officialBody).toMatchObject({
+      aspect_ratio: "1:1",
       quality: "high",
     });
+    expect(officialBody.size).toBeUndefined();
     const custom = vi.fn<typeof globalThis.fetch>().mockResolvedValueOnce(imageBody());
-    await new OpenRouterMediaGenerationProvider({
+    const customProvider = new OpenRouterMediaGenerationProvider({
       apiKey: "fake-key",
       imageModel: "openai/gpt-image-2",
       baseUrl: "https://images.example.test/v1",
       fetch: custom,
-    }).generateImage({ prompt: "draw", orientation: "portrait" }, context);
+    });
+    expect(customProvider.prices.imageMicros).toBe(OPENAI_IMAGE_UNPINNED_MICROS);
+    await customProvider.generateImage({ prompt: "draw", orientation: "portrait" }, context);
     const body = JSON.parse(custom.mock.calls[0]![1]?.body as string) as Record<string, unknown>;
     expect(body.quality).toBeUndefined();
     expect(body.size).toBeUndefined();
+    expect(body.aspect_ratio).toBeUndefined();
+  });
+});
+
+describe("a non-official host holds the unpinned ceiling", () => {
+  it("uses 231000 when size and quality are not sent", async () => {
+    expect(OPENAI_IMAGE_UNPINNED_MICROS).toBe(231_000);
+    expect(OPENAI_IMAGE_UNPINNED_MICROS).toBeGreaterThanOrEqual(7_024 * 30 + 4_000 * 5);
+    const fetch = vi.fn<typeof globalThis.fetch>().mockResolvedValueOnce(imageBody());
+    const custom = openai("gpt-image-2", fetch, "https://images.example.test/v1");
+    expect(custom.prices.imageMicros).toBe(231_000);
+    expect(custom.prices.inputImageMicros).toBe(OPENAI_IMAGE_INPUT_MICROS);
+    await custom.generateImage({ prompt: "draw", orientation: "portrait" }, context);
+    const body = JSON.parse(fetch.mock.calls[0]![1]?.body as string) as Record<string, unknown>;
+    expect(body.size).toBeUndefined();
+    expect(body.quality).toBeUndefined();
+    expect(body.aspect_ratio).toBeUndefined();
+    expect(openai("gpt-image-2", vi.fn(), "https://eu.api.openai.com/v1").prices.imageMicros).toBe(
+      OPENAI_IMAGE_HOLD_MICROS,
+    );
+    expect(
+      openai("gpt-image-2", vi.fn(), "https://api.openai.com.evil.test/v1").prices.imageMicros,
+    ).toBe(231_000);
+    const hosted = createMediaGenerationProvider({
+      MEDIA_GENERATION_PROVIDER: "openai",
+      MEDIA_GENERATION_API_KEY: "fake-key",
+      MEDIA_GENERATION_IMAGE_MODEL: "gpt-image-2",
+      MEDIA_GENERATION_BASE_URL: "https://images.example.test/v1",
+    });
+    expect(hosted?.prices.imageMicros).toBe(231_000);
+    const router = createMediaGenerationProvider({
+      MEDIA_GENERATION_PROVIDER: "openrouter",
+      MEDIA_GENERATION_API_KEY: "fake-key",
+      MEDIA_GENERATION_IMAGE_MODEL: "openai/gpt-image-2.6-sunburst",
+      MEDIA_GENERATION_BASE_URL: "https://images.example.test/v1",
+    });
+    expect(router?.prices.imageMicros).toBe(231_000);
+    expect(router?.prices.inputImageMicros).toBe(OPENAI_IMAGE_INPUT_MICROS);
+    const official = createMediaGenerationProvider({
+      MEDIA_GENERATION_PROVIDER: "openrouter",
+      MEDIA_GENERATION_API_KEY: "fake-key",
+      MEDIA_GENERATION_IMAGE_MODEL: "openai/gpt-image-2",
+    });
+    expect(official?.prices.imageMicros).toBe(OPENAI_IMAGE_HOLD_MICROS);
+    const gemini = new OpenRouterMediaGenerationProvider({
+      apiKey: "fake-key",
+      imageModel: "google/gemini-2.5-flash-image",
+      baseUrl: "https://images.example.test/v1",
+    });
+    expect(gemini.prices.imageMicros).toBe(40_000);
   });
 });
 

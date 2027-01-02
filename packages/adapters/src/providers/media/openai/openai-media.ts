@@ -17,6 +17,7 @@ import { UNKNOWN_MODEL_PRICES } from "../../../media/media-generation-provider.j
 import type { ResolveHostname } from "../../../web/web-ssrf.js";
 import {
   OPENAI_IMAGE_INPUT_MICROS,
+  openAIImageChargeMicros,
   openAIImageHoldMicros,
   pinnedOpenAIImageShape,
   RetiredOpenAIImageError,
@@ -32,7 +33,8 @@ const API = "https://api.openai.com/v1";
  * million. Each id holds the 1024×1024 output tokens of its own quality: medium for GPT Image 2
  * and its snapshot (high there is 7,024 tokens), high for 2.5 and 2.6. The two rectangular sizes
  * publish fewer output tokens, so the square row still covers them. The hold adds the
- * 4,000-character prompt cap at the text rate. Each picture sent in keeps a separate 211,000.
+ * 4,000-character prompt cap at the text rate. A host that is not OpenAI's omits size and quality,
+ * so a current model holds 231,000 there. Each picture sent in keeps a separate 211,000.
  * Models without token usage keep their image price.
  * https://developers.openai.com/api/docs/guides/image-generation#calculating-costs
  */
@@ -115,8 +117,11 @@ export class OpenAIMediaGenerationProvider implements MediaGenerationProvider {
     };
     // An alias on someone else's server says nothing about the price it charges.
     this.rates = options.gatewayFetch ? undefined : MODELS.get(options.imageModel);
+    const charge = options.gatewayFetch
+      ? undefined
+      : openAIImageChargeMicros(options.imageModel, options.baseUrl, "openai"); // SECONDFIRE: image-models
     this.prices = {
-      imageMicros: this.rates?.imageMicros ?? UNKNOWN_MODEL_PRICES.imageMicros,
+      imageMicros: charge ?? this.rates?.imageMicros ?? UNKNOWN_MODEL_PRICES.imageMicros, // SECONDFIRE: image-models
       videoMicros: 0,
       ...(this.rates?.inputImageMicros === undefined
         ? {}
