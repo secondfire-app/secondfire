@@ -82,10 +82,10 @@ it("uses the weekly number only as a default and keeps a chosen order", () => {
   expect(orderedTiles(weekly)).toEqual([
     "working",
     "finished",
+    "callBack",
     "companyNumber",
     "computers",
     "automations",
-    "callBack",
   ]);
   const choice = moveTile(weekly, "automations", "working");
   expect(orderedTiles(resultTileSettings(choice, true))[0]).toBe("automations");

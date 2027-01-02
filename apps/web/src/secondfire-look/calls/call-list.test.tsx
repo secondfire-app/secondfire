@@ -9,6 +9,7 @@ import {
   openApp,
   part,
   press,
+  routine,
   run,
   SPACE,
   SPACE_KEY,
@@ -44,6 +45,39 @@ function phone(
     ...extras,
   };
 }
+
+it("keeps a callback and the weekly chart visible together in a four-tile window", async () => {
+  vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockReturnValue(1300);
+  vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockReturnValue(200);
+  const server = standInServer({
+    bots: company,
+    active: [run(company[1]!, "running", "Check dates")],
+    routines: { site: [routine("publish", "Publish prices", at(17))] },
+  });
+  server.answers["phoneCalls/home"] = () => ({ calls: [phone("Nova", "follow_up")] });
+  server.answers["runs/homeResults"] = () => ({
+    day: "2027-01-12",
+    totals: { today: 1, automations: [0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0] },
+    items: [
+      {
+        runId: "quote",
+        botId: quotes.id,
+        threadId: quotes.threadId,
+        groupId: null,
+        messageId: "reply",
+        label: "Prepare quote",
+        automated: true,
+        completedAt: at(12),
+      },
+    ],
+  });
+  await openApp("/app");
+  await shows("Check dates", "Prepare quote", "Completed automations");
+  await vi.waitFor(() =>
+    expect(document.querySelector(".look-calls")?.textContent ?? "").toContain("Nova"),
+  );
+  expect(document.querySelector(".look-grid")?.getAttribute("data-tiles")).toBe("4");
+});
 
 it("opens the caller's card, counts only real follow-ups and marks one with one write", async () => {
   const server = standInServer({ bots: company });

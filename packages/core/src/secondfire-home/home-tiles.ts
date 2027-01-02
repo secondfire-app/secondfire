@@ -24,7 +24,10 @@ export function orderedTiles({ order = [] }: TileSettings) {
 /** Use the chart layout only when there are recorded completions and no saved order. */
 export function resultTileSettings(settings: TileSettings, chart: boolean): TileSettings {
   return chart && !settings.order?.length
-    ? { ...settings, order: ["working", "finished", "companyNumber", "computers", "automations"] }
+    ? {
+        ...settings,
+        order: ["working", "finished", "callBack", "companyNumber", "computers", "automations"],
+      }
     : settings;
 }
 
