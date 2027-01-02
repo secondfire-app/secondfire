@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { acceptDeployedList, reopenAfterRestrictedCredit } from "../secondfire/update-lib.mjs";
+import { reopenAfterRestrictedCredit } from "../secondfire/update-lib.mjs";
 
 const ran = "20260101000000_ran";
 const held = "20260202000000_held";
@@ -66,50 +66,4 @@ test("a list that omits a migration this update did not hold back does not reope
     /not the list of the version in use/,
   );
   assert.deepEqual(opened, []);
-});
-
-test("a full migration list is unchanged when no held names are passed", () => {
-  const present = [held, ran];
-  assert.deepEqual(
-    acceptDeployedList({
-      envFile: "/invented/new.env",
-      listed: `${ran},${held}`,
-      present,
-      waiting: null,
-      label: "app:old",
-    }),
-    [ran, held].sort(),
-  );
-  assert.throws(
-    () =>
-      acceptDeployedList({
-        envFile: "/invented/new.env",
-        listed: ran,
-        present,
-        waiting: null,
-        label: "app:old",
-      }),
-    /app:old/,
-  );
-  assert.deepEqual(
-    acceptDeployedList({
-      envFile: "/invented/new.env",
-      listed: ran,
-      present,
-      waiting: () => [held],
-      label: "app:old",
-    }),
-    [ran],
-  );
-  assert.throws(
-    () =>
-      acceptDeployedList({
-        envFile: "/invented/new.env",
-        listed: ran,
-        present,
-        waiting: () => [],
-        label: "app:old",
-      }),
-    /app:old/,
-  );
 });

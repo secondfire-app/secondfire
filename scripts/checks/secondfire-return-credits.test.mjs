@@ -11,38 +11,30 @@ test("return stops with spendable restricted credits and keeps working with the 
       return [results[calls++]];
     };
   };
-  assert.throws(() => requireNoRestrictedCredits({}, read("t", "t")), /permitted services/);
-  assert.doesNotThrow(() => requireNoRestrictedCredits({}, read("t", "f")));
-  assert.doesNotThrow(() => requireNoRestrictedCredits({}, read("f")));
+  assert.throws(
+    () => requireNoRestrictedCredits({}, {}, { read: read("t", "t") }),
+    /permitted services/,
+  );
+  assert.doesNotThrow(() => requireNoRestrictedCredits({}, {}, { read: read("t", "f") }));
+  assert.doesNotThrow(() => requireNoRestrictedCredits({}, {}, { read: read("f") }));
 });
 
-test("a version that knows credit kinds, or a backup restore, does not stop for restricted credits", () => {
+test("spendable credits require the migration in the target image even if the database has it", () => {
   const kinds = "20270402000000_credit_kinds";
-  const spendable = () => {
-    throw new Error("the credit query must not run");
+  const deps = {
+    read: () => ["t"],
+    migrations: (image) => {
+      assert.match(image, /^(new|old)$/);
+      return new Map([[image === "new" ? kinds : `${kinds}_note`, "checksum"]]);
+    },
   };
-  assert.doesNotThrow(() =>
-    requireNoRestrictedCredits({}, spendable, { applied: ["earlier", kinds] }),
-  );
-  assert.doesNotThrow(() =>
-    requireNoRestrictedCredits({}, spendable, { applied: ["earlier"], fromBackup: true }),
-  );
-  assert.doesNotThrow(() =>
-    requireNoRestrictedCredits({}, { applied: [kinds], fromBackup: false }),
-  );
-  const answers = (...results) => {
-    let calls = 0;
-    return () => [results[calls++]];
+  assert.doesNotThrow(() => requireNoRestrictedCredits({}, { from: "new" }, deps));
+  assert.throws(() => requireNoRestrictedCredits({}, { from: "old" }, deps), /permitted services/);
+});
+
+test("a backup restore sets the current database aside without checking credits", () => {
+  const read = () => {
+    assert.fail("the current database must not be queried");
   };
-  assert.throws(
-    () => requireNoRestrictedCredits({}, answers("t", "t"), { applied: ["earlier"] }),
-    /permitted services/,
-  );
-  assert.throws(
-    () =>
-      requireNoRestrictedCredits({}, answers("t", "t"), {
-        applied: ["20270402000000_credit_kinds_note"],
-      }),
-    /permitted services/,
-  );
+  assert.doesNotThrow(() => requireNoRestrictedCredits({}, { fromBackup: true }, { read }));
 });
