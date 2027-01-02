@@ -119,7 +119,7 @@ describe("models preference change signals", () => {
       role: "image",
       scope: "account",
       credentialId: "cred-1",
-      modelId: "gpt-image-1",
+      modelId: "gpt-image-2.6-sunburst", // SECONDFIRE: image-models
     });
 
     expect(publishSpaceChange).toHaveBeenCalledExactlyOnceWith(

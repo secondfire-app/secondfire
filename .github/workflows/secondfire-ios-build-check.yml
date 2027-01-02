@@ -1,0 +1,58 @@
+name: Secondfire iPhone build check
+
+# Builds the package of the TestFlight workflow on pull requests. It has no secrets and sends nothing.
+# A targeted check: the list names the files most likely to break the build. App screens, shared packages and
+# anything else not listed do not start it, so only the TestFlight workflow builds every commit that is sent.
+on:
+  pull_request:
+    paths:
+      - ".github/actions/secondfire-ios-build/**"
+      - ".github/workflows/secondfire-ios-build-check.yml"
+      - ".github/workflows/secondfire-ios-testflight.yml"
+      - ".pnpmfile.cjs"
+      - "apps/mobile/*.cjs"
+      - "apps/mobile/*.config.*"
+      - "apps/mobile/app.json"
+      - "apps/mobile/locales/**"
+      - "apps/mobile/metro-*"
+      - "apps/mobile/modules/**"
+      - "apps/mobile/native/**"
+      - "apps/mobile/package.json"
+      - "apps/mobile/plugins/**"
+      - "apps/mobile/scripts/**"
+      - "apps/secondfire/check-mobile-package.py"
+      - "apps/secondfire/deployment.sh"
+      - "apps/secondfire/ios-*"
+      - "apps/secondfire/mobile-*"
+      - "package.json"
+      - "packages/secondfire-brand/assets/mobile/**"
+      - "patches/**"
+      - "pnpm-lock.yaml"
+      - "pnpm-workspace.yaml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: secondfire-ios-build-check-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build unsigned
+    runs-on: xcode-27
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - id: build
+        uses: ./.github/actions/secondfire-ios-build
+        with:
+          build: "1.1"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: iphone-unsigned-test-only-${{ github.sha }}
+          path: ${{ steps.build.outputs.archive }}
+          if-no-files-found: error
+          retention-days: 1
