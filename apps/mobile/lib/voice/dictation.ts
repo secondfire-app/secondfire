@@ -1,3 +1,4 @@
+import { offlineDictationError } from "@secondfire/i18n/secondfire-offline-dictation"; // SECONDFIRE: local-voice
 /**
  * On-device dictation for calls and the composer, mirroring the web store's endpoint mode: the recognizer
  * reports words, and only a quiet gap measured here ends a turn. The recognizer's own
@@ -11,12 +12,19 @@ import {
   normalizedTranscript,
   supportedSpeechTag,
 } from "@secondfire/core";
-import { Platform } from "react-native";
 import { stopCallDictation } from "../calls/microphone-handoff-secondfire"; // SECONDFIRE: call-interrupt
 import { reportMobileError } from "../platform/monitoring";
+import {
+  getAppleSpeechRecognizer,
+  isAppleSpeechAnalyzerAvailable,
+} from "./apple-speech-recognizer";
+import { dictationPlatform } from "./dictation-platform-secondfire"; // SECONDFIRE: local-voice
 // SECONDFIRE: local-voice
 import type { DictationOptions, OnDeviceRecognizer } from "./on-device-language";
 import { localRecognitionStatusFor, prepareLocalRecognition } from "./on-device-language";
+import { isTinyAsrNativeAvailable } from "./tinyasr-models";
+import { loadTinyAsrEnabled } from "./tinyasr-preference";
+import { getTinyAsrRecognizer } from "./tinyasr-recognizer";
 
 /** Quiet gap that ends an utterance. A natural breath is well under it, a finished turn well over. */
 export const ENDPOINT_SILENCE_MS = 1_200;
@@ -39,6 +47,7 @@ const FATAL_ERRORS = new Set([
   "audio-capture",
   "language-not-supported",
   "bad-grammar",
+  "model-download", // SECONDFIRE: local-voice
 ]);
 /** Recoverable errors that indicate failure if the last empty attempt still has one. */
 const TRANSIENT_ERRORS = new Set(["client", "busy", "network", "unknown", "too-many-requests"]);
@@ -88,6 +97,7 @@ type Session = {
   lang: string;
   // SECONDFIRE: local-voice
   localOnly?: boolean;
+  onLocalError?: (message: string) => void;
   call: boolean;
   onInterim?: (text: string) => void;
   onFinal: (text: string) => void;
@@ -131,8 +141,19 @@ export function setSpeechRecognizer(recognizer: SpeechRecognizer | null): void {
   supported = null;
 }
 
-async function load(): Promise<SpeechRecognizer> {
+async function load(lang?: string, offline?: boolean): Promise<SpeechRecognizer> {
+  // SECONDFIRE: local-voice
   if (injected) return injected;
+  if (
+    offline ||
+    (offline === undefined && isTinyAsrNativeAvailable() && (await loadTinyAsrEnabled()))
+  ) {
+    return getTinyAsrRecognizer();
+  }
+  // SECONDFIRE: local-voice
+  if (dictationPlatform().OS === "ios" && lang && (await isAppleSpeechAnalyzerAvailable(lang))) {
+    return getAppleSpeechRecognizer();
+  }
   // The native recognizer loads on first dictation, not with every screen that imports this.
   const { ExpoSpeechRecognitionModule } = await import("expo-speech-recognition");
   return ExpoSpeechRecognitionModule as unknown as SpeechRecognizer;
@@ -145,7 +166,8 @@ let supported: Promise<string[]> | null = null;
  * asking it would start its recognition service first, so it lists nothing here.
  */
 function supportedLocales(recognizer: SpeechRecognizer): Promise<string[]> {
-  if (Platform.OS !== "ios") return Promise.resolve([]);
+  // SECONDFIRE: local-voice
+  if (dictationPlatform().OS !== "ios") return Promise.resolve([]);
   if (supported) return supported;
   const pending = recognizer.getSupportedLocales({}).then(
     (result) => result.locales,
@@ -163,9 +185,10 @@ let token = 0;
 let active: Session | null = null;
 
 /** True when the device can recognise speech itself and the caller allowed it. */
-export async function available(): Promise<boolean> {
+export async function available(offline?: boolean): Promise<boolean> {
+  // SECONDFIRE: local-voice
   try {
-    const recognizer = await load();
+    const recognizer = await load(undefined, offline);
     if (!recognizer.isRecognitionAvailable()) return false;
     return (await recognizer.requestPermissionsAsync()).granted;
   } catch {
@@ -191,7 +214,7 @@ export function stop(): void {
   for (const sub of session.subs) sub.remove();
   try {
     // SECONDFIRE: call-interrupt
-    if (session.call && Platform.OS === "ios") stopCallDictation(session.recognizer);
+    if (session.call && dictationPlatform().OS === "ios") stopCallDictation(session.recognizer);
     else session.recognizer.abort();
   } catch {
     // already stopped
@@ -214,11 +237,25 @@ export async function listen(opts: DictationOptions): Promise<void> {
   if (opts.signal?.aborted) return;
   stop();
   const mine = token;
-  const recognizer = await load();
+  const recognizer = await load(opts.lang || "en-US", opts.offline); // SECONDFIRE: local-voice
   // SECONDFIRE: local-voice
   const tag = supportedSpeechTag(opts.lang || "en-US", await supportedLocales(recognizer));
   const current = () => token === mine && !opts.signal?.aborted;
-  const lang = opts.localOnly ? await prepareLocalRecognition(recognizer, tag, current, opts) : tag;
+  if (opts.offline && current() && !recognizer.isRecognitionAvailable()) {
+    opts.onLocalError?.(offlineDictationError("service-not-allowed"));
+    return;
+  }
+  const lang =
+    opts.localOnly || opts.offline
+      ? await prepareLocalRecognition(recognizer, tag, current, {
+          ...opts,
+          ...(opts.offline &&
+            opts.onLocalError && {
+              onLocalUnavailable: () =>
+                opts.onLocalError?.(offlineDictationError("language-not-supported")),
+            }),
+        })
+      : tag;
   if (lang === undefined) return;
   // A hang-up or a newer session landed while the native module was loading.
   if (token !== mine) return;
@@ -228,7 +265,8 @@ export async function listen(opts: DictationOptions): Promise<void> {
     recognizer,
     lang,
     // SECONDFIRE: local-voice
-    localOnly: opts.localOnly,
+    localOnly: opts.localOnly || opts.offline,
+    onLocalError: opts.onLocalError,
     call: opts.call ?? false,
     onInterim: opts.onInterim,
     onFinal: opts.onFinal,
@@ -428,7 +466,11 @@ function giveUp(session: Session, reason: DictationGiveUp, code: string): void {
       source: "dictation",
     });
   }
-  finish(session, reason);
+  if (session.localOnly && session.onLocalError && reason === "failed") {
+    // SECONDFIRE: local-voice
+    stop();
+    session.onLocalError(offlineDictationError(code));
+  } else finish(session, reason);
 }
 
 function finish(session: Session, reason?: DictationGiveUp): void {

@@ -7,7 +7,7 @@ import type {
   ModelRoleView,
   ModelTestResult,
 } from "@secondfire/contracts";
-import { organizationModelProviders, providerDisplayName } from "@secondfire/contracts";
+import { connectionProviderName, organizationModelProviders } from "@secondfire/contracts";
 import { moreModelsSectionState, popularModelProvidersFirst } from "@secondfire/core";
 
 export function localizeModelEntry<
@@ -34,7 +34,7 @@ export function organizationProviderChoices(catalog: readonly ModelCatalogEntry[
         ).values(),
       ].map((entry) => ({
         id: entry.provider,
-        name: providerDisplayName(localizeModelEntry(entry)),
+        name: connectionProviderName(localizeModelEntry(entry)),
       })),
       (entry) => entry.id,
       (entry) => entry.name,

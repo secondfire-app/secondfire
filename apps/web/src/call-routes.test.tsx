@@ -31,7 +31,6 @@ vi.mock("@secondfire/ui-web", () => ({
   Button: ({ children, ...props }: { children: ReactNode }) => (
     <button {...props}>{children}</button>
   ),
-  // SECONDFIRE: tests
 }));
 vi.mock("@secondfire/core", async (importOriginal) => ({
   ...(await importOriginal<typeof CoreModule>()),

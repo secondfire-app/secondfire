@@ -19,9 +19,11 @@ import {
 } from "@secondfire/contracts";
 import type { RoutineDraft } from "@secondfire/core";
 import {
+  cronFromPreset,
   defaultArmRunAtLocal,
   draftFromRoutine,
   emptyRoutineDraft,
+  isOneShotRoutineCrons,
   routineEventTriggered,
   routineNeedsOneShotArm,
 } from "@secondfire/core";
@@ -64,6 +66,17 @@ export type RoutineDraftState = RoutineDraft & {
   /** Null unless the routine starts when something changes. */
   watch: RoutineWatchDraft | null;
 };
+
+/**
+ * Whether saving the draft sets the run time of a one-time routine that never ran. One that is
+ * already one-time stays paused without a run time until the draft turns it on.
+ */
+export function routineDraftArmsOneShot(draft: RoutineDraftState, routine: Routine): boolean {
+  return (
+    routineNeedsOneShotArm(routine, draft.schedules.map(cronFromPreset)) &&
+    (draft.active || !isOneShotRoutineCrons(routine.crons))
+  );
+}
 
 /** Whether outside events start it (webhook, Git, chat app, email, Space event, or app trigger), so it can't use the computer. */
 export function routineDraftEventTriggered(draft: RoutineDraftState): boolean {

@@ -1,0 +1,444 @@
+import { randomUUID } from "node:crypto";
+import { createAdapterContext } from "@secondfire/adapter-kit"; // SECONDFIRE: upload-quota
+import type { Actor } from "@secondfire/contracts";
+import {
+  ARTIFACT_NAME_MAX_LENGTH,
+  ATTACHMENT_UPLOAD_CHUNK_BYTES,
+  ATTACHMENT_UPLOAD_CHUNK_MAX_BYTES,
+  attachmentMaxBytes,
+  hasNoNulByte,
+} from "@secondfire/contracts"; // SECONDFIRE: translations
+import {
+  ATTACHMENT_UPLOAD_COMPLETION_INVALID,
+  ATTACHMENT_UPLOAD_INVALID,
+  ATTACHMENT_UPLOAD_PART_INVALID,
+  ATTACHMENT_UPLOAD_RATE_LIMITED,
+  ATTACHMENT_UPLOAD_RECEIPT_INVALID,
+  ATTACHMENT_UPLOAD_SESSION_INVALID,
+  ATTACHMENT_UPLOAD_SIZE_MISMATCH,
+  ATTACHMENT_UPLOAD_TOO_MANY_PARTS,
+  AttachmentValidationError,
+  attachmentUploadTooLarge,
+  ClientError,
+} from "@secondfire/core"; // SECONDFIRE: translations
+import { deriveKey, signedToken } from "@secondfire/core/node/signed-token";
+import { IsolationError, runAsTenant } from "@secondfire/db"; // SECONDFIRE: upload-quota
+import type { Context, Hono } from "hono";
+import { z } from "zod";
+import { allowSharedRate } from "../auth/shared-rate-limit.js";
+import type { isTrustedOrigin } from "../auth/trusted-origins.js";
+import { cancelBody } from "../http/http-body.js";
+import { requestBodyLimit } from "../http/request-body-limit.js";
+import { crossSiteCookieRequest } from "../http/rpc-route.js";
+import type { RouterDeps } from "../router.js";
+import { assertPointUpload } from "../threads/point-chat.js";
+import { createOwnedArtifactStream, resolveOwnedAttachmentMimeType } from "./artifacts.js";
+import {
+  cleanupUploadParts,
+  sweepExpiredArtifactUploadParts,
+} from "./secondfire-upload-cleanup.js"; // SECONDFIRE: upload-quota
+import { MAX_CHUNKED_PARTS, storeAgreedUploadPart } from "./secondfire-upload-quota.js"; // SECONDFIRE: upload-quota
+
+export { sweepExpiredArtifactUploadParts }; // SECONDFIRE: upload-quota
+
+const UPLOAD_TTL_MS = 2 * 60 * 60 * 1000;
+const UPLOAD_TOKEN_HEADER = "x-rakazo-upload-token";
+const MAX_PARTS = MAX_CHUNKED_PARTS; // SECONDFIRE: upload-quota
+const MAX_UPLOAD_CONTROL_JSON_BYTES = 256 * 1024;
+
+export const CHUNKED_UPLOAD_INIT_RATE_LIMIT = {
+  maxRequests: 60,
+  windowMs: 10 * 60_000,
+} as const;
+
+export const CHUNKED_UPLOAD_PART_RATE_LIMIT = {
+  maxRequests: 600,
+  windowMs: 10 * 60_000,
+} as const;
+
+const InitUploadSchema = z
+  .object({
+    botId: z.string().min(1).max(200).optional(),
+    groupId: z.string().min(1).max(200).optional(),
+    name: z.string().trim().min(1).max(ARTIFACT_NAME_MAX_LENGTH),
+    mimeType: z.string().trim().min(1).max(200),
+    size: z.number().int().positive(),
+    chunkSize: z.number().int().min(1).max(ATTACHMENT_UPLOAD_CHUNK_MAX_BYTES).optional(),
+    clientNonce: z.string().min(1).max(200).optional(),
+    expectedThreadId: z.string().min(1).max(200).optional(),
+    pointSource: z.boolean().optional(),
+  })
+  .strict();
+
+const UploadSessionTokenSchema = z.object({
+  uploadId: z.string().min(1),
+  spaceId: z.string().min(1),
+  userId: z.string().min(1),
+  botId: z.string().min(1),
+  groupId: z.string().min(1).optional(),
+  name: z.string().min(1),
+  mimeType: z.string().min(1),
+  size: z.number().int().positive(),
+  chunkSize: z.number().int().min(1).max(ATTACHMENT_UPLOAD_CHUNK_MAX_BYTES), // SECONDFIRE: upload-quota
+  partCount: z.number().int().min(1).max(MAX_PARTS),
+  clientNonce: z.string().min(1).optional(),
+  expectedThreadId: z.string().min(1).optional(),
+  pointSource: z.boolean().optional(),
+  exp: z.number().int(),
+});
+
+const PartReceiptTokenSchema = z.object({
+  uploadId: z.string().min(1),
+  spaceId: z.string().min(1),
+  userId: z.string().min(1),
+  partNumber: z.number().int().min(1).max(MAX_PARTS),
+  storageKey: z.string().min(1),
+  size: z.number().int().positive(),
+  exp: z.number().int(),
+});
+
+const CompleteUploadSchema = z
+  .object({
+    parts: z
+      .array(
+        z.object({
+          partNumber: z.number().int().min(1).max(MAX_PARTS),
+          receipt: z.string().min(1),
+        }),
+      )
+      .min(1)
+      .max(MAX_PARTS),
+  })
+  .strict();
+
+async function readJsonBody(c: Context): Promise<unknown> {
+  // SECONDFIRE: upload-quota
+  try {
+    return await c.req.json();
+  } catch {
+    return null;
+  }
+}
+
+function uploadSigningKey(env: { encryptionKey?: string; authSecret?: string }): Buffer {
+  const root = env.encryptionKey || env.authSecret || "rakazo-local-upload-signing";
+  return deriveKey(root, "rakazo:artifact-upload:v1");
+}
+
+function isTerminalCompleteError(error: unknown): boolean {
+  return (
+    error instanceof AttachmentValidationError ||
+    error instanceof ClientError ||
+    error instanceof IsolationError ||
+    (error as NodeJS.ErrnoException)?.code === "ENOENT"
+  );
+}
+
+// SECONDFIRE: upload-quota
+/**
+ * Chunked resumable uploads under `/api/artifacts/uploads`. Each part streams through the API as
+ * a bounded binary body (<= 32 MiB, under 100 MB proxy limits) and is Space-key encrypted in the
+ * configured ArtifactStore. Staged parts are tracked in `artifact_upload_parts` so superseded
+ * retries, aborts, terminal completion failures, expired uploads, and deleted Spaces all reclaim
+ * their blobs.
+ */
+export function mountChunkedArtifactUploadRoutes(
+  app: Hono,
+  basePath: string,
+  deps: Pick<RouterDeps, "prisma" | "artifacts" | "events" | "env">,
+  authenticate: (request: Request) => Promise<Actor | null>,
+  env: Parameters<typeof isTrustedOrigin>[1] & { encryptionKey?: string; authSecret?: string },
+  helpers: {
+    contextBot: (
+      actor: Actor,
+      target: { botId?: string; groupId?: string },
+      expectedThreadId?: string,
+    ) => Promise<string>;
+    failure: (c: Context, error: unknown, action: string) => Response;
+  },
+): void {
+  const maxBytes = attachmentMaxBytes(deps.env);
+  const key = uploadSigningKey(env);
+  const sessionTokens = signedToken(key, UploadSessionTokenSchema, (value) => value.exp);
+  const partReceipts = signedToken(key, PartReceiptTokenSchema, (value) => value.exp);
+  const uploadsPath = `${basePath}/uploads`;
+
+  async function requireAuth(c: Context): Promise<Actor | Response> {
+    if (crossSiteCookieRequest(c.req.raw, env)) {
+      return c.json({ error: "Request origin is not allowed." }, 403);
+    }
+    const actor = await authenticate(c.req.raw);
+    return actor ?? c.json({ error: "Unauthorized" }, 401);
+  }
+
+  function verifySession(c: Context, actor: Actor, uploadId: string) {
+    const raw = c.req.header(UPLOAD_TOKEN_HEADER);
+    if (!raw) return null;
+    const token = sessionTokens.verify(raw);
+    if (
+      !token ||
+      token.uploadId !== uploadId ||
+      token.spaceId !== actor.spaceId ||
+      token.userId !== actor.userId
+    ) {
+      return null;
+    }
+    return token;
+  }
+
+  async function enforceUploadRateLimit(
+    userId: string,
+    bucket: "init" | "part",
+    limit: { maxRequests: number; windowMs: number },
+  ): Promise<void> {
+    const allowed = await allowSharedRate(
+      deps.prisma,
+      `artifact-upload-${bucket}:${userId}`,
+      limit.maxRequests,
+      limit.windowMs,
+      `artifact upload ${bucket} rate limit`,
+    );
+    if (!allowed) {
+      throw new ClientError(
+        "TOO_MANY_REQUESTS",
+        ATTACHMENT_UPLOAD_RATE_LIMITED, // SECONDFIRE: translations
+      );
+    }
+  }
+
+  const jsonLimit = requestBodyLimit(MAX_UPLOAD_CONTROL_JSON_BYTES); // SECONDFIRE: upload-quota
+
+  app.post(uploadsPath, jsonLimit, async (c) => {
+    try {
+      const auth = await requireAuth(c);
+      if (auth instanceof Response) return auth;
+      await enforceUploadRateLimit(auth.userId, "init", CHUNKED_UPLOAD_INIT_RATE_LIMIT);
+      const parsed = InitUploadSchema.safeParse(await readJsonBody(c));
+      if (!parsed.success) return c.json({ error: ATTACHMENT_UPLOAD_INVALID }, 400); // SECONDFIRE: translations
+      const input = parsed.data;
+      if (
+        Boolean(input.botId) === Boolean(input.groupId) ||
+        !hasNoNulByte(input.name) ||
+        !hasNoNulByte(input.mimeType) ||
+        (input.pointSource && input.mimeType !== "image/png")
+      ) {
+        return c.json({ error: ATTACHMENT_UPLOAD_INVALID }, 400); // SECONDFIRE: translations
+      }
+      if (input.size > maxBytes) {
+        return c.json(
+          { error: attachmentUploadTooLarge(maxBytes) }, // SECONDFIRE: translations
+          413,
+        );
+      }
+      const mimeType = resolveOwnedAttachmentMimeType(input.name, input.mimeType);
+      const chunkSize = Math.min(input.chunkSize ?? ATTACHMENT_UPLOAD_CHUNK_BYTES, maxBytes);
+      const partCount = Math.ceil(input.size / chunkSize);
+      if (partCount < 1 || partCount > MAX_PARTS) {
+        return c.json({ error: ATTACHMENT_UPLOAD_TOO_MANY_PARTS }, 400); // SECONDFIRE: translations
+      }
+      const botId = await runAsTenant(auth, async () => {
+        const target = { botId: input.botId, groupId: input.groupId };
+        const resolved = await helpers.contextBot(auth, target, input.expectedThreadId);
+        if (input.pointSource) {
+          await assertPointUpload(deps.prisma, auth, {
+            ...target,
+            botId: resolved,
+            expectedThreadId: input.expectedThreadId,
+          });
+        }
+        return resolved;
+      });
+      const uploadId = randomUUID();
+      const uploadToken = sessionTokens.sign({
+        uploadId,
+        spaceId: auth.spaceId,
+        userId: auth.userId,
+        botId,
+        ...(input.groupId ? { groupId: input.groupId } : {}),
+        name: input.name,
+        mimeType,
+        size: input.size,
+        chunkSize, // SECONDFIRE: upload-quota
+        partCount,
+        ...(input.clientNonce ? { clientNonce: input.clientNonce } : {}),
+        ...(input.expectedThreadId ? { expectedThreadId: input.expectedThreadId } : {}),
+        ...(input.pointSource ? { pointSource: true } : {}),
+        exp: Date.now() + UPLOAD_TTL_MS,
+      });
+      return c.json({ uploadId, uploadToken, chunkSize, partCount }, 200, {
+        "cache-control": "no-store",
+      });
+    } catch (error) {
+      return helpers.failure(c, error, "upload");
+    }
+  });
+
+  app.put(`${uploadsPath}/:uploadId/parts/:partNumber`, async (c) => {
+    const request = c.req.raw;
+    try {
+      const auth = await requireAuth(c);
+      if (auth instanceof Response) return auth;
+      const uploadId = c.req.param("uploadId");
+      const partNumber = Number(c.req.param("partNumber"));
+      const session = verifySession(c, auth, uploadId);
+      if (
+        !session ||
+        !Number.isInteger(partNumber) ||
+        partNumber < 1 ||
+        partNumber > session.partCount ||
+        request.headers.get("content-type") !== "application/octet-stream" ||
+        !request.body
+      ) {
+        return c.json({ error: ATTACHMENT_UPLOAD_PART_INVALID }, 400); // SECONDFIRE: translations
+      }
+      await enforceUploadRateLimit(auth.userId, "part", CHUNKED_UPLOAD_PART_RATE_LIMIT);
+      // SECONDFIRE: upload-quota
+      return await storeAgreedUploadPart(
+        c,
+        deps,
+        auth,
+        session, // SECONDFIRE: upload-quota
+        partNumber,
+        request, // SECONDFIRE: upload-quota
+        maxBytes,
+        (value) => partReceipts.sign(value),
+      );
+    } catch (error) {
+      return helpers.failure(c, error, "upload");
+    } finally {
+      cancelBody(request.body);
+    }
+  });
+
+  app.post(`${uploadsPath}/:uploadId/complete`, jsonLimit, async (c) => {
+    const request = c.req.raw;
+    const verifiedParts: Array<{ partNumber: number; storageKey: string; size: number }> = [];
+    let authActor: Actor | null = null;
+    let activeUploadId: string | null = null;
+    let cleanupContext: ReturnType<typeof createAdapterContext> | null = null;
+    try {
+      const auth = await requireAuth(c);
+      if (auth instanceof Response) return auth;
+      authActor = auth;
+      const uploadId = c.req.param("uploadId");
+      activeUploadId = uploadId;
+      const session = verifySession(c, auth, uploadId);
+      if (!session) return c.json({ error: ATTACHMENT_UPLOAD_SESSION_INVALID }, 400); // SECONDFIRE: translations
+      const parsed = CompleteUploadSchema.safeParse(await readJsonBody(c));
+      if (!parsed.success || parsed.data.parts.length !== session.partCount) {
+        return c.json({ error: ATTACHMENT_UPLOAD_COMPLETION_INVALID }, 400); // SECONDFIRE: translations
+      }
+      const seen = new Set<number>();
+      let totalSize = 0;
+      for (const entry of parsed.data.parts) {
+        const verified = partReceipts.verify(entry.receipt);
+        if (
+          !verified ||
+          verified.uploadId !== uploadId ||
+          verified.spaceId !== auth.spaceId ||
+          verified.userId !== auth.userId ||
+          verified.partNumber !== entry.partNumber ||
+          seen.has(entry.partNumber)
+        ) {
+          return c.json({ error: ATTACHMENT_UPLOAD_RECEIPT_INVALID }, 400); // SECONDFIRE: translations
+        }
+        seen.add(entry.partNumber);
+        totalSize += verified.size;
+        verifiedParts.push({
+          partNumber: verified.partNumber,
+          storageKey: verified.storageKey,
+          size: verified.size,
+        });
+      }
+      verifiedParts.sort((a, b) => a.partNumber - b.partNumber);
+      if (totalSize > maxBytes) return c.json({ error: attachmentUploadTooLarge(maxBytes) }, 413); // SECONDFIRE: translations
+      if (
+        totalSize !== session.size ||
+        verifiedParts.some((part, index) => part.partNumber !== index + 1)
+      ) {
+        return c.json({ error: ATTACHMENT_UPLOAD_SIZE_MISMATCH }, 400); // SECONDFIRE: translations
+      }
+
+      cleanupContext = createAdapterContext(
+        auth,
+        session.botId,
+        `artifact-upload-complete:${uploadId}`,
+      );
+      const readContext = { ...cleanupContext, signal: request.signal };
+      const combined = async function* () {
+        // SECONDFIRE: upload-quota
+        const ready = await deps.prisma.artifactUploadPart.count({
+          where: {
+            uploadId,
+            userId: auth.userId,
+            spaceId: auth.spaceId,
+            writingUntil: null,
+            expiresAt: { gt: new Date() },
+            storageKey: { in: verifiedParts.map((part) => part.storageKey) },
+          },
+        });
+        if (ready !== verifiedParts.length)
+          throw new AttachmentValidationError(ATTACHMENT_UPLOAD_PART_INVALID);
+        for (const part of verifiedParts) {
+          yield* deps.artifacts.getStream(part.storageKey, readContext);
+        }
+      };
+
+      const artifact = await runAsTenant(auth, async () => {
+        const target = session.groupId ? { groupId: session.groupId } : { botId: session.botId };
+        const botId = await helpers.contextBot(auth, target, session.expectedThreadId);
+        const upload = { ...target, botId, expectedThreadId: session.expectedThreadId };
+        if (session.pointSource) await assertPointUpload(deps.prisma, auth, upload);
+        return createOwnedArtifactStream({ ...deps, maxUploadSizeBytes: maxBytes }, auth, {
+          ...upload,
+          name: session.name,
+          mimeType: session.mimeType,
+          clientNonce: session.clientNonce,
+          pointSource: session.pointSource,
+          bytes: combined(),
+          signal: request.signal,
+        });
+      });
+      await deps.events?.publishSpaceChange?.(auth.spaceId, "artifacts");
+      await cleanupUploadParts(
+        deps, // SECONDFIRE: upload-quota
+        auth,
+        uploadId,
+        cleanupContext,
+        verifiedParts.map((part) => part.storageKey),
+      );
+      return c.json(artifact, 200, { "cache-control": "no-store" });
+    } catch (error) {
+      if (authActor && activeUploadId && cleanupContext && isTerminalCompleteError(error)) {
+        await cleanupUploadParts(
+          deps, // SECONDFIRE: upload-quota
+          authActor,
+          activeUploadId,
+          cleanupContext,
+          verifiedParts.map((part) => part.storageKey),
+        );
+      }
+      return helpers.failure(c, error, "upload");
+    }
+  });
+
+  app.delete(`${uploadsPath}/:uploadId`, jsonLimit, async (c) => {
+    try {
+      const auth = await requireAuth(c);
+      if (auth instanceof Response) return auth;
+      const uploadId = c.req.param("uploadId");
+      const session = verifySession(c, auth, uploadId);
+      if (!session) return c.json({ ok: true }, 200);
+      const context = createAdapterContext(
+        // SECONDFIRE: upload-quota
+        auth,
+        session.botId,
+        `artifact-upload-abort:${uploadId}`,
+      );
+      await cleanupUploadParts(deps, auth, uploadId, context); // SECONDFIRE: upload-quota
+      return c.json({ ok: true }, 200);
+    } catch (error) {
+      return helpers.failure(c, error, "upload");
+    }
+  });
+}

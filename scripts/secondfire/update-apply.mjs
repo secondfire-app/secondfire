@@ -5,15 +5,25 @@ import { mkdirSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { closedState, docker, listed, startClosed } from "./cutover-lib.mjs";
+import { migrationsOfImage } from "./cutover-lib-version.mjs";
+import { pendingDrops, protectDrops, returnToClose } from "./update/update-lib-drops.mjs";
+import {
+  keptReturnLines,
+  keptWaiting,
+  requireRegistry,
+  stillWaiting,
+} from "./update/update-lib-kept.mjs";
 import {
   changedFiles,
   closedFor,
   closeSite,
   databaseNow,
+  earlierUpdate,
   filesBefore,
   goBack,
   inspect,
   LIST,
+  pairSettings,
   RETURN,
   readCheck,
   readUpdate,
@@ -21,8 +31,10 @@ import {
   requireSpace,
   runUpdate,
   saveSettings,
+  settingPrints,
   timed,
   up,
+  updateToUndo,
   writeUpdate,
 } from "./update-lib.mjs";
 import { applied, judge, lastLines, saveDatabase } from "./update-lib-database.mjs";
@@ -57,21 +69,36 @@ runUpdate({
 starts the new version closed, for its test. It needs the proof of update-check.mjs. When something
 goes wrong, or with Ctrl+C, it goes back to the version in use and opens the site again.
 Without --apply it only checks.`,
-  flags: { apply: false, acceptNoReturn: false },
+  flags: { apply: false, acceptNoReturn: false, endPreviousReturn: false },
   extraHelp: `
+  --end-previous-return       The owner accepts closing the earlier return for pending drops
   --accept-no-return          The owner accepts an update without a way back
   --apply                     Do it`,
-  main(opts) {
-    requireNoUpdate(readUpdate(opts));
-    const { stacks, services, doors, database, from, to, known } = inspect(opts);
+  async main(opts) {
+    const last = readUpdate(opts);
+    requireNoUpdate(last);
+    const { stacks, services, doors, database, from, to, images, known, held } = inspect(opts);
     requireSpace(opts, database, 2);
     const check = readCheck(opts);
     const done = applied(database);
+    const kept = keptWaiting(held);
+    // Before returnToClose, so a list that would run the six after a return
+    // names what to leave out and does not suggest --end-previous-return.
+    requireRegistry(database, known, {
+      runs: check?.runs ?? [],
+      kept,
+      imageNames: [...migrationsOfImage(to).keys()],
+    });
+    const drops = pendingDrops(known, done);
+    const closing = returnToClose(drops, updateToUndo(last) ?? last, opts.endPreviousReturn);
     const same =
       check?.from === from &&
+      check.closing === closing &&
+      (check.checkedDrops ?? []).join() === drops.join() &&
       check.to === to &&
       check.database === database.name &&
-      check.applied.join() === done.join();
+      check.applied.join() === done.join() &&
+      (check.held ?? []).join() === held.join();
     if (!same)
       throw new Error(
         "These two versions were not checked on this database. Run update-check.mjs.",
@@ -91,9 +118,14 @@ Without --apply it only checks.`,
     mkdirSync(folder, { mode: 0o700 });
     saveSettings(opts, stacks, doors, path.join(folder, "settings"));
     let state = {
-      ...{ phase: "closing", opened: false, from, to, applied: done, needs: check.needs },
-      ...{ database: { name: database.name, owner: database.owner }, folder },
+      settings: pairSettings(opts, stacks, doors),
+      settingPrints: settingPrints(stacks, doors),
+      beforeDrops: drops.length ? last : undefined,
+      ...{ phase: "closing", opened: false, from, to, applied: done, held },
+      ...{ database: { name: database.name, owner: database.owner }, folder, needs: check.needs },
       ...{ accepted: check.reasons, closedAt: new Date().toISOString() },
+      ...{ images, earlier: closing ? undefined : earlierUpdate(last, from) },
+      ...{ earlierPossible: check.earlierPossible },
     };
     const next = (more) => {
       state = { ...state, ...more };
@@ -113,13 +145,28 @@ Without --apply it only checks.`,
           up(stacks.inUse, "data-init", "--exit-code-from", "data-init"),
         );
       const files = timed("List the names of the files", () => filesBefore(opts, stacks.next));
-      next({ phase: "migrating", backup });
+      if (applied(database).join() !== done.join())
+        throw new Error("Migrations changed while the site was closed. Run the check again.");
+      protectDrops(database, drops);
+      next({ phase: "migrating", backup, beforeDrops: undefined });
       timed("Migrate", () => migrate(stacks.next));
       next({ phase: "starting" });
       timed("Start the new version, closed", () => {
         startClosed(stacks.next, services);
         if (doors.next) startClosed(doors.next);
       });
+      const current = databaseNow(opts, database);
+      if (!current) throw new Error("PostgreSQL is not running.");
+      const migrated = applied(current);
+      if (kept) {
+        const wanted = [...done, ...(check.runs ?? [])].sort();
+        stillWaiting(current, held);
+        if (migrated.join() !== wanted.join())
+          throw new Error(
+            `The migrations that ran are not the ones from the check. Expected: ${listed(wanted)}. Found: ${listed(migrated)}.`,
+          );
+      } else if (held.length && migrated.join() !== done.join())
+        throw new Error("A migration ran, and this update must run none.");
       const unexpected = judge(databaseNow(opts, database), check.needs).filter(
         (reason) => !check.reasons.includes(reason),
       );
@@ -139,7 +186,7 @@ Without --apply it only checks.`,
     } catch (error) {
       console.error(`STOPPED: ${error.message}`);
       console.error("Going back to the version in use, and opening the site again.");
-      goBack(opts, state);
+      await goBack(opts, state);
       throw new Error(
         `The update was not done, for the reason above. The site is open again with the version from before, after ${closedFor(state)}.`,
       );
@@ -149,5 +196,7 @@ Without --apply it only checks.`,
     console.log(
       `The new version is running, and the site is still closed, for ${closedFor(state)} until now. Test it, then run update-open.mjs --apply, or ${RETURN}.`,
     );
+    if (keptWaiting(held) && (check.runs ?? []).length && !check.reasons.length)
+      for (const line of keptReturnLines(state.earlier, state.earlierPossible)) console.log(line);
   },
 });

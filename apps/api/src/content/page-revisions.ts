@@ -5,7 +5,7 @@ import {
   pageRevisionRequestSelect,
 } from "@secondfire/adapters";
 import type { Actor } from "@secondfire/contracts";
-import { ClientError } from "@secondfire/core";
+import { ClientError, DAY_MS } from "@secondfire/core";
 import type { Prisma, PrismaClient, ThreadEvents } from "@secondfire/db";
 import {
   canPageRequestRevision,
@@ -26,7 +26,6 @@ type Services = { prisma: PrismaClient; events: ThreadEvents };
 const MAX_OWNER_REQUESTS_PER_DAY = 10;
 const MAX_SHARED_REQUESTS_PER_DAY = 5;
 const MAX_REQUESTS_PER_REVIEWER_PER_DAY = 3;
-const DAY_MS = 86_400_000;
 
 export async function getPageRevisionRecipient(deps: RouterDeps, actor: Actor, pageId: string) {
   if (!deps.pageRevisions)

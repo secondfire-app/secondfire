@@ -7,6 +7,7 @@ import {
   LiveVoiceLink,
   liveSound,
   playedSound,
+  settleWithTimeout,
   takeVoiceStop,
   voiceTiming,
 } from "@secondfire/core"; // SECONDFIRE: continuous-voice
@@ -443,10 +444,10 @@ function openLiveVoiceClient(options: LiveVoiceClientOptions): LiveVoiceClient {
       audioCtx ??= new AudioContext({ sampleRate: VOICE_LIVE_SAMPLE_RATE });
       if (audioCtx.state === "suspended") {
         // Bound resume() so browsers requiring a fresh gesture do not wedge call startup.
-        await Promise.race([
+        await settleWithTimeout(
           bestEffort("live-voice.resume-audio", audioCtx.resume()),
-          new Promise<void>((resolve) => setTimeout(resolve, AUDIO_RESUME_TIMEOUT_MS)),
-        ]);
+          AUDIO_RESUME_TIMEOUT_MS,
+        );
       }
       sourceNode = audioCtx.createMediaStreamSource(stream);
       // ScriptProcessorNode works across all browsers and Electron without separate worklet bundling.

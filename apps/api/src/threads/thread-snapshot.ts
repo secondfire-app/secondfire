@@ -14,6 +14,7 @@ import {
   botRunStatuses,
   isPrivateBot,
   lastEventWithLateLines, // SECONDFIRE: call-order
+  lockRows,
   memberComputerScopeKey,
   Prisma,
   spaceIsShared,
@@ -127,7 +128,7 @@ async function loadThreadSnapshot(
     const sharedComputerId = sharedComputer?.id;
     const core = await deps.prisma.$transaction(
       async (tx) => {
-        await tx.$queryRaw`SELECT id FROM threads WHERE id = ${target.threadId} FOR SHARE`;
+        await lockRows(tx, { threads: target.threadId }, { mode: "share" });
         const [
           messagePage,
           last,
@@ -279,7 +280,7 @@ async function loadThreadSnapshot(
 
   const core = await deps.prisma.$transaction(
     async (tx) => {
-      await tx.$queryRaw`SELECT id FROM threads WHERE id = ${target.threadId} FOR SHARE`;
+      await lockRows(tx, { threads: target.threadId }, { mode: "share" });
       const [messagePage, last, activeRuns, [terminalRun], memberStatuses, pendingVideos] =
         await Promise.all([
           loadMessagePage(tx, target.threadId, undefined, THREAD_INITIAL_PAGE_SIZE),

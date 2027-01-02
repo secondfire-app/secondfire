@@ -3,7 +3,7 @@ import { readFile, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
 import type { AppIcon } from "@secondfire/contracts";
 import { DEFAULT_APP_ICON } from "@secondfire/contracts";
-import { requestDeadline, withAbort } from "@secondfire/core";
+import { errorMessage, requestDeadline, withAbort } from "@secondfire/core";
 import { bestEffort } from "@secondfire/logging";
 import type { Session } from "electron";
 import { app, BrowserWindow, Menu, nativeTheme, screen, session, shell } from "electron";
@@ -44,6 +44,7 @@ import {
   preparePendingAppearance,
   registerDesktopAppearance,
   systemUsesDarkColors,
+  withDeferredThemeSync,
 } from "../system/appearance.js";
 import { DESKTOP_PUSH_BUILD } from "../system/desktop-push.js";
 import { reportDesktopError } from "../system/monitoring.js";
@@ -625,7 +626,7 @@ export function createWindow(
     if (external !== null) void bestEffort("open external link", shell.openExternal(external));
   };
   win.webContents.on("context-menu", (_event, params) => {
-    Menu.buildFromTemplate(contextMenuTemplate(params)).popup({ window: win });
+    Menu.buildFromTemplate(contextMenuTemplate(params, win.webContents)).popup({ window: win });
   });
   // Trackpad swipes and mouse side buttons step through the app's history, as in a browser.
   // Each server has its own window, so its history starts at this server's first page.
@@ -703,10 +704,12 @@ export function createWindow(
     }
   });
   win.once("closed", () => {
-    clearTimeout(desktop.warmWindowTimer);
-    windowThemeColors.delete(win);
-    if (desktop.mainWindow === win) desktop.mainWindow = null;
-    clearAppearanceForSender(contents, nativeTheme);
+    withDeferredThemeSync(() => {
+      clearTimeout(desktop.warmWindowTimer);
+      windowThemeColors.delete(win);
+      if (desktop.mainWindow === win) desktop.mainWindow = null;
+      clearAppearanceForSender(contents, nativeTheme);
+    });
   });
   markOnce("rk:main:window-created");
   if (win.isVisible()) markOnce("rk:main:window-shown");
@@ -869,7 +872,7 @@ export function loadAppUrl(
         settle();
       },
       (error: unknown) => {
-        settle(new ServerUnavailable(error instanceof Error ? error.message : String(error)));
+        settle(new ServerUnavailable(errorMessage(error)));
       },
     );
   });

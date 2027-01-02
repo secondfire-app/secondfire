@@ -106,7 +106,7 @@ function stem(name) {
 const SCRIPT_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 
 function loadTypeScript(root) {
-  // TypeScript 7 has no JavaScript API yet; the mobile and site apps still pin version 6.
+  // TypeScript 7 has no compiler API. The website still pins version 6; the phone app follows upstream.
   const hosts = [root, SCRIPT_ROOT].flatMap((base) =>
     ["apps/mobile/package.json", "apps/www/package.json"].map((host) => path.join(base, host)),
   );

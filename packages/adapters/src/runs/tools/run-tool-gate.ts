@@ -49,7 +49,7 @@ import { PHONE_APP_USAGE_TOOL } from "../../devices/tools/phone-app-usage.tool-d
 import { macReadGate, macReadKinds } from "../../mac-messages/secondfire-mac-reads.js"; // SECONDFIRE: mac-reads
 import { confirmSend, gmailReview, needsGmailReview } from "../../mcp/secondfire-gmail-send.js"; // SECONDFIRE: gmail-send
 import { reportBotMessageWait } from "../../messaging/bot-messages.js";
-import { businessChatRecipient } from "../../messaging/team-chat/team-chat-messaging.js";
+import { prepareBusinessReply } from "../../messaging/team-chat/secondfire-business-files.js"; // SECONDFIRE: business-files
 import { REPLY_BUSINESS_CHAT } from "../../messaging/team-chat/team-chat-tools.tool-definition.js";
 import { findConnectedModelCredential } from "../../models/model-selection.js";
 import { paidRequestEffect } from "../../payments/paid-request.js";
@@ -245,30 +245,14 @@ export async function gateToolCall(
     args = urlWatch ? { ...args, watch: { ...watch, url: fetchUrl } } : { ...args, url: fetchUrl };
     effectRequest = name === "paid_request" ? paidRequestEffect(args) : args;
   }
-  if (name === REPLY_BUSINESS_CHAT) {
-    const conversation = ctx.thread.externalConversationId
-      ? await deps.prisma.externalConversation?.findFirst({
-          where: {
-            id: ctx.thread.externalConversationId,
-            spaceId: run.spaceId,
-            botId: ctx.bot.id,
-          },
-          select: { externalKey: true, displayName: true },
-        })
-      : null;
-    if (!conversation) {
-      return {
-        result: refusal(
-          "business_chat_required",
-          "Only a Telegram Business conversation can be answered here.",
-        ),
-      };
-    }
-    const trustedTo = businessChatRecipient(conversation);
-    if (args.to !== trustedTo) {
-      args = { ...args, to: trustedTo };
-      effectRequest = args;
-    }
+  // SECONDFIRE: business-files
+  const business =
+    name === REPLY_BUSINESS_CHAT
+      ? await prepareBusinessReply(ctx, args, Boolean(approvedEffectKey))
+      : undefined;
+  if (business) {
+    if ("result" in business) return { result: business.result };
+    ({ args, effectRequest } = business);
   }
 
   const mode = await approvalModeForRunContext(ctx);
@@ -366,7 +350,7 @@ export async function gateToolCall(
   if (macRead) ({ args, effectRequest } = macRead); // SECONDFIRE: mac-reads
   // SECONDFIRE: command-lab
   const mandatoryActions = mandatory.mandatoryActions(name, connectorTool, args);
-  const freefallOnce = mandatoryActions.length > 0;
+  const freefallOnce = mandatoryActions.length > 0 || business?.hasFiles === true; // SECONDFIRE: business-files
   const freefallState = await freefallGate.forRequest(
     ctx,
     request,
@@ -921,8 +905,13 @@ function requestApproval(ctx: RunContext, call: ToolCall, card: ApprovalCardOpti
   // its card; the others wait for that pause. Otherwise a later call's save could make
   // the turn resume a call other than the one the user approved.
   if (approval.request) return approval.request.then(() => pauseForApproval(ctx));
-  approval.request = showApprovalCard(ctx, call, card);
-  return approval.request;
+  // A card that failed to show paused nothing, so a later call may ask again.
+  const request = showApprovalCard(ctx, call, card).catch((error: unknown) => {
+    approval.request = undefined;
+    throw error;
+  });
+  approval.request = request;
+  return request;
 }
 
 async function showApprovalCard(ctx: RunContext, call: ToolCall, card: ApprovalCardOptions) {

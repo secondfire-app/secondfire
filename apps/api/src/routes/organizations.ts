@@ -1,6 +1,7 @@
 import { ORPCError } from "@orpc/server";
 import { stopGuestPilot } from "@secondfire/adapters"; // SECONDFIRE: freefall-engine
 import { organizationInvitationEmail } from "@secondfire/auth";
+import { InvitationEmailSchema } from "@secondfire/contracts";
 import { ClientError } from "@secondfire/core";
 import {
   acceptOrganizationInvitation,
@@ -323,6 +324,8 @@ export function organizationsRoutes(ctx: RouterContext) {
             const emails = new Set(input.emails.map((email) => email.toLowerCase()));
             for (const email of emails) {
               try {
+                if (!InvitationEmailSchema.safeParse(email).success)
+                  throw new ClientError("BAD_REQUEST", "Enter a valid email", "INVALID_EMAIL");
                 const result = await invite(context.actor.userId, {
                   organizationId: input.organizationId,
                   email,

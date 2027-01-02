@@ -307,9 +307,11 @@ x-app-environment: &app-environment # Runtime
   SANDBOX_TEMPLATE:
   E2B_API_KEY:
   DAYTONA_API_KEY:
-  DAYTONA_API_URL:
   DAYTONA_TARGET:
   DAYTONA_SNAPSHOT:
+  # SECONDFIRE: daytona-endpoint
+  DAYTONA_API_URL:
+  DAYTONA_V0_API_URL:
   BOAT_API_KEY:
   BOAT_API_URL:
   BOAT_OAUTH_CLIENT_ID:
@@ -483,7 +485,7 @@ services:
     logging: *logging
     security_opt:
       - no-new-privileges:true
-    pids_limit: 512
+    pids_limit: 1024
     mem_limit: ${POSTGRES_MEMORY_LIMIT:-2560m}
     # No swap: at the cap the kernel would swap shared_buffers out and stall queries holding locks.
     memswap_limit: ${POSTGRES_MEMORY_LIMIT:-2560m}
@@ -694,6 +696,7 @@ services:
       STRIPE_SECRET_KEY:
       STRIPE_WEBHOOK_SECRET:
       STRIPE_PRICE_ID:
+      BILLING_BLOCKED_TRIAL_CARDS:
       DUB_API_KEY:
       CRISP_WEBSITE_ID:
       PLUGIN_REGISTRIES_ENABLED:

@@ -9,6 +9,7 @@ import unittest
 from unittest.mock import patch
 
 from pilot_lab import Lab
+from pilot_event_order import browser_event_order
 from test_pilot import HEAD, PageTest
 
 import page_secrets
@@ -169,14 +170,15 @@ class SlowTest(PageTest):
 
     def test_nothing_leaves_as_a_slow_page_takes_over(self):
         for way in LEAVE:
-            with self.subTest(way):
+            with self.subTest(way), browser_event_order():
                 found, left = self.go(way)
                 self.assertEqual((found["ok"], found.get("done"), left), (True, "held", []), found)
         # Taken away before the next page came, this frame says nothing in newer ones. Chrome 159 lets it speak.
-        found, left = self.go("removed")
-        self.assertEqual((found["ok"], found.get("done") in ("done", "held"), left), (True, True, []), found)
-        found, left = self.go(None, target="#link")
-        self.assertEqual((found["ok"], found.get("done"), left), (True, "held", []), found)
+        with browser_event_order():
+            found, left = self.go("removed")
+            self.assertEqual((found["ok"], found.get("done") in ("done", "held"), left), (True, True, []), found)
+            found, left = self.go(None, target="#link")
+            self.assertEqual((found["ok"], found.get("done"), left), (True, "held", []), found)
 
     def test_a_page_that_takes_its_time_to_go_away_is_heard_as_well(self):
         ways = {"top": ("later", "away"),

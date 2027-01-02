@@ -31,7 +31,7 @@
     padding: 0 6px;
     border-radius: 0.625rem;
     background: var(--look-needs-you-fill);
-    color: var(--look-needs-you);
+    color: var(--look-frame-request, var(--look-needs-you));
     font: 650 0.75rem / 1 var(--font-sans);
     font-feature-settings: "tnum";
   }

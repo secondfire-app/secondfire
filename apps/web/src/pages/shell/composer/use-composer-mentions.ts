@@ -10,7 +10,7 @@ import {
 } from "@secondfire/core";
 import { cronLabels } from "@secondfire/i18n/cron";
 import { useQueries, useQuery } from "@tanstack/react-query";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { SpaceQueries } from "../../../lib/query/query";
 import { queryClient } from "../../../lib/query/query";
 import type { createSpaceRpc } from "../../../lib/query/rpc";
@@ -38,6 +38,7 @@ export function useComposerMentions({
   integrationsOpen,
   initialBotsLoaded,
   connectionsEnabled = true, // SECONDFIRE: web-alias-access
+  mentionsActive = true,
 }: {
   spaceId: string | null;
   userId: string | undefined;
@@ -50,8 +51,13 @@ export function useComposerMentions({
   integrationsOpen: boolean;
   initialBotsLoaded: boolean;
   connectionsEnabled?: boolean; // SECONDFIRE: web-alias-access
+  /** Defer routine and teammate mention queries until the composer needs them. */
+  mentionsActive?: boolean;
 }) {
   const { i18n } = useLingui();
+  const [mentionsOpened, setMentionsOpened] = useState(false);
+  const onMentionOpen = useCallback(() => setMentionsOpened(true), []);
+  const mentionsEnabled = mentionsActive || mentionsOpened;
   const loadRoutineMentions = useMemo(
     () =>
       createRoutineMentionBatcher(
@@ -64,6 +70,7 @@ export function useComposerMentions({
     queries: bots.map((bot) => ({
       ...queries.routines.list.queryOptions({ input: { botId: bot.id } }),
       queryFn: ({ signal }: { signal: AbortSignal }) => loadRoutineMentions(bot.id, signal),
+      enabled: mentionsEnabled,
     })),
     combine: routineListData,
   });
@@ -121,7 +128,7 @@ export function useComposerMentions({
   const showPeople = (inGroup || canMentionTeammates(activeBot)) && connectionsEnabled; // SECONDFIRE: web-alias-access
   const roster = useQuery({
     ...queries.spaces.members.list.queryOptions({ input: { spaceId: spaceId ?? "" } }),
-    enabled: showPeople && Boolean(spaceId),
+    enabled: mentionsEnabled && showPeople && Boolean(spaceId),
   }).data?.members;
   const people = showPeople && spaceId ? roster : undefined;
   const groupMembers = groups.find((group) => group.id === groupId)?.members;
@@ -150,5 +157,5 @@ export function useComposerMentions({
       mentionRoutines,
     ],
   );
-  return { composerMentionTargets, footerLogos, setFooterLogos };
+  return { composerMentionTargets, footerLogos, setFooterLogos, onMentionOpen };
 }

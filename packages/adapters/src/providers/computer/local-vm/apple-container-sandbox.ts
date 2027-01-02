@@ -11,6 +11,7 @@ import type {
   SandboxStopOptions,
 } from "@secondfire/adapter-kit";
 import { SandboxMemoryFullError, SandboxUnavailableError } from "@secondfire/adapter-kit";
+import { deadlineSignal } from "@secondfire/core";
 import { COMPUTER_CACHE_ENV, imageBootCommand } from "@secondfire/core/node/desktop-runtime"; // SECONDFIRE: agent-desktop
 import { bestEffort, getLogger } from "@secondfire/logging";
 import type { RawExecEvent } from "../../../computers/sandbox/exec-computer.js";
@@ -451,7 +452,7 @@ export class AppleContainerSandboxProvider extends ImageComputerSandbox {
   ): Promise<{ code: number; stdout: string; stderr: string }> {
     return new Promise((resolve, reject) => {
       const child = spawn(this.cli, args, {
-        signal: AbortSignal.any([signal, AbortSignal.timeout(timeoutMs)]),
+        signal: deadlineSignal(timeoutMs, signal),
         stdio: ["pipe", "pipe", "pipe"],
       });
       child.stdin.on("error", () => {});

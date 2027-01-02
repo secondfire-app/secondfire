@@ -69,5 +69,7 @@ export type CallStart = {
   /** The chat the call was placed from; a turn after the bot moves this person elsewhere ends it. */
   threadId?: string;
   /** Keeps both microphone and read-aloud on the device for Restricted chats. */
+  offlineLanguage?: string;
+  realtimeMicrophoneAllowed?: true; // SECONDFIRE: local-voice // SECONDFIRE: local-voice
   localOnly?: boolean; // SECONDFIRE: local-voice
 };

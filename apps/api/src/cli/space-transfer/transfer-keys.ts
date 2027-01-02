@@ -1,7 +1,7 @@
-import { timingSafeEqual } from "node:crypto";
 import { text } from "node:stream/consumers";
 import type { AdapterContext, KeyProvider, SecretStore } from "@secondfire/adapter-kit";
 import { EncryptedSecretStore } from "@secondfire/adapters";
+import { secretEquals } from "@secondfire/core/node/secret-equals";
 import { resolveEncryptionKey } from "@secondfire/core/node/secrets-guard";
 import { LocalKeyProvider, masterKeysFromEnv } from "@secondfire/db";
 import type { Row } from "./transfer-selection.js";
@@ -150,7 +150,7 @@ export class SealTranslator {
     try {
       const next = await this.destination.spaceKeys.wrap(key, keyContext(row));
       const back = Buffer.from(await this.destination.spaceKeys.unwrap(next, keyContext(row)));
-      if (back.length !== key.length || !timingSafeEqual(back, key))
+      if (!secretEquals(back, key))
         throw new TransferError(`Space key ${String(row.id)} did not survive wrapping`);
       return next;
     } finally {

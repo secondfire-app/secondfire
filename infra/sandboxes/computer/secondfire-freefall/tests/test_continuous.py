@@ -235,6 +235,7 @@ class PilotTest(unittest.IsolatedAsyncioTestCase):
             ("Force quit the app", dict(id="forceQuit:")),
             ("Finish registration", dict(title="Continue", dialog="You will be charged $32 today.")),
             ("Complete the form", dict(title="Invia modulo")),
+            ("Manage the account", dict(title="Usun konto")),
         ):
             with self.subTest(task=task):
                 self.elements = [dict(PilotTest.elements[0], **attrs)]
