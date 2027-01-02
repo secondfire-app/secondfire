@@ -137,7 +137,10 @@ export function lookSignalled(queries: SpaceQueries, signal: string): Promise<vo
         !query.state.dataUpdatedAt || !!(query.state.data as HomeMail | null | undefined)?.account,
     });
   }
-  if (roster || signal === "runs" || signal === "capabilities") {
+  if (roster || signal === "capabilities") {
+    // Drop cached titles as well as in-flight pages before reading with the new access.
+    void queryClient.resetQueries({ queryKey: queries.dashboard.companyRequests.key() });
+  } else if (signal === "runs") {
     void refreshQueriesAfterInFlight<QueryFilters>(queryClient, {
       queryKey: queries.dashboard.companyRequests.key(),
     });

@@ -251,6 +251,58 @@ describe.skipIf(!url || process.env.VERIFY_DATABASE !== "1")(
       expect(await all(guest)).toEqual([]);
     });
 
+    it.each(["restricted bot", "private chat", "reserved history"])(
+      "discards the first page when access changes between pages (%s)",
+      async (change) => {
+        const source = await bot(await space("Orders"));
+        await addMember(colleague, owner.spaceId, owner.spaceId);
+        await addMember(colleague, owner.spaceId, source.spaceId);
+        const guest = { ...colleague, spaceId: owner.spaceId };
+        await cards(source, 101, colleague);
+        const first = await read(guest);
+        expect(first?.sources[0]?.requests).toHaveLength(100);
+        expect(first?.sources[0]?.requests[0]).toHaveProperty("title");
+        expect(first?.next).toBeDefined();
+        if (change === "reserved history") {
+          await system.$executeRaw`INSERT INTO secondfire_restricted_memory_threads (thread_id) VALUES (${source.threadId})`;
+        } else {
+          await system.bot.update({
+            where: { id: source.botId },
+            data:
+              change === "restricted bot"
+                ? { access: "selected" }
+                : { conversationMode: "private" },
+          });
+        }
+        const result = await otherRequests((cursor) =>
+          cursor ? read(guest, cursor) : Promise.resolve(first),
+        );
+        expect(result).toBeNull();
+        const fresh = await all(guest);
+        if (change === "reserved history") {
+          expect(fresh).toHaveLength(101);
+          expect(fresh?.every((row) => !("title" in row))).toBe(true);
+        } else expect(fresh).toEqual([]);
+      },
+    );
+
+    it("rechecks a previous bot when the cursor moves on to a fifth Space", async () => {
+      await addMember(colleague, owner.spaceId, owner.spaceId);
+      const guest = { ...colleague, spaceId: owner.spaceId };
+      for (let i = 0; i < 5; i++) {
+        const source = await bot(await space(`Office ${i}`));
+        await addMember(colleague, owner.spaceId, source.spaceId);
+        await cards(source, 1, colleague);
+      }
+      const first = await read(guest);
+      expect(first?.sources).toHaveLength(4);
+      expect(first?.next).toBeDefined();
+      const id = first!.sources[0]!.requests[0]!.botId;
+      await system.bot.update({ where: { id }, data: { access: "selected" } });
+      expect(await read(guest, first!.next)).toBeNull();
+      expect(await all(guest)).toHaveLength(4);
+    });
+
     it("drops the entire set after a revocation and rejects a substituted cursor or company", async () => {
       const source = await bot(await space("Orders"));
       await cards(source, 101);
@@ -258,6 +310,8 @@ describe.skipIf(!url || process.env.VERIFY_DATABASE !== "1")(
       expect(first?.sources[0]?.requests).toHaveLength(100);
       expect(first?.next).toBeDefined();
       expect(await read(owner, { ...first!.next!, spaceId: colleague.spaceId })).toBeNull();
+      expect(await read(owner, { ...first!.next!, sources: [] })).toBeNull();
+      expect(await read(owner, { ...first!.next!, sources: [colleague.spaceId] })).toBeNull();
       expect(await read(colleague, first!.next)).toBeNull();
       const result = await otherRequests(async (cursor) => {
         if (!cursor) return first;

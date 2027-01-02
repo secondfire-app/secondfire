@@ -62,9 +62,7 @@ export function LookFrame() {
         spaces={spaces}
         currentSpaceId={currentSpaceId}
         canCreateSpace={me !== undefined && !me.webAliasRestricted}
-        waiting={
-          local && !company.pending && !company.failed ? local.count + company.links.length : 0
-        }
+        waiting={local ? local.count + company.links.length : 0}
       />
       <SectionBar section={section} person={user ?? {}} />
       <ChatList />

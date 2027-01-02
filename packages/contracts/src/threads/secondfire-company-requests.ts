@@ -7,6 +7,8 @@ const Cursor = z.object({
   scope: Id,
   spaceId: Id,
   before: HomeRequestPage.shape.before,
+  // Only Spaces that already returned links need to be checked again.
+  sources: z.array(Id).optional(),
 });
 
 const Link = z.discriminatedUnion("kind", [

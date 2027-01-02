@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { deferred } from "@secondfire/core/test-async";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import {
   at,
@@ -30,6 +31,64 @@ const page = (...requests: unknown[]) => ({
   sources: [{ spaceId: OTHER_SPACE, name: "Shop", requests }],
 });
 const path = "dashboard/companyRequests";
+
+it("keeps the local count in the bar during a company read and after a failure", async () => {
+  const server = standInServer({
+    bots: company,
+    cards: [card(kit, "Check delivery")],
+    otherSpace: "Shop",
+  });
+  const hold = deferred();
+  server.answers[path] = () => hold.promise.then(() => page(other("q:0", "Check cost")));
+  await openApp("/app/artifacts");
+  await part("look-bar");
+  await vi.waitFor(() => expect(server.requests).toContain(path));
+  await shows("Needs you1 request");
+  hold.resolve();
+  await shows("Needs you2 requests");
+  server.answers[path] = () => {
+    throw new Error("Permission changed");
+  };
+  server.signal({ type: "runs" });
+  await shows("Needs you1 request");
+  press("Needs you1");
+  await shows("Check delivery", "Other Spaces unavailable. Try again");
+  expect(text()).not.toContain("Check cost");
+}, 15_000);
+
+it.each(["roster", "organizations", "capabilities"])(
+  "drops cached titles and replaces a paged read immediately after the %s signal",
+  async (type) => {
+    const server = standInServer({ bots: company, otherSpace: "Shop" });
+    const lastPage = deferred();
+    const replacement = deferred();
+    const pages: number[] = [];
+    server.answers[path] = ({ cursor }) => {
+      pages.push(cursor ? 2 : 1);
+      if (pages.length === 1) return page(other("q:0", "Previous title"));
+      if (cursor) return lastPage.promise.then(() => page());
+      if (pages.length === 2)
+        return {
+          ...page(other("q:1", "Now private")),
+          next: { spaceId: OTHER_SPACE, scope: "example" },
+        };
+      return replacement.promise.then(() => page(other("q:2", "Visible title")));
+    };
+    await openApp("/app");
+    await shows("Previous title");
+    server.signal({ type: "runs" });
+    await vi.waitFor(() => expect(pages).toEqual([1, 1, 2]));
+    server.signal({ type });
+    await vi.waitFor(() => expect(pages).toEqual([1, 1, 2, 1]));
+    await shows("Checking other Spaces…");
+    expect(text()).not.toMatch(/Previous title|Now private/);
+    lastPage.resolve();
+    replacement.resolve();
+    await shows("Visible title", "1 waits for you");
+    expect(text()).not.toMatch(/Previous title|Now private/);
+  },
+  15_000,
+);
 
 it("reuses the frame's fresh queue when opening Home after another page", async () => {
   const server = standInServer({ bots: company, otherSpace: "Shop" });

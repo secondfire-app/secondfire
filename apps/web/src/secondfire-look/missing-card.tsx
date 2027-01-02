@@ -1,5 +1,6 @@
 import { Trans } from "@lingui/react/macro";
 import type { DashboardCardItem } from "@secondfire/contracts";
+import { homeSendTarget } from "@secondfire/core/secondfire-home";
 import { BotAvatar, Button, Spinner } from "@secondfire/ui-web";
 import { Portraits } from "@secondfire/ui-web/secondfire-avatar";
 import { Suspense, useContext } from "react";
@@ -62,12 +63,12 @@ export function QueueFace({
 }
 
 export function QueueAsk({ card, ...props }: AskCardProps & { card: DashboardCardItem }) {
-  const question = <AskCard {...props} />;
-  return useContext(Portraits) && card.canAnswer && card.status === "pending" ? (
-    <Suspense fallback={question}>
+  // An editable fallback would lose its draft when the attachment tools arrive.
+  return useContext(Portraits) && homeSendTarget(card) ? (
+    <Suspense fallback={<Spinner />}>
       <ReviewFiles card={card}>{(review) => <AskCard {...props} review={review} />}</ReviewFiles>
     </Suspense>
   ) : (
-    question
+    <AskCard {...props} />
   );
 }
