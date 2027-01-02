@@ -33,13 +33,15 @@ test("the public front door serves the files the app loads outside its bundle", 
     ...read("packages/contracts/src/clients/content-security-policy.ts").matchAll(
       /_VIEWER_PATH = "([^"]+)"/g,
     ),
-    ...["components/account/SignupSurvey.tsx", "pages/shell/bots/avatar-pack-picker.tsx"].flatMap(
-      (file) => [
-        ...read(`apps/web/src/${file}`).matchAll(/"(\/(?:onboarding|avatar-custom)\/[^"]+)"/g),
-      ],
-    ),
+    ...[
+      "components/account/SignupSurvey.tsx",
+      "components/account/PlanIntro.tsx",
+      "pages/shell/bots/avatar-pack-picker.tsx",
+    ].flatMap((file) => [
+      ...read(`apps/web/src/${file}`).matchAll(/"(\/(?:onboarding|avatar-custom)\/[^"]+)"/g),
+    ]),
   ].map(([, file]) => file);
-  assert.equal(files.length, 12);
+  assert.equal(files.length, 13);
   assert.deepEqual(
     files.filter((file) => !open.includes(file)),
     [],

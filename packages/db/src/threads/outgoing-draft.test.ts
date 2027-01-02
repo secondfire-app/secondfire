@@ -52,6 +52,23 @@ describe("editOutgoingDraft", () => {
     });
   });
 
+  it("refuses another recipient when the tool always answers its own chat", () => {
+    const reply = {
+      source: "Telegram",
+      keys: { to: "to", body: "message" },
+      fixedRecipient: true,
+      values: { kind: "message", to: "example-chat", body: "Yes" },
+    } satisfies OutgoingDraft;
+    const answered = (to: string) =>
+      editOutgoingDraft(
+        { id: "effect", request: { to: "example-chat", message: "Yes" } },
+        reply,
+        outgoingDraftAnswer({ kind: "message", to, body: "Yes, 3pm" }),
+      )?.request;
+    expect(answered("example-chat")).toEqual({ to: "example-chat", message: "Yes, 3pm" });
+    expect(answered("other-chat")).toBeUndefined();
+  });
+
   it("edits a single action and refuses a batch with a different operation or more actions", () => {
     const batch = { items: "tools", action: "action", arguments: "arguments", operation: "send" };
     const item = { action: "send", arguments: args };
@@ -314,6 +331,44 @@ describe("editOutgoingDraft", () => {
           to: Array.from({ length: 10 }, (_, i) => `u${i}@example.test`).join(", "),
           cc: "extra@example.test",
         }),
+      ),
+    ).toBeUndefined();
+  });
+
+  // SECONDFIRE: business-files
+  it("keeps the confirmed files when the text changes and refuses a different list", () => {
+    const chart = { id: "art-1", name: "chart.png", type: "image/png", size: 4 };
+    const notes = { id: "art-2", name: "notes.txt", type: "text/plain", size: 2 };
+    const messageDraft = {
+      source: "Telegram",
+      keys: { to: "to", body: "message" },
+      values: { kind: "message" as const, to: "Bob(222)", body: "Yes", files: [chart, notes] },
+    } satisfies OutgoingDraft;
+    const request = {
+      to: "Bob(222)",
+      message: "Yes",
+      files: [chart, notes],
+      businessFileApproval: { threadId: "telegram:biz:test:222", hashes: ["hash-1", "hash-2"] },
+    }; // SECONDFIRE: business-files
+    const edited = editOutgoingDraft(
+      { id: "effect", request },
+      messageDraft,
+      outgoingDraftAnswer({ ...messageDraft.values, body: "Edited" }),
+    );
+    expect(edited?.request).toEqual({ ...request, message: "Edited" });
+    expect(edited?.values).toMatchObject({ body: "Edited", files: [chart, notes] });
+    expect(
+      editOutgoingDraft(
+        { id: "effect", request },
+        messageDraft,
+        outgoingDraftAnswer({ ...messageDraft.values, files: [chart] }),
+      ),
+    ).toBeUndefined();
+    expect(
+      editOutgoingDraft(
+        { id: "effect", request: { ...request, files: [notes, chart] } },
+        messageDraft,
+        outgoingDraftAnswer(messageDraft.values),
       ),
     ).toBeUndefined();
   });

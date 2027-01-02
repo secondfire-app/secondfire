@@ -40,7 +40,7 @@
     opacity: 1;
   }
   .look-menu-later time {
-    color: var(--look-needs-you);
+    color: var(--look-frame-request, var(--look-needs-you));
   }
   .look-reminder {
     display: flex;

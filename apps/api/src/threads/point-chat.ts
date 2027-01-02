@@ -1,7 +1,12 @@
 import type { Actor } from "@secondfire/contracts";
 import { ClientError } from "@secondfire/core";
 import type { Prisma } from "@secondfire/db";
-import { ChatMovedError, SpaceDeletionInProgressError, spaceTakesWork } from "@secondfire/db";
+import {
+  ChatMovedError,
+  isSpaceMember,
+  SpaceDeletionInProgressError,
+  spaceTakesWork,
+} from "@secondfire/db";
 
 export class PointSourcesNeedPrivateChatError extends ClientError {
   constructor() {
@@ -45,13 +50,7 @@ export async function assertPointChat(
     },
     select: { memberUserId: true },
   });
-  if (
-    thread?.memberUserId !== userId ||
-    !(await db.spaceMember.findUnique({
-      where: { spaceId_userId: { spaceId, userId } },
-      select: { userId: true },
-    }))
-  )
+  if (thread?.memberUserId !== userId || !(await isSpaceMember(db, { spaceId, userId })))
     throw new PointSourcesNeedPrivateChatError();
   return userId;
 }

@@ -69,8 +69,9 @@ async function cancelBilling(
 
   if (!confirm) {
     const plan = await provider.getCustomerSubscription(account.customerId);
+    const review = account.trialCardBlocked ? " Trial on hold for manual review." : ""; // SECONDFIRE: blocked-trial
     return {
-      text: `Organization ${account.organizationId}. Subscription status: ${plan?.status ?? "none"}. Add --confirm to end subscriptions and expire open checkouts immediately.`,
+      text: `Organization ${account.organizationId}. Subscription status: ${plan?.status ?? "none"}.${review} Add --confirm to end subscriptions and expire open checkouts immediately.`,
       json: {
         organizationId: account.organizationId,
         subscriptionStatus: plan?.status ?? null,

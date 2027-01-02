@@ -7,6 +7,7 @@ import { isUniqueViolation } from "../database/prisma-errors.js";
 import { cachedRead } from "../database/read-cache.js";
 import { IsolationError } from "../database/scope.js";
 import { byokPlanFree } from "./billing-configuration.js";
+import { keepTrialReviewHold } from "./secondfire-trial-review.js"; // SECONDFIRE: blocked-trial
 
 const ACCESS_STATUSES = new Set(["trialing", "active"]);
 
@@ -519,6 +520,11 @@ export function needsBillingPortal(status: string | null): boolean {
   return status === "past_due" || status === "unpaid" || status === "paused";
 }
 
+type LoadedBillingSnapshot =
+  | BillingSubscriptionSnapshot
+  | null
+  | { snapshot: BillingSubscriptionSnapshot | null; trialCardBlocked?: boolean };
+
 /**
  * Loads the customer's current subscription and overwrites the stored snapshot (`null` clears
  * it). The write only lands if no sync that started later has written first, so an older read
@@ -527,19 +533,23 @@ export function needsBillingPortal(status: string | null): boolean {
 export async function syncBillingSnapshot(
   prisma: PrismaClient,
   customerId: string,
-  load: () => Promise<BillingSubscriptionSnapshot | null>,
+  load: () => Promise<LoadedBillingSnapshot>,
   store?: { accountId: string; token: string; replaces: string | null },
 ) {
   // The database clock, so API instances with skewed clocks still order correctly.
   const [{ startedAt }] = await prisma.$queryRaw<[{ startedAt: Date }]>(
     Prisma.sql`SELECT clock_timestamp() AS "startedAt"`,
   );
-  const snapshot = await load();
+  const loaded = await load();
+  const rawSnapshot = loaded && "snapshot" in loaded ? loaded.snapshot : loaded; // SECONDFIRE: blocked-trial
+  const trialCardBlocked =
+    loaded && "snapshot" in loaded ? Boolean(loaded.trialCardBlocked) : false;
   const result = await prisma.$transaction(async (tx) => {
     const [previous] = await tx.$queryRaw<BillingAccount[]>`
       SELECT * FROM billing_accounts WHERE "customerId" = ${customerId} FOR UPDATE
     `;
     if (!previous) return null;
+    const snapshot = keepTrialReviewHold(rawSnapshot, previous); // SECONDFIRE: blocked-trial
     // Webhook deliveries from a previous provider must never replace a newer subscription.
     if (store) {
       if (previous.storeAccountId !== store.accountId) return null;
@@ -604,9 +614,15 @@ export async function syncBillingSnapshot(
         endedAt: snapshot?.endedAt ?? null,
         cancellationReason: snapshot?.cancellationReason ?? null,
         cancellationComment: snapshot?.cancellationComment ?? null,
+        ...(trialCardBlocked // SECONDFIRE: blocked-trial
+          ? { trialCardBlocked: true }
+          : snapshot && hasBillingAccess(snapshot.status)
+            ? { trialCardBlocked: false }
+            : {}),
         syncedAt: startedAt,
       },
     });
+    // SECONDFIRE: blocked-trial
     // Record use before releasing the owner locks. Pending and abandoned payments do not count.
     if (snapshot && (!store || (written.count > 0 && hasBillingAccess(snapshot.status)))) {
       await tx.billingAccount.updateMany({
@@ -618,10 +634,11 @@ export async function syncBillingSnapshot(
     return { previous, snapshot, applied: written.count > 0 };
   });
   if (!result) return null;
-  if (snapshot?.paidAt) {
+  if (rawSnapshot?.paidAt) {
+    // SECONDFIRE: blocked-trial
     await prisma.billingAccount.updateMany({
       where: { customerId, paidAt: null },
-      data: { paidAt: snapshot.paidAt },
+      data: { paidAt: rawSnapshot.paidAt },
     });
   }
   return result;

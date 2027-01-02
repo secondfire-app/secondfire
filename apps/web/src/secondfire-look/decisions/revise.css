@@ -110,7 +110,7 @@
     color: var(--look-text-soft);
   }
   .look-revise p[role="alert"] {
-    color: var(--look-needs-you);
+    color: var(--look-frame-request, var(--look-needs-you));
   }
   .look-pinned-file {
     display: flex;

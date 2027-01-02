@@ -9,6 +9,7 @@ import { startCall } from "../calls/call-session";
 import { loadCallGreetingEnabled } from "../calls/call-sounds";
 import { localCallUnavailableReason, resolveLocalCallThread } from "../calls/local-call-secondfire";
 import { loadCallCallerName } from "../calls/voice-call-entry";
+import { offlineCallLanguage, readOfflineDictation } from "../voice/secondfire-dictation-choice";
 
 export function useLocalThreadVoiceCall(
   {
@@ -43,7 +44,8 @@ export function useLocalThreadVoiceCall(
     if (!localCall.localOnly) return { handled: false, threadId: localCall.threadId };
     if (!stillHere()) return { handled: true };
 
-    const unavailable = await localCallUnavailableReason();
+    const offlineLanguage = await offlineCallLanguage(await readOfflineDictation());
+    const unavailable = await localCallUnavailableReason(offlineLanguage);
     if (!stillHere()) return { handled: true };
     if (unavailable) {
       Alert.alert(t`Could not start the call`, unavailable);
@@ -67,6 +69,7 @@ export function useLocalThreadVoiceCall(
       botName,
       botColor: bot?.color,
       botAvatarSet: bot?.avatarSet,
+      offlineLanguage,
       transcribe: false,
       autoLanguage: false,
       localOnly: true,

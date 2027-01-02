@@ -3,6 +3,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { lingui } from "@lingui/vite-plugin";
 import { defineConfig } from "vitest/config";
+import { isolatedDomTests } from "./scripts/secondfire/checks/dom-isolation.ts"; // SECONDFIRE: map
 import { partitionTestFiles } from "./scripts/vitest-project-paths.ts";
 
 const include = [
@@ -71,6 +72,7 @@ const { isolated, isolatedDom, sharedDom } = partitionTestFiles(
     const isCtrlDom = ctrlDomEnvironment.test(source);
     // SECONDFIRE: nightly-database
     if (copyTestDatabase && process.env.SECONDFIRE_PILOT_VERIFY === "1") return "isolated";
+    if (isCtrlDom && isolatedDomTests.has(file)) return "isolated-dom"; // SECONDFIRE: map
     if (mutatesSharedState.test(source)) return isCtrlDom ? "isolated-dom" : "isolated";
     if (copyTestDatabase && mutatesDatabaseSchema.test(source)) return "isolated";
     if (isCtrlDom) return "shared-dom";

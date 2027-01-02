@@ -128,6 +128,38 @@ class OutcomeTest(unittest.TestCase):
             with self.subTest(late):
                 self.assertEqual(self.asks("", ("fails",), late), [("failRequest", "1")])
 
+    def test_a_write_from_a_replaced_frame_is_held_even_if_the_failure_arrives_first(self):
+        cases = ((False, "outgoing"), (True, "outgoing"), (True, "incoming"), (True, "read"),
+                 (True, "blocked"), (True, "other tab"), (True, "third party"), (True, "redirect"), (True, "approved"))
+        for failure_first, way in cases:
+            with self.subTest(failure_first=failure_first, way=way):
+                sent = []
+                client = SimpleNamespace(post=lambda method, params, session: sent.append((method, params["requestId"])))
+                gate = Gate(client)
+                gate.lines.calls = SimpleNamespace(counts=lambda: {})
+                gate.at["tab"] = "page"
+                gate.root.update(page="tab", replacement="tab", background="another-tab")
+                gate.nothing_yet(SimpleNamespace(url="http://localhost:9000/", sites=[], loader="top", target="tab", frame="top-frame"),
+                                 yes=way == "approved")
+                gate.holding = gate.during = True
+                gate.coming["frame"] = "new", "page"
+                gate.hear("Page.frameNavigated", {"frame": {"id": "frame", "parentId": "top-frame", "loaderId": "new"}},
+                          "replacement")
+                loader = "new" if way == "incoming" else "old"
+                session = "background" if way == "other tab" else "page"
+                site = "127.0.0.1" if way == "third party" else "localhost"
+                request = dict(method="GET" if way == "read" else "POST", url=f"http://{site}:9000/note", headers={})
+                gate.hear("Network.requestWillBeSent", dict(requestId="request", frameId="frame", loaderId=loader, request=request), session)
+                failed = dict(requestId="request", **({"blockedReason": "csp"} if way == "blocked" else {}))
+                paused = dict(requestId="pause", networkId="request", frameId="frame", resourceType="Fetch", request=request)
+                if way == "redirect":
+                    paused["redirectedRequestId"] = "previous"
+                events = (("Network.loadingFailed", failed), ("Fetch.requestPaused", paused))
+                for method, params in events if failure_first else reversed(events):
+                    gate.hear(method, params, session)
+                self.assertEqual(sent, [("Fetch.failRequest", "pause")])
+                self.assertEqual(gate.outcome("done")["done"], "held" if way == "outgoing" else "done")
+
     def test_what_comes_while_somebody_listens_for_the_last_time_counts(self):
         """Found by a review: one part of the outcome was read before it came, and the other one after."""
         def more(gate):

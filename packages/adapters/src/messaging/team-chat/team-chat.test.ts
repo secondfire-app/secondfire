@@ -7,7 +7,12 @@ import {
   teamChatEngageJobKey,
 } from "@secondfire/adapter-kit";
 import type { MessageBlock } from "@secondfire/contracts";
-import { promptTextForAttachments, teamChatAmbientPrompt, teamChatPrompt } from "@secondfire/core";
+import {
+  HOUR_MS,
+  promptTextForAttachments,
+  teamChatAmbientPrompt,
+  teamChatPrompt,
+} from "@secondfire/core";
 import type {
   Prisma,
   PrismaClient,
@@ -30,7 +35,6 @@ import { teamChatAttachmentNonce } from "./team-chat-files.js";
 import type { TeamChatEngagementDecision, TeamChatEngagementInput } from "./team-chat-judge.js";
 
 const DEBOUNCE_MS = 10_000;
-const HOUR_MS = 60 * 60_000;
 
 type Where = Record<string, unknown>;
 type FindArgs = { where?: Where; orderBy?: Record<string, "asc" | "desc">; take?: number };
@@ -215,7 +219,9 @@ function setup(
     $executeRaw: async () => 0,
     /** Mirror leases some process holds, else each digest sender's latest decision. */
     $queryRaw: async (sql: TemplateStringsArray, senders: string[], conversationId: string) => {
-      if (sql.join("").includes('"leases"')) {
+      const text = sql.join("");
+      if (text.includes("pg_advisory_xact_lock")) return [];
+      if (text.includes('"leases"')) {
         state.onLeaseCheck?.();
         return senders.flatMap((key) => {
           const expiresAt = state.mirroring.get(key);

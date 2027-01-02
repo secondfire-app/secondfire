@@ -21,6 +21,13 @@ const voice = vi.hoisted(() => ({
   transcribeClip: vi.fn(),
 }));
 
+const keepAwake = vi.hoisted(() => ({
+  activateKeepAwakeAsync: vi.fn(async () => undefined),
+  deactivateKeepAwake: vi.fn(async () => undefined),
+}));
+
+vi.mock("expo-keep-awake", () => keepAwake);
+
 vi.mock("expo-router", () => ({
   useNavigation: () => ({
     addListener: (event: string, listener: () => void) => {

@@ -20,7 +20,6 @@ import { Navigate, Route, Routes, useLocation, useSearchParams } from "react-rou
 import { LoadingState } from "./components/ai/primitives";
 import { SubscriptionGate } from "./components/billing/SubscriptionGate";
 import { AiDataConsentPrompt } from "./components/call/AiDataConsentPrompt";
-import { CallLayout } from "./components/call/CallLayout";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import { MarkdownLinkPrompt } from "./components/messages/markdown-link-prompt";
 import { PageLoading } from "./components/PageLoading";
@@ -47,7 +46,7 @@ import { syncLogOutFailure } from "./lib/auth/sign-out";
 import { releaseSsoAutoStart } from "./lib/auth/sso-auto-start";
 import { completeSsoCallback, SSO_CALLBACK_PATH } from "./lib/auth/sso-flow";
 import { syncWebLogoAvatarIdentity } from "./lib/bots/logo-avatar-activity";
-import { syncCallIdentity } from "./lib/calls/call-session";
+import { syncCallIdentity } from "./lib/calls/call-runtime-hooks";
 import { claimComposerDrafts } from "./lib/composer/composer-draft";
 import { analyticsSurface } from "./lib/platform/desktop";
 import { identifyMonitoringUser } from "./lib/platform/monitoring";
@@ -71,6 +70,9 @@ import { useNewLookOnPage } from "./secondfire-look/look-choice";
 import { Workspace } from "./secondfire-look/workspace"; // SECONDFIRE: look
 
 const ShellPage = lazyComponent(() => import("./pages/Shell").then((module) => module.ShellPage));
+const CallLayout = lazyComponent(() =>
+  import("./components/call/CallLayout").then((module) => module.CallLayout),
+);
 
 const IntegrationSetupPage = lazyComponent(() =>
   import("./pages/integrations/IntegrationSetup").then((module) => module.IntegrationSetupPage),
@@ -589,7 +591,7 @@ function SessionApp() {
               >
                 <Route element={<WorkspaceAppRailLayout />}>
                   {/* SECONDFIRE: look */}
-                  {look && isHomeAddress(pathname, searchParams) ? homeRoute : null}
+                  {look && isHomeAddress(pathname, searchParams) ? homeRoute(calls) : null}
                   <Route path="/app" element={<ShellPage />} />
                   <Route path="/app/g/:groupId" element={<ShellPage />} />
                   <Route path="/app/:botId" element={<ShellPage />} />

@@ -15,10 +15,15 @@ import {
   unattendedApprovalExpireAfterMs,
 } from "@secondfire/core";
 import type { Prisma, PrismaClient } from "@secondfire/db";
-import { readMessageBlocks, runAsSystem } from "@secondfire/db";
+import {
+  advisoryLock,
+  pushUserLock,
+  readMessageBlocks,
+  runAsSystem,
+  webPushLock,
+} from "@secondfire/db";
 import { webPushCopy } from "@secondfire/i18n/web-push";
 import type { PushSubscription } from "web-push";
-import { advisoryLock } from "../../../locks/advisory-lock.js";
 import { webAlert } from "../../../notifications/secondfire-web-alert.js";
 import { credentialDigest } from "../../../secrets/credential-digest.js";
 import type { EncryptedSecretStore } from "../../../secrets/secrets.js";
@@ -186,8 +191,8 @@ export class WebPushChannel {
       );
       await runAsSystem("assign web push subscription", () =>
         this.prisma.$transaction(async (tx) => {
-          await advisoryLock(tx, "web-push", id, "joined");
-          await advisoryLock(tx, "push-user", userId, "joined");
+          await advisoryLock(tx, webPushLock(id));
+          await advisoryLock(tx, pushUserLock(userId));
           const sessions = await tx.$queryRaw<
             { id: string }[]
           >`SELECT id FROM "session" WHERE id=${sessionId} AND "userId"=${userId} AND "expiresAt">CURRENT_TIMESTAMP FOR UPDATE`;

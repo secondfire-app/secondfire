@@ -5,9 +5,8 @@ import {
   APP_STORE_STANDARD,
   APP_STORE_TOKEN_PREFIX,
 } from "@secondfire/contracts";
+import { DAY_MS } from "@secondfire/core";
 import type { AppStoreBillingConfig } from "./app-store-billing.js";
-
-const DAY_MS = 86_400_000;
 
 interface AppStoreRecord {
   environment: "Production" | "Sandbox";

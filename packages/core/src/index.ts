@@ -87,6 +87,7 @@ export * from "./calls/speech-feed.js";
 export * from "./calls/speech-locale.js";
 export * from "./calls/speech-rate.js";
 export * from "./calls/speech-text.js";
+export * from "./calls/tinyasr.js";
 export * from "./calls/transcript-merge.js";
 export * from "./calls/voice-chat-groups.js";
 export * from "./calls/voice-response.js";
@@ -157,6 +158,7 @@ export * from "./mail/mailbox.js";
 export * from "./meetings/calendar-availability.js";
 export * from "./meetings/local-recording.js";
 export * from "./meetings/meeting-display.js";
+export * from "./messages/artifact-upload.js";
 export * from "./messages/attachments.js";
 export * from "./messages/dashboard.js";
 export * from "./messages/events.js";
@@ -173,6 +175,7 @@ export * from "./messages/product-card.js";
 export * from "./messages/product-text.js";
 export * from "./messages/remote-images.js";
 export * from "./messages/restock-notify.js";
+export * from "./messages/secondfire-upload-errors.js"; // SECONDFIRE: translations
 export * from "./messages/text-safety.js";
 export * from "./messages/time-separators.js";
 export * from "./messages/unread-divider.js";
@@ -206,10 +209,11 @@ export * from "./primitives/format-time-until.js";
 export * from "./primitives/http-response.js";
 export * from "./primitives/keyed-listeners.js";
 export * from "./primitives/list-search.js";
+export * from "./primitives/listeners.js";
+export * from "./primitives/pagination.js";
 export * from "./primitives/query-refresh.js";
 export * from "./primitives/records.js";
 export * from "./primitives/refresh-coalescer.js";
-export * from "./primitives/response-bytes.js";
 export * from "./primitives/retry.js";
 export * from "./primitives/retry-policy.js";
 export * from "./primitives/search.js";
@@ -217,10 +221,13 @@ export * from "./primitives/secondfire-identity.prompt.js"; // SECONDFIRE: brand
 export * from "./primitives/shell-quote.js";
 export * from "./primitives/text-hash.js";
 export {
+  DAY_MS,
   formatShortHistoryDate,
+  HOUR_MS,
   isEndOfZonedDay,
   localDateOfDay,
   localDayOfIso,
+  MINUTE_MS,
   offsetDateTime,
   parseLocalDate,
   validTimezoneOrUtc,

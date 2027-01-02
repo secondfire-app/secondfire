@@ -381,10 +381,16 @@ describePostgres("The models of a Pilot run and Freefall's bridge to them, on Po
       });
     });
   });
-  beforeEach(() => {
+  beforeEach(async () => {
     vi.stubEnv("SECONDFIRE_PILOT", "1");
     vi.stubEnv("SECONDFIRE_COMPUTER_LAB", "1");
     vi.stubEnv("SECONDFIRE_FREEFALL_BOTS", "[]");
+    // A direct chat keeps the chosen model while the picker is on. These checks
+    // cover an accepted backup, so the person has turned the picker off.
+    await system.user.update({
+      where: { id: identity.userId },
+      data: { composerModelPicker: false },
+    });
     turnError = undefined;
     starting = undefined;
     unreadable = undefined;
@@ -557,6 +563,28 @@ describePostgres("The models of a Pilot run and Freefall's bridge to them, on Po
     expect(backup.received).toHaveLength(1);
     expect(backup.received[0]).toContain(PIXELS);
   });
+
+  it.each([
+    ["chosen", true],
+    ["never set", null],
+  ] as const)(
+    "does not move a direct chat onto a backup while the model picker is %s",
+    async (_name, picker) => {
+      // Null is the stored default: the person never chose, and the picker stays on.
+      await system.user.update({
+        where: { id: identity.userId },
+        data: { composerModelPicker: picker },
+      });
+      const [main, backup] = [await refusing(), await serve()];
+      await choose([main.url, backup.url]);
+      await on();
+      const run = await reply(conversation());
+      expect(main.received).toHaveLength(1);
+      expect(run).toMatchObject({ status: "failed" });
+      expect(backup.received).toEqual([]);
+      expect(run.error).not.toBe(PILOT_HELD_RUN_ERROR);
+    },
+  );
 
   it("changes nothing for a run that is not Pilot's", async () => {
     const [backup, elsewhere] = [await serve(), await serve()];

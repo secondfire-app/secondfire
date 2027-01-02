@@ -1,3 +1,4 @@
+import { cancelResponseBody } from "@secondfire/core";
 import { getLogger, monitoringUserId } from "@secondfire/logging";
 import { markExpectedFailure } from "@secondfire/logging/hono";
 import type { MonitoringConfig } from "@secondfire/logging/monitoring";
@@ -208,7 +209,7 @@ async function forwardEnvelope(
       body: new Uint8Array(envelope),
       signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
     });
-    await upstream.body?.cancel();
+    cancelResponseBody(upstream);
     const headers = new Headers();
     for (const name of FORWARDED_RESPONSE_HEADERS) {
       const value = upstream.headers.get(name);

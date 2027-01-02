@@ -5,6 +5,8 @@ import type {
   HomeSendTarget,
 } from "@secondfire/contracts";
 
+import { createListeners } from "../primitives/listeners.js";
+
 /** A message and an effect must both still identify the proposal on screen. */
 export function homeSendTarget({
   botId,
@@ -80,11 +82,11 @@ type Call = (spaceId: string, input: HomeSendInput) => Promise<HomeSendReceipt |
  * Losing a response is not evidence that the server either authorized or cancelled the message. */
 export function homeDecisions(call: Call, now: () => number) {
   let active: HomeDecision[] = [];
-  const listeners = new Set<() => void>();
+  const listeners = createListeners();
   const find = (version: string) => active.find((entry) => entry.command.version === version);
   const publish = (next: HomeDecision) => {
     active = [...active.filter((entry) => entry.command.version !== next.command.version), next];
-    for (const listener of listeners) listener();
+    listeners.emit();
   };
   const receive = (entry: Start, receipt: HomeSendReceipt, at: number) => {
     const remaining = Math.min(
@@ -139,12 +141,7 @@ export function homeDecisions(call: Call, now: () => number) {
   }
 
   return {
-    subscribe(listener: () => void) {
-      listeners.add(listener);
-      return () => {
-        listeners.delete(listener);
-      };
-    },
+    subscribe: listeners.subscribe,
     snapshot: () => active,
     send,
     /** A reopened page or a second device can undo the very same hold. */
@@ -160,7 +157,7 @@ export function homeDecisions(call: Call, now: () => number) {
     forget(entry: HomeDecision) {
       if (entry !== find(entry.command.version)) return;
       active = active.filter((item) => item !== entry);
-      for (const listener of listeners) listener();
+      listeners.emit();
     },
   };
 }

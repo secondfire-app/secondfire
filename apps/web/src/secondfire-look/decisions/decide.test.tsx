@@ -13,6 +13,7 @@ import {
   press,
   SPACE,
   SPACE_KEY,
+  shown,
   shows,
   standInServer,
   startWindow,
@@ -311,13 +312,13 @@ async function editDraft(deadline?: string, way?: Exit) {
   if (way === "Back") {
     await part("look-bar");
     press("Home");
-    await arrive("/app");
+    await arriveAtSection("/app");
   } else if (way === "Forward") {
     await part("look-bar");
     press("Automations");
-    await arrive("/app?automations");
+    await arriveAtSection("/app?automations");
     window.history.back();
-    await arrive("/app");
+    await arriveAtSection("/app");
   }
   await shows("Send to Ari", "Edit");
   press("Edit");
@@ -661,6 +662,16 @@ type Exit = "Back" | "Forward" | "chat" | "link" | "Space";
 const place = () => window.location.pathname + window.location.search;
 const arrive = (path: string) => vi.waitFor(() => expect(place()).toBe(path));
 
+// BrowserRouter can still be showing Automations after the address has changed.
+// A programmatic click would reach Edit even behind the open dialog.
+const arriveAtSection = (path: "/app" | "/app?automations") =>
+  vi.waitFor(() => {
+    expect(place()).toBe(path);
+    const section = shown("look-bar")?.querySelector('[aria-current="page"]');
+    expect(section?.getAttribute("href")).toBe(path);
+    expect(Boolean(shown("home-list-automations"))).toBe(path === "/app?automations");
+  });
+
 async function move(way: Exit) {
   switch (way) {
     case "Back":
@@ -688,6 +699,7 @@ it.each(["Back", "Forward", "chat", "link", "Space"] as const)(
   async (way) => {
     const { server } = await editDraft(undefined, way);
     const index = window.history.state.idx;
+    expect(document.querySelector('[role="alertdialog"]')).toBeNull();
     await move(way);
     await shows("Discard changes");
     expect(document.querySelector('[role="alertdialog"]')).toBeTruthy();
@@ -698,7 +710,9 @@ it.each(["Back", "Forward", "chat", "link", "Space"] as const)(
     document.querySelector<HTMLButtonElement>('[role="alertdialog"] button')!.click();
     await settle();
     keepDraft();
+    expect(document.querySelector('[role="alertdialog"]')).toBeNull();
     expect(place()).toBe("/app");
+    expect(window.history.state.idx).toBe(index);
     expect(localStorage.getItem(SPACE_KEY)).toBe(SPACE);
     await move(way);
     await shows("Discard changes");

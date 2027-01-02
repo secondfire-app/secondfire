@@ -12,6 +12,7 @@ import type {
   UnreferencedMachineRecords,
 } from "@secondfire/adapter-kit";
 import { SandboxUnavailableError } from "@secondfire/adapter-kit";
+import { deadlineSignal } from "@secondfire/core";
 import {
   COMPUTER_CACHE_ENV,
   imageBootCommand,
@@ -480,7 +481,7 @@ export class IncusSandboxProvider extends ImageComputerSandbox {
       method,
       withProject(path, this.project),
       body,
-      AbortSignal.any([signal, AbortSignal.timeout(timeoutMs)]),
+      deadlineSignal(timeoutMs, signal),
     );
   }
 

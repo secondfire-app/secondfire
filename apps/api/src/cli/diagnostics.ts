@@ -3,7 +3,7 @@
 import { readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { contentKeyProviderFromEnv, unwrapEnvFromKeyManager } from "@secondfire/adapters";
-import { normalizeRunError } from "@secondfire/core";
+import { DAY_MS, normalizeRunError } from "@secondfire/core";
 import type { Pool, PrismaClient } from "@secondfire/db";
 import { createDb, runAsSystem, runTimingSelect } from "@secondfire/db";
 import { bestEffort } from "@secondfire/logging";
@@ -14,7 +14,6 @@ import { renderDiagnostics } from "../telemetry/diagnostics.js";
 
 const RECENT_RUNS = 10;
 const GROUPED_FAILURES = 5000;
-const DAY_MS = 24 * 60 * 60_000;
 const serverFields = {
   id: true,
   spaceId: true,

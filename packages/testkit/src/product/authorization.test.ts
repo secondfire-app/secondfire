@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import type { appContract, RpcOutput, Space } from "@secondfire/contracts";
+import type { AppContract, RpcOutput, Space } from "@secondfire/contracts";
 import { USER_DEVICE_PATH } from "@secondfire/contracts";
 import { planComputerStart } from "@secondfire/db";
 import { expect, it } from "vitest";
@@ -23,7 +23,7 @@ type RpcPath<T, Prefix extends string = ""> = T extends { "~orpc": unknown }
         [Key in keyof T & string]: RpcPath<T[Key], Prefix extends "" ? Key : `${Prefix}/${Key}`>;
       }[keyof T & string]
     : never;
-type ProtectedRpcPath = Exclude<RpcPath<typeof appContract>, "health">;
+type ProtectedRpcPath = Exclude<RpcPath<AppContract>, "health">;
 
 describeAuthorization("API authorization and resource isolation", () => {
   let handles: AppHandles;

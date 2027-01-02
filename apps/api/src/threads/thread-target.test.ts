@@ -4674,7 +4674,7 @@ describe("stopThreadRuns", () => {
     const findMany = vi.fn().mockResolvedValue([]);
     const deleteMany = vi.fn();
     const tx = {
-      $queryRaw: vi.fn(),
+      $queryRaw: vi.fn(async () => []),
       run: { findMany },
       steeringMessage: { deleteMany },
     } as unknown as Parameters<ReturnType<typeof cancelThreadRuns>>[0];
@@ -4711,7 +4711,7 @@ describe("stopThreadRuns", () => {
       user: { findMany: vi.fn().mockResolvedValue([]) },
       spaceMember: { count: vi.fn().mockResolvedValue(1) },
       $executeRaw: vi.fn(async () => 0),
-      $queryRaw: vi.fn().mockResolvedValue([]), // SECONDFIRE: freefall-engine
+      $queryRaw: vi.fn(async () => []),
       thread: {
         update: vi.fn(async () => ({ nextEventSeq: ++nextEventSeq })),
       },
@@ -4845,7 +4845,7 @@ describe("stopThreadRuns", () => {
       user: { findMany: vi.fn().mockResolvedValue([]) },
       spaceMember: { count: vi.fn().mockResolvedValue(1) },
       $executeRaw: vi.fn(async () => 0),
-      $queryRaw: vi.fn().mockResolvedValue([]), // SECONDFIRE: freefall-engine
+      $queryRaw: vi.fn(async () => []),
       thread: {
         update: vi.fn(async () => ({ nextEventSeq: ++nextEventSeq })),
       },
@@ -4994,7 +4994,7 @@ describe("stopThreadRuns", () => {
       user: { findMany: vi.fn().mockResolvedValue([]) },
       spaceMember: { count: vi.fn().mockResolvedValue(1) },
       $executeRaw: vi.fn(async () => 0),
-      $queryRaw: vi.fn(),
+      $queryRaw: vi.fn(async () => []),
       thread: { update: vi.fn() },
       run: {
         updateManyAndReturn: vi.fn().mockResolvedValue([]),
@@ -5046,7 +5046,7 @@ describe("stopThreadRuns", () => {
   it("runs the stop transaction with the explicit thread-lock budget", async () => {
     const transaction = {
       $executeRaw: vi.fn(async () => 0),
-      $queryRaw: vi.fn(),
+      $queryRaw: vi.fn(async () => []),
       run: { updateManyAndReturn: vi.fn().mockResolvedValue([]) },
       steeringMessage: { deleteMany: vi.fn().mockResolvedValue({ count: 0 }) },
     };

@@ -56,6 +56,7 @@ export class ObjectArtifactStore implements ArtifactStore {
   async putStream(artifact: ArtifactStreamPut, context: AdapterContext) {
     context.signal.throwIfAborted();
     const id = `object:${randomUUID()}`;
+    await artifact.beforeWrite?.(id); // SECONDFIRE: upload-quota
     const key = await this.keys.current(context.spaceId);
     let size = 0;
     const counted = async function* () {
@@ -65,9 +66,11 @@ export class ObjectArtifactStore implements ArtifactStore {
         yield chunk;
       }
     };
+    context.signal.throwIfAborted(); // SECONDFIRE: upload-quota
     await this.storage.put(
       artifactObjectKey(id, context.spaceId),
       sealArtifact(key, id, counted()),
+      context.signal, // SECONDFIRE: upload-quota
     );
     return { id, hash: String(size) };
   }

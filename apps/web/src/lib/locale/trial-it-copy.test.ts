@@ -118,6 +118,16 @@ it("says a Pilot card in the person's language and leaves the page's own words a
     "La pagina ha provato a inviare qualcosa. L'invio è stato fermato.",
   ]);
   expect(shown(nameless).detail).toContain("Qualcosa senza un nome leggibile");
+  // Why Freefall asks about a press stays, also when Pilot has a reason of its own.
+  const part = { ...step, reason: "unsure", part: "message" } as const;
+  const why = shown(pilotCard({ task: "x" }, { ...plan, job: "j", step: part })).detail;
+  expect(why.split("\n").slice(-2)).toEqual([
+    "Pilot non sa che cosa fa.",
+    "Questo clic può far parte dell'invio di un messaggio.",
+  ]);
+  const risk = { ...step, reason: "engine", part: "risk" } as const;
+  const seen = shown(pilotCard({ task: "x" }, { ...plan, job: "j", step: risk })).detail;
+  expect(seen).toContain("Il controllo di Freefall vede un rischio qui.");
   // What the page did as it moved is no press, and what was under the pointer says nothing about it.
   const moved = { ...step, gesture: { kind: "scroll", x: 1, y: 1, dx: 0, dy: 9 }, reason: "sends" };
   const scrolled = pilotCard({ task: "x" }, { ...plan, job: "j", step: moved } as never);

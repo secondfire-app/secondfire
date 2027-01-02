@@ -1,5 +1,5 @@
 import { expectLinearTime } from "@secondfire/contracts/test-timing";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it, vi } from "vitest";
 import {
   narrateTool,

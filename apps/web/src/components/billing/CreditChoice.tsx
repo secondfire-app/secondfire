@@ -2,7 +2,12 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import { ORPCError } from "@orpc/client";
 import type { BillingStatus, ByokInterval, ByokTier } from "@secondfire/contracts";
 import { billingPortalOffered, SELF_HOST_URL } from "@secondfire/contracts";
-import { formatBillingAmount, tierAiUsageLabel } from "@secondfire/i18n/billing";
+import {
+  // SECONDFIRE: blocked-trial
+  formatBillingAmount,
+  tierAiUsageLabel,
+  trialReviewPending,
+} from "@secondfire/i18n/billing";
 import { tierComputerLabel, tierComputerSummary } from "@secondfire/i18n/computer-usage";
 import { bestEffort } from "@secondfire/logging/best-effort";
 import {
@@ -23,6 +28,7 @@ import type { RpcClient } from "../../lib/query/rpc";
 import { rpc } from "../../lib/query/rpc";
 import { AccountMenu } from "../account/AccountMenu";
 import { InfoTooltip } from "../InfoTooltip";
+import { Notice } from "../Notice";
 import { ByokIntervalToggle } from "./PlanControls";
 
 /** A checked line on a plan, with more about it behind an info button when it needs it. */
@@ -289,6 +295,13 @@ export function CreditChoice({
           />
         ) : null}
       </div>
+
+      {status.trialCardBlocked ? (
+        <Notice tone="warning">
+          {/* SECONDFIRE: blocked-trial */}
+          {i18n._(trialReviewPending)}
+        </Notice>
+      ) : null}
 
       {cardsLayout ? (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">

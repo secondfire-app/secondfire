@@ -8,6 +8,7 @@ import type {
   DecisionResult,
 } from "@secondfire/adapter-kit";
 import { DecisionProviderError } from "@secondfire/adapter-kit";
+import { cancelResponseBody } from "@secondfire/core";
 import { bestEffort } from "@secondfire/logging";
 import { z } from "zod";
 import { estimateTextTokens, lowTextTokens } from "../runtime/context/context-selection.js";
@@ -106,7 +107,7 @@ export class HttpDecisionProvider implements DecisionProvider {
       if (!response.ok) {
         if (response.status >= 400 && response.status < 500)
           usage = { inputTokens: 0, outputTokens: 0, costUsd: 0, usageSource: "provider-rejected" };
-        void response.body?.cancel().catch(() => undefined);
+        cancelResponseBody(response);
         throw new DecisionProviderError(
           response.status === 401 || response.status === 403
             ? "authentication"
