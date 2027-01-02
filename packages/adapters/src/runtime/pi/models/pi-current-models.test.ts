@@ -184,6 +184,7 @@ describe("current model compatibility", () => {
         recommended: false,
       });
       const model = modelsForRequest({ model: { provider, id } }, provider).getModel(provider, id);
+      // SECONDFIRE: model-catalog
       const cacheWrite =
         (provider === "google" || provider === "google-vertex") &&
         Date.now() >= Date.UTC(2027, 0, 12)
