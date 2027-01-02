@@ -100,6 +100,7 @@ function themeFrame(): string[] {
     "--look-line: var(--border);",
     `--look-line-soft: ${wash("--foreground", 8)};`,
     "--look-line-strong: var(--input);",
+    "--look-bar-fill: color-mix(in srgb, var(--foreground) 18%, var(--card));",
     `--look-sheen: ${wash("--foreground", 6)};`,
     "--look-text: var(--foreground);",
     "--look-text-soft: var(--muted-foreground);",

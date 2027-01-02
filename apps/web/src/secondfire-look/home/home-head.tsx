@@ -57,6 +57,7 @@ export function HomeHead({
     (item) => item.from !== null && item.from > minute && !item.done,
   );
   const time = next?.from ? minuteText(next.from) : null;
+  const finished = home.results.data?.today;
   const working = readings.working.missing ? 0 : home.atWork.length;
   const failed = onFailed && !readings.finished.missing ? jobs.failed.length : 0;
   return (
@@ -91,6 +92,14 @@ export function HomeHead({
               <Trans>
                 <b>{working}</b> at work
               </Trans>
+            </span>
+          </button>
+        ) : null}
+        {finished !== undefined ? (
+          <button type="button" data-finished="" onClick={() => onList("finished")}>
+            <span>
+              <b>{finished}</b>{" "}
+              <Plural value={finished} one="finished today" other="finished today" />
             </span>
           </button>
         ) : null}

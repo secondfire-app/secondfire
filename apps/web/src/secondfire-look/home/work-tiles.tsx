@@ -1,5 +1,7 @@
 import { Trans, useLingui } from "@lingui/react/macro";
+import { showReversingMarks } from "@secondfire/core";
 import type { HomeStart } from "@secondfire/core/secondfire-home";
+import { resultHighlights } from "@secondfire/core/secondfire-home";
 import {
   clockText,
   endedText,
@@ -11,6 +13,7 @@ import {
 import type { ReactNode } from "react";
 import { ActiveCall } from "../calls/call-row";
 import { Icon } from "../icons";
+import { ResultRows } from "../results/result-list";
 import { VoiceWave } from "../voice-wave";
 import {
   BotFace,
@@ -99,10 +102,10 @@ export function FinishedRows({ home, now, limit }: { home: HomeModel; now: Date;
           key={job.run.runId}
           to={chatPath(job.run)}
           face={<ChatFace run={job.run} chats={home} size={26} activity="finished" />}
-          title={jobResult(job)}
+          title={showReversingMarks(jobResult(job))}
           detail={
             <>
-              {chatName(job.run, home)}
+              {showReversingMarks(chatName(job.run, home))}
               <Dot />
               <time dateTime={job.run.updatedAt}>{endedText(job.run.updatedAt, now)}</time>
             </>
@@ -114,7 +117,7 @@ export function FinishedRows({ home, now, limit }: { home: HomeModel; now: Date;
   );
 }
 
-/** What each chat finished last. The app does not keep a total for the day, so none is shown. */
+/** An older API still provides recent chats but no count for today. */
 export function FinishedTile({
   home,
   now,
@@ -125,22 +128,50 @@ export function FinishedTile({
   onAll: () => void;
 }) {
   const { t } = useLingui();
+  const completed = home.results.data;
+  const { results, finished } = home.readings;
+  const fallback =
+    results.missing === "failed" && !finished.missing && home.jobs.finished.length > 0;
   return (
     <Tile
-      title={<Trans>Last finished chats</Trans>}
-      reading={home.readings.finished}
+      title={completed ? <Trans>Jobs finished today</Trans> : <Trans>Last finished chats</Trans>}
+      count={completed ? <b>{completed.today}</b> : null}
+      reading={
+        fallback
+          ? {
+              ...finished,
+              old: true,
+              retry: () => {
+                results.retry();
+                finished.retry();
+              },
+            }
+          : completed || results.missing
+            ? results
+            : finished
+      }
       action={
         <button
           type="button"
           className="look-all"
-          aria-label={t`All finished chats`}
+          aria-label={completed ? t`All jobs finished today` : t`All finished chats`}
           onClick={onAll}
         >
           <Trans context="all the finished chats">All</Trans>
         </button>
       }
     >
-      {(room) => <FinishedRows home={home} now={now} limit={rowsIn(room)} />}
+      {(room) =>
+        completed ? (
+          <ResultRows
+            home={home}
+            now={now}
+            rows={resultHighlights(completed.items, rowsIn(room))}
+          />
+        ) : (
+          <FinishedRows home={home} now={now} limit={rowsIn(room)} />
+        )
+      }
     </Tile>
   );
 }

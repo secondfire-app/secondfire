@@ -106,6 +106,11 @@ export function lookSignalled(queries: SpaceQueries, signal: string): Promise<vo
       predicate: (query) => query.meta?.homeAppointments === true,
     });
   }
+  if (roster || signal === "runs" || signal === "routines") {
+    void refreshQueriesAfterInFlight<QueryFilters>(queryClient, {
+      queryKey: queries.runs.homeResults.key(),
+    });
+  }
   if (signal === "homeCalls") {
     return refreshQueriesAfterInFlight<QueryFilters>(queryClient, {
       queryKey: queries.phoneCalls.home.key(),

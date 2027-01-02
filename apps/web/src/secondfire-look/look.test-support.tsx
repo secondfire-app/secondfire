@@ -201,6 +201,7 @@ export function standInServer({
       bots: [],
       ...(home && { home: { takeovers: [] } }),
     }),
+    "runs/homeResults": () => null,
     "runs/list": ({ filter }) => ({ runs: filter === "active" ? active : recent }),
     "routines/listForMentions": () =>
       bots.map(({ id }) => ({ botId: id, routines: routines[id] ?? [] })),

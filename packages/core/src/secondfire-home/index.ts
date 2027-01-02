@@ -3,6 +3,7 @@ export * from "./home-calls.js";
 export * from "./home-cards.js";
 export * from "./home-day.js";
 export * from "./home-jobs.js";
+export * from "./home-results.js";
 export * from "./home-tiles.js";
 export * from "./home-time.js";
 export * from "./job-words.js";
