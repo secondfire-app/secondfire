@@ -65,7 +65,7 @@
     grid-template-rows: minmax(11.8125rem, 139fr) minmax(12.1875rem, 143fr);
   }
 
-  [data-layout="wide"] > .look-grid[data-tiles="4"] {
+  [data-layout="wide"] > .look-grid:is([data-tiles="4"], [data-tiles="5"]) {
     grid-template-columns: 31rem repeat(2, minmax(0, 1fr)) 23.25rem;
   }
 
@@ -427,11 +427,21 @@
   }
 
   /* As many tiles as have something to say, and no hole where one is missing. */
+  [data-layout="wide"]
+    > .look-grid[data-tiles="5"]
+    > :nth-last-child(1 of .look-tile:not(.look-day)),
   :is([data-layout="wide"], [data-layout="full"], [data-layout="snug"])
     > .look-grid[data-tiles="3"]
     > :nth-last-child(1 of .look-tile:not(.look-day)),
   .look-two {
     grid-column: span 2;
+  }
+
+  :is([data-layout="full"], [data-layout="snug"], [data-layout="medium"])
+    > .look-grid[data-tiles="5"]
+    > :nth-last-child(1 of .look-tile:not(.look-day)) {
+    grid-column: 1 / -1;
+    min-height: 12.1875rem;
   }
 
   .look-two > .look-tile-body {
@@ -537,10 +547,10 @@
   }
 
   [data-layout="narrow"]
-    > .look-grid:is([data-tiles="1"], [data-tiles="3"])
+    > .look-grid:is([data-tiles="1"], [data-tiles="3"], [data-tiles="5"])
     > .look-tile:not(.look-needs, .look-day):nth-last-of-type(-n + 1),
   [data-layout="narrow"]
-    > .look-grid:is([data-tiles="1"], [data-tiles="3"]):has(> .look-day)
+    > .look-grid:is([data-tiles="1"], [data-tiles="3"], [data-tiles="5"]):has(> .look-day)
     > .look-tile:not(.look-needs, .look-day):nth-last-of-type(2) {
     grid-column: 1 / -1;
   }

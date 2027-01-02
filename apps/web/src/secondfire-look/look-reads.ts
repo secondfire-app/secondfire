@@ -101,6 +101,11 @@ export function lookSignalled(queries: SpaceQueries, signal: string): Promise<vo
       predicate: (query) => query.meta?.homeAppointments === true,
     });
   }
+  if (roster || signal === "runs" || signal === "routines") {
+    void refreshQueriesAfterInFlight<QueryFilters>(queryClient, {
+      queryKey: queries.runs.homeResults.key(),
+    });
+  }
   if (!roster && signal !== "runs") return;
   // Finish all pages before catching up. Restarting on every run change can starve the count.
   const cards = refreshQueriesAfterInFlight<QueryFilters>(queryClient, {

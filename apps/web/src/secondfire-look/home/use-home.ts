@@ -15,6 +15,7 @@ import type { UseQueryResult } from "@tanstack/react-query";
 import { keepPreviousData, skipToken, useQuery } from "@tanstack/react-query";
 import { useLab } from "../../lib/use-lab";
 import { cardsQuery, rosterQuery, useLookQueries } from "../look-reads";
+import { useResults } from "../results/use-results";
 
 /** Whether what a tile shows was read, and when. */
 export type Reading = {
@@ -28,11 +29,15 @@ export type Reading = {
 
 // A signal can start another read as soon as the first one times out. With no cached data
 // the query goes back to pending, but the warning should stay until a read succeeds.
-const isStuck = (read: UseQueryResult<unknown>) =>
+type HomeRead = Pick<
+  UseQueryResult<unknown>,
+  "data" | "isError" | "fetchStatus" | "errorUpdatedAt" | "dataUpdatedAt"
+> & { refetch: () => Promise<unknown> };
+const isStuck = (read: HomeRead) =>
   read.isError ||
   (read.data === undefined && (read.fetchStatus === "paused" || read.errorUpdatedAt > 0));
 
-function readingOf(...reads: UseQueryResult<unknown>[]): Reading {
+export function readingOf(...reads: HomeRead[]): Reading {
   const stuck = reads.some(isStuck);
   const missing = reads.some((read) => read.data === undefined);
   return {
@@ -56,7 +61,7 @@ const NO_JOBS: HomeJob[] = [];
 const NO_SPACES: readonly Space[] = [];
 
 /** Read the bot lists once, however many bots there are. */
-function useBotDay(now: Date) {
+function useBotDay(now: Date, allResults: boolean) {
   const queries = useLookQueries();
   const cardPage = useLab("dashboard");
   const me = useQuery(queries.me.queryOptions());
@@ -92,6 +97,7 @@ function useBotDay(now: Date) {
   });
   const botById = new Map(bots.map((bot) => [bot.id, bot]));
   const lastRuns = recent.data?.runs ?? NO_RUNS;
+  const results = useResults(now, bots.length > 2 || lastRuns.length > 0, allResults);
   const routines = (automations.data ?? []).filter((entry) => botById.has(entry.botId));
   const jobs = homeJobs({
     active: active.data?.runs ?? NO_RUNS,
@@ -112,6 +118,7 @@ function useBotDay(now: Date) {
     botById,
     groupById: new Map(groups.map((group) => [group.id, group])),
     routines,
+    results,
     /** Null where the install or the account has no card page, so nothing here may stand in for it. */
     needs:
       cardPage && cards.data && roster.data && !cards.isError && !roster.isError
@@ -128,6 +135,7 @@ function useBotDay(now: Date) {
       needs: readingOf(roster, cards),
       working: readingOf(roster, active),
       finished: readingOf(roster, recent),
+      results: readingOf(roster, results),
       /** All that the tile of one bot says. */
       bot: readingOf(roster, active, recent, ...(cardPage ? [cards] : [])),
       automations: botIds.length > 0 ? readingOf(roster, automations) : readingOf(roster),
@@ -159,8 +167,8 @@ function denied(error: unknown) {
   return code === "UNAUTHORIZED" || code === "FORBIDDEN" || code === "NOT_FOUND";
 }
 
-export function useHome(now: Date) {
-  const day = useBotDay(now);
+export function useHome(now: Date, allResults = false) {
+  const day = useBotDay(now, allResults);
   const queries = useLookQueries();
   const [bot] = day.bots;
   const calendar = useLab("calendar");

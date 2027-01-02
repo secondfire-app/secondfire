@@ -13,6 +13,7 @@ import { spaceChanged } from "../../lib/query/space-changes";
 import { routineTriggerSummary } from "../../pages/routines/RoutineList";
 import { useLookQueries, useWindowSpaceId } from "../look-reads";
 import { useOnline } from "../online";
+import { ResultList, WeekList } from "../results/result-list";
 import { watchScrollEdges } from "../scroll-edges";
 import { BotDestinations } from "./bot-destinations";
 import { ComputerRows } from "./computer-tile";
@@ -28,6 +29,8 @@ export type HomeListName =
   | "requests"
   | "working"
   | "finished"
+  | "thisWeek"
+  | "lastWeek"
   | "automations"
   | "failed"
   | "day"
@@ -45,10 +48,13 @@ export function HomeListDialog({
   list: HomeListName;
   onClose: () => void;
 }) {
+  const today = home.results.data || home.results.isLoading;
   const titles = {
     requests: <Trans context="cards waiting for the person">Needs you</Trans>,
     working: <Trans>At work now</Trans>,
-    finished: <Trans>Last finished chats</Trans>,
+    finished: today ? <Trans>Jobs finished today</Trans> : <Trans>Last finished chats</Trans>,
+    thisWeek: <Trans>Automations completed this week</Trans>,
+    lastWeek: <Trans>Automations completed last week</Trans>,
     automations: <Trans>Automations</Trans>,
     computers: <Trans>Bot computers</Trans>,
     failed: <Trans>Jobs that did not succeed today</Trans>,
@@ -64,7 +70,16 @@ export function HomeListDialog({
       <div className="look-list-scroll" ref={watchScrollEdges}>
         {list === "requests" ? <AllRequests home={home} now={now} layout={layout} /> : null}
         {list === "working" ? <WorkingRows home={home} now={now} /> : null}
-        {list === "finished" ? <FinishedRows home={home} now={now} /> : null}
+        {list === "finished" ? (
+          today ? (
+            <ResultList home={home} now={now} read={home.results} />
+          ) : (
+            <FinishedRows home={home} now={now} />
+          )
+        ) : null}
+        {list === "thisWeek" || list === "lastWeek" ? (
+          <WeekList week={list} home={home} now={now} />
+        ) : null}
         {list === "automations" ? <AllAutomations home={home} now={now} /> : null}
         {list === "computers" ? (
           <>

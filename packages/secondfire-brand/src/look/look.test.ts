@@ -118,6 +118,20 @@ it("keeps the Secondfire palette and radius on the default theme only", () => {
   expect(chosen).not.toContain("--radius:");
 });
 
+it("supplies every default palette color to selected themes, including custom ones", () => {
+  const css = renderLookCss();
+  const palette = (selector: string): string[] => {
+    const block = css.split(`html[data-look="new"]${selector} {`)[1]?.split("}")[0] ?? "";
+    return block.match(/--look-[\w-]+(?=:)/g) ?? [];
+  };
+  const chosen = palette("[data-ui-theme]");
+  for (const mode of ["light", "dark"]) {
+    const preset = palette(`:not([data-ui-theme])[data-theme="${mode}"]`);
+    expect(preset.length).toBeGreaterThan(0);
+    expect(preset.filter((name) => !chosen.includes(name))).toEqual([]);
+  }
+});
+
 it.each(UI_THEME_PRESETS.filter(({ id }) => id !== "default"))(
   "keeps chat titles and request text readable on the $id frame",
   ({ id }) => {

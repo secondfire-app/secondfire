@@ -2400,6 +2400,69 @@
       "message": "Draft updated. Review the new request.",
       "context": "replaces a superseded email confirmation",
       "translation": "Draft updated. Review the new request."
+    },
+    "a2O3vI": {
+      "message": "Jobs finished today",
+      "translation": "Jobs finished today"
+    },
+    "F8D1Wr": {
+      "message": "All jobs finished today",
+      "translation": "All jobs finished today"
+    },
+    "FFv0Vh": {
+      "message": "Automation",
+      "translation": "Automation"
+    },
+    "XGwENO": {
+      "message": "Show older jobs",
+      "translation": "Show older jobs"
+    },
+    "FYfAvL": {
+      "message": "No completed jobs to show",
+      "translation": "No completed jobs to show"
+    },
+    "P9aV4j": {
+      "message": "Daily totals",
+      "translation": "Daily totals"
+    },
+    "4rR_jk": {
+      "message": "{day}, this week {done}, last week {previous}",
+      "translation": "{day}, this week {done}, last week {previous}"
+    },
+    "fjHKVY": {
+      "message": "Completed automations",
+      "translation": "Completed automations"
+    },
+    "j9tmna": {
+      "message": "Last week",
+      "translation": "Last week"
+    },
+    "BnE1Mf": {
+      "message": "this week",
+      "context": "completed automations",
+      "translation": "this week"
+    },
+    "W0xcIg": {
+      "message": "Last week, {previousTotal}",
+      "context": "completed automations",
+      "translation": "Last week, {previousTotal}"
+    },
+    "jVBlWC": {
+      "message": "Automations completed this week",
+      "translation": "Automations completed this week"
+    },
+    "Ymyl2o": {
+      "message": "Automations completed last week",
+      "translation": "Automations completed last week"
+    },
+    "9D89t5": {
+      "message": "{finished, plural, one {finished today} other {finished today}}",
+      "translation": "{finished, plural, one {finished today} other {finished today}}"
+    },
+    "l7masJ": {
+      "message": "Needs a wider window",
+      "context": "Home tile that does not fit",
+      "translation": "Needs a wider window"
     }
   },
   "es": {
@@ -8178,6 +8241,69 @@
     "3FpLjH": {
       "message": "The open uploads limit has been reached. Finish or cancel other uploads and try again.",
       "translation": "Hai raggiunto il limite per i caricamenti in corso. Completa o annulla gli altri invii, poi riprova."
+    },
+    "a2O3vI": {
+      "message": "Jobs finished today",
+      "translation": "Lavori finiti oggi"
+    },
+    "F8D1Wr": {
+      "message": "All jobs finished today",
+      "translation": "Tutti i lavori finiti oggi"
+    },
+    "FFv0Vh": {
+      "message": "Automation",
+      "translation": "Automazione"
+    },
+    "XGwENO": {
+      "message": "Show older jobs",
+      "translation": "Mostra altri lavori"
+    },
+    "FYfAvL": {
+      "message": "No completed jobs to show",
+      "translation": "Nessun lavoro finito da mostrare"
+    },
+    "P9aV4j": {
+      "message": "Daily totals",
+      "translation": "Totali per giorno"
+    },
+    "4rR_jk": {
+      "message": "{day}, this week {done}, last week {previous}",
+      "translation": "{day}, questa settimana {done}, la scorsa {previous}"
+    },
+    "fjHKVY": {
+      "message": "Completed automations",
+      "translation": "Automazioni concluse"
+    },
+    "j9tmna": {
+      "message": "Last week",
+      "translation": "La settimana scorsa"
+    },
+    "BnE1Mf": {
+      "message": "this week",
+      "context": "completed automations",
+      "translation": "questa settimana"
+    },
+    "W0xcIg": {
+      "message": "Last week, {previousTotal}",
+      "context": "completed automations",
+      "translation": "Quella scorsa, {previousTotal}"
+    },
+    "jVBlWC": {
+      "message": "Automations completed this week",
+      "translation": "Automazioni concluse questa settimana"
+    },
+    "Ymyl2o": {
+      "message": "Automations completed last week",
+      "translation": "Automazioni concluse la settimana scorsa"
+    },
+    "9D89t5": {
+      "message": "{finished, plural, one {finished today} other {finished today}}",
+      "translation": "{finished, plural, one {finito oggi} other {finiti oggi}}"
+    },
+    "l7masJ": {
+      "message": "Needs a wider window",
+      "context": "Home tile that does not fit",
+      "translation": "Non entra in questa finestra"
     }
   },
   "ja": {
