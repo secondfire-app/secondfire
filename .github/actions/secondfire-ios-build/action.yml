@@ -51,7 +51,8 @@ runs:
         lipo "$app/Secondfire" -verify_arch arm64
         python3 apps/secondfire/check-mobile-package.py "$app"
         archive="$RUNNER_TEMP/secondfire-iphone-unsigned.zip"
-        ditto -c -k --keepParent "$app" "$archive"
+        # The signing repository refuses resource forks and file attributes.
+        ditto -c -k --norsrc --keepParent "$app" "$archive"
         {
           echo "version=$version"
           echo "archive=$archive"
