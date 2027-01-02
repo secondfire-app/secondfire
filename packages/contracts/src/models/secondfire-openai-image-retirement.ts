@@ -26,9 +26,49 @@ const SHUTDOWNS: Record<string, ImageShutdown> = {
 const LABELS: Record<string, string> = {
   "gpt-image-1": "GPT Image 1",
   "gpt-image-1-mini": "GPT Image 1 Mini",
+  "gpt-image-1.5": "GPT Image 1.5",
+  "gpt-image-1.5-2025-12-16": "GPT Image 1.5",
+  "chatgpt-image-latest": "ChatGPT image",
   "gpt-image-2": "GPT Image 2",
   "gpt-image-2-2026-04-21": "GPT Image 2",
+  "gpt-image-2.5-sunburst": "GPT Image 2.5 Sunburst",
+  "gpt-image-2.5-flare": "GPT Image 2.5 Flare",
+  "gpt-image-2.6-sunburst": "GPT Image 2.6 Sunburst",
+  "gpt-image-2.6-flare": "GPT Image 2.6 Flare",
+  "dall-e-2": "DALL·E 2",
+  "dall-e-3": "DALL·E 3",
 };
+
+/**
+ * Official hosts. OpenAI's data-residency guide names `api.openai.com` and the regional labels
+ * below. OpenRouter's API host is included because its OpenAI image ids follow the same shutdowns.
+ * A missing or lookalike address is not an official server.
+ * https://developers.openai.com/api/docs/guides/data-residency read on 2027-01-02.
+ */
+const OPENAI_REGION_LABELS = new Set(["us", "eu", "au", "in", "jp", "ae", "ca", "sg", "kr", "gb"]);
+
+export type OfficialImageServer = "openai" | "openrouter";
+
+export function officialImageServer(baseUrl: string | undefined): OfficialImageServer | undefined {
+  if (!baseUrl) return undefined;
+  let host: string;
+  try {
+    host = new URL(baseUrl).hostname.toLowerCase();
+  } catch {
+    return undefined;
+  }
+  if (host === "openrouter.ai" || host === "www.openrouter.ai") return "openrouter";
+  if (host === "api.openai.com") return "openai";
+  const suffix = ".api.openai.com";
+  if (!host.endsWith(suffix)) return undefined;
+  const label = host.slice(0, -suffix.length);
+  return OPENAI_REGION_LABELS.has(label) ? "openai" : undefined;
+}
+
+const PROVIDER_URL = {
+  openai: "https://api.openai.com/v1",
+  openrouter: "https://openrouter.ai/api/v1",
+} as const;
 
 export type OpenAIImageRetirement = ImageShutdown;
 
@@ -45,9 +85,10 @@ function bareImageModel(model: string) {
   return trimmed.startsWith("openai/") ? trimmed.slice("openai/".length) : trimmed;
 }
 
-/** OpenRouter's confirmed 2.6 slugs keep the prefix. Unconfirmed slugs stay the official OpenAI id. */
+/** A saved OpenRouter id keeps its prefix on every suggested replacement. */
 function quotedReplacement(model: string, id: string) {
-  return model.trim().startsWith("openai/") && id.startsWith("gpt-image-2.6-") ? `openai/${id}` : id;
+  const bare = id.startsWith("openai/") ? id.slice("openai/".length) : id;
+  return model.trim().startsWith("openai/") ? `openai/${bare}` : bare;
 }
 
 export function openAIImageRetirement(model: string): OpenAIImageRetirement | undefined {
@@ -75,22 +116,32 @@ function retirementChoice(modelId: string, now: number): ImageModelRetirement | 
   };
 }
 
-/** A saved OpenAI or OpenRouter image model that the deprecation page lists. */
+/** A saved image model on the official server that provider uses. Another provider is not warned. */
 export function imageModelRetirement(provider: string, modelId: string, now = Date.now()) {
-  const trimmed = modelId.trim();
-  const listed =
-    provider === "openai" || (provider === "openrouter" && trimmed.startsWith("openai/"));
-  return listed ? retirementChoice(trimmed, now) : undefined;
-}
-
-/** A model id typed by hand, including a dated snapshot. Saving it is left to the owner. */
-export function handwrittenImageRetirement(modelId: string, now = Date.now()) {
+  const url = PROVIDER_URL[provider as keyof typeof PROVIDER_URL];
+  if (!url || !officialImageServer(url)) return undefined;
   return retirementChoice(modelId, now);
 }
 
+/**
+ * A model id typed against a server address. The same host check as a request decides the warning.
+ * An address that is not OpenAI or OpenRouter produces no warning.
+ */
+export function handwrittenImageRetirement(
+  modelId: string,
+  baseUrl: string | undefined,
+  now = Date.now(),
+) {
+  if (!officialImageServer(baseUrl)) return undefined;
+  return retirementChoice(modelId, now);
+}
+
+function shownImageName(model: string) {
+  return knownOpenAIImageLabel(model) ?? bareImageModel(model);
+}
+
 export function retiredOpenAIImageMessage(model: string, row: OpenAIImageRetirement) {
-  const name = model.trim();
-  const first = quotedReplacement(name, row.replacements[0]);
-  const second = quotedReplacement(name, row.replacements[1]);
-  return `${name} is no longer available. Choose ${first} or ${second}.`;
+  const first = shownImageName(row.replacements[0]);
+  const second = shownImageName(row.replacements[1]);
+  return `${shownImageName(model)} is no longer available. Choose ${first} or ${second}.`;
 }

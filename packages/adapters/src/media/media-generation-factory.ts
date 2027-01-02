@@ -1,5 +1,7 @@
 import type { MediaGenerationProvider } from "@secondfire/adapter-kit";
+import { getLogger } from "@secondfire/logging";
 import { OpenAIMediaGenerationProvider } from "../providers/media/openai/openai-media.js";
+import { retiredImageStartupWarning } from "../providers/media/openai/secondfire-openai-image-guard.js"; // SECONDFIRE: image-models
 import { OpenRouterMediaGenerationProvider } from "../providers/media/openrouter/openrouter-media.js";
 import {
   FakeMediaGenerationProvider,
@@ -24,9 +26,21 @@ export function createMediaGenerationProvider(
   if (kind === "openai") {
     if (videoModel || !imageModel)
       throw new Error("This media generation provider makes images only; set an image model");
-    return new OpenAIMediaGenerationProvider({ apiKey, imageModel, baseUrl });
+    const provider = new OpenAIMediaGenerationProvider({ apiKey, imageModel, baseUrl });
+    const warning = retiredImageStartupWarning(imageModel, baseUrl, kind); // SECONDFIRE: image-models
+    if (warning) getLogger().warn(warning); // SECONDFIRE: image-models
+    return provider;
   }
-  if (kind === "openrouter")
-    return new OpenRouterMediaGenerationProvider({ apiKey, imageModel, videoModel, baseUrl });
+  if (kind === "openrouter") {
+    const provider = new OpenRouterMediaGenerationProvider({
+      apiKey,
+      imageModel,
+      videoModel,
+      baseUrl,
+    });
+    const warning = retiredImageStartupWarning(imageModel, baseUrl, kind); // SECONDFIRE: image-models
+    if (warning) getLogger().warn(warning); // SECONDFIRE: image-models
+    return provider;
+  }
   return new FalMediaGenerationProvider({ apiKey, imageModel, videoModel, baseUrl });
 }

@@ -77,7 +77,7 @@ The v0.44 command gate uses the upstream command classifier, site rules and away
 ## Features
 
 - Access and data: [MCP refusals](#mcp-refusal--mcp-refusals), [Gmail permissions](#gmail-scopes--gmail-permissions), [Gmail confirmation](#gmail-send--one-confirmation-per-gmail-send), [Gmail screening](#gmail-screen--gmail-safety-screening), [guests](#guests--guests-and-internal-members), [data-levels](#data-levels--data-levels-and-approvals), [mac-reads](#mac-reads--one-question-before-reading-messages-and-mail), [program-keys](#program-keys--keys-for-other-programs), [web-alias-access](#web-alias-access--restricted-web-alias-access), [change-email](#change-email--account-email-change), [reversing-marks](#reversing-marks--invisible-characters-that-reverse-text), [approval-recipients](#approval-recipients--every-recipient-on-the-phones-dashboard), [business-files](#business-files--telegram-business-files).
-- Agents and work: [model-grants](#model-grants--company-models-and-usage), [model-backup](#model-backup--backup-only-when-the-selector-is-off), [blocked-trial](#blocked-trial--hold-ineligible-trials-for-review), [model-catalog](#model-catalog--saved-models-and-provider-metadata), [auto-models](#auto-models--automatic-subscription-model-updates), [chatgpt-app-access](#chatgpt-app-access--chatgpt-plans-through-openais-access-for-apps), [claude-5-6](#claude-5-6--claude-opus-56-and-sonnet-56-defaults), [bot-computer-defaults](#bot-computer-defaults--private-or-team-computer), [practices](#practices--practices-and-invites), [projects](#projects--projects-and-documents), [teams](#teams--teams-and-roles), [memory](#memory--notes-and-memory), [johnny](#johnny--johnny-and-the-workshop), [work-continuity](#work-continuity--open-work-keeps-going), [single-turn-chat](#single-turn-chat--single-active-turn-per-private-chat), [interrupted-actions](#interrupted-actions--no-second-send-after-a-crash).
+- Agents and work: [model-grants](#model-grants--company-models-and-usage), [model-backup](#model-backup--backup-only-when-the-selector-is-off), [blocked-trial](#blocked-trial--hold-ineligible-trials-for-review), [model-catalog](#model-catalog--saved-models-and-provider-metadata), [image-models](#image-models--current-openai-image-models), [auto-models](#auto-models--automatic-subscription-model-updates), [chatgpt-app-access](#chatgpt-app-access--chatgpt-plans-through-openais-access-for-apps), [claude-5-6](#claude-5-6--claude-opus-56-and-sonnet-56-defaults), [bot-computer-defaults](#bot-computer-defaults--private-or-team-computer), [practices](#practices--practices-and-invites), [projects](#projects--projects-and-documents), [teams](#teams--teams-and-roles), [memory](#memory--notes-and-memory), [johnny](#johnny--johnny-and-the-workshop), [work-continuity](#work-continuity--open-work-keeps-going), [single-turn-chat](#single-turn-chat--single-active-turn-per-private-chat), [interrupted-actions](#interrupted-actions--no-second-send-after-a-crash).
 - Interface: [website](#website--secondfire-website), [agent-desktop](#agent-desktop--linux-agent-desktop), [daytona-endpoint](#daytona-endpoint--daytona-key-address), [command-lab](#command-lab--computer-command-preview), [local-voice](#local-voice--voice-and-dictation), [own-window-watch](#own-window-watch--watch-a-shared-mac-window), [brand](#brand--brand-and-appearance), [look](#look--new-look-and-home), [flames](#flames--secondfire-avatars), [translations](#translations--italian), [guide-news](#guide-news--guide-and-news), [pages](#pages--opening-panels), [chat-send-queue](#chat-send-queue--queued-chat-messages), [group-mentions](#group-mentions--people-picked-in-a-group), [work-files](#work-files--work-attachments), [upload-quota](#upload-quota--chunked-upload-limits), [space-inbox-scope](#space-inbox-scope--organization-scoped-inbox-filter), [ask-card-full-text](#ask-card-full-text--unclipped-question-card-text), [routine-menu](#routine-menu--steady-trigger-menu).
 - Upkeep: [install](#install--install-and-services), [transfer](#transfer--moving-spaces-between-installs), [distribution](#distribution--phone-and-computer-packages), [tests](#tests--product-tests), [nightly-database](#nightly-database--every-database-suite-at-night), [map](#map--map-and-check), [exceptions](#exceptions).
 
@@ -3642,6 +3642,11 @@ The list includes only upstream files that change. Brand images are new Secondfi
 | `scripts/checks/ratchets/no-vendor-names-outside-adapters.baseline.json`             | `command-lab`           | Counts one name fewer in the approval rules after the payment apps moved to the MCP catalog.                                                          |
 | `scripts/checks/ratchets/ui/no-raw-timers-and-listeners-in-components.baseline.json` | `teach-fast-input`      | Removes the listener exception for the overlay after capture moved to a plain module.                                                                 |
 | `vitest.processes.json`                                                              | `tests`                 | JSON has no comments. It registers the product tests that start processes.                                                                            |
+| `packages/adapters/src/media/media-model-choices.test.ts`                            | `image-models`          | The expectations are spread through the original suite, so one marker cannot sit beside every changed block.                                         |
+| `packages/adapters/src/providers/media/openai/openai-media.test.ts`                  | `image-models`          | The expectations are spread through the original suite, so one marker cannot sit beside every changed block.                                         |
+| `docs/self-host-models.md`                                                           | `image-models`          | The example is copied into a server env file, so a marker in the example would be copied with it.                                                     |
+| `docs/zh-CN/self-host-models.md`                                                     | `image-models`          | The translated example is copied into a server env file, so a marker in the example would be copied with it.                                          |
+| `docs/th-TH/self-host-models.md`                                                     | `image-models`          | The translated example is copied into a server env file, so a marker in the example would be copied with it.                                          |
 
 ## `teach-fast-input` — Responsive computer teaching
 
@@ -4080,6 +4085,36 @@ Switches Anthropic subscription sign-in defaults to `claude-opus-5-6` (with `low
 - `.github/scripts/translate-catalogs.sh` — Runs catalog translation with `--model claude-sonnet-5-6`.
 - `.github/workflows/pr-screenshots.yml` — Uses `claude-sonnet-5-6` as the fallback for `PR_SCREENSHOT_MODEL`.
 - `.github/scripts/install-claude-cli.sh` — Pins `@anthropic-ai/claude-code@2.1.355` for native Claude 5.6 support.
+
+## `image-models` — Current OpenAI image models
+
+OpenAI image models follow the deprecation page read on 2027-01-02. A saved id is not rewritten. Before its shutdown date the settings screen warns and names the two replacements. On that date, at 00:00 UTC, a request to OpenAI or OpenRouter is not sent, and the error names what to choose. An unsaved choice stays `gpt-image-2`, because a new configuration cannot be told apart from one that already used that default. After 10 February 2027 the screen asks for a choice. Known OpenAI models on OpenAI's own hosts, including the regional addresses, send `1024x1024` and `quality: high`. Compatible servers are neither blocked nor warned, and those fields are not sent to them. The server log warns an operator who configured a retiring model. No migration.
+
+**Activation.** Always on. The dates are compared with the server clock.
+
+**Migrations.** None.
+
+**Tests.** `pnpm exec vitest run packages/adapters/src/providers/media/openai/secondfire-openai-image-retirement.test.ts packages/adapters/src/providers/media/openai/openai-media.test.ts packages/adapters/src/media/media-model-choices.test.ts packages/adapters/src/media/media-sources.test.ts`.
+
+**Decision.** Keep the historical unsaved default. Do not publish an input-image token maximum OpenAI does not publish. Count the 4,000-character prompt cap at one token per character when holding the price.
+
+### Secondfire files
+
+- `packages/contracts/src/models/secondfire-openai-image-retirement.ts`
+- `packages/adapters/src/providers/media/openai/secondfire-openai-image-guard.ts`
+- `packages/adapters/src/providers/media/openai/secondfire-openai-image-retirement.test.ts`
+- `packages/i18n/src/secondfire/openai-image-retirement.ts`
+
+### Upstream hooks
+
+- `packages/adapters/src/providers/media/openai/openai-media.ts` — Offers the current image models, pins size and quality on OpenAI's hosts, and holds the published ceiling.
+- `packages/adapters/src/providers/media/openrouter/openrouter-media.ts` and `packages/adapters/src/providers/media/openrouter/openrouter-media-models.ts` — Use the published ceilings and drop shutdown ids from the choices.
+- `packages/adapters/src/models/model-provider-registry.ts` — Keeps `gpt-image-2` as the unsaved image default.
+- `packages/adapters/src/media/media-model-choices.ts`, `apps/web/src/pages/model-settings/media-model-settings.tsx` and `apps/mobile/components/models/media-model-settings.tsx` — Show the warning from the official server only.
+- `packages/adapters/src/media/media-generation-factory.ts` — Warns at startup when the configured model is retiring.
+- `packages/adapters/src/media/images-api.ts` — Names the replacement when OpenAI answers that a listed model was not found.
+- `packages/i18n/secondfire/messages.json` — Italian copy for the warning and the error.
+- `docs/self-host-models.md`, `docs/zh-CN/self-host-models.md` and `docs/th-TH/self-host-models.md` — The examples use a current image model.
 
 ## `model-catalog` — Saved models and provider metadata
 

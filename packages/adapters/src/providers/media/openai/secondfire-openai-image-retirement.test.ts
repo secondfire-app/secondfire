@@ -1,24 +1,32 @@
 import type { AdapterContext } from "@secondfire/adapter-kit";
+import { MediaGenerationError } from "@secondfire/adapter-kit";
+import {
+  handwrittenImageRetirement,
+  imageModelRetirement,
+  knownOpenAIImageLabel,
+  officialImageServer,
+  openAIImageRetirement,
+  retiredOpenAIImageModel,
+} from "@secondfire/contracts";
 import type * as Db from "@secondfire/db";
 import type { ModelRoleTarget, PrismaClient } from "@secondfire/db";
 import { updateModelRole } from "@secondfire/db";
 import {
-  handwrittenImageRetirement,
-  imageModelRetirement,
-  openAIImageRetirement,
-  retiredOpenAIImageModel,
-} from "@secondfire/contracts";
-import {
   imageModelRetirementError,
   imageModelRetirementNotice,
 } from "@secondfire/i18n/secondfire-openai-image-retirement";
+import { getLogger } from "@secondfire/logging";
 import { describe, expect, it, vi } from "vitest";
+import { createMediaGenerationProvider } from "../../../media/media-generation-factory.js";
+import {
+  mediaPromptSchema,
+  UNKNOWN_MODEL_PRICES,
+} from "../../../media/media-generation-provider.js";
 import {
   MediaModelUnavailableError,
   mediaModelsView,
   setMediaModel,
 } from "../../../media/media-model-choices.js";
-import { UNKNOWN_MODEL_PRICES } from "../../../media/media-generation-provider.js";
 import { OPENAI_CODEX_IMAGE_MODELS } from "../openai-codex/openai-codex-media.js";
 import { OpenRouterMediaGenerationProvider } from "../openrouter/openrouter-media.js";
 import {
@@ -30,7 +38,10 @@ import {
   OpenAIMediaGenerationProvider,
   openAIImageModels,
 } from "./openai-media.js";
-import { RetiredOpenAIImageError } from "./secondfire-openai-image-guard.js";
+import {
+  OPENAI_IMAGE_HOLD_MICROS,
+  RetiredOpenAIImageError,
+} from "./secondfire-openai-image-guard.js";
 
 vi.mock("@secondfire/db", async (importOriginal) => ({
   ...(await importOriginal<typeof Db>()),
@@ -87,12 +98,7 @@ function prisma(
   } as unknown as PrismaClient;
 }
 
-async function expectNoOpenAIRequest(
-  model: string,
-  first: string,
-  second: string,
-  now?: number,
-) {
+async function expectNoOpenAIRequest(model: string, first: string, second: string, now?: number) {
   const clock = now === undefined ? undefined : vi.spyOn(Date, "now").mockReturnValue(now);
   try {
     for (const images of [undefined, [picture]]) {
@@ -104,7 +110,7 @@ async function expectNoOpenAIRequest(
       );
       await expect(refused).rejects.toBeInstanceOf(RetiredOpenAIImageError);
       await expect(refused).rejects.toThrow(
-        `${model} is no longer available. Choose ${first} or ${second}.`,
+        `${knownOpenAIImageLabel(model)} is no longer available. Choose ${knownOpenAIImageLabel(first)} or ${knownOpenAIImageLabel(second)}.`,
       );
       expect(fetch).not.toHaveBeenCalled();
     }
@@ -144,7 +150,7 @@ describe("retired OpenAI image models", () => {
     try {
       const provider = openai("gpt-image-2-2026-04-21", fetch, "https://api.openai.com/v1");
       await expect(provider.generateImage({ prompt: "draw" }, context)).rejects.toThrow(
-        "gpt-image-2-2026-04-21 is no longer available. Choose gpt-image-2.6-sunburst or gpt-image-2.6-flare.",
+        "GPT Image 2 is no longer available. Choose GPT Image 2.6 Sunburst or GPT Image 2.6 Flare.",
       );
       expect(fetch).not.toHaveBeenCalled();
     } finally {
@@ -179,8 +185,39 @@ describe("retired OpenAI image models", () => {
     await openai("ft:gpt-image-1:lab", fetch).generateImage({ prompt: "draw" }, context);
     expect(fetch).toHaveBeenCalledTimes(2);
     expect(fetch.mock.calls[0]![0]).toBe("https://images.example.test/v1/images/generations");
-    expect(fetch.mock.calls[1]![0]).toBe("https://api.openai.com/v1/images/generations");
+    expect(JSON.parse(fetch.mock.calls[0]![1]?.body as string)).not.toHaveProperty("quality");
+    expect(JSON.parse(fetch.mock.calls[1]![1]?.body as string)).not.toHaveProperty("size");
     expect(openAIImageRetirement("ft:gpt-image-1:lab")).toBeUndefined();
+  });
+
+  it("blocks OpenAI's regional hosts and OpenRouter's own address, not a lookalike", async () => {
+    const fetch = vi.fn<typeof globalThis.fetch>().mockResolvedValue(imageBody());
+    for (const baseUrl of [
+      "https://eu.api.openai.com/v1",
+      "https://US.api.openai.com/v1",
+      "https://openrouter.ai/api/v1",
+      "https://www.openrouter.ai/api/v1",
+    ]) {
+      const provider = baseUrl.includes("openrouter")
+        ? new OpenRouterMediaGenerationProvider({
+            apiKey: "fake-key",
+            imageModel: "openai/gpt-image-1",
+            baseUrl,
+            fetch,
+          })
+        : openai("gpt-image-1", fetch, baseUrl);
+      await expect(provider.generateImage({ prompt: "draw" }, context)).rejects.toThrow(
+        /Choose GPT Image/,
+      );
+    }
+    expect(fetch).not.toHaveBeenCalled();
+    await openai("gpt-image-1", fetch, "https://evil.api.openai.com/v1").generateImage(
+      { prompt: "draw" },
+      context,
+    );
+    expect(fetch).toHaveBeenCalledTimes(1);
+    expect(officialImageServer("https://gb.api.openai.com/v1")).toBe("openai");
+    expect(officialImageServer("https://openai.azure.com/v1")).toBeUndefined();
   });
 });
 
@@ -195,10 +232,13 @@ describe("image spend and edits", () => {
     );
     const provider = openai("gpt-image-2.6-sunburst", fetch);
     expect(provider.pricesListed.image).toBe(true);
-    expect(provider.prices.imageMicros).toBe(211_000);
+    expect(provider.prices.imageMicros).toBe(OPENAI_IMAGE_HOLD_MICROS);
+    expect(OPENAI_IMAGE_HOLD_MICROS).toBe(1_756 * 30 + 4_000 * 5);
+    expect(mediaPromptSchema.safeParse({ prompt: "a".repeat(4000) }).success).toBe(true);
+    expect(mediaPromptSchema.safeParse({ prompt: "a".repeat(4001) }).success).toBe(false);
     const images = [picture];
     // Same hold the billing path uses: the ceiling for the result and for each picture sent in.
-    expect(provider.prices.imageMicros * (1 + images.length)).toBe(422_000);
+    expect(provider.prices.imageMicros * (1 + images.length)).toBe(OPENAI_IMAGE_HOLD_MICROS * 2);
     const edited = await provider.generateImage({ prompt: "fix", images }, context);
     // 20 text tokens at $5, 500 picture tokens at $8, 1,756 output tokens at $30, per million.
     expect(edited.costMicros).toBe(20 * 5 + 500 * 8 + 1_756 * 30);
@@ -208,11 +248,13 @@ describe("image spend and edits", () => {
       model: "gpt-image-2.6-sunburst",
       prompt: "fix",
       n: 1,
+      size: "1024x1024",
+      quality: "high",
       images: [{ image_url: expect.stringMatching(/^data:image\/png;base64,/) }],
     });
   });
 
-  it("offers the current models, with Sunburst as the default, and drops gpt-image-2 after shutdown", () => {
+  it("offers the current models newest first and drops gpt-image-2 after shutdown", () => {
     expect(OPENAI_IMAGE_MODELS[0]).toEqual({
       id: "gpt-image-2.6-sunburst",
       label: "GPT Image 2.6 Sunburst",
@@ -251,7 +293,8 @@ describe("a saved image model asks before it changes", () => {
         retired: false,
       });
       expect(updateModelRole).not.toHaveBeenCalled();
-      expect(imageModelRetirementNotice(view.image.retirement)).toContain("gpt-image-2.6-sunburst");
+      expect(imageModelRetirementNotice(view.image.retirement)).toContain("GPT Image 2.6 Sunburst");
+      expect(imageModelRetirementNotice(view.image.retirement)).not.toContain("gpt-image-2");
       expect(imageModelRetirementError(view.image.retirement)).toBeUndefined();
       await setMediaModel(db, target, "image", {
         credentialId: "key",
@@ -289,7 +332,7 @@ describe("a saved image model asks before it changes", () => {
         label: "GPT Image 2",
       });
       expect(view.image.retirement).toMatchObject({ retired: true });
-      expect(imageModelRetirementError(view.image.retirement)).toContain("gpt-image-2.6-flare");
+      expect(imageModelRetirementError(view.image.retirement)).toContain("GPT Image 2.6 Flare");
       expect(updateModelRole).not.toHaveBeenCalled();
       await expect(
         setMediaModel(db, target, "image", { credentialId: "key", modelId: "gpt-image-2" }),
@@ -300,16 +343,23 @@ describe("a saved image model asks before it changes", () => {
     }
   });
 
-  it("warns for a model id typed on a compatible server and still lets that save through", async () => {
+  it("warns a typed official address and leaves a compatible server alone", async () => {
     vi.mocked(updateModelRole).mockClear();
-    const typed = handwrittenImageRetirement(" gpt-image-2-2026-04-21 ", BEFORE);
+    const typed = handwrittenImageRetirement(
+      " gpt-image-2-2026-04-21 ",
+      "https://eu.api.openai.com/v1",
+      BEFORE,
+    );
     expect(typed).toEqual({
       modelId: "gpt-image-2-2026-04-21",
       replacementId: "gpt-image-2.6-sunburst",
       alternateId: "gpt-image-2.6-flare",
       retired: false,
     });
-    expect(handwrittenImageRetirement("  ")).toBeUndefined();
+    expect(
+      handwrittenImageRetirement("gpt-image-2", "https://images.example.test/v1", BEFORE),
+    ).toBeUndefined();
+    expect(handwrittenImageRetirement("gpt-image-2", undefined, BEFORE)).toBeUndefined();
     expect(imageModelRetirement("openai-compatible", "gpt-image-1.5")).toBeUndefined();
     const db = prisma([{ id: "server", provider: "openai-compatible", label: "Lab" }], {
       credentialId: "server",
@@ -317,12 +367,7 @@ describe("a saved image model asks before it changes", () => {
     });
     const view = await mediaModelsView(db, target);
     expect(view.image.selected).toEqual({ credentialId: "server", modelId: "gpt-image-1.5" });
-    expect(view.image.retirement).toEqual({
-      modelId: "gpt-image-1.5",
-      replacementId: "gpt-image-2.6-sunburst",
-      alternateId: "gpt-image-2.6-flare",
-      retired: true,
-    });
+    expect(view.image.retirement).toBeUndefined();
     expect(updateModelRole).not.toHaveBeenCalled();
     await setMediaModel(db, target, "image", {
       credentialId: "server",
@@ -340,24 +385,25 @@ describe("a saved image model asks before it changes", () => {
 });
 
 describe("OpenRouter image prices", () => {
-  it("uses the published 2.6 ceiling and does not invent a 2.5 price", () => {
+  it("uses the published 2.6 ceiling and the same published rates for 2.5", () => {
     const sunburst = new OpenRouterMediaGenerationProvider({
       apiKey: "fake-key",
       imageModel: "openai/gpt-image-2.6-sunburst",
     });
-    const flare = new OpenRouterMediaGenerationProvider({
+    const older = new OpenRouterMediaGenerationProvider({
       apiKey: "fake-key",
-      imageModel: "openai/gpt-image-2.6-flare",
+      imageModel: "openai/gpt-image-2.5-flare",
     });
-    const unpriced = new OpenRouterMediaGenerationProvider({
-      apiKey: "fake-key",
-      imageModel: "openai/gpt-image-2.5-sunburst",
-    });
-    expect(sunburst.prices.imageMicros).toBe(211_000);
+    expect(sunburst.prices.imageMicros).toBe(OPENAI_IMAGE_HOLD_MICROS);
     expect(sunburst.pricesListed.image).toBe(true);
-    expect(flare.prices).toEqual(sunburst.prices);
-    expect(unpriced.pricesListed.image).toBe(false);
-    expect(unpriced.prices.imageMicros).toBe(UNKNOWN_MODEL_PRICES.imageMicros);
+    expect(older.prices).toEqual(sunburst.prices);
+    expect(older.pricesListed.image).toBe(true);
+    const unknown = new OpenRouterMediaGenerationProvider({
+      apiKey: "fake-key",
+      imageModel: "openai/gpt-image-9",
+    });
+    expect(unknown.pricesListed.image).toBe(false);
+    expect(unknown.prices.imageMicros).toBe(UNKNOWN_MODEL_PRICES.imageMicros);
   });
 
   it("sends nothing for a retired openai/ id, and still asks a custom server", async () => {
@@ -370,7 +416,10 @@ describe("OpenRouter image prices", () => {
     await expect(
       provider.generateImage({ prompt: "fix", images: [picture] }, context),
     ).rejects.toThrow(
-      "openai/gpt-image-1 is no longer available. Choose gpt-image-2.5-sunburst or gpt-image-2.5-flare.",
+      "GPT Image 1 is no longer available. Choose GPT Image 2.5 Sunburst or GPT Image 2.5 Flare.",
+    );
+    expect(imageModelRetirement("openrouter", "openai/gpt-image-1")?.replacementId).toBe(
+      "openai/gpt-image-2.5-sunburst",
     );
     expect(blocked).not.toHaveBeenCalled();
 
@@ -380,7 +429,10 @@ describe("OpenRouter image prices", () => {
       fetch: blocked,
     });
     await expect(mini.generateImage({ prompt: "draw" }, context)).rejects.toThrow(
-      "openai/gpt-image-1-mini is no longer available. Choose openai/gpt-image-2.6-sunburst or openai/gpt-image-2.6-flare.",
+      "GPT Image 1 Mini is no longer available. Choose GPT Image 2.6 Sunburst or GPT Image 2.6 Flare.",
+    );
+    expect(imageModelRetirement("openrouter", "openai/gpt-image-1-mini")?.alternateId).toBe(
+      "openai/gpt-image-2.6-flare",
     );
     expect(blocked).not.toHaveBeenCalled();
 
@@ -393,6 +445,152 @@ describe("OpenRouter image prices", () => {
     }).generateImage({ prompt: "draw" }, context);
     expect(custom).toHaveBeenCalledTimes(1);
     expect(custom.mock.calls[0]![0]).toBe("https://images.example.test/v1/images");
+  });
+});
+
+describe("an unsaved image model stays where it was", () => {
+  it("keeps gpt-image-2, warns, and does not switch by itself", async () => {
+    vi.spyOn(Date, "now").mockReturnValue(BEFORE);
+    vi.mocked(updateModelRole).mockClear();
+    try {
+      const db = prisma([{ id: "key", label: "Work" }], null);
+      const view = await mediaModelsView(db, target);
+      expect(view.image.selected).toEqual({ credentialId: "key", modelId: "gpt-image-2" });
+      expect(view.image.retirement).toMatchObject({
+        retired: false,
+        replacementId: "gpt-image-2.6-sunburst",
+      });
+      expect(imageModelRetirementNotice(view.image.retirement)).toContain("Choose");
+      expect(updateModelRole).not.toHaveBeenCalled();
+    } finally {
+      vi.mocked(Date.now).mockRestore();
+    }
+  });
+
+  it("asks for a choice after the date instead of picking a newer model", async () => {
+    vi.spyOn(Date, "now").mockReturnValue(SHUTDOWN);
+    vi.mocked(updateModelRole).mockClear();
+    try {
+      const db = prisma([{ id: "key", label: "Work" }], null);
+      const view = await mediaModelsView(db, target);
+      expect(view.image.selected).toEqual({ credentialId: "key", modelId: "gpt-image-2" });
+      expect(view.image.retirement).toMatchObject({ retired: true });
+      expect(view.image.options.some((option) => option.modelId === "gpt-image-2.6-sunburst")).toBe(
+        true,
+      );
+      await expect(
+        setMediaModel(db, target, "image", { credentialId: "key", modelId: "gpt-image-2" }),
+      ).rejects.toBeInstanceOf(MediaModelUnavailableError);
+      expect(updateModelRole).not.toHaveBeenCalled();
+    } finally {
+      vi.mocked(Date.now).mockRestore();
+    }
+  });
+});
+
+describe("a refusal from OpenAI names the model to choose", () => {
+  it("remaps a not-found answer only for a listed model on an official host", async () => {
+    vi.spyOn(Date, "now").mockReturnValue(BEFORE);
+    try {
+      const missing = vi
+        .fn<typeof globalThis.fetch>()
+        .mockResolvedValueOnce(new Response("gone", { status: 404 }));
+      await expect(
+        openai("gpt-image-2", missing).generateImage({ prompt: "draw" }, context),
+      ).rejects.toThrow(
+        "GPT Image 2 is no longer available. Choose GPT Image 2.6 Sunburst or GPT Image 2.6 Flare.",
+      );
+      expect(missing).toHaveBeenCalledTimes(1);
+      const badPrompt = vi
+        .fn<typeof globalThis.fetch>()
+        .mockResolvedValueOnce(new Response("no", { status: 400 }));
+      await expect(
+        openai("gpt-image-2", badPrompt).generateImage({ prompt: "draw" }, context),
+      ).rejects.toBeInstanceOf(MediaGenerationError);
+      const otherServer = vi
+        .fn<typeof globalThis.fetch>()
+        .mockResolvedValueOnce(new Response("gone", { status: 404 }));
+      await expect(
+        openai("gpt-image-2", otherServer, "https://images.example.test/v1").generateImage(
+          { prompt: "draw" },
+          context,
+        ),
+      ).rejects.toBeInstanceOf(MediaGenerationError);
+    } finally {
+      vi.mocked(Date.now).mockRestore();
+    }
+  });
+});
+
+describe("the operator hears about a retiring server model", () => {
+  it("warns at startup for an official host and stays quiet for another server", () => {
+    const warn = vi.spyOn(getLogger(), "warn").mockImplementation(() => undefined);
+    try {
+      createMediaGenerationProvider({
+        MEDIA_GENERATION_PROVIDER: "openai",
+        MEDIA_GENERATION_API_KEY: "fake-key",
+        MEDIA_GENERATION_IMAGE_MODEL: "gpt-image-2",
+        MEDIA_GENERATION_BASE_URL: "https://eu.api.openai.com/v1",
+      });
+      expect(warn).toHaveBeenCalledWith(expect.stringContaining("gpt-image-2.6-sunburst"));
+      expect(String(warn.mock.calls[0]?.[0])).not.toContain("fake-key");
+      warn.mockClear();
+      createMediaGenerationProvider({
+        MEDIA_GENERATION_PROVIDER: "openai",
+        MEDIA_GENERATION_API_KEY: "fake-key",
+        MEDIA_GENERATION_IMAGE_MODEL: "gpt-image-2",
+        MEDIA_GENERATION_BASE_URL: "https://images.example.test/v1",
+      });
+      expect(warn).not.toHaveBeenCalled();
+      createMediaGenerationProvider({
+        MEDIA_GENERATION_PROVIDER: "openrouter",
+        MEDIA_GENERATION_API_KEY: "fake-key",
+        MEDIA_GENERATION_IMAGE_MODEL: "openai/gpt-image-1-mini",
+      });
+      expect(warn).toHaveBeenCalledWith(expect.stringContaining("openai/gpt-image-2.6-flare"));
+      warn.mockClear();
+      createMediaGenerationProvider({
+        MEDIA_GENERATION_PROVIDER: "openai",
+        MEDIA_GENERATION_API_KEY: "fake-key",
+        MEDIA_GENERATION_IMAGE_MODEL: "gpt-image-2.6-sunburst",
+      });
+      expect(warn).not.toHaveBeenCalled();
+    } finally {
+      warn.mockRestore();
+    }
+  });
+});
+
+describe("OpenRouter drops a retired image id from its choices", () => {
+  it("keeps current ids and removes shutdown ids after the date", async () => {
+    clearOpenRouterMediaModelsForTest();
+    const entry = (id: string, name: string) => ({
+      id,
+      name,
+      architecture: { input_modalities: ["text"], output_modalities: ["image"] },
+    });
+    const fetch = vi.fn<typeof globalThis.fetch>().mockResolvedValue(
+      json({
+        data: [
+          entry("openai/gpt-image-1", "OpenAI: GPT Image 1"),
+          entry("openai/gpt-image-2", "OpenAI: GPT Image 2"),
+          entry("openai/gpt-image-2.5-sunburst", "OpenAI: GPT Image 2.5 Sunburst"),
+          entry("openai/gpt-image-2.6-sunburst", "OpenAI: GPT Image 2.6 Sunburst"),
+          entry("google/gemini-2.5-flash-image", "Gemini"),
+        ],
+      }),
+    );
+    vi.spyOn(Date, "now").mockReturnValue(SHUTDOWN);
+    try {
+      expect((await openRouterMediaModels("images", fetch)).map((model) => model.id)).toEqual([
+        "openai/gpt-image-2.5-sunburst",
+        "openai/gpt-image-2.6-sunburst",
+        "google/gemini-2.5-flash-image",
+      ]);
+    } finally {
+      vi.mocked(Date.now).mockRestore();
+      clearOpenRouterMediaModelsForTest();
+    }
   });
 });
 

@@ -2,6 +2,7 @@ import type { AdapterContext, GeneratedMedia, MediaSourceImage } from "@secondfi
 import { MediaGenerationError } from "@secondfire/adapter-kit";
 import { cancelResponseBody, deadlineSignal, ResponseTooLargeError } from "@secondfire/core";
 import { z } from "zod";
+import { RetiredOpenAIImageError } from "../providers/media/openai/secondfire-openai-image-guard.js"; // SECONDFIRE: image-models
 import type { ResolveHostname } from "../web/web-ssrf.js";
 import { fetchSafeWebBytes, readBodyCapped } from "../web/web-ssrf.js";
 import { detectImageMimeType } from "./image-mime-type.js";
@@ -86,6 +87,8 @@ export async function requestImagesApiImage(
     resolveHostname?: ResolveHostname;
     /** What the response's usage says the image cost, in micro-dollars, if it says. */
     costMicros?: (usage: ImagesApiUsage) => number | undefined;
+    /** A not-found answer for a model OpenAI has listed, when our clock has not reached that day. */
+    modelUnavailable?: (status: number) => RetiredOpenAIImageError | undefined; // SECONDFIRE: image-models
   },
   context: AdapterContext,
 ): Promise<GeneratedMedia> {
@@ -112,6 +115,8 @@ export async function requestImagesApiImage(
     });
     if (!response.ok) {
       cancelResponseBody(response);
+      const retired = options.modelUnavailable?.(response.status); // SECONDFIRE: image-models
+      if (retired) throw retired; // SECONDFIRE: image-models
       throw mediaHttpError(response.status);
     }
     body = JSON.parse(
@@ -119,7 +124,8 @@ export async function requestImagesApiImage(
     );
   } catch (error) {
     context.signal.throwIfAborted();
-    if (error instanceof MediaGenerationError) throw error;
+    if (error instanceof MediaGenerationError || error instanceof RetiredOpenAIImageError)
+      throw error; // SECONDFIRE: image-models
     if (error instanceof ResponseTooLargeError) throw new MediaGenerationError("output_limit");
     throw new MediaGenerationError(
       "provider_failure",

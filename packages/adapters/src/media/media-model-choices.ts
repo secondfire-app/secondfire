@@ -6,9 +6,9 @@ import type {
 } from "@secondfire/contracts";
 import {
   distinctConnectionNames,
-  handwrittenImageRetirement, // SECONDFIRE: image-models
   imageModelRetirement, // SECONDFIRE: image-models
   knownOpenAIImageLabel, // SECONDFIRE: image-models
+  retiredOpenAIImageModel, // SECONDFIRE: image-models
 } from "@secondfire/contracts";
 import { ClientError } from "@secondfire/core";
 import type { ModelRoleTarget, ModelRoleWriteTarget, PrismaClient } from "@secondfire/db";
@@ -59,9 +59,12 @@ async function offeredModels(
   if (list === "manual")
     return { models: [], accepts: (id) => Boolean(id.trim()) && !/\p{Cc}/u.test(id) };
   const read = await bestEffort(`read the ${role} model catalog`, list.models());
-  const models = read?.some((model) => model.id === list.defaultModel.id)
-    ? read
-    : [list.defaultModel, ...(read ?? [])];
+  const listed = read?.some((model) => model.id === list.defaultModel.id);
+  // A retired default stays what an unsaved choice already runs, but it is not offered again. SECONDFIRE: image-models
+  const models =
+    listed || !read || retiredOpenAIImageModel(list.defaultModel.id)
+      ? (read ?? [list.defaultModel])
+      : [list.defaultModel, ...read];
   return {
     models,
     // Keep a pick from an earlier list when the catalog cannot be read.
@@ -125,12 +128,11 @@ async function roleView(
       provider: choice.connection.provider,
       connectionLabel: names.get(choice.connection.id) ?? choice.connection.label,
     });
-  // A typed id on a compatible server is not an OpenAI connection, but it can still be one of
-  // the shutdown names. The saved id stays; the screen only asks for a confirmation.
+  // The provider's own server decides the warning. A compatible server is not warned here:
+  // its address stays in the secret, and the request path applies the same host check. SECONDFIRE: image-models
   const retirement =
     role === "image"
-      ? (imageModelRetirement(choice.connection.provider, selected.modelId) ??
-        handwrittenImageRetirement(selected.modelId)) // SECONDFIRE: image-models
+      ? imageModelRetirement(choice.connection.provider, selected.modelId)
       : undefined;
   return {
     ...view,

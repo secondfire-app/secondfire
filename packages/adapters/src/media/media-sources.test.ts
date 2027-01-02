@@ -117,7 +117,7 @@ describe("run media sources", () => {
       scope,
     );
     expect(await settle(sources.image)).toEqual({
-      record: { kind: "connection", connectionId: "connection", model: "gpt-image-2.6-sunburst" },
+      record: { kind: "connection", connectionId: "connection", model: "gpt-image-2" }, // SECONDFIRE: image-models
       provider: "openai",
     });
     expect(await settle(sources.video)).toEqual({ record: { kind: "hosted" }, provider: "fake" });

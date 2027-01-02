@@ -6,7 +6,7 @@ import type {
   MediaModelsView,
   SettingsScope,
 } from "@secondfire/contracts";
-import { handwrittenImageRetirement, withConnectionName } from "@secondfire/contracts"; // SECONDFIRE: image-models
+import { withConnectionName } from "@secondfire/contracts";
 import {
   imageModelRetirementError,
   imageModelRetirementNotice,
@@ -123,11 +123,7 @@ export function MediaModelSettings({
       if (!saving.pending) saving.run({ role, choice: null });
     };
     // SECONDFIRE: image-models
-    const retirement =
-      role === "image"
-        ? (handwrittenImageRetirement(image.connection ? image.modelId : "") ??
-          view[role].retirement)
-        : undefined;
+    const retirement = role === "image" ? view[role].retirement : undefined; // SECONDFIRE: image-models
     const retirementCopy =
       imageModelRetirementError(retirement) ?? imageModelRetirementNotice(retirement); // SECONDFIRE: image-models
     return (

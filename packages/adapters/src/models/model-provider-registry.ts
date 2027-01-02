@@ -39,10 +39,9 @@ import {
   CLAUDE_CODE_SIGN_IN_COMMAND,
 } from "../providers/cli-model/claude-code/provider-id.js";
 import {
-  OPENAI_IMAGE_MODELS,
   OpenAIMediaGenerationProvider,
   openAIImageModels,
-} from "../providers/media/openai/openai-media.js";
+} from "../providers/media/openai/openai-media.js"; // SECONDFIRE: image-models
 import {
   OPENAI_CODEX_IMAGE_MODELS,
   OpenAICodexMediaGenerationProvider,
@@ -167,12 +166,14 @@ const openAICodexImages: MediaModelList = {
   defaultModel: OPENAI_CODEX_IMAGE_MODELS[0]!,
   models: async () => OPENAI_CODEX_IMAGE_MODELS.map(({ id, label }) => ({ id, label })),
 };
+// Nothing records that a connection was created after this change, so an unsaved image model
+// stays the one those connections already used. After its shutdown the screen asks for a choice. SECONDFIRE: image-models
 const openAIImages: MediaModelList = {
-  defaultModel: OPENAI_IMAGE_MODELS[0]!,
+  defaultModel: { id: "gpt-image-2", label: "GPT Image 2" },
   models: async () => openAIImageModels().map(({ id, label }) => ({ id, label })), // SECONDFIRE: image-models
 };
 const openRouterImages: MediaModelList = {
-  defaultModel: { id: "openai/gpt-image-2.6-sunburst", label: "OpenAI: GPT Image 2.6 Sunburst" }, // SECONDFIRE: image-models
+  defaultModel: { id: "openai/gpt-image-2", label: "OpenAI: GPT Image 2" }, // SECONDFIRE: image-models
   models: () => openRouterMediaModels("images"),
 };
 const openRouterVideo: MediaModelList = {

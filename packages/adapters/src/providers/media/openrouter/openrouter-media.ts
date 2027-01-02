@@ -35,8 +35,10 @@ import {
 } from "../../../network/provider-http.js";
 import type { ResolveHostname } from "../../../web/web-ssrf.js";
 import {
+  OPENAI_IMAGE_HOLD_MICROS,
   RetiredOpenAIImageError,
-  retiredOpenRouterImageRefusal,
+  retiredOfficialImageRefusal,
+  retiredOpenAIImageHttpError,
 } from "../openai/secondfire-openai-image-guard.js"; // SECONDFIRE: image-models
 import { openRouterMediaCatalog, VIDEO_SECONDS } from "./openrouter-media-models.js";
 
@@ -45,17 +47,19 @@ const REQUEST_TIMEOUT_MS = 30_000;
 const DOWNLOAD_TIMEOUT_MS = 120_000;
 const MAX_JSON_BYTES = 100_000;
 /**
- * Per model, the most one image (auto size and quality) or one four-second video with its default
- * audio costs, from OpenRouter's published prices, in micro-dollars. Each response reports what
- * the generation actually cost, and that is what is charged.
+ * Per model, the most one image or one four-second video with its default audio costs, from
+ * OpenRouter's published prices, in micro-dollars. Each response reports what the generation
+ * actually cost, and that is what is charged. GPT Image 2, 2.5 and 2.6 are listed at OpenAI's
+ * token rates with no markup (text $5, image input $8, image output $30 per million), so the
+ * ceiling matches the pinned OpenAI hold. The request itself does not set size or quality:
+ * OpenRouter is not given OpenAI's request fields.
  */
 const IMAGE_MICROS = new Map([
-  // OpenRouter lists these at OpenAI's token rates with no markup. The ceiling is the same
-  // published maximum output: max quality at 1024×1024, $0.21072, stored as 211_000.
-  // 2.5 is named on OpenRouter's collection, without a price read here, so it is not listed.
-  ["openai/gpt-image-2.6-sunburst", 211_000],
-  ["openai/gpt-image-2.6-flare", 211_000],
-  ["openai/gpt-image-2", 211_000],
+  ["openai/gpt-image-2.6-sunburst", OPENAI_IMAGE_HOLD_MICROS],
+  ["openai/gpt-image-2.6-flare", OPENAI_IMAGE_HOLD_MICROS],
+  ["openai/gpt-image-2.5-sunburst", OPENAI_IMAGE_HOLD_MICROS],
+  ["openai/gpt-image-2.5-flare", OPENAI_IMAGE_HOLD_MICROS],
+  ["openai/gpt-image-2", OPENAI_IMAGE_HOLD_MICROS],
   ["openai/gpt-image-1", 250_000],
   ["openai/gpt-image-1-mini", 52_000],
   ["google/gemini-2.5-flash-image", 40_000],
@@ -136,7 +140,7 @@ export class OpenRouterMediaGenerationProvider implements MediaGenerationProvide
   generateImage(input: MediaGenerationInput, context: AdapterContext): Promise<GeneratedMedia> {
     const model = this.options.imageModel;
     if (!model) return Promise.reject(new MediaGenerationError("unsupported"));
-    const refused = retiredOpenRouterImageRefusal(model, this.options.baseUrl); // SECONDFIRE: image-models
+    const refused = retiredOfficialImageRefusal(model, this.options.baseUrl, "openrouter"); // SECONDFIRE: image-models
     if (refused) return Promise.reject(new RetiredOpenAIImageError(refused)); // SECONDFIRE: image-models
     return requestImagesApiImage(
       {
@@ -144,6 +148,8 @@ export class OpenRouterMediaGenerationProvider implements MediaGenerationProvide
         endpoint: `${this.baseUrl}/images`,
         model,
         prompt: input.prompt,
+        modelUnavailable: (status) =>
+          retiredOpenAIImageHttpError(model, status, this.options.baseUrl, "openrouter"), // SECONDFIRE: image-models
         extraBody: {
           ...this.routing(),
           ...(input.images?.length

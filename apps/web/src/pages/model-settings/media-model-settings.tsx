@@ -1,7 +1,6 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useImageModelPicker } from "@secondfire/chat-ui/settings";
 import type { MediaModelOption, MediaModelRole, SettingsScope } from "@secondfire/contracts";
-import { handwrittenImageRetirement } from "@secondfire/contracts"; // SECONDFIRE: image-models
 import {
   imageModelRetirementError,
   imageModelRetirementNotice,
@@ -107,10 +106,7 @@ export function MediaModelSettings({
             option.modelId === view.selected.modelId,
         );
     const emptyLabel = view.usesMainModel ? t`Same as main model` : t`None`;
-    const retirement =
-      role === "image"
-        ? (handwrittenImageRetirement(image.connection ? image.modelId : "") ?? view.retirement) // SECONDFIRE: image-models
-        : undefined;
+    const retirement = role === "image" ? view.retirement : undefined; // SECONDFIRE: image-models
     const retirementCopy =
       imageModelRetirementError(retirement) ?? imageModelRetirementNotice(retirement); // SECONDFIRE: image-models
     const notice = retirementCopy ? (
@@ -163,66 +159,66 @@ export function MediaModelSettings({
           className="mb-8"
           data-testid={`model-role-${role}`}
         >
-        <li className="flex min-h-[52px] items-center gap-2.5 py-2 ps-3 pe-2">
-          <RoleModelPicker
-            trigger={rolePickerTrigger(shown?.label ?? emptyLabel, shown?.connectionLabel)}
-            label={t`Change ${titles[role]}`}
-            options={options.map(pickerOption)}
-            current={
-              shown
-                ? {
-                    provider: shown.provider,
-                    modelId: shown.modelId,
-                    credentialId: shown.credentialId,
-                  }
-                : undefined
-            }
-            defaultOption={shown ? { label: emptyLabel } : undefined}
-            providers={[]}
-            disabled={save.pending}
-            onPick={(picked) => {
-              if (!picked) {
-                save.run({ role, option: null });
-                return;
+          <li className="flex min-h-[52px] items-center gap-2.5 py-2 ps-3 pe-2">
+            <RoleModelPicker
+              trigger={rolePickerTrigger(shown?.label ?? emptyLabel, shown?.connectionLabel)}
+              label={t`Change ${titles[role]}`}
+              options={options.map(pickerOption)}
+              current={
+                shown
+                  ? {
+                      provider: shown.provider,
+                      modelId: shown.modelId,
+                      credentialId: shown.credentialId,
+                    }
+                  : undefined
               }
-              if (!picked.id && picked.credentialId) {
-                image.edit(picked.credentialId);
-                return;
-              }
-              const option = view.options.find(
-                (entry) =>
-                  entry.credentialId === picked.credentialId && entry.modelId === picked.id,
-              );
-              if (option) save.run({ role, option });
-            }}
-            onConnect={() => undefined}
-          />
-          {shown ? (
-            <DropdownMenu>
-              <DropdownMenuTrigger
-                render={
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    className="shrink-0 text-muted-foreground"
-                    aria-label={t`${titles[role]} options`}
-                    disabled={save.pending}
-                  />
+              defaultOption={shown ? { label: emptyLabel } : undefined}
+              providers={[]}
+              disabled={save.pending}
+              onPick={(picked) => {
+                if (!picked) {
+                  save.run({ role, option: null });
+                  return;
                 }
-              >
-                <MoreHorizontal />
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="min-w-[200px]">
-                <DropdownMenuItem
-                  variant="destructive"
-                  onClick={() => save.run({ role, option: null })}
+                if (!picked.id && picked.credentialId) {
+                  image.edit(picked.credentialId);
+                  return;
+                }
+                const option = view.options.find(
+                  (entry) =>
+                    entry.credentialId === picked.credentialId && entry.modelId === picked.id,
+                );
+                if (option) save.run({ role, option });
+              }}
+              onConnect={() => undefined}
+            />
+            {shown ? (
+              <DropdownMenu>
+                <DropdownMenuTrigger
+                  render={
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="shrink-0 text-muted-foreground"
+                      aria-label={t`${titles[role]} options`}
+                      disabled={save.pending}
+                    />
+                  }
                 >
-                  <Trans>Remove</Trans>
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
-          ) : null}
-        </li>
+                  <MoreHorizontal />
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="min-w-[200px]">
+                  <DropdownMenuItem
+                    variant="destructive"
+                    onClick={() => save.run({ role, option: null })}
+                  >
+                    <Trans>Remove</Trans>
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            ) : null}
+          </li>
         </SettingsGroup>
       </div>
     );

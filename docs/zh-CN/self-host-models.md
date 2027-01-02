@@ -205,7 +205,7 @@ MEDIA_GENERATION_VIDEO_MODEL=fal-ai/wan/v2.2-a14b/text-to-video
 MEDIA_GENERATION_PROVIDER=openai
 MEDIA_GENERATION_BASE_URL=https://api.openai.com/v1
 MEDIA_GENERATION_API_KEY=replace-with-media-api-key
-MEDIA_GENERATION_IMAGE_MODEL=gpt-image-1
+MEDIA_GENERATION_IMAGE_MODEL=gpt-image-2.6-sunburst
 ```
 
 `openrouter` 通过 OpenRouter 的 Images API（`POST /images`）生成图片，通过其视频任务 API（`POST /videos`）生成四秒视频；可设置其中一个模型或两个都设置：
@@ -214,7 +214,7 @@ MEDIA_GENERATION_IMAGE_MODEL=gpt-image-1
 MEDIA_GENERATION_PROVIDER=openrouter
 MEDIA_GENERATION_BASE_URL=https://openrouter.ai/api/v1
 MEDIA_GENERATION_API_KEY=replace-with-media-api-key
-MEDIA_GENERATION_IMAGE_MODEL=openai/gpt-image-1-mini
+MEDIA_GENERATION_IMAGE_MODEL=openai/gpt-image-2.6-sunburst
 MEDIA_GENERATION_VIDEO_MODEL=google/veo-3.1-fast
 ```
 

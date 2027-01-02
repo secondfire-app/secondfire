@@ -101,6 +101,8 @@ describe("images API media generation", () => {
     const [url, init] = fetch.mock.calls[0]!;
     expect(url).toBe("https://api.openai.com/v1/images/edits");
     expect(JSON.parse(init?.body as string)).toEqual({
+      size: "1024x1024", // SECONDFIRE: image-models
+      quality: "high", // SECONDFIRE: image-models
       model: "gpt-image-2.6-flare",
       prompt: "fix 1",
       n: 1,
@@ -278,6 +280,7 @@ describe("images API media generation", () => {
     expect(requestFetch).toHaveBeenCalledTimes(1);
     const [url, init] = requestFetch.mock.calls[0]!;
     expect(url).toBe("https://gateway.example.test/prefix/v1/images/generations");
+    expect(JSON.parse(init?.body as string)).not.toHaveProperty("quality"); // SECONDFIRE: image-models
     expect(new Headers(init?.headers).has("authorization")).toBe(false);
     expect(String(download.mock.calls[0]![0])).toBe("https://cdn.example.test/image.png");
   });
