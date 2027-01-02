@@ -4544,15 +4544,15 @@
     },
     "Manage repositories, issues, and pull requests": {
       "message": "Manage repositories, issues, and pull requests",
-      "translation": "Gestisci repository, issue e pull request"
+      "translation": "Codice, issue e pull request"
     },
     "Query SERP, keyword, backlink, and SEO data": {
       "message": "Query SERP, keyword, backlink, and SEO data",
-      "translation": "Consulta dati su SERP, parole chiave, backlink e SEO"
+      "translation": "SEO, parole chiave e backlink"
     },
     "Run coding tasks in your T3 Code environment": {
       "message": "Run coding tasks in your T3 Code environment",
-      "translation": "Esegui attività di sviluppo nel tuo ambiente T3 Code"
+      "translation": "Esegui attività di sviluppo"
     },
     "Copy the /mcp URL from T3 Code (Use T3 Code in another app) and choose Auto access when approving.": {
       "message": "Copy the /mcp URL from T3 Code (Use T3 Code in another app) and choose Auto access when approving.",
@@ -4845,47 +4845,47 @@
     },
     "Manage Meta ad campaigns, audiences, and performance": {
       "message": "Manage Meta ad campaigns, audiences, and performance",
-      "translation": "Gestisci campagne pubblicitarie, gruppi di pubblico e risultati su Meta"
+      "translation": "Gestisci campagne e pubblico"
     },
     "Manage WhatsApp Business accounts, templates, and messages": {
       "message": "Manage WhatsApp Business accounts, templates, and messages",
-      "translation": "Gestisci account, modelli e messaggi di WhatsApp Business"
+      "translation": "Account, modelli e messaggi"
     },
     "Manage Meta apps, webhooks, and developer docs": {
       "message": "Manage Meta apps, webhooks, and developer docs",
-      "translation": "Gestisci app e webhook di Meta e consulta la documentazione per sviluppatori"
+      "translation": "App, webhook e guide tecniche"
     },
     "Query search performance and site data": {
       "message": "Query search performance and site data",
-      "translation": "Consulta i dati del sito e il rendimento nelle ricerche"
+      "translation": "Analizza i risultati di ricerca"
     },
     "Query GA4 reports and realtime analytics": {
       "message": "Query GA4 reports and realtime analytics",
-      "translation": "Consulta i report GA4 e le statistiche in tempo reale"
+      "translation": "Report GA4 e dati in tempo reale"
     },
     "Explore datasets and run SQL queries": {
       "message": "Explore datasets and run SQL queries",
-      "translation": "Esplora i set di dati ed esegui query SQL"
+      "translation": "Esplora dati con query SQL"
     },
     "Search places, routes, and weather": {
       "message": "Search places, routes, and weather",
-      "translation": "Cerca luoghi, percorsi e previsioni meteo"
+      "translation": "Cerca luoghi, percorsi e meteo"
     },
     "Inspect designs, components, and variables": {
       "message": "Inspect designs, components, and variables",
-      "translation": "Esamina progetti, componenti e variabili"
+      "translation": "Progetti, componenti e variabili"
     },
     "Manage projects, deployments, and logs": {
       "message": "Manage projects, deployments, and logs",
-      "translation": "Gestisci progetti, distribuzioni e registri"
+      "translation": "Gestisci progetti, deploy e log"
     },
     "Manage repositories, issues, and merge requests": {
       "message": "Manage repositories, issues, and merge requests",
-      "translation": "Gestisci repository, segnalazioni e richieste di unione"
+      "translation": "Codice, issue e merge request"
     },
     "Search conversations, contacts, and help articles": {
       "message": "Search conversations, contacts, and help articles",
-      "translation": "Cerca conversazioni, contatti e articoli di assistenza"
+      "translation": "Cerca chat, contatti e guide"
     },
     "Search and manage files and folders": {
       "message": "Search and manage files and folders",
@@ -4893,35 +4893,35 @@
     },
     "Manage audiences, campaigns, and reports": {
       "message": "Manage audiences, campaigns, and reports",
-      "translation": "Gestisci pubblico, campagne e report"
+      "translation": "Pubblico, campagne e report"
     },
     "Manage payments, catalog, and orders": {
       "message": "Manage payments, catalog, and orders",
-      "translation": "Gestisci pagamenti, catalogo e ordini"
+      "translation": "Pagamenti, catalogo e ordini"
     },
     "Query SEO, keyword, and domain analytics": {
       "message": "Query SEO, keyword, and domain analytics",
-      "translation": "Consulta le analisi SEO, delle parole chiave e dei domini"
+      "translation": "SEO, parole chiave e domini"
     },
     "Query backlinks, keywords, and site audits": {
       "message": "Query backlinks, keywords, and site audits",
-      "translation": "Consulta link in entrata, parole chiave e verifiche del sito"
+      "translation": "Verifica siti, link e parole chiave"
     },
     "Search sales calls and transcripts": {
       "message": "Search sales calls and transcripts",
-      "translation": "Cerca chiamate commerciali e trascrizioni"
+      "translation": "Cerca chiamate e trascrizioni"
     },
     "Send emails and manage domains and audiences": {
       "message": "Send emails and manage domains and audiences",
-      "translation": "Invia email e gestisci domini e destinatari"
+      "translation": "Email, domini e destinatari"
     },
     "Manage feature flags and experiments": {
       "message": "Manage feature flags and experiments",
-      "translation": "Gestisci funzionalità ed esperimenti"
+      "translation": "Gestisci funzioni ed esperimenti"
     },
     "Query traces, events, and SLOs": {
       "message": "Query traces, events, and SLOs",
-      "translation": "Consulta tracce, eventi e obiettivi di servizio"
+      "translation": "Consulta tracce, eventi e SLO"
     },
     "Manage droplets, apps, and databases": {
       "message": "Manage droplets, apps, and databases",
@@ -4929,11 +4929,11 @@
     },
     "Manage task lists and to-dos": {
       "message": "Manage task lists and to-dos",
-      "translation": "Gestisci elenchi di attività e cose da fare"
+      "translation": "Gestisci liste e attività"
     },
     "Read and send Google Chat messages": {
       "message": "Read and send Google Chat messages",
-      "translation": "Leggi e invia messaggi di Google Chat"
+      "translation": "Leggi e invia messaggi"
     },
     "secondfire.object.calendar": {
       "message": "Calendar",
@@ -9066,6 +9066,254 @@
       "message": "Scheduled",
       "context": "job on Home",
       "translation": "In programma"
+    },
+    "Read, draft, and send email": {
+      "message": "Read, draft, and send email",
+      "translation": "Leggi, scrivi e invia email"
+    },
+    "Read and schedule events": {
+      "message": "Read and schedule events",
+      "translation": "Leggi e pianifica eventi"
+    },
+    "Search and read files": {
+      "message": "Search and read files",
+      "translation": "Cerca e leggi file"
+    },
+    "Read and edit documents": {
+      "message": "Read and edit documents",
+      "translation": "Leggi e modifica documenti"
+    },
+    "Read and edit spreadsheets": {
+      "message": "Read and edit spreadsheets",
+      "translation": "Leggi e modifica fogli di calcolo"
+    },
+    "Read and edit presentations": {
+      "message": "Read and edit presentations",
+      "translation": "Leggi e modifica presentazioni"
+    },
+    "Search and send messages": {
+      "message": "Search and send messages",
+      "translation": "Cerca e invia messaggi"
+    },
+    "Manage issues, projects, and cycles": {
+      "message": "Manage issues, projects, and cycles",
+      "translation": "Gestisci ticket, progetti e cicli"
+    },
+    "Search and edit pages and databases": {
+      "message": "Search and edit pages and databases",
+      "translation": "Modifica pagine e database"
+    },
+    "Search posts, users, bookmarks, trends, and Articles": {
+      "message": "Search posts, users, bookmarks, trends, and Articles",
+      "translation": "Cerca post, profili e tendenze"
+    },
+    "Search and update Jira issues and Confluence pages": {
+      "message": "Search and update Jira issues and Confluence pages",
+      "translation": "Cerca e aggiorna ticket e pagine"
+    },
+    "Manage tasks and projects": {
+      "message": "Manage tasks and projects",
+      "translation": "Gestisci attività e progetti"
+    },
+    "Read and update contacts, companies, and deals": {
+      "message": "Read and update contacts, companies, and deals",
+      "translation": "Contatti, aziende e trattative"
+    },
+    "Look up customers, payments, and subscriptions": {
+      "message": "Look up customers, payments, and subscriptions",
+      "translation": "Clienti, pagamenti e abbonamenti"
+    },
+    "Manage boards and items": {
+      "message": "Manage boards and items",
+      "translation": "Gestisci bacheche ed elementi"
+    },
+    "Manage tasks, docs, and lists": {
+      "message": "Manage tasks, docs, and lists",
+      "translation": "Attività, documenti e liste"
+    },
+    "Read and update bases and records": {
+      "message": "Read and update bases and records",
+      "translation": "Leggi e aggiorna basi e record"
+    },
+    "Add and complete tasks": {
+      "message": "Add and complete tasks",
+      "translation": "Aggiungi e completa attività"
+    },
+    "Run actions in thousands of apps": {
+      "message": "Run actions in thousands of apps",
+      "translation": "Esegui azioni in migliaia di app"
+    },
+    "Create and edit designs": {
+      "message": "Create and edit designs",
+      "translation": "Crea e modifica progetti"
+    },
+    "Read and add to boards": {
+      "message": "Read and add to boards",
+      "translation": "Consulta e aggiorna le lavagne"
+    },
+    "Investigate errors and issues": {
+      "message": "Investigate errors and issues",
+      "translation": "Analizza errori e problemi"
+    },
+    "Manage projects and query databases": {
+      "message": "Manage projects and query databases",
+      "translation": "Gestisci progetti e dati SQL"
+    },
+    "Query product analytics and feature flags": {
+      "message": "Query product analytics and feature flags",
+      "translation": "Analizza uso e funzioni attive"
+    },
+    "Manage invoices, orders, and payments": {
+      "message": "Manage invoices, orders, and payments",
+      "translation": "Fatture, ordini e pagamenti"
+    },
+    "Read and update CRM records": {
+      "message": "Read and update CRM records",
+      "translation": "Consulta e aggiorna i dati CRM"
+    },
+    "Manage leads and sales activity": {
+      "message": "Manage leads and sales activity",
+      "translation": "Gestisci contatti e vendite"
+    },
+    "Search meeting notes": {
+      "message": "Search meeting notes",
+      "translation": "Cerca appunti delle riunioni"
+    },
+    "Search meeting transcripts": {
+      "message": "Search meeting transcripts",
+      "translation": "Cerca trascrizioni di riunioni"
+    },
+    "Manage scheduling links and events": {
+      "message": "Manage scheduling links and events",
+      "translation": "Eventi e link di prenotazione"
+    },
+    "Manage bookings and availability": {
+      "message": "Manage bookings and availability",
+      "translation": "Prenotazioni e disponibilità"
+    },
+    "Manage projects, to-dos, and messages": {
+      "message": "Manage projects, to-dos, and messages",
+      "translation": "Progetti, attività e messaggi"
+    },
+    "Edit sites and CMS content": {
+      "message": "Edit sites and CMS content",
+      "translation": "Modifica siti e contenuti CMS"
+    },
+    "Manage sites and store content": {
+      "message": "Manage sites and store content",
+      "translation": "Gestisci siti e negozi online"
+    },
+    "Create forms and read submissions": {
+      "message": "Create forms and read submissions",
+      "translation": "Crea moduli e leggi le risposte"
+    },
+    "Manage email campaigns and audiences": {
+      "message": "Manage email campaigns and audiences",
+      "translation": "Campagne email e pubblico"
+    },
+    "Review spend, cards, and bills": {
+      "message": "Review spend, cards, and bills",
+      "translation": "Controlla spese, carte e fatture"
+    },
+    "Review accounts and transactions": {
+      "message": "Review accounts and transactions",
+      "translation": "Controlla conti e movimenti"
+    },
+    "Query product analytics": {
+      "message": "Query product analytics",
+      "translation": "Analizza l’uso del prodotto"
+    },
+    "Manage Postgres projects and run queries": {
+      "message": "Manage Postgres projects and run queries",
+      "translation": "Gestisci progetti ed esegui query"
+    },
+    "Deploy and manage sites": {
+      "message": "Deploy and manage sites",
+      "translation": "Pubblica e gestisci siti"
+    },
+    "Manage Prisma Postgres databases": {
+      "message": "Manage Prisma Postgres databases",
+      "translation": "Gestisci database Postgres"
+    },
+    "Manage Workers, KV, R2, and D1": {
+      "message": "Manage Workers, KV, R2, and D1",
+      "translation": "Gestisci Workers, KV, R2 e D1"
+    },
+    "Read Workers logs and analytics": {
+      "message": "Read Workers logs and analytics",
+      "translation": "Leggi log e statistiche"
+    },
+    "Inspect pipelines and builds": {
+      "message": "Inspect pipelines and builds",
+      "translation": "Esamina pipeline e build"
+    },
+    "Check open-source packages for risk": {
+      "message": "Check open-source packages for risk",
+      "translation": "Valuta i rischi dei pacchetti"
+    },
+    "Read bug reports and recordings": {
+      "message": "Read bug reports and recordings",
+      "translation": "Consulta segnalazioni e video"
+    },
+    "Search and extract from the web": {
+      "message": "Search and extract from the web",
+      "translation": "Cerca ed estrai dati dal web"
+    },
+    "Run web scrapers and automations": {
+      "message": "Run web scrapers and automations",
+      "translation": "Estrai dati e avvia automazioni"
+    },
+    "Manage email rules and inbox cleanup": {
+      "message": "Manage email rules and inbox cleanup",
+      "translation": "Filtra e riordina la posta"
+    },
+    "Up-to-date docs for code libraries": {
+      "message": "Up-to-date docs for code libraries",
+      "translation": "Guide aggiornate alle librerie"
+    },
+    "Ask questions about GitHub repositories": {
+      "message": "Ask questions about GitHub repositories",
+      "translation": "Chiedi dei repository GitHub"
+    },
+    "Search the web": {
+      "message": "Search the web",
+      "translation": "Cerca sul web"
+    },
+    "Scrape and search web pages": {
+      "message": "Scrape and search web pages",
+      "translation": "Cerca pagine web ed estrai dati"
+    },
+    "Search models, datasets, and Spaces": {
+      "message": "Search models, datasets, and Spaces",
+      "translation": "Cerca modelli, dati e Spaces"
+    },
+    "Search Microsoft documentation": {
+      "message": "Search Microsoft documentation",
+      "translation": "Cerca nelle guide Microsoft"
+    },
+    "Search AWS documentation": {
+      "message": "Search AWS documentation",
+      "translation": "Cerca nelle guide AWS"
+    },
+    "Search Cloudflare documentation": {
+      "message": "Search Cloudflare documentation",
+      "translation": "Cerca nelle guide Cloudflare"
+    },
+    "Use hundreds of apps through one connection": {
+      "message": "Use hundreds of apps through one connection",
+      "translation": "Collega centinaia di app"
+    },
+    "Search and call paid data APIs through one connection": {
+      "message": "Search and call paid data APIs through one connection",
+      "translation": "Cerca e usa API a pagamento"
+    },
+    "Schedule and publish social media posts": {
+      "message": "Schedule and publish social media posts",
+      "translation": "Pianifica e pubblica post social"
+    },
+    "Run tools through your Executor server": {
+      "message": "Run tools through your Executor server",
+      "translation": "Avvia strumenti sul tuo server"
     }
   },
   "ja": {

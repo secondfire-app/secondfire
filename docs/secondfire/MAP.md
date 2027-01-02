@@ -3057,7 +3057,8 @@ The Mac package includes both the speech and Point and Ask helpers. The bundle r
 - `packages/adapters/src/models/secondfire-sign-in-notice.test.ts`
 - `packages/db/src/spaces/space-memory-copy.ts`
 - `packages/i18n/secondfire/`
-- `packages/i18n/src/secondfire/integration-copy.ts`
+- `packages/i18n/src/secondfire/integration-copy.ts` — Web, Electron and Expo use the English preset descriptions as keys in the Italian overlay.
+- `packages/i18n/src/secondfire/integration-copy.test.ts` — Run `pnpm exec vitest run packages/i18n/src/secondfire/integration-copy.test.ts` to check every built-in preset.
 - `packages/i18n/src/secondfire/password-error.ts` — Says a wrong password in the reader's language.
 - `packages/i18n/src/secondfire/coded-errors.ts` — Translates attachment-upload and speech-download codes in one place.
 - `packages/i18n/src/secondfire/coded-errors.test.ts`
