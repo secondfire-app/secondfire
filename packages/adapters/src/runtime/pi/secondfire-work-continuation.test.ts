@@ -705,3 +705,66 @@ it("ignores exhausted items in a mixed batch and only wakes when an available it
   expect(rows[1]!.notes).toContain("spent=3");
   expect(published).toEqual([{ spaceId: "space-1", kind: "scratchpad" }]);
 });
+
+it("checks only a marked series once, without interrupting other work or a wait", async () => {
+  const textOnly = {
+    text: "Parere registrato.",
+    toolNames: [],
+    aborted: false,
+    pausePending: false,
+  };
+  const series = { ...textOnly, questionSeries: {} };
+  const check = openWork();
+  expect(await check(textOnly)).toBeNull();
+  expect(await check(series)).toBeTruthy();
+  expect(await check({ ...series, text: "Ora procedo." })).toBeNull();
+  expect(await openWork()({ ...series, toolNames: ["write_file"] })).toBeNull();
+  expect(await openWork()({ ...series, pausePending: true })).toBeNull();
+  expect(await openWork()({ ...series, aborted: true })).toBeNull();
+  expect(await openWork({ group: true })(series)).toBeNull();
+  expect(
+    await openWork({
+      loadItems: async () => [{ status: "parked", notes: "work-continuity: phase=waiting_bot" }],
+    })(series),
+  ).toBeNull();
+});
+
+it("checks only the linked wait in this thread and never changes parked notes", async () => {
+  const item = {
+    id: "series",
+    status: "parked",
+    notes: 'work-continuity: phase=waiting_user thread="thread-1" spent=2',
+  };
+  const turn = {
+    text: "Registrato.",
+    toolNames: [],
+    aborted: false,
+    pausePending: false,
+    questionSeries: { itemId: item.id },
+  };
+  const noteSpent = vi.fn();
+  const check = (...items: (typeof item)[]) =>
+    openWork({ loadItems: async () => items, noteSpent });
+  expect(await check(item)(turn)).toBeTruthy();
+  expect(noteSpent).not.toHaveBeenCalled();
+  expect(await check(item)({ ...turn, questionSeries: {} })).toBeNull();
+  expect(await check()(turn)).toBeNull();
+  for (const other of [
+    { ...item, id: "another" },
+    { ...item, status: "done" },
+    { ...item, notes: "work-continuity: phase=waiting_user" },
+    { ...item, notes: item.notes.replace("thread-1", "thread-2") },
+    { ...item, notes: item.notes.replace("waiting_user", "waiting_bot") },
+    { ...item, notes: item.notes.replace("waiting_user", "in_progress") },
+  ]) {
+    expect(await check(other)(turn)).toBeNull();
+  }
+  expect(await check(item, { ...item, id: "another" })(turn)).toBeNull();
+  expect(
+    await openWork({
+      loadItems: async () => {
+        throw new Error("offline");
+      },
+    })(turn),
+  ).toBeNull();
+});

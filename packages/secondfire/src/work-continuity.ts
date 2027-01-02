@@ -98,11 +98,16 @@ function readItem(item: WorkContinuationItem, threadId: string) {
   const parsed = parseWorkMarker((item.notes ?? "").split("\n")[0] ?? "");
   if (!parsed) return null;
   if (parsed.threadId && parsed.threadId !== threadId) return null;
-  if (item.status === "done") return { ...parsed, phase: "done" as const };
-  return parsed;
+  return {
+    ...parsed,
+    id: item.id,
+    status: item.status,
+    phase: item.status === "done" ? ("done" as const) : parsed.phase,
+  };
 }
 
 type WorkContinuationInput = {
+  questionSeries?: { itemId?: string };
   trigger: string;
   guest: boolean;
   continuations: number;
@@ -119,7 +124,7 @@ type WorkContinuationInput = {
 };
 
 type WorkContinuationDecision =
-  | { action: "continue" | "mark-waiting" }
+  | { action: "continue" | "mark-waiting" | "check-questions" }
   | {
       action: "stop";
       stopReason?: WorkStopReason;
@@ -153,6 +158,27 @@ export function evaluateWorkContinuation(input: WorkContinuationInput): WorkCont
   const openItemCount = progress.length;
   const maxSpent = progress.reduce((max, marker) => Math.max(max, marker.spent), 0);
   const handedOff = tools.some((name) => HANDOFF_TOOLS.has(name));
+  if (input.questionSeries) {
+    const { itemId } = input.questionSeries;
+    const only = markers.length === 1 ? markers[0] : undefined;
+    const scoped =
+      only && only.threadId === input.threadId && (itemId === undefined || itemId === only.id);
+    // A series answer must not suppress ordinary work or select among competing notes.
+    const active = scoped && only.status === "open" && only.phase === "in_progress";
+    if (!active) {
+      const linkedWait =
+        scoped && itemId !== undefined && only.status === "parked" && only.phase === "waiting_user";
+      const untracked = itemId === undefined && markers.length === 0;
+      if (
+        (linkedWait || untracked) &&
+        input.trigger === "user" &&
+        input.continuations === 0 &&
+        input.toolNames.length === 0
+      )
+        return { action: "check-questions" };
+      return { action: "stop", openItemCount, maxSpent };
+    }
+  }
   if (progress.length > 0) {
     if (progress.every((marker) => marker.spent >= MAX_WORK_CONTINUATIONS_PER_ITEM)) {
       return { action: "stop", stopReason: "item_cap", openItemCount, maxSpent };
@@ -181,7 +207,7 @@ export function evaluateWorkContinuation(input: WorkContinuationInput): WorkCont
  */
 export function decideWorkContinuation(
   input: WorkContinuationInput,
-): "continue" | "mark-waiting" | null {
+): "continue" | "mark-waiting" | "check-questions" | null {
   const decision = evaluateWorkContinuation(input);
   return decision.action === "stop" ? null : decision.action;
 }

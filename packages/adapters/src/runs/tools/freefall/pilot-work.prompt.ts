@@ -83,7 +83,7 @@ export const PILOT_UNREAD =
   "The last page could not be read. Say that, and not that what was asked does not exist.";
 /** With a `page` as long as it can be. */
 export const PILOT_CUT =
-  "The text of the last page was too long, and `page` has only its first part. When the answer is not in it, say that the text was cut and that you did not find the answer in the part you have.";
+  "Part of the last page was omitted. If the answer is missing, say you could not find it in the available text.";
 /** With `logins`: what the browser saw of each saved login, and no more than that. */
 export const PILOT_LOGINS =
   "`came` in `logins` says what is known of each saved login. `tried`: it was sent and the site answered, but nothing proves that it got in. `refused`: the site answered it with an error. `unknown`: nobody knows whether it reached the site, or what came of it. Never say that Pilot got in. For `tried`, say that the login was sent and what `page` shows. For `unknown`, do not say that it was sent.";

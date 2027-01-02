@@ -194,3 +194,42 @@ it("distinguishes run_cap, item_cap, and normal completion in evaluateWorkContin
     }),
   ).toEqual({ action: "stop", stopReason: "run_cap", openItemCount: 0, maxSpent: 0 });
 });
+
+it("keeps ordinary open work subject to its caps after a series answer", () => {
+  const item = {
+    ...open,
+    id: "series",
+    notes: 'work-continuity: phase=in_progress thread="thread-1"',
+  };
+  for (const questionSeries of [{}, { itemId: item.id }]) {
+    const turn = { ...base, items: [item], questionSeries };
+    expect(decideWorkContinuation(turn)).toBe("continue");
+    const foreign = { ...item, notes: item.notes.replace("thread-1", "thread-2") };
+    expect(decideWorkContinuation({ ...turn, items: [foreign] })).toBe(
+      "itemId" in questionSeries ? null : "check-questions",
+    );
+    expect(
+      evaluateWorkContinuation({ ...turn, continuations: MAX_WORK_CONTINUATIONS_PER_RUN }),
+    ).toMatchObject({ action: "stop", stopReason: "run_cap" });
+    expect(
+      evaluateWorkContinuation({
+        ...turn,
+        items: [{ ...item, notes: `${item.notes} spent=${MAX_WORK_CONTINUATIONS_PER_ITEM}` }],
+      }),
+    ).toMatchObject({ action: "stop", stopReason: "item_cap" });
+    expect(decideWorkContinuation({ ...turn, pausePending: true })).toBeNull();
+    expect(decideWorkContinuation({ ...turn, aborted: true })).toBeNull();
+    for (const items of [
+      [open],
+      [{ ...item, status: "parked" }],
+      [item, waitingBot],
+      [item, waitingUser],
+      [item, { ...item, id: "second" }],
+    ]) {
+      expect(decideWorkContinuation({ ...turn, items })).toBeNull();
+    }
+  }
+  expect(
+    decideWorkContinuation({ ...base, items: [item], questionSeries: { itemId: "other" } }),
+  ).toBeNull();
+});

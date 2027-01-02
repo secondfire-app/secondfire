@@ -1,3 +1,4 @@
+import type { AgentMessage } from "@earendil-works/pi-agent-core";
 import type { SpaceChangeKind } from "@secondfire/contracts";
 import { getLogger } from "@secondfire/logging";
 import type { WorkContinuationItem, WorkStopReason } from "@secondfire/secondfire/work-continuity";
@@ -10,11 +11,39 @@ import {
   workToolName,
 } from "@secondfire/secondfire/work-continuity";
 import {
+  QUESTION_SERIES_CHECK,
   workContinueFollowUp,
   workMarkWaitingFollowUp,
 } from "../../runs/assembly/secondfire-turn-continuity.prompt.js";
 import { signalScratchpadChange } from "../../runs/assembly/secondfire-work-signal.js";
 import { isExactNoResponse } from "../../runs/assembly/silent-reply.js";
+
+/** Only the first reply immediately after a single, explicitly marked question qualifies. */
+export function answeredSeriesItem(
+  messages: readonly AgentMessage[],
+): { itemId?: string } | undefined {
+  const answer = messages.at(-2);
+  const question = messages.at(-3);
+  if (
+    answer?.role !== "toolResult" ||
+    answer.toolName !== "ask_user" ||
+    answer.isError ||
+    question?.role !== "assistant"
+  )
+    return undefined;
+  const calls = question.content.filter((part) => part.type === "toolCall");
+  const call = calls[0];
+  if (
+    calls.length !== 1 ||
+    call?.name !== "ask_user" ||
+    call.id !== answer.toolCallId ||
+    call.arguments.more_questions !== true
+  )
+    return undefined;
+  const id = call.arguments.series_item_id;
+  if (id === undefined) return {};
+  return typeof id === "string" && id.trim() ? { itemId: id } : undefined;
+}
 
 export function notedWorkTool(toolName: string, args: unknown): string {
   return workToolName(toolName, args);
@@ -46,7 +75,9 @@ export function createWorkContinuation(input: {
   toolNames: readonly string[];
   aborted: boolean;
   pausePending: boolean;
+  questionSeries?: { itemId?: string };
 }) => Promise<string | null> {
+  let checkedSeries = false;
   let continuations = 0;
   const baseLogFields = {
     "work_continuity.trigger": input.trigger,
@@ -55,16 +86,19 @@ export function createWorkContinuation(input: {
     ...(input.botId ? { "bot.id": input.botId } : {}),
   };
   return async (turn) => {
+    if (checkedSeries) return null;
     let items: readonly WorkContinuationItem[] = [];
     try {
       items = await input.loadItems();
     } catch (error) {
       getLogger().warn("work_continuity.load_failed", { error });
+      if (turn.questionSeries) return null;
       items = [];
     }
     const decision = evaluateWorkContinuation({
       trigger: input.trigger,
       guest: input.guest,
+      questionSeries: turn.questionSeries,
       continuations,
       aborted: turn.aborted,
       pausePending: turn.pausePending,
@@ -77,6 +111,10 @@ export function createWorkContinuation(input: {
       quiet: input.quiet || isExactNoResponse(turn.text),
       scratchpadOffered: input.scratchpadOffered,
     });
+    if (decision.action === "check-questions") {
+      checkedSeries = true;
+      return QUESTION_SERIES_CHECK;
+    }
     if (decision.action === "stop") {
       if (decision.stopReason) {
         let stopWrite: WorkWriteResult | undefined;

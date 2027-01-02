@@ -3,8 +3,9 @@ import { visible } from "./secondfire-visible.js";
 
 /** Sites one job may reach, each with a yes of its own. */
 export const PILOT_SITES_MAX = 10;
-/** Characters of the last page a job tells. The page itself cuts them there. */
+/** Legacy report limit and the negotiated limit after hiding private values. */
 export const PILOT_PAGE_TEXT_MAX = 12_000;
+const PILOT_LONG_REPORT_MAX = 48_000;
 // Private server-to-computer contract for a Pilot job, and the plan a person says yes to.
 const point = { x: z.number().int().min(0).max(4095), y: z.number().int().min(0).max(4095) };
 const turn = z.number().int().min(-4000).max(4000);
@@ -221,6 +222,7 @@ export const PilotPageCommandSchema = z.discriminatedUnion("op", [
     op: z.literal("report"),
     /** Asks to be told when the text was longer than what comes of it. */
     cut: z.literal(true).optional(),
+    longReport: z.literal(true).optional(),
     sites,
     since,
   }),
@@ -473,10 +475,10 @@ export const PilotPageReplySchema = z.union([
         .strictObject({
           url: z.string().max(2000),
           title: z.string().max(200),
-          text: z.string().max(PILOT_PAGE_TEXT_MAX),
+          text: z.string().max(PILOT_LONG_REPORT_MAX),
           /** It shows a password field: nobody is signed in there. */
           asks: z.literal(true).optional(),
-          /** The page said more than `text`: told before anything is hidden in it, which can make it shorter. */
+          /** Some of the page text was omitted. */
           cut: z.literal(true).optional(),
         })
         .optional(),
