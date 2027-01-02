@@ -5,8 +5,14 @@ import { mkdirSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { closedState, docker, listed, startClosed } from "./cutover-lib.mjs";
+import { migrationsOfImage } from "./cutover-lib-version.mjs";
 import { pendingDrops, protectDrops, returnToClose } from "./update/update-lib-drops.mjs";
-import { keptReturnLines, keptWaiting, stillWaiting } from "./update/update-lib-kept.mjs";
+import {
+  keptReturnLines,
+  keptWaiting,
+  requireRegistry,
+  stillWaiting,
+} from "./update/update-lib-kept.mjs";
 import {
   changedFiles,
   closedFor,
@@ -25,6 +31,7 @@ import {
   requireSpace,
   runUpdate,
   saveSettings,
+  settingPrints,
   timed,
   up,
   updateToUndo,
@@ -74,6 +81,14 @@ Without --apply it only checks.`,
     requireSpace(opts, database, 2);
     const check = readCheck(opts);
     const done = applied(database);
+    const kept = keptWaiting(held);
+    // Before returnToClose, so a list that would run the six after a return
+    // names what to leave out and does not suggest --end-previous-return.
+    requireRegistry(database, known, {
+      runs: check?.runs ?? [],
+      kept,
+      imageNames: [...migrationsOfImage(to).keys()],
+    });
     const drops = pendingDrops(known, done);
     const closing = returnToClose(drops, updateToUndo(last) ?? last, opts.endPreviousReturn);
     const same =
@@ -104,6 +119,7 @@ Without --apply it only checks.`,
     saveSettings(opts, stacks, doors, path.join(folder, "settings"));
     let state = {
       settings: pairSettings(opts, stacks, doors),
+      settingPrints: settingPrints(stacks, doors),
       beforeDrops: drops.length ? last : undefined,
       ...{ phase: "closing", opened: false, from, to, applied: done, held },
       ...{ database: { name: database.name, owner: database.owner }, folder, needs: check.needs },
@@ -142,7 +158,6 @@ Without --apply it only checks.`,
       const current = databaseNow(opts, database);
       if (!current) throw new Error("PostgreSQL is not running.");
       const migrated = applied(current);
-      const kept = keptWaiting(held);
       if (kept) {
         const wanted = [...done, ...(check.runs ?? [])].sort();
         stillWaiting(current, held);

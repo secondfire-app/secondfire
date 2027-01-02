@@ -221,11 +221,75 @@ export function pairSettings(opts, stacks, doors) {
   return digest.update(JSON.stringify(opts.keepOff)).digest("hex");
 }
 
+/** Settings that open what is already saved. A changed one is named, never printed. */
+const ENCRYPTION_KEY = /^(ENCRYPTION_|CONTENT_ENCRYPTION$|MASTER_KEY)/;
+
+/** One hash per side, service and key. The value is not stored. */
+function rowsOf(side, stack, door) {
+  const services = { ...(stack?.services ?? {}), ...(door?.services ?? {}) };
+  const rows = [];
+  for (const [where, service] of Object.entries(services))
+    for (const key of Object.keys(service?.environment ?? {}).sort()) {
+      const hash = createHash("sha256")
+        .update(String(service.environment[key] ?? ""))
+        .digest("hex");
+      rows.push(`${side}\t${where}\t${key}\t${hash}`);
+    }
+  return rows;
+}
+
+/** Hashes of the resolved settings on both sides, safe to keep in the update record. */
+export function settingPrints(stacks, doors) {
+  return [
+    ...rowsOf("inUse", stacks.inUse, doors.inUse),
+    ...rowsOf("next", stacks.next, doors.next),
+  ];
+}
+
+const SIDE_NAME = { next: "the new version", inUse: "the version in use" };
+const SETTING_WARNING =
+  "Warning: a setting changed after the update. The first return uses the images and continues.";
+
+/**
+ * Names each setting whose hash changed, and which side it changed on.
+ * An encryption key is called out. The value is never included. Without the
+ * saved hashes, the warning stays generic.
+ */
+export function settingChangeLines(saved, current) {
+  if (!saved?.length || !current?.length) return [SETTING_WARNING];
+  const index = (rows) => {
+    const map = new Map();
+    for (const row of rows) {
+      const [side, where, key, hash] = row.split("\t");
+      if (hash) map.set(`${side}\t${where}\t${key}`, hash);
+    }
+    return map;
+  };
+  const before = index(saved);
+  const after = index(current);
+  const seen = new Set();
+  const lines = [];
+  for (const id of [...new Set([...before.keys(), ...after.keys()])].sort()) {
+    if (before.get(id) === after.get(id)) continue;
+    const [side, , key] = id.split("\t");
+    const mark = `${side}\t${key}`;
+    if (seen.has(mark)) continue;
+    seen.add(mark);
+    const where = SIDE_NAME[side] ?? side;
+    const kind = ENCRYPTION_KEY.test(key) ? " It is an encryption key." : "";
+    lines.push(
+      `Warning: ${key} changed on ${where}.${kind} The first return uses the images and continues.`,
+    );
+  }
+  return lines.length ? lines : [SETTING_WARNING];
+}
+
 /**
  * Refuse the wrong pair before touching the record, even on a dry run.
  * The first return, and one left halfway, needs the two images. A setting that
- * changed after the update is a warning. A return that already happened still
- * needs the settings digest, so the earlier pair stays distinct.
+ * changed after the update is a warning and does not stop the return. A return
+ * that already happened still needs the settings digest, so the earlier pair
+ * stays distinct.
  */
 export function requirePair(opts, last) {
   const update = updateToUndo(last);
@@ -241,9 +305,8 @@ export function requirePair(opts, last) {
   const settingsDiffer = Boolean(update.settings) && update.settings !== settings;
   if (imagesMatch && (!settingsDiffer || update === last)) {
     if (settingsDiffer)
-      console.log(
-        "Warning: a setting changed after the update. The first return uses the images and continues.",
-      );
+      for (const line of settingChangeLines(update.settingPrints, settingPrints(stacks, doors)))
+        console.log(line);
     return;
   }
   const { from, to } = update.images ?? update;

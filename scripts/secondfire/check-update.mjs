@@ -337,10 +337,14 @@ const parts = {
     step("A changed setting does not stop the first return while the site is closed");
     const restoreClosed = spoil(next);
     const dry = update("return", jump);
-    assert.match(dry, /Warning: a setting changed after the update/);
+    assert.match(dry, /Warning: ENCRYPTION_KEY changed on the new version/);
+    assert.match(dry, /It is an encryption key/);
+    assert.doesNotMatch(dry, /changed-after-the-update/);
     assert.match(dry, /Would go back/);
     const fromBackup = update("return", [...jump, "--from-backup"]);
-    assert.match(fromBackup, /Warning: a setting changed after the update/);
+    assert.match(fromBackup, /Warning: ENCRYPTION_KEY changed on the new version/);
+    assert.match(fromBackup, /It is an encryption key/);
+    assert.doesNotMatch(fromBackup, /changed-after-the-update/);
     assert.match(fromBackup, /Would go back/);
     mustBe("third", false);
     restoreClosed();
@@ -405,7 +409,10 @@ const parts = {
 
     step("A changed setting does not stop the first return while the site is open");
     const restoreOpen = spoil(next);
-    assert.match(update("return", [...jump, apply]), /Warning: a setting changed after the update/);
+    const openReturn = update("return", [...jump, apply]);
+    assert.match(openReturn, /Warning: ENCRYPTION_KEY changed on the new version/);
+    assert.match(openReturn, /It is an encryption key/);
+    assert.doesNotMatch(openReturn, /changed-after-the-update/);
     restoreOpen();
     mustBe("first", true);
     assert.equal(record().earlier.phase, "open");

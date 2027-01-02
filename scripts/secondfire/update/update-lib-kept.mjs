@@ -13,8 +13,9 @@
 // the compatibility triggers stay. Naming computer_allowance_grants, both
 // pilot_logins and proof, the legacy AI objects, the legacy routine columns
 // and triggers, or the task bridge does count. While the proof removal waits,
-// CREATE [OR REPLACE] FUNCTION pilot_new_yes counts too, because that removal
-// replaces the function and would overwrite a later definition.
+// CREATE [OR REPLACE] FUNCTION pilot_new_yes counts too, including
+// public.pilot_new_yes and "pilot_new_yes", because that removal replaces the
+// function and would overwrite a later definition. Other spellings do not.
 //
 // The trial copy still runs every accepted migration.
 import { docker, listed } from "../cutover-lib.mjs";
@@ -79,6 +80,9 @@ const TASK_OBJECTS = [
 
 const namesObject = (text, name) => new RegExp(`\\b${name}\\b`, "i").test(text);
 const namesOne = (text, names) => names.some((name) => namesObject(text, name));
+// The bare name, a schema prefix, and the quoted name. Not a longer identifier.
+const PILOT_NEW_YES =
+  /\bcreate\s+(or\s+replace\s+)?function\s+(?:(?:"[^"]+"|[A-Za-z_][\w]*)\s*\.\s*)?(?:"pilot_new_yes"|(?<![A-Za-z0-9_])pilot_new_yes)\s*\(/i;
 
 /** The held names when every one is one of the six removals. */
 export function keptWaiting(held) {
@@ -114,10 +118,7 @@ export function dependsOnWaiting(sql, waiting) {
     add(RETIRE_TASKS);
   }
   if (namesObject(text, "computer_allowance_grants")) add(GRANT_DROP);
-  if (
-    (namesObject(text, "pilot_logins") && namesObject(text, "proof")) ||
-    /\bcreate\s+(or\s+replace\s+)?function\s+pilot_new_yes\b/i.test(text)
-  )
+  if ((namesObject(text, "pilot_logins") && namesObject(text, "proof")) || PILOT_NEW_YES.test(text))
     add(PROOF_DROP);
   return hits;
 }
@@ -136,12 +137,36 @@ export function keptReturnLines(earlier, earlierPossible) {
 }
 
 /**
+ * Why this deployed list cannot be used with this registry, or null.
+ * Every name in the list must already be finished. Other finished names are
+ * accepted only when the new image contains them and they are not one of the
+ * six. After a return, a list that still contains those six, while newer
+ * migrations are already finished, names what to leave out.
+ */
+export function registryListError(deployed, finished, { kept, imageNames }) {
+  const deployedSet = new Set(deployed);
+  const finishedSet = new Set(finished);
+  const image = new Set(imageNames ?? []);
+  const extra = finished.filter((name) => !deployedSet.has(name));
+  const leaveOut = KEPT_WAITING.filter(
+    (name) => deployedSet.has(name) && !finishedSet.has(name),
+  ).sort();
+  if (extra.length && leaveOut.length)
+    return `The deployed list does not match the migration registry. Leave these names out: ${listed(leaveOut)}.`;
+  if (!kept) return null;
+  const mismatch = `The finished migrations do not match the deployed list. Finished: ${finished.length}. Deployed: ${deployed.length}.`;
+  if (deployed.some((name) => !finishedSet.has(name))) return mismatch;
+  const refused = extra.some((name) => KEPT_WAITING.includes(name) || !image.has(name));
+  return refused ? mismatch : null;
+}
+
+/**
  * Reads the migration registry and prints names and counts. Stops when one of
  * the six was attempted, left unfinished or rolled back, when the callback
- * rule and task retirement are split, or, on the kept path, when the waiting
- * names or the finished total are not the deployed list.
+ * rule and task retirement are split, or when the list does not match the
+ * registry. imageNames are the migrations inside the new image.
  */
-export function requireRegistry(database, deployed, { runs, kept }) {
+export function requireRegistry(database, deployed, { runs, kept, imageNames }) {
   const quoted = KEPT_WAITING.map((name) => `'${name}'`).join(", ");
   const bad = query(
     database,
@@ -160,9 +185,10 @@ export function requireRegistry(database, deployed, { runs, kept }) {
     throw new Error(
       `These two removals must wait together or run together: ${CALLBACK_RULE}, ${RETIRE_TASKS}.`,
     );
+  const listError = registryListError(deployed, finished, { kept, imageNames });
+  if (listError) throw new Error(listError);
   if (kept) {
     const deployedSet = new Set(deployed);
-    const runSet = new Set(runs);
     const allowed = new Set([...KEPT_WAITING, ...LATER_WAITING]);
     const extra = waiting.filter((name) => !deployedSet.has(name) && !allowed.has(name));
     if (extra.length)
@@ -173,15 +199,6 @@ export function requireRegistry(database, deployed, { runs, kept }) {
     const notWaiting = omitted.filter((name) => !waiting.includes(name));
     if (notWaiting.length)
       throw new Error(`These removals are not waiting and did not finish: ${listed(notWaiting)}.`);
-    if ([...deployed].sort().join() !== finished.join())
-      throw new Error(
-        `The finished migrations do not match the deployed list. Finished: ${finished.length}. Deployed: ${deployed.length}.`,
-      );
-    const missing = deployed.filter((name) => !finished.includes(name) && !runSet.has(name));
-    if (missing.length)
-      throw new Error(
-        `The finished migrations do not match the deployed list. Finished: ${finished.length}. Deployed: ${deployed.length}.`,
-      );
   }
   console.log(`Migrations finished: ${finished.length}. Migrations waiting: ${waiting.length}.`);
   console.log(`Waiting: ${listed(waiting)}`);

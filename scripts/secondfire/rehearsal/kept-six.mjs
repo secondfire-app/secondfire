@@ -1,16 +1,20 @@
 // The 582-applied rehearsal: six removals stay waiting while later migrations run.
 import assert from "node:assert/strict";
+import { spawn, spawnSync } from "node:child_process";
 import { readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { setTimeout as sleep } from "node:timers/promises";
 import { KEPT_WAITING } from "../update/update-lib-kept.mjs";
 import { parseUpdate, readCheck, readUpdate } from "../update-lib.mjs";
-import { pilotLogin } from "./pending-drops.mjs";
-import { apply, database, emptySite, file, step } from "./small-install.mjs";
+import { migrationFiles } from "./migration-files.mjs";
+import { pilotLogin, releaseMigrations } from "./pending-drops.mjs";
+import { apply, database, emptySite, file, secret, step } from "./small-install.mjs";
 import {
   backups,
   between,
   databases,
   envFile,
   mustBe,
+  project,
   sql,
   startAgain,
   update,
@@ -18,6 +22,86 @@ import {
 } from "./small-update.mjs";
 
 const onlyOwn = () => assert.deepEqual(databases(), [database, "postgres"]);
+
+/** Runs and waits from the migration folders, not from the program under test. */
+function planFromFolders(deployedNames) {
+  const { folders } = migrationFiles();
+  const deployed = new Set(deployedNames.split(","));
+  const runs = [];
+  const waits = [];
+  for (const name of [...folders.keys()].sort()) {
+    if (deployed.has(name)) continue;
+    const first = readFileSync(folders.get(name), "utf8").split("\n", 1)[0] ?? "";
+    if (first.startsWith("-- deferred")) waits.push(name);
+    else runs.push(name);
+  }
+  return { runs, waits };
+}
+
+const dockerText = (args) => {
+  const result = spawnSync("docker", args, { encoding: "utf8" });
+  return result.status === 0 ? result.stdout.trim() : "";
+};
+
+/** The new API dies during startup. The update goes back by itself. */
+async function failDuringStart(args) {
+  const child = spawn(process.execPath, ["scripts/secondfire/update-apply.mjs", ...args, apply], {
+    detached: true,
+    stdio: ["ignore", "pipe", "pipe"],
+  });
+  let text = "";
+  for (const stream of [child.stdout, child.stderr])
+    stream.setEncoding("utf8").on("data", (part) => {
+      text += part;
+    });
+  const closed = new Promise((resolve) => child.on("close", (code) => resolve(code)));
+  const deadline = Date.now() + 360_000;
+  try {
+    while (child.exitCode === null && Date.now() < deadline) {
+      const ids = dockerText([
+        "ps",
+        "-aq",
+        "--filter",
+        `label=com.docker.compose.project=${project}`,
+        "--filter",
+        "label=com.docker.compose.service=api",
+      ])
+        .split("\n")
+        .filter(Boolean);
+      for (const container of ids) {
+        const image = dockerText(["inspect", "-f", "{{.Config.Image}}", container]);
+        if (image.includes(":third")) dockerText(["rm", "-f", container]);
+      }
+      await sleep(200);
+    }
+  } finally {
+    if (child.exitCode === null) {
+      try {
+        process.kill(-child.pid, "SIGKILL");
+      } catch {
+        // The apply process has already ended.
+      }
+    }
+  }
+  const code = await closed;
+  assert.equal(code, 1, text);
+  assert.ok(!text.includes(secret), "update-apply printed a secret");
+  assert.match(text, /Going back/);
+  assert.match(text, /The site is open again/);
+  return text;
+}
+
+function showPlan(text) {
+  for (const line of text.split("\n"))
+    if (/^Migrations (that run|that wait|finished)/.test(line)) console.log(`  ${line}`);
+}
+
+function assertSettingWarning(text, side) {
+  assert.match(text, new RegExp(`Warning: ENCRYPTION_KEY changed on ${side}\\.`));
+  assert.match(text, /It is an encryption key\./);
+  assert.match(text, /The first return uses the images and continues\./);
+  assert.doesNotMatch(text, /changed-after-the-update/);
+}
 
 function goForward(args) {
   update("check", args);
@@ -61,13 +145,8 @@ export async function keptSix() {
     );
   const deployed = VERSIONS.first.deployed;
   const third = "20270328000000_secondfire_function_permissions";
-  const runs = [
-    "20270328000000_zero_price_live_speech",
-    "20270328000001_validate_zero_price_live_speech",
-    "20270329000000_secondfire_home_send",
-    "20270330000000_bot_skill_scope",
-    "20270330010000_secondfire_result_audience",
-  ];
+  const { runs, waits } = planFromFolders(deployed);
+  const finishedAfter = 582 + runs.length;
   const quoted = KEPT_WAITING.map((name) => `'${name}'`).join(", ");
   const dropsWaiting = () =>
     sql(
@@ -203,8 +282,41 @@ export async function keptSix() {
   assert.equal(checked.closing ?? "", "");
   assert.deepEqual(checked.runs, runs);
   for (const name of KEPT_WAITING) assert.equal(checked.runs.includes(name), false);
+  showPlan(said);
+
+  step("The new version dies during startup and the update goes back");
+  await failDuringStart(jump);
+  assert.equal(count(), finishedAfter);
+  mustBe("first", true);
+  stillThere();
+  assert.equal(picture(), rows);
+
+  step("After the automatic return the same list runs nothing");
+  const again = update("check", jump);
+  showPlan(again);
+  assert.match(again, /Migrations that run: none/);
+  assert.match(
+    again,
+    new RegExp(`Migrations finished: ${finishedAfter}. Migrations waiting: ${waits.length}.`),
+  );
+  assert.doesNotMatch(again, /--end-previous-return/);
+  assert.deepEqual(readCheck(parseUpdate(jump, {})).runs, []);
+
+  step("A full list after the return names what to leave out");
+  const full = releaseMigrations(migrationFiles().folders).known.join(",");
+  const refused = update(
+    "check",
+    between("first", "third", { from: b, to: envFile("env-full", full) }),
+    /does not match the migration registry/,
+  );
+  assert.match(refused, /Leave these names out/);
+  assert.doesNotMatch(refused, /--end-previous-return/);
+  for (const name of KEPT_WAITING) assert.match(refused, new RegExp(name));
+  showPlan(refused);
+
+  step("The retry runs no new migration and the six stay waiting");
   update("apply", [...jump, apply]);
-  assert.equal(count(), 582 + runs.length);
+  assert.equal(count(), finishedAfter);
   stillThere();
   assert.equal(picture(), rows);
   protectedSettings();
@@ -215,27 +327,24 @@ export async function keptSix() {
        WHERE m.migration_name = d.name AND m.finished_at IS NOT NULL AND m.rolled_back_at IS NULL
      )`,
   );
-  assert.equal(
-    waitingAfter,
-    [
-      ...KEPT_WAITING,
-      "20270329000000_drop_billing_entry_service_kind",
-      "20270329000001_secondfire_home_send_guard",
-    ]
-      .sort()
-      .join(","),
-  );
+  assert.equal(waitingAfter, [...waits].sort().join(","));
 
   step("A changed setting does not stop the first return while the site is closed");
   const restoreClosed = spoil(next);
   const dry = update("return", jump);
-  assert.match(dry, /Warning: a setting changed after the update/);
+  assertSettingWarning(dry, "the new version");
   assert.match(dry, /Would go back/);
   const fromBackup = update("return", [...jump, "--from-backup"]);
-  assert.match(fromBackup, /Warning: a setting changed after the update/);
+  assertSettingWarning(fromBackup, "the new version");
   assert.match(fromBackup, /Would go back/);
   mustBe("third", false);
   restoreClosed();
+  const restoreInUse = spoil(b);
+  const inUseDry = update("return", jump);
+  assertSettingWarning(inUseDry, "the version in use");
+  assert.match(inUseDry, /Would go back/);
+  mustBe("third", false);
+  restoreInUse();
   assert.match(update("open", [...jump, apply]), /The earlier return stays possible/);
   mustBe("third", true);
   for (let i = 0; i < 2; i += 1) startAgain("third", next);
@@ -266,13 +375,27 @@ export async function keptSix() {
 
   step("A changed setting does not stop the first return while the site is open");
   const restoreOpen = spoil(next);
-  assert.match(update("return", [...jump, apply]), /Warning: a setting changed after the update/);
+  assertSettingWarning(update("return", [...jump, apply]), "the new version");
   restoreOpen();
   mustBe("first", true);
   assert.equal(record().earlier.phase, "open");
   stillThere();
   assert.equal(picture(), rows);
   exercise("back");
+
+  step("After that return the same list still runs nothing");
+  const repeated = update("check", jump);
+  showPlan(repeated);
+  assert.match(repeated, /Migrations that run: none/);
+  assert.match(
+    repeated,
+    new RegExp(`Migrations finished: ${finishedAfter}. Migrations waiting: ${waits.length}.`),
+  );
+  update("apply", [...jump, apply]);
+  assert.equal(count(), finishedAfter);
+  stillThere();
+  update("return", [...jump, apply]);
+  mustBe("first", true);
   update("return", [...ab, apply]);
   mustBe("first", true);
   update("return", ab, /no update to go back from/);

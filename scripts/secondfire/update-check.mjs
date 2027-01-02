@@ -56,8 +56,9 @@ settings or the migrations change.`,
     console.log(`Services that stay off: ${listed(off)}`);
 
     const done = applied(database);
+    const nextNames = [...migrationsOfImage(to).keys()].sort();
     const plan = planMigrations({
-      ...{ done, inUse: known, next: [...migrationsOfImage(to).keys()].sort() },
+      ...{ done, inUse: known, next: nextNames },
       deferred: deferredOfImage(to),
     });
     console.log(`Migrations that run: ${listed(plan.runs)}`);
@@ -92,7 +93,7 @@ settings or the migrations change.`,
         );
     }
     // Names and counts only. The trial below is the temporary copy.
-    requireRegistry(database, known, { runs: plan.runs, kept });
+    requireRegistry(database, known, { runs: plan.runs, kept, imageNames: nextNames });
     if (plan.waits.includes("20270316010000_drop_legacy_boards"))
       console.log(
         "The worker copies legacy boards after opening. Check its startup and the copied lists before the next update. Returning does not sync later edits between boards and lists.",

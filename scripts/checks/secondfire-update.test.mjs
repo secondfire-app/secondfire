@@ -20,9 +20,10 @@ import {
   KEPT_WAITING,
   keptWaiting,
   RETIRE_TASKS,
+  registryListError,
   splitTaskPair,
 } from "../secondfire/update/update-lib-kept.mjs";
-import { judgeFilesTouched, parseUpdate } from "../secondfire/update-lib.mjs";
+import { judgeFilesTouched, parseUpdate, settingChangeLines } from "../secondfire/update-lib.mjs";
 import { lastLines, losses, planMigrations } from "../secondfire/update-lib-database.mjs";
 import { inventedInstall, root, writeCheckout } from "./secondfire-guide-shell.mjs";
 
@@ -372,6 +373,27 @@ test("the six recorded removals may stay waiting while other migrations run", ()
     ),
     [PROOF_DROP],
   );
+  assert.deepEqual(
+    dependsOnWaiting(
+      "CREATE OR REPLACE FUNCTION public.pilot_new_yes() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RETURN NEW; END $$;",
+      [PROOF_DROP],
+    ),
+    [PROOF_DROP],
+  );
+  assert.deepEqual(
+    dependsOnWaiting(
+      'CREATE OR REPLACE FUNCTION "pilot_new_yes"() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RETURN NEW; END $$;',
+      [PROOF_DROP],
+    ),
+    [PROOF_DROP],
+  );
+  assert.deepEqual(
+    dependsOnWaiting(
+      "CREATE OR REPLACE FUNCTION not_pilot_new_yes() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RETURN NEW; END $$;",
+      [PROOF_DROP],
+    ),
+    [],
+  );
   assert.deepEqual(dependsOnWaiting("DROP TABLE tasks;", [RETIRE_TASKS]), [RETIRE_TASKS]);
   assert.deepEqual(dependsOnWaiting("DROP TRIGGER bridge_run_insert ON runs;", [CALLBACK_RULE]), [
     CALLBACK_RULE,
@@ -393,6 +415,71 @@ test("the six recorded removals may stay waiting while other migrations run", ()
     splitTaskPair({ runs: [], finished: [CALLBACK_RULE], waiting: [RETIRE_TASKS] }),
     true,
   );
+  const old = ["0001_finished"];
+  const ran = "20270328000000_zero_price_live_speech";
+  assert.equal(registryListError(old, old, { kept: [...KEPT_WAITING], imageNames: old }), null);
+  assert.equal(
+    registryListError([...old, ran], [...old, ran], {
+      kept: [...KEPT_WAITING],
+      imageNames: [...old, ran],
+    }),
+    null,
+  );
+  const afterReturn = registryListError(old, [...old, ran], {
+    kept: [...KEPT_WAITING],
+    imageNames: [...old, ran],
+  });
+  assert.equal(afterReturn, null);
+  assert.match(
+    registryListError(old, [...old, "not_in_the_image"], {
+      kept: [...KEPT_WAITING],
+      imageNames: old,
+    }),
+    /do not match the deployed list/,
+  );
+  assert.match(
+    registryListError(old, [...old, KEPT_WAITING[0]], {
+      kept: KEPT_WAITING.slice(1),
+      imageNames: [...old, KEPT_WAITING[0]],
+    }),
+    /do not match the deployed list/,
+  );
+  const fullAfter = registryListError([...old, ...KEPT_WAITING], [...old, ran], {
+    kept: null,
+    imageNames: [...old, ran, ...KEPT_WAITING],
+  });
+  assert.match(fullAfter, /does not match the migration registry/);
+  assert.match(fullAfter, /Leave these names out/);
+  assert.doesNotMatch(fullAfter, /--end-previous-return/);
+  for (const name of KEPT_WAITING) assert.match(fullAfter, new RegExp(name));
+  assert.equal(
+    registryListError([...old, ...KEPT_WAITING], old, { kept: null, imageNames: old }),
+    null,
+  );
+  const saved = ["next\tapi\tENCRYPTION_KEY\taaa", "inUse\tapi\tENCRYPTION_KEY\tccc"];
+  const changedNext = settingChangeLines(saved, [
+    "next\tapi\tENCRYPTION_KEY\tbbb",
+    "inUse\tapi\tENCRYPTION_KEY\tccc",
+  ]);
+  assert.match(changedNext[0], /Warning: ENCRYPTION_KEY changed on the new version\./);
+  assert.match(changedNext[0], /It is an encryption key\./);
+  assert.doesNotMatch(changedNext[0], /bbb/);
+  const changedOld = settingChangeLines(saved, [
+    "next\tapi\tENCRYPTION_KEY\taaa",
+    "inUse\tapi\tENCRYPTION_KEY\tddd",
+  ]);
+  assert.match(changedOld[0], /Warning: ENCRYPTION_KEY changed on the version in use\./);
+  assert.doesNotMatch(changedOld[0], /ddd/);
+  const other = settingChangeLines(
+    ["next\tapi\tPOSTGRES_PASSWORD\taaa"],
+    ["next\tapi\tPOSTGRES_PASSWORD\tbbb"],
+  );
+  assert.match(other[0], /Warning: POSTGRES_PASSWORD changed on the new version\./);
+  assert.doesNotMatch(other[0], /encryption key/i);
+  assert.doesNotMatch(other[0], /bbb/);
+  assert.deepEqual(settingChangeLines(undefined, saved), [
+    "Warning: a setting changed after the update. The first return uses the images and continues.",
+  ]);
   const audience = readFileSync(
     "packages/secondfire/migrations/20270330010000_secondfire_result_audience/migration.sql",
     "utf8",
