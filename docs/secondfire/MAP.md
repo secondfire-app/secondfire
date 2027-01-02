@@ -4131,6 +4131,7 @@ OpenAI image models follow the deprecation page and the image cost table read on
 
 ### Upstream hooks
 
+- `apps/api/src/routes/models-preferences-signal.test.ts` — Uses an offered model to test the account preference change signal.
 - `packages/adapters/src/providers/media/openai/openai-media.ts` — Offers the current image models, sends the priced size and that model's quality on OpenAI's hosts, and holds 231000 on any other address.
 - `packages/adapters/src/providers/media/openrouter/openrouter-media.ts` and `packages/adapters/src/providers/media/openrouter/openrouter-media-models.ts` — Send `aspect_ratio` and quality on OpenRouter's hosts, use the same ceiling there, hold 231000 on another address, and drop shutdown ids from the choices. The shared guard lives outside both provider folders.
 - `packages/adapters/src/models/model-provider-registry.ts` — Keeps `gpt-image-2` as the list default. The creation date is applied when a connection has nothing saved.
