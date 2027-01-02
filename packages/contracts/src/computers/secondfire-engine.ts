@@ -361,7 +361,16 @@ export const PilotComputerCommandSchema = z.union([
  * it turns on only a computer whose browser has one way out, where what got a yes goes once. Without that word no job
  * starts.
  */
-export const PILOT_KNOWS = ["sign-ins", "files", "person", "slow", "wrong", "passage", "cut"];
+export const PILOT_KNOWS = [
+  "sign-ins",
+  "files",
+  "person",
+  "slow",
+  "wrong",
+  "passage",
+  "cut",
+  "long-report",
+];
 /** Where a job's requests go. `botId`: the name this computer is known by, which is no bot's. */
 export const PilotComputerSchema = z.strictObject({
   id: z.string().min(1).max(64),

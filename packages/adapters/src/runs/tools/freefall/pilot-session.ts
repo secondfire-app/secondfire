@@ -423,7 +423,9 @@ export type Seen = { page?: Told | { elsewhere: string }; asks?: string; cut?: b
 export async function finalPage(page: Page, signal: AbortSignal): Promise<Seen> {
   try {
     const tells = page.knows("cut");
-    const report = { command, op: "report", ...(tells && { cut: true as const }) } as const;
+    const moreText = tells && page.knows("long-report") ? { longReport: true as const } : {};
+    const flags = tells ? { cut: true as const, ...moreText } : {};
+    const report = { command, op: "report", ...flags } as const;
     const found = (await page.send(report, signal))?.page;
     if (!found) return {};
     const { asks, cut: more, ...told } = found;

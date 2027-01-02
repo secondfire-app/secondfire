@@ -828,12 +828,32 @@ def perform(page, args, check_input, facts, found, gate):
     return done
 
 
-def report(page, args, check_input):
-    """What the page says at the end, for the bot to check the result: the words of an approved site."""
-    page.same_place()
-    found = page.ask("report", cut=bool(args.get("cut")))
-    page.same_place()
-    return dict(ok=True, page=found)
+def report(browser, port, args, check_input, told, known):
+    """Only repeat the read. Every new document needs its own approval check and secret filtering."""
+    end = time.monotonic() + LEAVES_S
+    while time.monotonic() < end:
+        check_input(0)
+        try:
+            with contextlib.closing(PilotPage(browser, port, args["sites"], known=told)) as page:
+                page.same_place()
+                # Give the last lines time to arrive. A clock can keep the same document changing forever.
+                if not page.ask("report", readyOnly=True):
+                    time.sleep(0.05)
+                    continue
+                time.sleep(QUIET_S)
+                page.same_place()
+                found = page.ask("report")
+                if found is None:
+                    continue
+                page.same_place()
+                reply = pilot_kept.hidden(page.client, dict(ok=True, page=found), {*told, *known()})
+                pilot_kept.limit_report(reply["page"], args)
+                page.same_place()
+                check_input(0)
+                return dict(reply, clock=int(time.time() * 1000))
+        except Changed:
+            time.sleep(0.05)
+    raise Changed()
 
 
 def open_page(browser, port, args, check_input):
@@ -850,7 +870,7 @@ def open_page(browser, port, args, check_input):
 
 
 # Those that send something need the browser held: see pilot_hold.
-LOOKS, GESTURES = dict(capture=capture, check=check, report=report), dict(act=act, login=login)
+LOOKS, GESTURES = dict(capture=capture, check=check), dict(act=act, login=login)
 
 
 def step(browser, port, args, check_input, gate=None, known=set):
@@ -860,6 +880,8 @@ def step(browser, port, args, check_input, gate=None, known=set):
     try:
         check_input(0 if since is None else max(0, int(time.time() * 1000) - since))
         told = () if gate else known()
+        if args["op"] == "report":
+            return report(browser, port, args, check_input, told, known)
         if gate:
             gate.open()
         if args.get("reopen"):
