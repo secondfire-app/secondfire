@@ -4,10 +4,12 @@ import { expect, it, vi } from "vitest";
 import { webManifest } from "./pwa-plugin.js";
 import { movePages, secondfireManifest, secondfirePage } from "./secondfire-brand.js";
 
-const index = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+function page(file: string) {
+  return readFileSync(new URL(`../${file}`, import.meta.url), "utf8");
+}
 
-it("adds the adaptive icon after the two fallback icons in the current HTML shell", () => {
-  const html = secondfirePage.transformIndexHtml(index);
+it.each(["index.html", "e2e/fixtures/mixed-arabic.html"])("brands the icons in %s", (file) => {
+  const html = secondfirePage.transformIndexHtml(page(file));
   expect(html.match(/href="\/secondfire\/favicon\.\w+"/g)).toEqual([
     'href="/secondfire/favicon.ico"',
     'href="/secondfire/favicon.png"',
@@ -17,6 +19,7 @@ it("adds the adaptive icon after the two fallback icons in the current HTML shel
 });
 
 it.each(["ico", "png"])("rejects a missing or ambiguous %s favicon", (extension) => {
+  const index = page("index.html");
   const icon = index.split("\n").find((line) => line.includes(`/favicon.${extension}`))!;
   expect(() => secondfirePage.transformIndexHtml(index.replace(icon, ""))).toThrow(/index\.html/);
   expect(() => secondfirePage.transformIndexHtml(index.replace(icon, icon + icon))).toThrow(

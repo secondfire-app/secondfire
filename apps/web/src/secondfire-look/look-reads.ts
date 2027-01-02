@@ -14,6 +14,8 @@ import type { SpaceQueries } from "../lib/query/query";
 import { queryClient, spaceQueries, useQueryUserId } from "../lib/query/query";
 import { SPACE_SELECTED_EVENT, selectedSpaceId } from "../lib/query/rpc";
 
+import { closeChangedScreen } from "./computer/close-screen";
+
 function subscribeWindowSpaceId(listener: () => void) {
   window.addEventListener(SPACE_SELECTED_EVENT, listener);
   return () => window.removeEventListener(SPACE_SELECTED_EVENT, listener);
@@ -29,13 +31,17 @@ export function useLookQueries(): SpaceQueries {
 
 /** Every Space with its bots and groups: one read, however many there are. */
 export function rosterQuery(queries: SpaceQueries) {
-  return queries.spaces.list.queryOptions({ input: { avatarFiles: true, inbox: true } });
+  return queries.spaces.list.queryOptions({
+    input: { avatarFiles: true, inbox: true },
+  });
 }
 
 /** Home and a linked card share a query so every card on Home is also in the queue it opens. */
 export function cardsQuery(queries: SpaceQueries) {
   return {
-    ...queries.dashboard.list.queryOptions({ input: { status: "pending", home: {} } }),
+    ...queries.dashboard.list.queryOptions({
+      input: { status: "pending", home: {} },
+    }),
     // Surface a stalled page immediately. Other transient failures keep the usual single retry.
     retry: (failures: number, error: Error) =>
       failures < 1 && !isTimeoutError(error) && isRetryableError(error),
@@ -70,6 +76,7 @@ export function updateMe(
 
 /** Reads again what a server signal says may have changed in the frame and on Home. */
 export function lookSignalled(queries: SpaceQueries, signal: string): Promise<void> | undefined {
+  closeChangedScreen(queries, signal);
   const roster = signal === "roster" || signal === "organizations";
   // The proposal is immutable, but the viewer can lose access to its connected account.
   if (
@@ -128,6 +135,11 @@ export function lookSignalled(queries: SpaceQueries, signal: string): Promise<vo
       queryKey: queries.dashboard.homeMail.key(),
       predicate: (query) =>
         !query.state.dataUpdatedAt || !!(query.state.data as HomeMail | null | undefined)?.account,
+    });
+  }
+  if (roster || signal === "runs" || signal === "capabilities") {
+    void refreshQueriesAfterInFlight<QueryFilters>(queryClient, {
+      queryKey: queries.dashboard.companyRequests.key(),
     });
   }
   if (!roster && signal !== "runs") return;

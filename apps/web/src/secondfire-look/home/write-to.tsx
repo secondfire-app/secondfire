@@ -60,7 +60,7 @@ export function WriteTo({
     if (first && (!value || proposal)) writeWindowString(preference, "dismissed");
     save(value);
   };
-  const { name } = bot;
+  const name = showReversingMarks(bot.name);
   const offers = opening
     ? openingOffers(opening).map(showReversingMarks)
     : first && sources

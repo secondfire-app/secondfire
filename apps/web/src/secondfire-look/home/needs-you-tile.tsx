@@ -1,8 +1,16 @@
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
 import type { DashboardCardItem, Space } from "@secondfire/contracts";
-import type { HomeJob, NeedsYou, ScreenRequest } from "@secondfire/core/secondfire-home";
+import { showReversingMarks } from "@secondfire/core";
+import type {
+  HomeJob,
+  NeedsYou,
+  OtherRequest,
+  ScreenRequest,
+} from "@secondfire/core/secondfire-home";
 import { waitsInSpace } from "@secondfire/core/secondfire-home";
 import { Link } from "react-router-dom";
+import { CompanyStatus, OtherRequestRow, otherBot } from "../company/other-requests";
+import { useSpaceName } from "../company/space-names";
 import { Icon } from "../icons";
 import { useOpenSpace } from "../open-space";
 import type { Layout } from "./parts";
@@ -41,13 +49,25 @@ export function NeedsYouTile({
 }) {
   const { t } = useLingui();
   const failed = home.jobs.failed;
-  const count = needs?.count ?? 0;
+  const count = (needs?.count ?? 0) + home.company.links.length;
+  const partial = home.company.pending || home.company.failed || !needs;
   return (
     <Tile
       className="look-needs"
       title={<Trans context="cards waiting for the person">Needs you</Trans>}
       reading={home.readings.needs}
-      count={count > 0 ? <b className="look-amber">{count}</b> : null}
+      count={
+        !partial && count > 0 ? (
+          <>
+            <b className="look-amber">{count}</b>
+            {home.company.allowed.size > 0 && (
+              <span className="look-everywhere">
+                <Trans context="origin of the requests">from all Spaces</Trans>
+              </span>
+            )}
+          </>
+        ) : null
+      }
       action={
         count > 0 ? (
           <button className="look-all" type="button" onClick={onAll} aria-label={t`All requests`}>
@@ -69,6 +89,8 @@ export function NeedsYouTile({
               reserved={failed.length > 0 ? REQUEST_ROW : 0}
               now={now}
             />
+          ) : needs && partial ? (
+            <CompanyStatus company={home.company} />
           ) : needs ? (
             <NothingWaits home={home} />
           ) : null}
@@ -79,10 +101,18 @@ export function NeedsYouTile({
   );
 }
 
+/** Keep the open Space’s full card first, put every waiting computer next, then
+ * interleave the remaining links and local cards by the time they arrived. */
+export function requestRows({ cards, screens }: NeedsYou, others: readonly OtherRequest[]) {
+  const follow = [...cards.slice(1), ...others.filter((link) => link.kind === "card")];
+  if (others.length) follow.sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
+  return [...screens, ...others.filter((link) => link.kind === "screen"), ...follow];
+}
+
 function Requests({
   home,
   onAll,
-  needs: { cards, screens },
+  needs,
   spaceName,
   room,
   reserved,
@@ -99,9 +129,8 @@ function Requests({
 }) {
   const { botById } = home;
   const [card, cardRoom] = useRoom();
-  const first: DashboardCardItem | undefined = cards[0];
-  // A bot stopped at a screen has no card, so it stays near the top, where it cannot be missed.
-  const rows: (DashboardCardItem | ScreenRequest)[] = [...screens, ...cards.slice(1)];
+  const first: DashboardCardItem | undefined = needs.cards[0];
+  const rows = requestRows(needs, home.company.links);
   const left = room
     ? room.height - reserved - (first ? (cardRoom?.height ?? 0) + CARD_GAP : 0)
     : null;
@@ -111,7 +140,12 @@ function Requests({
     left === null ? 3 : fitting(left) < rows.length ? fitting(left - MORE_LINE) : rows.length;
   const hidden = rows.slice(shown);
   const roomForMore = left === null || left - shown * REQUEST_ROW >= MORE_LINE;
-  const hiddenBots = [...new Set(hidden.map((item) => item.botId))];
+  const hiddenBots = new Map(
+    hidden.map((item) => [
+      item.botId,
+      "spaceId" in item ? otherBot(home.company, item) : botById.get(item.botId),
+    ]),
+  );
   const amount = hidden.length;
   return (
     <ul className="look-asks">
@@ -130,8 +164,8 @@ function Requests({
         <li>
           <button type="button" className="look-more" onClick={onAll}>
             <span className="look-faces">
-              {hiddenBots.slice(0, 5).map((id) => (
-                <BotFace key={id} bot={botById.get(id)} size={18} />
+              {[...hiddenBots].slice(0, 5).map(([id, bot]) => (
+                <BotFace key={id} bot={bot} size={18} />
               ))}
             </span>
             {hidden.length === 1 ? (
@@ -153,7 +187,7 @@ export function RequestRows({
   now,
   layout,
 }: {
-  rows: (DashboardCardItem | ScreenRequest)[];
+  rows: (DashboardCardItem | ScreenRequest | OtherRequest)[];
   /** The complete list also includes the cards already open on Home. */
   layout?: Layout;
   home: HomeModel;
@@ -161,13 +195,24 @@ export function RequestRows({
 }) {
   const expanded = (card: DashboardCardItem) => {
     if (!layout) return;
-    const many = home.bots.length > 2;
+    const many = (home.company.size ?? home.bots.length) > 2;
     const first = home.needs?.cards.find((other) => many || other.botId === card.botId);
     if (card !== first) return;
-    return requestView(home.bots.length === 1, layout);
+    return requestView(!many && home.bots.length === 1, layout);
   };
   return rows.map((item) =>
-    "block" in item ? (
+    "spaceId" in item ? (
+      <li
+        key={JSON.stringify([
+          item.spaceId,
+          item.kind,
+          item.kind === "card" ? item.id : item.threadId,
+          item.botId,
+        ])}
+      >
+        <OtherRequestRow company={home.company} link={item} now={now} />
+      </li>
+    ) : "block" in item ? (
       <li key={item.id}>
         <RequestRow
           card={item}
@@ -191,11 +236,11 @@ export function ScreenRow({ screen, home }: { screen: ScreenRequest; home: HomeM
     <Link className="look-ask-row" to={chatPath(screen)}>
       <BotFace bot={bot} size={28} activity="waiting" />
       <span className="look-row-text">
-        <b>{bot?.name}</b>
+        <b>{bot && showReversingMarks(bot.name)}</b>
         <span>
           {group ? (
             <>
-              {group.name}
+              {showReversingMarks(group.name)}
               <Dot />
             </>
           ) : null}
@@ -207,17 +252,14 @@ export function ScreenRow({ screen, home }: { screen: ScreenRequest; home: HomeM
 }
 
 function NothingWaits({ home }: { home: HomeModel }) {
-  const { bots, jobs, roster, spaces } = home;
-  const elsewhere = spacesWaiting(spaces, roster?.current.id);
+  const { bots, jobs } = home;
   return (
     <div className="look-nothing">
       <BotFace bot={bots[0]} size={56} activity="finished" />
       <b>
         <Trans>Nothing to confirm</Trans>
       </b>
-      {elsewhere.length > 0 ? (
-        <WaitingSpaces spaces={elsewhere} />
-      ) : jobs.working.length > 0 ? (
+      {jobs.working.length > 0 ? (
         <span>
           <Trans>The bots carry on by themselves.</Trans>
         </span>
@@ -228,6 +270,7 @@ function NothingWaits({ home }: { home: HomeModel }) {
 
 export function WaitingSpaces({ spaces }: { spaces: readonly Space[] }) {
   const openSpace = useOpenSpace();
+  const displayName = useSpaceName();
   return (
     <>
       <span>
@@ -243,7 +286,7 @@ export function WaitingSpaces({ spaces }: { spaces: readonly Space[] }) {
             onClick={() => openSpace(space.id)}
           >
             <i className="look-dot" aria-hidden="true" />
-            {space.name}
+            {displayName(space.id, space.name)}
           </button>
         ))}
       </span>
@@ -277,7 +320,7 @@ export function FailedLine({
             other="# jobs did not succeed today"
           />
         </b>
-        <span>{names}</span>
+        <span>{showReversingMarks(names)}</span>
       </span>
       <Icon name="nextSmall" />
     </button>

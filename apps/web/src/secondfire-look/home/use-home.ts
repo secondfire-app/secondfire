@@ -17,6 +17,8 @@ import type { UseQueryResult } from "@tanstack/react-query";
 import { keepPreviousData, skipToken, useQuery } from "@tanstack/react-query";
 import { useLab } from "../../lib/use-lab";
 import { usePhoneFollowUps } from "../calls/use-phone-follow-ups";
+import { useSpaceName } from "../company/space-names";
+import { useCompanyRequests } from "../company/use-company-requests";
 import { useDecisionStage } from "../decisions/later";
 import { cardsQuery, rosterQuery, useLookQueries } from "../look-reads";
 import { useOnline } from "../online";
@@ -72,6 +74,13 @@ function useBotDay(now: Date, allResults: boolean) {
   const me = useQuery(queries.me.queryOptions());
   const roster = useQuery({ ...rosterQuery(queries), ...inFrame });
   const cards = useQuery({ ...cardsQuery(queries), ...inFrame, enabled: cardPage });
+  const company = useCompanyRequests(
+    queries,
+    cardPage,
+    roster.isError ? undefined : roster.data,
+    inFrame.refetchOnMount,
+  );
+  const displayName = useSpaceName();
   const active = useQuery({
     ...queries.runs.list.queryOptions({ input: { filter: "active", home: true } }),
     ...live,
@@ -117,6 +126,11 @@ function useBotDay(now: Date, allResults: boolean) {
   });
   return {
     rosterDenied: denied(roster.error),
+    company: { ...company, displayName },
+    spaceName:
+      roster.data && roster.data.spaces.length > 1
+        ? displayName(roster.data.current.id, roster.data.current.name)
+        : null,
     me: me.data,
     roster: roster.data,
     space: roster.data?.spaces.find(({ id }) => id === roster.data.current.id),
@@ -241,7 +255,7 @@ export function useHome(now: Date, allResults = false) {
     ...day.needs,
     cards: day.needs.cards.toSorted((a, b) => later(a) - later(b)),
   };
-  return { ...day, needs, appointments };
+  return { ...day, now, needs, appointments };
 }
 
 export type HomeModel = ReturnType<typeof useHome>;

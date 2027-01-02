@@ -231,6 +231,61 @@ it("keeps the verified mail mark in the full list without opening other sends", 
   expect(server.requests.filter((path) => path === "dashboard/homeMail")).toHaveLength(1);
 });
 
+it("warns before a decision and shows direction overrides as text without changing the saved file", async () => {
+  const author = bot("mail", "Mail");
+  const name = "invoice\u202efdp.exe\u2069";
+  const detail = `Files: ${name}`;
+  const proposal = card(author, "Review the invoice", {
+    block: {
+      kind: "ask",
+      status: "pending",
+      text: "Send the invoice?",
+      detailFormat: "text",
+      approvalEffectId: "send",
+      detail,
+      actions: [
+        { id: "allow", label: "Send invoice" },
+        { id: "deny", label: "Keep draft" },
+      ],
+    },
+  });
+  const server = standInServer({ bots: [author], cards: [proposal] });
+  const files = [{ name }, { name: "plan.png", mimeType: "image/png", previewable: true }];
+  server.answers["dashboard/homeMail"] = () => ({
+    to: "info@example.test",
+    cc: "",
+    bcc: "",
+    subject: "Invoice",
+    body: "Please review",
+    html: false,
+    reply: false,
+    attachments: files,
+  });
+  await openApp("/app");
+  const shown = "invoice\\u{202e}fdp.exe\\u{2069}";
+  await shows(shown, "invisible characters", "plan.png");
+  expect(text()).not.toContain(name);
+  expect(document.querySelector(".look-attachments button")?.textContent).toMatch(
+    /Preview\s*plan.png/,
+  );
+  press("Read and decide");
+  const question = await part("dashboard-active-card");
+  await shows("invisible characters", "plan.png");
+  expect(document.querySelectorAll('[role="note"]')).toHaveLength(1);
+  expect(question.textContent).toContain(shown);
+  expect(question.querySelector("button")).not.toBeNull();
+  const links = document.querySelector(".look-file-review")!;
+  expect(question.contains(links)).toBe(true);
+  const buttons = [...question.querySelectorAll("button")].filter(
+    (button) => !links.contains(button),
+  );
+  expect(
+    buttons.at(-1)!.compareDocumentPosition(links) & Node.DOCUMENT_POSITION_FOLLOWING,
+  ).toBeTruthy();
+  expect(files[0]!.name).toBe(name);
+  expect(server.requests).not.toContain("threads/answer");
+});
+
 it("drops the attachment on loss of access and leaves the original request available", async () => {
   const author = bot("mail", "Mail");
   const proposal = card(author, "Read this letter", {

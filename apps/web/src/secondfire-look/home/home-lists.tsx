@@ -12,6 +12,7 @@ import { useQueryUserId, useSave } from "../../lib/query/query";
 import { spaceChanged } from "../../lib/query/space-changes";
 import { routineTriggerSummary } from "../../pages/routines/RoutineList";
 import { CallList } from "../calls/call-list";
+import { CompanyStatus } from "../company/other-requests";
 import { useLookQueries, useWindowSpaceId } from "../look-reads";
 import { useOnline } from "../online";
 import { ResultList, WeekList } from "../results/result-list";
@@ -21,7 +22,7 @@ import { ComputerRows } from "./computer-tile";
 import { DayList } from "./day-list";
 import { HomeDialog } from "./home-dialog";
 import type { HomeParts } from "./home-page";
-import { RequestRows } from "./needs-you-tile";
+import { RequestRows, requestRows } from "./needs-you-tile";
 import { Bones, BotFace, ChatFace, chatName, chatPath, Dot, NotFresh, Row } from "./parts";
 import type { HomeModel } from "./use-home";
 import { FinishedRows, routinePath, StartRow, WorkingRows } from "./work-tiles";
@@ -106,17 +107,22 @@ function AllRequests({ home, now, layout }: Pick<HomeParts, "home" | "now" | "la
     ) : (
       <NotFresh reading={readings.needs} />
     );
-  if (!needs.count)
-    return (
+  if (!needs.count && !home.company.links.length)
+    return home.company.pending || home.company.failed ? (
+      <CompanyStatus company={home.company} />
+    ) : (
       <p className="look-quiet">
         <Trans>Nothing to confirm</Trans>
       </p>
     );
-  const rows = [...needs.cards.slice(0, 1), ...needs.screens, ...needs.cards.slice(1)];
+  const rows = [...needs.cards.slice(0, 1), ...requestRows(needs, home.company.links)];
   return (
-    <ul>
-      <RequestRows rows={rows} home={home} now={now} layout={layout} />
-    </ul>
+    <>
+      <CompanyStatus company={home.company} />
+      <ul>
+        <RequestRows rows={rows} home={home} now={now} layout={layout} />
+      </ul>
+    </>
   );
 }
 

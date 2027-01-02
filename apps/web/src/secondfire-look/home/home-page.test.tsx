@@ -37,6 +37,36 @@ const site = bot("site", "Site");
 const post = bot("post", "Post");
 const company = [quotes, agenda, site, post];
 
+it("restores an hour label as soon as the moving clock leaves room for it", async () => {
+  const width = vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockReturnValue(1200);
+  const measure = HTMLElement.prototype.getBoundingClientRect;
+  let left = 120;
+  const bounds = vi
+    .spyOn(HTMLElement.prototype, "getBoundingClientRect")
+    .mockImplementation(function (this: HTMLElement) {
+      if (this.matches(".look-now b")) return new DOMRect(left, 0, 60, 24);
+      if (this.matches(".look-hours .look-axis > span"))
+        return new DOMRect(this.matches(":first-child") ? 100 : 400, 0, 30, 20);
+      return measure.call(this);
+    });
+  try {
+    standInServer({ bots: company, active: [run(agenda, "running", "Estimates", at(8))] });
+    await openApp("/app");
+    const ticks = () => [
+      ...document.querySelectorAll<HTMLElement>(".look-hours .look-axis > span"),
+    ];
+    await vi.waitFor(() => expect(ticks().length).toBeGreaterThan(1), 5000);
+    expect(ticks()[0]!.style.visibility).toBe("hidden");
+    expect(ticks()[1]!.style.visibility).not.toBe("hidden");
+    left = 134;
+    await vi.advanceTimersByTimeAsync(60_000);
+    await vi.waitFor(() => expect(ticks()[0]!.style.visibility).not.toBe("hidden"));
+  } finally {
+    bounds.mockRestore();
+    width.mockRestore();
+  }
+}, 15_000);
+
 it("shows who waits, who works and what is done, and opens no chat to know it", async () => {
   const answered = { ...site, preview: "The oak page has its new prices." };
   const server = standInServer({

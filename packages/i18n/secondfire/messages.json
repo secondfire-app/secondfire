@@ -1940,6 +1940,10 @@
       "message": "Opening the attachment…",
       "translation": "Opening the attachment…"
     },
+    "y3PKdl": {
+      "message": "Reported as {type}. Check the extension.",
+      "translation": "Reported as {type}. Check the extension."
+    },
     "Q3RK9e": {
       "message": "Preview unavailable. Open the request to check the file.",
       "translation": "Preview unavailable. Open the request to check the file."
@@ -2842,6 +2846,56 @@
       "message": "Scheduled",
       "context": "job on Home",
       "translation": "Scheduled"
+    },
+    "lK18sI": {
+      "message": "Preview",
+      "context": "open an attachment",
+      "translation": "Preview"
+    },
+    "XThHuy": {
+      "message": "Checking other Spaces…",
+      "translation": "Checking other Spaces…"
+    },
+    "ES_PUx": {
+      "message": "Other Spaces unavailable. Try again",
+      "translation": "Other Spaces unavailable. Try again"
+    },
+    "xRnzZm": {
+      "message": "{amount, plural, one {# request in another Space} other {# requests in other Spaces}}",
+      "translation": "{amount, plural, one {# request in another Space} other {# requests in other Spaces}}"
+    },
+    "vgwZ5h": {
+      "message": "Review the request",
+      "translation": "Review the request"
+    },
+    "7u98PJ": {
+      "message": "from all Spaces",
+      "context": "origin of the requests",
+      "translation": "from all Spaces"
+    },
+    "QRS-H0": {
+      "message": "Watch {name} at the computer",
+      "translation": "Watch {name} at the computer"
+    },
+    "w67iN6": {
+      "message": "Screen of {name}",
+      "translation": "Screen of {name}"
+    },
+    "4r0jCc": {
+      "message": "Screen unavailable",
+      "translation": "Screen unavailable"
+    },
+    "UpYSyF": {
+      "message": "Opening screen…",
+      "translation": "Opening screen…"
+    },
+    "6LGx_y": {
+      "message": "Open chat with {name}",
+      "translation": "Open chat with {name}"
+    },
+    "S8lXI5": {
+      "message": "Stop watching",
+      "translation": "Stop watching"
     }
   },
   "es": {
@@ -7872,6 +7926,10 @@
       "message": "Opening the attachment…",
       "translation": "Apro l’allegato…"
     },
+    "y3PKdl": {
+      "message": "Reported as {type}. Check the extension.",
+      "translation": "Dichiarato come {type}. Controlla l’estensione."
+    },
     "Q3RK9e": {
       "message": "Preview unavailable. Open the request to check the file.",
       "translation": "Anteprima non disponibile. Apri la scheda per controllare il file."
@@ -9066,6 +9124,56 @@
       "message": "Scheduled",
       "context": "job on Home",
       "translation": "In programma"
+    },
+    "lK18sI": {
+      "message": "Preview",
+      "context": "open an attachment",
+      "translation": "Anteprima"
+    },
+    "XThHuy": {
+      "message": "Checking other Spaces…",
+      "translation": "Controllo gli altri Space…"
+    },
+    "ES_PUx": {
+      "message": "Other Spaces unavailable. Try again",
+      "translation": "Gli altri Space non rispondono. Riprova"
+    },
+    "xRnzZm": {
+      "message": "{amount, plural, one {# request in another Space} other {# requests in other Spaces}}",
+      "translation": "{amount, plural, one {# richiesta in un altro Space} other {# richieste negli altri Space}}"
+    },
+    "vgwZ5h": {
+      "message": "Review the request",
+      "translation": "Leggi la richiesta"
+    },
+    "7u98PJ": {
+      "message": "from all Spaces",
+      "context": "origin of the requests",
+      "translation": "da tutti gli Space"
+    },
+    "QRS-H0": {
+      "message": "Watch {name} at the computer",
+      "translation": "Guarda {name} al computer"
+    },
+    "w67iN6": {
+      "message": "Screen of {name}",
+      "translation": "Schermo di {name}"
+    },
+    "4r0jCc": {
+      "message": "Screen unavailable",
+      "translation": "Schermo non disponibile"
+    },
+    "UpYSyF": {
+      "message": "Opening screen…",
+      "translation": "Apro lo schermo…"
+    },
+    "6LGx_y": {
+      "message": "Open chat with {name}",
+      "translation": "Apri la chat con {name}"
+    },
+    "S8lXI5": {
+      "message": "Stop watching",
+      "translation": "Chiudi la vista"
     }
   },
   "ja": {

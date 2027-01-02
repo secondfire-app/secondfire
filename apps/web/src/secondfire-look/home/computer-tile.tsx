@@ -1,7 +1,13 @@
+import { ph } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
+import { showReversingMarks } from "@secondfire/core";
 import { jobTitle } from "@secondfire/i18n/secondfire-home";
+import { useCallback, useRef, useState } from "react";
+import { Link } from "react-router-dom";
+import { WatchJob } from "../computer/watch-job";
+import { useOnline } from "../online";
 import { REQUEST_ROW, ScreenRow } from "./needs-you-tile";
-import { BotFace, chatPath, ROW, Row, Tile, WorkingWords } from "./parts";
+import { BotFace, chatPath, ROW, Tile, WorkingWords } from "./parts";
 import type { HomeModel } from "./use-home";
 import type { Room } from "./use-room";
 
@@ -12,7 +18,7 @@ export function computerActivity({ jobs, needs, readings }: HomeModel) {
   return { screens, running, count: screens.length + running.length };
 }
 
-/** The screen itself belongs to its guarded chat. Opening Home never wakes a computer. */
+/** Only a running job offers Watch. Requests to take control still open their guarded chat. */
 export function ComputerRows({
   home,
   room,
@@ -22,7 +28,21 @@ export function ComputerRows({
   room?: Room | null;
 }) {
   const { screens, running, count } = computerActivity(home);
+  const { t } = useLingui();
+  const online = useOnline();
+  const [selected, watch] = useState<string | null>(null);
+  const focus = useRef<string | null>(null);
+  const stop = useCallback(
+    (restore = false) => {
+      if (restore) focus.current = selected;
+      watch(null);
+    },
+    [selected],
+  );
+  const active = online && running.find((job) => job.run.runId === selected);
+  if (selected !== null && !active) watch(null);
   if (!count) return null;
+  if (active) return <WatchJob home={home} run={active.run} stop={stop} />;
   const height = room === undefined ? Infinity : (room?.height ?? 3 * ROW);
   const visible = screens.slice(0, Math.floor(height / REQUEST_ROW));
   const jobs = Math.floor((height - visible.length * REQUEST_ROW) / ROW);
@@ -33,16 +53,41 @@ export function ComputerRows({
           <ScreenRow screen={screen} home={home} />
         </li>
       ))}
-      {running.slice(0, jobs).map((job) => (
-        <Row
-          key={job.run.runId}
-          to={chatPath(job.run)}
-          face={<BotFace bot={home.botById.get(job.run.botId)} size={26} activity="working" />}
-          title={job.run.botName}
-          detail={<WorkingWords text={jobTitle(job)} />}
-          end={<Trans>Watch</Trans>}
-        />
-      ))}
+      {running.slice(0, jobs).map((job) => {
+        const { run } = job;
+        const { runId } = run;
+        const name = showReversingMarks(run.botName);
+        return (
+          <li key={runId} className="look-computer-row">
+            <Link className="look-row" to={chatPath(run)}>
+              <BotFace bot={home.botById.get(run.botId)} size={26} activity="working" />
+              <span className="look-row-text">
+                <b>{name}</b>
+                <span>
+                  <WorkingWords text={showReversingMarks(jobTitle(job))} />
+                </span>
+              </span>
+            </Link>
+            {online ? (
+              <button
+                ref={(button) => {
+                  if (button && focus.current === runId) {
+                    focus.current = null;
+                    button.focus({ preventScroll: true });
+                  }
+                }}
+                type="button"
+                className="look-button"
+                data-tone="open"
+                onClick={() => watch(runId)}
+                aria-label={t`Watch ${ph({ name })} at the computer`}
+              >
+                <Trans>Watch</Trans>
+              </button>
+            ) : null}
+          </li>
+        );
+      })}
     </ul>
   );
 }

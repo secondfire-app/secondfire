@@ -3,13 +3,13 @@ import { Icon } from "../icons";
 import "./day.css";
 import { Trans, useLingui } from "@lingui/react/macro";
 import type { Bot } from "@secondfire/contracts";
-import { portraitValue } from "@secondfire/core";
+import { portraitValue, showReversingMarks } from "@secondfire/core";
 import type { DayLane, DayMark } from "@secondfire/core/secondfire-home";
 import { dayHours } from "@secondfire/core/secondfire-home";
 import { clockText, hourText, minuteText } from "@secondfire/i18n/secondfire-home";
 import { resolvePersonaColorDef } from "@secondfire/secondfire-brand/bot-colors";
 import type { CSSProperties } from "react";
-import { useId, useRef } from "react";
+import { useId, useLayoutEffect, useRef } from "react";
 import { Link } from "react-router-dom";
 import { useLab } from "../../lib/use-lab";
 import type { Layout } from "./parts";
@@ -59,9 +59,25 @@ export function DayTile({
   const perHour = axis ? Math.max(1, axis.width / hours.length) : 100;
   const stride = Math.max(layout === "narrow" ? 2 : 1, Math.ceil(55 / perHour));
   const besideTime = Math.max(tight ? 45 : 26, (48 * 60) / perHour);
+  const tile = useRef<HTMLElement>(null);
+  // At either edge the badge moves inward while the line stays on the minute.
+  // Measure after layout so localized ticks can return as soon as they fit.
+  useLayoutEffect(() => {
+    const root = tile.current;
+    const badge = root?.querySelector(".look-now b")?.getBoundingClientRect();
+    if (!root || !badge?.width) return;
+    const ticks = root.querySelectorAll<HTMLElement>(".look-hours .look-axis > span");
+    const covered = Array.from(ticks, (tick) => {
+      const { left, right } = tick.getBoundingClientRect();
+      return left < badge.right + 4 && right > badge.left - 4;
+    });
+    ticks.forEach((tick, index) => {
+      tick.style.visibility = covered[index] ? "hidden" : "";
+    });
+  });
   const title = <Trans context="the day on Home">Today</Trans>;
   return (
-    <section className="look-tile look-day" aria-labelledby={id}>
+    <section ref={tile} className="look-tile look-day" aria-labelledby={id}>
       <div className="look-hours">
         <h2 ref={heading} tabIndex={-1} id={id}>
           {calendar ? (
@@ -111,6 +127,7 @@ export function DayTile({
         ) : null}
         {lanes.map(({ botId, marks }) => {
           const bot = home.botById.get(botId);
+          const name = bot && showReversingMarks(bot.name);
           const active = marks.find(({ kind }) => kind === "running");
           const duration = active && workDuration(starts.get(active.id), now);
           return (
@@ -118,7 +135,7 @@ export function DayTile({
               {bot ? (
                 <Link className="look-who" to={`/app/${bot.id}`}>
                   <BotFace bot={bot} size={20} />
-                  <b title={bot.name}>{bot.name}</b>
+                  <b title={name}>{name}</b>
                 </Link>
               ) : (
                 <span />

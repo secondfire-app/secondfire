@@ -1,4 +1,6 @@
 // @vitest-environment jsdom
+import type { Messages } from "@lingui/core";
+import type { SpaceNavigation } from "@secondfire/contracts";
 import { localTimezone } from "@secondfire/core";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import {
@@ -142,6 +144,36 @@ it("lists the news of the install under More when there is some", async () => {
   await shows("More");
   press("More");
   await shows("Guide", "What changed");
+}, 15_000);
+
+it("translates only the signup name, preserving renamed and manually named Spaces", async () => {
+  const server = standInServer({ bots: company, otherSpace: "Personal" });
+  const roster = server.answers["spaces/list"]!({}) as SpaceNavigation;
+  roster.current.name = "Personal";
+  server.answers["spaces/list"] = () => roster;
+  server.answers["organizations/list"] = () => ({
+    activeOrganizationId: SPACE,
+    organizations: [{ id: SPACE, name: "Personal", fromSignup: true, spaceIds: [SPACE] }],
+  });
+  await openApp("/app");
+  const menu = await part("look-space-menu");
+  const { i18n } = await import("@lingui/core");
+  const { messages } = await import("@secondfire/i18n/locales/it/messages.po");
+  i18n.loadAndActivate({ locale: "it", messages: messages as Messages });
+  await vi.waitFor(() => expect(menu.textContent).toBe("Personale"));
+  const beforeMenu = server.requests.length;
+  menu.click();
+  await vi.waitFor(() => {
+    const names = document.querySelectorAll('[role="menuitemradio"] b');
+    expect(Array.from(names, (node) => node.textContent)).toEqual(["Personale", "Personal"]);
+  });
+  expect(server.requests.slice(beforeMenu)).not.toContain("organizations/list");
+  roster.current.name = "My studio";
+  await openApp("/app");
+  const renamed = await part("look-space-menu");
+  const next = await import("@lingui/core");
+  next.i18n.loadAndActivate({ locale: "it", messages: messages as Messages });
+  await vi.waitFor(() => expect(renamed.textContent).toBe("PersonaleMy studio"));
 }, 15_000);
 
 it("takes away all of a Space as soon as another one is chosen", async () => {

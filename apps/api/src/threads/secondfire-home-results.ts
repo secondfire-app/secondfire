@@ -22,8 +22,6 @@ export function homeResultsRoute({ authed, deps }: RouterContext) {
   );
 }
 
-const pageSize = 50;
-
 // Older, already unlinked timers have no reliable audience. Never infer one from the run owner.
 const automated = Prisma.sql`(r."routineId" IS NOT NULL OR r."homeRoutineAudience" IS NOT NULL)`;
 
@@ -92,8 +90,10 @@ function completed(actor: Actor, owner: boolean, now: Date) {
       ))`;
 }
 
+type TotalsReader = Pick<Prisma.TransactionClient, "$queryRaw">;
+
 async function totals(
-  tx: Prisma.TransactionClient,
+  tx: TotalsReader,
   scope: Prisma.Sql,
   { starts, today }: ReturnType<typeof weeks>,
 ) {
@@ -113,6 +113,17 @@ async function totals(
   const automations: number[] = Array(14).fill(0);
   for (const row of rows) automations[row.slot] = row.automated;
   return { today: rows.find((row) => row.slot === today)?.done ?? 0, automations };
+}
+
+export async function countHomeResults(
+  tx: TotalsReader,
+  actor: Actor,
+  owner: boolean,
+  now: Date,
+  timezone: string,
+) {
+  const range = weeks(now, timezone);
+  return totals(tx, completed(actor, owner, now), range);
 }
 
 type Match = Pick<HomeResult, "runId" | "botId" | "threadId" | "groupId"> & {
@@ -196,6 +207,7 @@ export async function readHomeResults(
   actor: Actor,
   input: HomeResultsQuery,
   now = new Date(),
+  pageSize = 50,
 ): Promise<HomeResults | null> {
   if (!isSecondfirePilot()) return null;
   const range = weeks(now, input.timezone);

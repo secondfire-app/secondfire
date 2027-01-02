@@ -58,6 +58,48 @@
     box-shadow: inset 0 1px 0 var(--look-line-soft);
   }
 
+  .look-needs .look-everywhere {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    font: 450 0.8125rem / 1.25rem var(--font-sans);
+    color: var(--look-text-soft);
+  }
+
+  /* Keep the scope of the count readable beside enlarged controls. */
+  @container home-grid (width < 17rem) {
+    .look-needs > header:has(.look-everywhere) {
+      flex-wrap: wrap;
+      height: auto;
+      row-gap: 0;
+    }
+
+    .look-needs .look-everywhere {
+      order: 1;
+      flex-basis: 100%;
+    }
+  }
+
+  .look-ask-row:has(.look-request-source) {
+    grid-template-columns: 28px minmax(0, 1fr) fit-content(36%);
+  }
+
+  .look-request-source {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    text-align: end;
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+    color: var(--look-text-soft);
+  }
+
+  .look-request-source > bdi {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
   .look-ask-row > time {
     align-self: start;
     margin-top: 0.6875rem;

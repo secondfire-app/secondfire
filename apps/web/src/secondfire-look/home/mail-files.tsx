@@ -6,13 +6,16 @@ import {
   deadlineSignal,
   // SECONDFIRE: reversing-marks
   hasReversingMarks,
+  inferAttachmentMimeType,
   // SECONDFIRE: reversing-marks
   showReversingMarks,
   withAbort,
 } from "@secondfire/core";
 import { homeSendTarget } from "@secondfire/core/secondfire-home";
 import { skipToken, useQuery } from "@tanstack/react-query";
+import type { ReactNode } from "react";
 import { useMemo, useState } from "react";
+import type { AskCardProps } from "../../components/messages/AskCard";
 import { ReversingMarksNotice } from "../../components/messages/secondfire-marks-notice"; // SECONDFIRE: reversing-marks
 import { decodeArtifactBase64 } from "../../lib/pages/artifact-open";
 import { useObjectUrl } from "../../lib/pages/use-object-url";
@@ -125,22 +128,43 @@ function ReadFile({
   );
 }
 
+/** Keep the end of the name in view. Only the leading part may ellipsize. */
+function FileName({ name }: { name: string }) {
+  const title = showReversingMarks(name);
+  const last = title.lastIndexOf(".");
+  const previous = title.lastIndexOf(".", last - 1);
+  const split = previous > 0 && last - previous <= 6 ? previous : last;
+  return (
+    <b className="look-file-name" title={title}>
+      {split > 0 ? (
+        <>
+          <span className="sr-only">{title}</span>
+          <bdi aria-hidden="true">
+            <span>{title.slice(0, split)}</span>
+            <span>{title.slice(split)}</span>
+          </bdi>
+        </>
+      ) : (
+        <bdi>{title}</bdi>
+      )}
+    </b>
+  );
+}
+
 function FileLabel({ file: { name, mimeType, pages } }: { file: File }) {
   const { t } = useLingui();
   const type =
     mimeType && attachmentExtensionForMimeType(mimeType).replace(/^\./, "").toUpperCase();
+  const mismatch = type && name.lastIndexOf(".") > 0 && inferAttachmentMimeType(name) !== mimeType;
   const length = pages === 1 ? t`1 page` : pages && t`${ph({ pages })} pages`;
   return (
     <>
       <PaperIcon />
       <span className="look-row-text">
-        <b>
-          {/* SECONDFIRE: reversing-marks */}
-          <bdi>{showReversingMarks(name)}</bdi>
-        </b>
+        <FileName name={name} />
         {type || length ? (
-          <span>
-            {type}
+          <span className={mismatch ? "look-type-warning" : undefined}>
+            {mismatch ? t`Reported as ${ph({ type })}. Check the extension.` : type}
             {type && length ? (
               <>
                 {" "}
@@ -190,6 +214,9 @@ export function MailFiles({
               onClick={() => select(index)}
               title={label(file.name)}
             >
+              <span className="sr-only">
+                <Trans context="open an attachment">Preview</Trans>{" "}
+              </span>
               <FileLabel file={file} />
               <Icon name="eye" />
             </button>
@@ -220,22 +247,29 @@ export function MailFiles({
   );
 }
 
-/** The original card keeps its own text and actions. Open the reviewed file here as well. */
+/** Let the queue warn before the question, even for marks found only in a file name. */
 export function ReviewFiles({
   card,
   onReady,
+  children,
 }: {
   card: DashboardCardItem;
   onReady?: (node: HTMLElement | null) => void;
+  children?: (review?: AskCardProps["review"]) => ReactNode;
 }) {
   const { mail } = useReviewedMail(card);
-  return mail?.attachments.length ? (
-    <div className="look-file-review" ref={onReady}>
-      {/* SECONDFIRE: reversing-marks */}
-      <ReversingMarksNotice show={hasReversingMarks(mail.attachments.map((file) => file.name))} />
+  if (!mail?.attachments.length) return children?.() ?? null;
+  const marked = mail.attachments.some((file) => hasReversingMarks(file.name));
+  const files = (
+    <div
+      className={children ? "look-file-review look-queue-files" : "look-file-review"}
+      ref={onReady}
+    >
+      {children ? null : <ReversingMarksNotice show={marked} />}
       <MailFiles key={card.id} mail={mail} card={card} />
     </div>
-  ) : null;
+  );
+  return children ? children({ files, marked }) : files;
 }
 
 /** The transcript may omit tool blocks. Use the index from the exact pending card in this Space. */

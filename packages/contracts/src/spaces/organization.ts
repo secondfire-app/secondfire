@@ -80,6 +80,7 @@ export const OrganizationListSchema = z.object({
     z.object({
       id: Id,
       name: z.string(),
+      fromSignup: z.boolean().optional(), // SECONDFIRE: look
       /** Where the user lands in it: its default Space if they belong to it, else their own. */
       defaultSpaceId: Id,
       spaceIds: z.array(Id),
